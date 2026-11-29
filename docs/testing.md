@@ -656,8 +656,9 @@ generic 500 response with the previous state intact:
 * asset rename: the unique-index test, described under "Rename";
 * asset deletion: removing the position fails after the transactions are
   removed; position and transactions remain stored;
-* account deletion: removing the user fails after transactions, positions and
-  portfolios are removed; all four tables keep the account's rows.
+* account deletion: removing the user fails after transactions, positions,
+  target allocations and portfolios are removed; all five tables keep the
+  account's rows.
 
 The last write is the one with the most previous writes to undo; a failure at an
 earlier step interrupts the operation before the following ones.
@@ -898,6 +899,34 @@ neither values nor fractions with the provider unavailable; an empty portfolio
 in its base currency, worth zero and with empty distributions; another user's
 portfolio the same as a non-existent one; a `portfolioId` that is missing or
 malformed with 400.
+
+The `allocation targets` block covers `PUT /v1/portfolio/allocation/targets`
+and the `targets` the allocation then carries, with the same swap: a plan saved
+with its classes in upper case, compared with every planned and held class; a
+held class left out of the plan compared with a target of 0; a plan replaced
+whole, and an empty one removing `targets` from the allocation; targets with no
+shares or gaps while a position has no quote; a plan that does not add up to
+100%, repeats a class or holds a share outside (0, 1] or past 4 places refused
+with 400, keeping the saved one; and another user's portfolio answered like a
+non-existent one, saving nothing. The `allocation contribution` block covers
+`GET /v1/portfolio/allocation/contribution`: an amount split across the classes
+below target to the cent; the split without amounts while a position has no
+quote; a portfolio with no plan refused with 422 before any quote is asked
+for; an amount that is not positive or has more places than the base
+currency's minor units refused with 400; and another user's portfolio answered
+like a non-existent one. Deleting a portfolio and deleting an account remove
+its plan, in the portfolio and account suites. `src/domain/AllocationTargets.test.ts`
+covers, in the unit band, `addsUpToWhole` on shares that make exactly 1 and on
+shares just short of or past it; `compareWithTargets` with a planned class not
+held, a held class outside the plan, and no shares or gaps while a position has
+no value or the portfolio is worth nothing; and `splitContribution` to the
+minor unit, a first amount into a portfolio worth nothing split by the targets
+alone, leftover minor units to the largest remainders with a tie to the first
+class, in yen, which has no decimal places, and no split while a position has no
+value. On the web, `lib/allocation-targets.test.ts` covers the percentages the
+targets dialog reads and sends, `common/utils.test.ts` the percentage points,
+and `contribution-split-dialog.test.tsx` renders a split from the largest
+amount down and, while a position has no price, the note alone.
 
 The `income` block covers `GET /v1/portfolio/income`, which needs no quote: a
 dividend with a fee in the last year and a JCP with withheld tax older than

@@ -1,9 +1,23 @@
-import type { Portfolio } from '@/domain/models';
+import type { Prisma } from '@prisma/client';
+
+import type { AllocationTarget, Portfolio } from '@/domain/models';
 import { portfolioNameKey } from '@/domain/PortfolioName';
 
 import { PrismaClient } from './PrismaClient';
 
 const NAME_KEY_COLUMN = { nameKey: true } as const;
+
+const TARGET_COLUMNS = { type: true, share: true } as const;
+
+const byTypeCode = (a: AllocationTarget, b: AllocationTarget) =>
+  a.type < b.type ? -1 : 1;
+
+const allocationTargetsOf = (
+  rows: ReadonlyArray<{ type: AllocationTarget['type']; share: Prisma.Decimal }>
+): Array<AllocationTarget> =>
+  rows
+    .map(({ type, share }) => ({ type, share: share.toFixed() }))
+    .toSorted(byTypeCode);
 
 export class PortfolioRepository {
   private static INSTANCE: PortfolioRepository;
@@ -147,9 +161,59 @@ export class PortfolioRepository {
       await transactionClient.transactionImport.deleteMany({
         where: { portfolioId: id }
       });
+      await transactionClient.allocationTarget.deleteMany({
+        where: { portfolioId: id }
+      });
       await transactionClient.portfolio.delete({ where: { id } });
 
       return { outcome: 'deleted' };
+    });
+  }
+
+  async getAllocationTargets({
+    portfolioId
+  }: PortfolioRepository.GetAllocationTargetsParams) {
+    return allocationTargetsOf(
+      await this.prismaClient.allocationTarget.findMany({
+        where: { portfolioId },
+        select: TARGET_COLUMNS
+      })
+    );
+  }
+
+  async replaceAllocationTargets({
+    id,
+    userId,
+    targets
+  }: PortfolioRepository.ReplaceAllocationTargetsParams): Promise<PortfolioRepository.ReplaceAllocationTargetsOutcome> {
+    return this.prismaClient.runSerializable(async (transactionClient) => {
+      const portfolio = await transactionClient.portfolio.findFirst({
+        where: { id, userId },
+        select: { id: true }
+      });
+
+      if (!portfolio) return { outcome: 'not-found' };
+
+      await transactionClient.allocationTarget.deleteMany({
+        where: { portfolioId: id }
+      });
+      await transactionClient.allocationTarget.createMany({
+        data: targets.map(({ type, share }) => ({
+          portfolioId: id,
+          type,
+          share
+        }))
+      });
+
+      return {
+        outcome: 'replaced',
+        targets: allocationTargetsOf(
+          await transactionClient.allocationTarget.findMany({
+            where: { portfolioId: id },
+            select: TARGET_COLUMNS
+          })
+        )
+      };
     });
   }
 }
@@ -170,6 +234,12 @@ namespace PortfolioRepository {
     | { outcome: 'base-currency-locked' }
     | { outcome: 'name-taken' };
   export type DeleteParams = GetByIdParams;
+  export type GetAllocationTargetsParams = Record<'portfolioId', string>;
+  export type ReplaceAllocationTargetsParams = GetByIdParams &
+    Record<'targets', ReadonlyArray<AllocationTarget>>;
+  export type ReplaceAllocationTargetsOutcome =
+    | { outcome: 'replaced'; targets: Array<AllocationTarget> }
+    | { outcome: 'not-found' };
   export type DeleteOutcome =
     | { outcome: 'deleted' }
     | { outcome: 'not-found' }

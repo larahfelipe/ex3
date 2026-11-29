@@ -16,6 +16,7 @@ import {
 import {
   CreatePortfolioService,
   DeletePortfolioService,
+  GetAllocationContributionService,
   GetAllPortfoliosService,
   GetPortfolioAllocationService,
   GetPortfolioIncomeService,
@@ -26,11 +27,13 @@ import {
   GetPortfolioService,
   GetPositionFundamentalsService,
   GetPositionIndicatorsService,
+  UpdateAllocationTargetsService,
   UpdatePortfolioService
 } from '@/services/portfolio';
 
 import { CreatePortfolioController } from './CreatePortfolioController';
 import { DeletePortfolioController } from './DeletePortfolioController';
+import { GetAllocationContributionController } from './GetAllocationContributionController';
 import { GetAllPortfoliosController } from './GetAllPortfoliosController';
 import { GetPortfolioAllocationController } from './GetPortfolioAllocationController';
 import { GetPortfolioController } from './GetPortfolioController';
@@ -41,6 +44,7 @@ import { GetPortfolioPositionController } from './GetPortfolioPositionController
 import { GetPortfolioPositionsController } from './GetPortfolioPositionsController';
 import { GetPositionFundamentalsController } from './GetPositionFundamentalsController';
 import { GetPositionIndicatorsController } from './GetPositionIndicatorsController';
+import { UpdateAllocationTargetsController } from './UpdateAllocationTargetsController';
 import { UpdatePortfolioController } from './UpdatePortfolioController';
 
 export const createPortfolioControllerHandler = (
@@ -302,4 +306,44 @@ export const getPositionIndicatorsControllerHandler = (
     GetPositionIndicatorsController.getInstance(getPositionIndicatorsService);
 
   return getPositionIndicatorsController.handle(req, res);
+};
+
+export const updateAllocationTargetsControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const portfolioRepository = PortfolioRepository.getInstance();
+
+  const updateAllocationTargetsService =
+    UpdateAllocationTargetsService.getInstance(portfolioRepository);
+
+  const updateAllocationTargetsController =
+    UpdateAllocationTargetsController.getInstance(
+      updateAllocationTargetsService
+    );
+
+  return updateAllocationTargetsController.handle(req, res);
+};
+
+export const getAllocationContributionControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const assetRepository = AssetRepository.getInstance();
+  const portfolioRepository = PortfolioRepository.getInstance();
+  const marketDataProvider = YahooFinanceProvider.getInstance();
+
+  const getAllocationContributionService =
+    GetAllocationContributionService.getInstance(
+      assetRepository,
+      portfolioRepository,
+      marketDataProvider
+    );
+
+  const getAllocationContributionController =
+    GetAllocationContributionController.getInstance(
+      getAllocationContributionService
+    );
+
+  return getAllocationContributionController.handle(req, res);
 };

@@ -1,3 +1,4 @@
+import type { Instrument } from './Instrument';
 import type { Position } from './Position';
 
 export type Portfolio = {
@@ -9,3 +10,6 @@ export type Portfolio = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+export type AllocationTarget = Pick<Instrument, 'type'> &
+  Record<'share', string>;

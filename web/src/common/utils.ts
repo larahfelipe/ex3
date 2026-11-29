@@ -147,6 +147,22 @@ export const formatPercent = (
     ...options
   });
 
+export const formatPercentagePoints = (
+  locale: Locale,
+  fraction: DecimalString,
+  options?: Intl.NumberFormatOptions
+) =>
+  numberFormatOf(locale, {
+    style: 'percent',
+    maximumFractionDigits: PERCENT_FRACTION_DIGITS,
+    ...options
+  })
+    .formatToParts(fraction)
+    .filter(({ type }) => type !== 'percentSign')
+    .map(({ value }) => value)
+    .join('')
+    .trim();
+
 export type ValueSign = 'negative' | 'zero' | 'positive';
 
 export const signOf = (value: DecimalString): ValueSign => {

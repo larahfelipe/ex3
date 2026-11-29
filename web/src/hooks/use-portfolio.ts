@@ -17,6 +17,8 @@ import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type {
+  GetAllocationContributionRequestParams,
+  GetAllocationContributionResponseData,
   GetPortfolioAllocationResponseData,
   GetPortfolioIncomeResponseData,
   GetPortfolioOverviewResponseData,
@@ -29,7 +31,9 @@ import type {
   GetPositionIndicatorsResponseData,
   PerformanceParams,
   PortfolioScopeParams,
-  PositionListingParams
+  PositionListingParams,
+  UpdateAllocationTargetsRequestPayload,
+  UpdateAllocationTargetsResponseData
 } from '@/app/api/v1/portfolio';
 import type {
   CreatePortfolioRequestPayload,
@@ -52,7 +56,7 @@ import { isMarketDataDegraded } from '@/lib/market-data';
 import { FIRST_PAGE } from '@/lib/pagination';
 import { isReloadable, queryKeys } from '@/lib/react-query';
 import { toastLifetimeOf } from '@/lib/toast-lifetime';
-import type { Maybe } from '@/types';
+import type { DecimalString, Maybe } from '@/types';
 
 const PRIMARY_PORTFOLIO_PAGE: GetPortfoliosRequestParams = {
   page: FIRST_PAGE,
@@ -490,6 +494,54 @@ export const useAllocation = (portfolio: Maybe<Portfolio>) =>
       api.getInstance().get('/v1/portfolio/allocation', {
         params: { portfolioId } satisfies PortfolioScopeParams
       })
+  });
+
+export const useUpdateAllocationTargets = () => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('investments.allocation.targets.notifications');
+
+  return useMutation<
+    AxiosResponse<UpdateAllocationTargetsResponseData>,
+    ApiProxyErrorData,
+    UpdateAllocationTargetsRequestPayload
+  >({
+    mutationFn: (payload) =>
+      api
+        .getInstance()
+        .put(
+          '/v1/portfolio/allocation/targets',
+          payload satisfies UpdateAllocationTargetsRequestPayload
+        ),
+    onSuccess: async ({ data: { targets } }, { portfolioId }) => {
+      toast.success(t(targets.length > 0 ? 'saved' : 'cleared'));
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.allocation(portfolioId)
+      });
+    }
+  });
+};
+
+export const useAllocationContribution = (
+  portfolio: Maybe<Portfolio>,
+  amount: DecimalString | null
+) =>
+  useQuery<
+    AxiosResponse<GetAllocationContributionResponseData>,
+    ApiProxyErrorData,
+    GetAllocationContributionResponseData
+  >({
+    queryKey: queryKeys.allocationContribution(portfolio?.id, amount),
+    queryFn:
+      portfolio && amount
+        ? () =>
+            api.getInstance().get('/v1/portfolio/allocation/contribution', {
+              params: {
+                portfolioId: portfolio.id,
+                amount
+              } satisfies GetAllocationContributionRequestParams
+            })
+        : skipToken,
+    select: ({ data }) => data
   });
 
 export const useIncome = (portfolio: Maybe<Portfolio>) =>

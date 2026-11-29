@@ -181,7 +181,13 @@ export const PortfolioMessages = {
     'The base currency cannot change once the portfolio has transactions',
   CREATED: 'Portfolio created successfully',
   UPDATED: 'Portfolio updated successfully',
-  DELETED: 'Portfolio deleted successfully'
+  DELETED: 'Portfolio deleted successfully',
+  TARGETS_SAVED: 'Target allocation saved successfully',
+  TARGETS_CLEARED: 'Target allocation removed successfully',
+  TARGETS_REQUIRED:
+    'Set a target allocation before splitting a contribution across it',
+  CONTRIBUTION_PRECISION:
+    'Amount has more decimal places than the base currency has minor units'
 };
 
 export const TransactionMessages = {

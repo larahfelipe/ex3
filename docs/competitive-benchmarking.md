@@ -43,7 +43,7 @@ The finances module's expense categories are benchmarked apart, in
 | Capital, income and currency gain in one total | **Not adopted.** P/L stays unrealized and at today's rate, income stays apart, and there is no currency effect | A total return needs realized results, income and a currency split computed in one currency on one rule; adding today's pieces would mix bases ([`financial-rules.md`](financial-rules.md#what-these-definitions-do-not-do)) |
 | Concentration | A line under the allocation names the largest position and what the three largest hold together | getquin's overexposure, from the shares the API already computes; ETF look-through needs holdings data ex3 does not have |
 | Benchmark | The return view compares the portfolio's TWR with `BOVA11` or `VOO` over the same days | Already in place; rebasing to an index is the same comparison drawn differently |
-| Target allocation and rebalancing | **Not adopted.** Evaluated in [`domain-model.md`](domain-model.md#open-decisions) | It needs user-defined targets, which the model does not store |
+| Target allocation and rebalancing | The allocation's class view compares each class with the target the user set, as a gap in percentage points and in money, and splits a contribution across the classes below target. Targets are per class only, and nothing names an asset to buy or sell ([`financial-rules.md`](financial-rules.md#target-allocation)) | Snowball's targets-first rebalancing, from the user's own plan; with no plan nothing is suggested, and an unpriced position removes the gaps instead of guessing them |
 | Broker import, aggregation, community | **Out of scope** | Not part of ex3's product; the finances module is kept apart from the portfolio by design |
 
 ## Expense categories

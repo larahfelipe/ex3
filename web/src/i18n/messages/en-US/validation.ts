@@ -59,6 +59,10 @@ export default {
     minorUnits:
       '{places, plural, =0 {Amounts in {currency} have no decimal places} one {Amounts in {currency} have at most # decimal place} other {Amounts in {currency} have at most # decimal places}}'
   },
+  targets: {
+    invalid: 'Use a percentage from 0.01 to 100 with up to 2 decimal places',
+    notWhole: 'The targets add up to {total}: make them add up to {whole}'
+  },
   installments: {
     countRequired: 'Enter the number of installments',
     countWhole: 'Enter a whole number of installments',

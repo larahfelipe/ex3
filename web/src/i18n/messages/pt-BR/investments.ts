@@ -399,7 +399,58 @@ export default {
     unpriced:
       'As participações aparecem quando todas as posições têm preço; o valor da carteira mostra quais estão faltando.',
     unknownSector:
-      'O setor é informado só para empresas, por isso ETFs, fundos, criptoativos e ativos parecidos não têm um.'
+      'O setor é informado só para empresas, por isso ETFs, fundos, criptoativos e ativos parecidos não têm um.',
+    targets: {
+      shareNow: 'Hoje <share></share>',
+      targetOf: 'Meta <share></share>',
+      gap: 'Diferença',
+      points: '{points} p.p.',
+      gapNote:
+        'A diferença é a meta menos a participação atual, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Uma classe que você tem fora do plano tem meta de 0%.',
+      set: 'Definir metas',
+      edit: 'Editar metas',
+      split: 'Dividir um aporte',
+      notifications: {
+        saved: 'Alocação-alvo salva',
+        cleared: 'Alocação-alvo removida'
+      },
+      form: {
+        title: 'Alocação-alvo',
+        description:
+          'A participação que cada classe de ativo deve ter na carteira, em porcentagem. As metas devem somar 100%; limpe todas as classes para removê-las.',
+        fieldLabel:
+          '<hidden>Meta de </hidden>{type}<hidden>, em porcentagem</hidden>',
+        current: 'Hoje {share}',
+        notHeld: 'Sem posição',
+        status: {
+          whole: 'Soma {whole}',
+          short: '{total} até agora, faltam {remaining} para distribuir',
+          over: '{total} até agora, {over} acima de {whole}',
+          cleared: 'Sem metas: salvar as remove'
+        },
+        failed: 'Não foi possível salvar as metas',
+        save: 'Salvar metas'
+      }
+    },
+    contribution: {
+      title: 'Dividir um aporte',
+      description:
+        'Informe um valor a aportar na carteira. Ele vai para as classes abaixo da meta, na proporção do que falta a cada uma depois do aporte, então nenhuma classe passa da meta.',
+      amount: 'Valor',
+      submit: 'Dividir',
+      loading: 'Dividindo o valor',
+      failed: 'Não foi possível dividir o valor',
+      caption: 'Divisão de {amount} por classe',
+      class: 'Classe',
+      share: 'Valor',
+      after: 'Participação depois',
+      targetOf: 'Meta {share}',
+      totalAfter: 'Valor da carteira depois do aporte: {value}',
+      unpriced:
+        'A divisão aparece quando todas as posições têm preço; o valor da carteira mostra quais estão faltando.',
+      basis:
+        'Calculado com os preços mais recentes e arredondado ao centavo. Indica um valor por classe, não quais ativos comprar.'
+    }
   },
   refresh: {
     done: 'Carteira recarregada',

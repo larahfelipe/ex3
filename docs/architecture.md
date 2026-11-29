@@ -140,6 +140,7 @@ values. No I/O, no Prisma beyond the decimal type, no `Request`.
 | `PositionValuation` | cost, market value and result of one position |
 | `PortfolioValuation` | portfolio positions in the base currency, filtering, sorting and allocation |
 | `PortfolioPerformance` | daily series of value, net contribution and time-weighted return |
+| `AllocationTargets` | whether a target allocation adds up to 100%, each class's gap to its target and the split of a contribution among the classes below target |
 | `PriceHistory` | the window of days still missing and the cut by closing price |
 | `CalendarDay` | a due date as a UTC calendar day: parsing, month arithmetic that holds the month's end, and leap years |
 | `FinanceMoney` | finance amounts at the currency's minor units without floating point, the split of a total into installments and a series' monthly equivalent |

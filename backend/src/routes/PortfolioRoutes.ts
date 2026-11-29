@@ -3,6 +3,7 @@ import { Router, type Application } from 'express';
 import {
   createPortfolioControllerHandler,
   deletePortfolioControllerHandler,
+  getAllocationContributionControllerHandler,
   getAllPortfoliosControllerHandler,
   getPortfolioAllocationControllerHandler,
   getPortfolioControllerHandler,
@@ -13,6 +14,7 @@ import {
   getPortfolioPositionsControllerHandler,
   getPositionFundamentalsControllerHandler,
   getPositionIndicatorsControllerHandler,
+  updateAllocationTargetsControllerHandler,
   updatePortfolioControllerHandler
 } from '@/controllers/portfolio';
 import { authMiddleware } from '@/middleware';
@@ -29,6 +31,18 @@ portfolioRouter.get(
   '/v1/portfolio/allocation',
   authMiddleware,
   getPortfolioAllocationControllerHandler as Application
+);
+
+portfolioRouter.get(
+  '/v1/portfolio/allocation/contribution',
+  authMiddleware,
+  getAllocationContributionControllerHandler as Application
+);
+
+portfolioRouter.put(
+  '/v1/portfolio/allocation/targets',
+  authMiddleware,
+  updateAllocationTargetsControllerHandler as Application
 );
 
 portfolioRouter.get(

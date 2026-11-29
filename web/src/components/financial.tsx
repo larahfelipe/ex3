@@ -33,7 +33,9 @@ export const HEADLINE_VALUE_CLASS = 'text-3xl font-bold';
 
 export const PROMINENT_VALUE_CLASS = 'text-lg font-semibold';
 
-const SIGNED_FORMAT: Intl.NumberFormatOptions = { signDisplay: 'exceptZero' };
+export const SIGNED_FORMAT: Intl.NumberFormatOptions = {
+  signDisplay: 'exceptZero'
+};
 
 const CHANGE_ARROWS: Record<ValueSign, LucideIcon | undefined> = {
   negative: TrendingDown,

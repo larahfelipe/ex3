@@ -15,6 +15,7 @@ const {
   formatList,
   formatMoney,
   formatPercent,
+  formatPercentagePoints,
   formatPrice,
   formatQuantity,
   formatUnitAmount
@@ -94,6 +95,21 @@ describe('numbers', () => {
     assert.equal(formatPercent('0.1234'), '12,34%');
     assert.equal(formatPercent('-0.05'), '-5%');
     assert.equal(formatPercent('0.1', { signDisplay: 'exceptZero' }), '+10%');
+  });
+
+  it('writes a difference of fractions in percentage points, without the percent sign', () => {
+    assert.equal(formatPercentagePoints('0.133333333333333334'), '13,33');
+    assert.equal(
+      formatPercentagePoints('-0.333333333333333333', {
+        signDisplay: 'exceptZero'
+      }),
+      '-33,33'
+    );
+    assert.equal(
+      formatPercentagePoints('0', { signDisplay: 'exceptZero' }),
+      '0'
+    );
+    assert.equal(english.formatPercentagePoints('0.2'), '20');
   });
 
   it('joins a list with “e”', () => {

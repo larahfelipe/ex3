@@ -400,7 +400,57 @@ export default {
     unpriced:
       'Shares appear once every position has a price; the portfolio value says which ones are missing.',
     unknownSector:
-      'Sectors are reported for companies only, so ETFs, funds, crypto and similar assets have none.'
+      'Sectors are reported for companies only, so ETFs, funds, crypto and similar assets have none.',
+    targets: {
+      shareNow: 'Now <share></share>',
+      targetOf: 'Target <share></share>',
+      gap: 'Gap',
+      points: '{points} pp',
+      gapNote:
+        "Gap is the target minus the current share, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. A class you hold outside the plan has a target of 0%.",
+      set: 'Set targets',
+      edit: 'Edit targets',
+      split: 'Split a contribution',
+      notifications: {
+        saved: 'Target allocation saved',
+        cleared: 'Target allocation removed'
+      },
+      form: {
+        title: 'Target allocation',
+        description:
+          'The share of the portfolio each asset class should hold, in percent. The targets must add up to 100%; clear every class to remove them.',
+        fieldLabel: '{type}<hidden> target, in percent</hidden>',
+        current: 'Now {share}',
+        notHeld: 'Not held',
+        status: {
+          whole: 'Adds up to {whole}',
+          short: '{total} so far, {remaining} left to allocate',
+          over: '{total} so far, {over} more than {whole}',
+          cleared: 'No targets: saving removes them'
+        },
+        failed: "Couldn't save the targets",
+        save: 'Save targets'
+      }
+    },
+    contribution: {
+      title: 'Split a contribution',
+      description:
+        'Enter an amount to add to the portfolio. It goes to the classes below target, in proportion to what each lacks once the amount is in, so no class passes its target.',
+      amount: 'Amount',
+      submit: 'Split',
+      loading: 'Splitting the amount',
+      failed: "Couldn't split the amount",
+      caption: 'Split of {amount} by class',
+      class: 'Class',
+      share: 'Amount',
+      after: 'Share after',
+      targetOf: 'Target {share}',
+      totalAfter: 'Portfolio value after the contribution: {value}',
+      unpriced:
+        'The split appears once every position has a price; the portfolio value says which ones are missing.',
+      basis:
+        'Worked out from the latest prices and rounded to the cent. It names an amount per class, not which assets to buy.'
+    }
   },
   refresh: {
     done: 'Portfolio reloaded',

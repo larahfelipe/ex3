@@ -106,6 +106,13 @@ export const queryKeys = {
     ] as const,
   allocation: (portfolioId: PortfolioId) =>
     [...portfolioScope(portfolioId), 'allocation'] as const,
+  allocationContribution: (portfolioId: PortfolioId, amount: string | null) =>
+    [
+      ...portfolioScope(portfolioId),
+      'allocation',
+      'contribution',
+      amount
+    ] as const,
   income: (portfolioId: PortfolioId) =>
     [...portfolioScope(portfolioId), 'income'] as const,
   performance: (portfolioId: PortfolioId, params: PerformanceParams) =>

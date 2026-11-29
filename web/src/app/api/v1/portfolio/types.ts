@@ -59,6 +59,14 @@ export type PortfolioPosition = WithBaseCurrency &
 
 type AllocationShare = Pick<PortfolioPosition, 'marketValue' | 'allocation'>;
 
+export type AllocationTarget = Record<'type', InstrumentType> &
+  Record<'share', DecimalString>;
+
+export type TargetComparison = Record<'type', InstrumentType> &
+  Record<'target', DecimalString> &
+  AllocationShare &
+  Partial<Record<'gap' | 'gapValue', DecimalString>>;
+
 export type PortfolioAllocation = WithBaseCurrency &
   Pick<PortfolioOverview, 'totalValue'> & {
     byAsset: Array<
@@ -67,7 +75,34 @@ export type PortfolioAllocation = WithBaseCurrency &
     byType: Array<Record<'type', InstrumentType> & AllocationShare>;
     bySector: Array<Record<'sector', Maybe<string>> & AllocationShare>;
     byCurrency: Array<Record<'currency', Maybe<string>> & AllocationShare>;
+    targets?: Array<TargetComparison>;
   };
+
+export type UpdateAllocationTargetsRequestPayload = PortfolioScopeParams &
+  Record<'targets', Array<AllocationTarget>>;
+
+export type UpdateAllocationTargetsResponseData = Record<
+  'targets',
+  Array<AllocationTarget>
+> &
+  Record<'message', string>;
+
+export type GetAllocationContributionRequestParams = PortfolioScopeParams &
+  Record<'amount', DecimalString>;
+
+export type ContributionShare = Record<'type', InstrumentType> &
+  Record<'target', DecimalString> &
+  Partial<
+    Record<
+      'marketValue' | 'contribution' | 'marketValueAfter' | 'allocationAfter',
+      DecimalString
+    >
+  >;
+
+export type GetAllocationContributionResponseData = WithBaseCurrency &
+  Record<'amount', DecimalString> &
+  Partial<Record<'totalValue' | 'totalValueAfter', DecimalString>> &
+  Record<'byType', Array<ContributionShare>>;
 
 export type GetPortfolioOverviewResponseData = PortfolioOverview &
   Record<'marketData', MarketDataStatus>;

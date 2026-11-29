@@ -1,5 +1,6 @@
 export * from './CreatePortfolioService';
 export * from './DeletePortfolioService';
+export * from './GetAllocationContributionService';
 export * from './GetAllPortfoliosService';
 export * from './GetPortfolioAllocationService';
 export * from './GetPortfolioIncomeService';
@@ -10,4 +11,5 @@ export * from './GetPortfolioPositionsService';
 export * from './GetPortfolioService';
 export * from './GetPositionFundamentalsService';
 export * from './GetPositionIndicatorsService';
+export * from './UpdateAllocationTargetsService';
 export * from './UpdatePortfolioService';

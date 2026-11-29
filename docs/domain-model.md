@@ -21,6 +21,7 @@ never moves a position. Its model and rules are in
 User
  └── Portfolio ─┬── Transaction ──► Instrument ◄── MarketQuote
                 ├── Position ─────► Instrument
+                ├── AllocationTarget
                 └── TransactionImport ◄── Transaction (importId)
 ```
 
@@ -31,6 +32,7 @@ User
 | `Instrument` | The tradable market asset: stock, ETF, fund, REIT, crypto, bond, cash. From the global catalog, shared by every user, or private to whoever registered it. | none in the catalog; a `User` when private | `(ownerId, symbol)`, with the catalog counted as a single owner |
 | `Transaction` | A financial event of a portfolio over an instrument. The source of truth of every movement. | a `Portfolio` | `id` |
 | `Position` | How much of an instrument a portfolio holds and at what cost. A projection derived from the transactions, never edited directly. | a `Portfolio` | `(portfolioId, instrumentId)` |
+| `AllocationTarget` | The share of a portfolio's value one asset class should hold, set by the user. A portfolio's targets form one plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, type)` |
 | `TransactionImport` | One file imported into a portfolio: its name, digest, formats, counts and the positions it opened, kept after an undo with `undoneAt`. See [`transaction-import.md`](transaction-import.md). | a `Portfolio` | `id` |
 | `MarketQuote` | The close of one trading day of an instrument, with currency and source. | — | `(instrumentId, timestamp, source)`, with `timestamp` at the start of the day in UTC |
 
@@ -60,8 +62,8 @@ it, and nothing clears it. The web applies it at sign-in; see
 
 Every account has at least one portfolio: sign-up creates the first, with the
 name registration gives it or `Main`, and deleting the last one answers `422`.
-Deleting a portfolio removes its positions and transactions in the same
-serializable transaction; the instruments stay registered. `name` changes at any
+Deleting a portfolio removes its positions, transactions, imports and target
+allocation in the same serializable transaction; the instruments stay registered. `name` changes at any
 time, and `baseCurrency` only while the portfolio has no transaction (`422`),
 because the web records a new transaction in the base currency and a position
 already open in another currency would refuse the write
@@ -396,6 +398,37 @@ values in its `baseCurrency`, also in
   distribution is not paginated.
 * A portfolio with no positions with units answers `totalValue` `0` and empty
   distributions.
+
+### Target allocation
+
+A portfolio may hold a target allocation: the share of its value each asset
+class (`Instrument.type`) should have, set by the user and stored in the
+`allocation_targets` table, one row per portfolio and class, with `share` in
+`DECIMAL(38,18)`. The comparison and the split are in
+`backend/src/domain/AllocationTargets.ts`.
+
+* A plan is replaced as a whole by `PUT /v1/portfolio/allocation/targets`. Each
+  `share` is a fraction above 0 and at most 1, with up to 4 places (a
+  hundredth of a percentage point), each class appears once, and the shares add
+  up to exactly 1. An empty list removes the plan. The database checks the
+  range and the scale; the application checks the sum.
+* A held class left out of the plan counts as a target of `0`, so a plan always
+  covers the whole portfolio.
+* With a plan, `GET /v1/portfolio/allocation` adds `targets`: one item per
+  class that is planned or held, in code order, with `type`, `target`,
+  `marketValue` (`0` for a class not held) and, when the class has
+  `allocation`, `allocation`, `gap` and `gapValue`. `gap` is
+  `target − allocation`, exact, and `gapValue` is `target × totalValue −
+  marketValue`, truncated to 18 places: positive below target, negative above
+  it. With no `totalValue`, or with it zero, no item has a gap, as no group has
+  `allocation`.
+* `GET /v1/portfolio/allocation/contribution` splits an amount in the base
+  currency across the classes below target, in proportion to what each lacks
+  once the amount is added, to the currency's minor unit; see
+  [Target allocation](financial-rules.md#target-allocation). It writes nothing:
+  it is a calculation over the latest quotes, not a recorded contribution, and
+  it names an amount per class, not which assets to buy.
+* Deleting a portfolio deletes its plan.
 
 ### Portfolio income
 
@@ -757,13 +790,8 @@ storage.
   contributions and withdrawals are a record of flow alone.
 * **`ADJUSTMENT`.** What may be adjusted and with what effect on quantity and
   cost.
-* **Portfolio goals.** Evaluated and left out for now. A target allocation or
-  a goal's progress needs what the model does not hold: targets the user sets,
-  per portfolio and per asset or class, stored and validated (shares that add
-  up to at most 100%, a goal's amount, currency and date), with their own
-  routes and screens. Without them, any gap or suggestion would be the
-  product's opinion, not the user's plan, so no rebalancing hint is derived
-  from the current allocation. With targets in place, the gap per group is
-  `target − allocation` over the shares `GET /v1/portfolio/allocation` already
-  computes, and a group without `allocation` would show no gap rather than a
-  guessed one.
+* **Portfolio goals.** A goal's amount, currency and date, and its progress,
+  are still left out. The target allocation, by asset class only, is in
+  [Target allocation](#target-allocation); a target per asset and buy or sell
+  suggestions are not offered, so the split of a contribution names an amount
+  per class and no asset.

@@ -13,7 +13,9 @@ scale of 18 places.
 
 * **Truncation.** Every exposed result is truncated **toward zero** at the
   column's scale (18 places). Nothing is ever rounded up: a displayed value is
-  never greater than the computed one.
+  never greater than the computed one. The split of a contribution is the one
+  exception, so its parts add up to the amount; see
+  [Target allocation](#target-allocation).
 * **Intermediate precision.** The ledger replay computes with
   `2 × 38 + 1 = 77` digits and the valuation with `4 × 38 = 152`, enough that no
   intermediate operation rounds before the final truncation.
@@ -165,6 +167,53 @@ the API's own `allocation` strings in `bigint` units of `10⁻¹⁸`
 (`concentrationOf`, `web/src/lib/decimal.ts`), so the figure is exact and never
 recomputed from values; with a single position or a position without a share,
 nothing is said.
+
+## Target allocation
+
+The user's plan: one target share per asset class, from `0.0001` to `1`, adding
+up to exactly `1`. A held class left out of the plan has a target of `0`.
+
+```text
+gap(class)      = target − allocation                      (exact; absent if allocation is absent)
+gapValue(class) = ⌊target × totalValue − marketValue⌋₁₈
+```
+
+A positive gap is below target and a negative one above it, in fractions the
+web shows as percentage points. Both are absent while a position of the class
+has no value, or while `totalValue` is absent or zero.
+
+**Splitting a contribution.** For an amount `C` in the base currency, a class
+with target `tᵢ` and value `vᵢ`, and `T = totalValue`:
+
+```text
+shortfallᵢ       = max(0, tᵢ × (T + C) − vᵢ)
+exactᵢ           = C × shortfallᵢ ÷ Σ shortfall
+contributionᵢ    = ⌊exactᵢ⌋ at the currency's minor unit, plus one minor unit
+                   for each class with the largest remainders, until Σ = C
+allocationAfterᵢ = ⌊(vᵢ + contributionᵢ) ÷ (T + C)⌋₁₈
+```
+
+The leftover minor units are the one exception to truncation: the parts must
+add up to the amount the user typed, so each is its truncation or one minor
+unit above it, by largest remainder, and a tie goes to the first class in code
+order.
+
+The targets add up to 1 and the values to at most `T`, so `Σ shortfall ≥ C`:
+no class receives more than it lacks, beyond the one minor unit a remainder
+may add, and a class whose value already reaches its target of the total after
+the amount (`tᵢ × (T + C) ≤ vᵢ`) receives nothing. With `T = 0` the
+amount is split by the targets alone. An amount with more places than the
+currency's minor units answers `400`, and a portfolio with no plan `422`. While
+any position has no value, the split goes out without `totalValue`,
+`totalValueAfter` and the per-class amounts, rather than splitting over part
+of the portfolio.
+
+The split is computed from the latest quotes and recorded nowhere: it is a
+calculation for the user to act on, not a contribution, and it names an amount
+per class, not which assets to buy.
+
+`compareWithTargets` and `splitContribution`, in
+`backend/src/domain/AllocationTargets.ts`
 
 ## Performance
 
@@ -402,8 +451,10 @@ the input those numbers would need, and no web screen displays a risk measure.
 
 ## What these definitions do not do
 
-* **There are no portfolio goals or rebalancing hints.** No target allocation
-  is stored, so no gap or suggestion is computed; see
+* **There are no portfolio goals, targets per asset or trade suggestions.** The
+  target allocation is by asset class only, and the split of a contribution
+  says how much goes to each class, never which asset to buy or sell; see
+  [Target allocation](#target-allocation) and
   [Open decisions](domain-model.md#open-decisions).
 * **Recorded income is not converted.** `GET /v1/portfolio/income` keeps each
   currency apart; see [Dividends](#dividends).

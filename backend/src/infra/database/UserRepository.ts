@@ -121,6 +121,9 @@ export class UserRepository {
       await transactionClient.transactionImport.deleteMany({
         where: ownedByUser
       });
+      await transactionClient.allocationTarget.deleteMany({
+        where: ownedByUser
+      });
       await transactionClient.marketQuote.deleteMany({
         where: { instrument: { ownerId: id } }
       });

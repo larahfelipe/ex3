@@ -9,6 +9,7 @@ import {
   formatList,
   formatMoney,
   formatPercent,
+  formatPercentagePoints,
   formatPrice,
   formatQuantity,
   formatUnitAmount
@@ -40,6 +41,7 @@ const LOCALE_FORMATTERS = {
   formatList,
   formatMoney,
   formatPercent,
+  formatPercentagePoints,
   formatPrice,
   formatQuantity,
   formatUnitAmount,

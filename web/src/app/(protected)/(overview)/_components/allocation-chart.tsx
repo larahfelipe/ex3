@@ -2,20 +2,29 @@ import { useId, useState, type CSSProperties, type FC } from 'react';
 
 import Link from 'next/link';
 
+import { Split, Target } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type {
   InstrumentType,
-  PortfolioAllocation
+  PortfolioAllocation,
+  TargetComparison
 } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { assetDetailRoute } from '@/common/constants';
 import { EmptyState, LoadingState } from '@/components/data-state';
-import { Money, Percentage, UnavailableValue } from '@/components/financial';
+import {
+  Money,
+  Percentage,
+  SIGNED_FORMAT,
+  UnavailableValue
+} from '@/components/financial';
 import { InfoNote } from '@/components/info-note';
 import { QuerySection } from '@/components/query-section';
 import { SlideTransition } from '@/components/slide-transition';
 import {
+  Button,
+  DialogPresence,
   SegmentedControl,
   SegmentedControlItem,
   Skeleton,
@@ -28,12 +37,23 @@ import {
   TableRow,
   TableRowHeader
 } from '@/components/ui';
-import { useAllocation } from '@/hooks/use-portfolio';
+import {
+  useAllocation,
+  useUpdateAllocationTargets
+} from '@/hooks/use-portfolio';
 import { useFormat } from '@/i18n/format';
-import { DECIMAL_COLUMN, decimalOfUnits, unitsOf } from '@/lib/decimal';
+import {
+  DECIMAL_COLUMN,
+  decimalOfUnits,
+  isNonzeroDecimal,
+  unitsOf
+} from '@/lib/decimal';
 import type { SlideDirection } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { DecimalString } from '@/types';
+
+import { AllocationTargetsDialog } from './allocation-targets-dialog';
+import { ContributionSplitDialog } from './contribution-split-dialog';
 
 type AllocationChartProps = Record<'portfolio', Portfolio>;
 
@@ -44,7 +64,12 @@ type AllocationViewSelection = Record<'view', AllocationView> &
 
 type AllocationColor = Record<'arc' | 'swatch', string>;
 
-type AllocationGroup = Omit<PortfolioAllocation['byType'][number], 'type'> &
+type AllocationDialog = 'targets' | 'contribution';
+
+type TypeShare = PortfolioAllocation['byType'][number] &
+  Partial<Pick<TargetComparison, 'target' | 'gap' | 'gapValue'>>;
+
+type AllocationGroup = Omit<TypeShare, 'type'> &
   Record<'key' | 'label', string> &
   Partial<Record<'description' | 'href', string>> &
   Record<'color', AllocationColor>;
@@ -125,17 +150,20 @@ const availableViewsOf = ({
   );
 
 const groupsOf = (
-  { byType, byAsset, bySector, byCurrency }: PortfolioAllocation,
+  { byType, byAsset, bySector, byCurrency, targets }: PortfolioAllocation,
   view: AllocationView,
   labels: GroupLabels
 ): Array<Omit<AllocationGroup, 'color'>> => {
   switch (view) {
-    case 'type':
-      return byType.map(({ type, ...share }) => ({
+    case 'type': {
+      const typeShares: Array<TypeShare> = targets ?? byType;
+
+      return typeShares.map(({ type, ...share }) => ({
         key: type,
         label: labels.typeOf(type),
         ...share
       }));
+    }
     case 'sector':
       return bySector.map(({ sector, ...share }) => ({
         key: sector ?? UNKNOWN_GROUP_KEY,
@@ -345,12 +373,15 @@ const AllocationRing: FC<AllocationRingProps> = ({
 
 export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
   const allocationQuery = useAllocation(portfolio);
+  const { mutateAsync: updateTargets } = useUpdateAllocationTargets();
   const t = useTranslations('investments');
-  const { currencyNameOf, formatPercent } = useFormat();
+  const { currencyNameOf, formatPercent, formatPercentagePoints } = useFormat();
   const [viewSelection, setViewSelection] = useState<AllocationViewSelection>({
     view: 'asset',
     direction: 1
   });
+  const [dialog, setDialog] = useState<AllocationDialog | null>(null);
+  const closeDialog = () => setDialog(null);
   const viewInputName = useId();
   const hasGroups =
     allocationQuery.data !== undefined &&
@@ -364,193 +395,327 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
     : 'asset';
 
   return (
-    <QuerySection
-      title={t('allocation.title')}
-      query={allocationQuery}
-      errorMessage={t('allocation.loadFailed')}
-      action={
-        hasGroups && (
-          <fieldset className="min-w-0 max-sm:w-full">
-            <legend className="sr-only">{t('allocation.groupBy')}</legend>
+    <>
+      <QuerySection
+        title={t('allocation.title')}
+        query={allocationQuery}
+        errorMessage={t('allocation.loadFailed')}
+        action={
+          hasGroups && (
+            <fieldset className="min-w-0 max-sm:w-full">
+              <legend className="sr-only">{t('allocation.groupBy')}</legend>
 
-            <SegmentedControl isFullWidthBelowSm>
-              {availableViews.map((view) => (
-                <SegmentedControlItem
-                  key={view}
-                  name={viewInputName}
-                  value={view}
-                  checked={view === selectedView}
-                  onChange={() =>
-                    setViewSelection({
-                      view,
-                      direction:
-                        ALLOCATION_VIEWS.indexOf(view) >
-                        ALLOCATION_VIEWS.indexOf(selectedView)
-                          ? 1
-                          : -1
-                    })
-                  }
-                >
-                  {t(`allocation.views.${view}`)}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </fieldset>
-        )
-      }
-      loading={
-        <LoadingState label={t('allocation.loading')}>
-          <div className="@container">
-            <div className={CHART_LAYOUT_CLASS_NAME}>
-              <Skeleton
-                aria-hidden="true"
-                className="size-48 shrink-0 rounded-full"
-              />
-
-              <Skeleton aria-hidden="true" className="h-40 w-full" />
-            </div>
-          </div>
-        </LoadingState>
-      }
-      empty={<EmptyState message={t('allocation.empty')} />}
-      isEmpty={({ byType }) => byType.length === 0}
-    >
-      {(portfolioAllocation) => {
-        const groups = selectAllocationGroups(
-          portfolioAllocation,
-          selectedView,
-          {
-            typeOf: (type) => t(`instrumentTypes.${type}`),
-            currencyNameOf,
-            noSector: t('allocation.noSector'),
-            noCurrency: t('allocation.noCurrency')
-          }
-        );
-        const caption = t(`allocation.captions.${selectedView}`);
-        const isUnpriced = portfolioAllocation.totalValue === undefined;
-        const hasUnknownSector =
-          selectedView === 'sector' &&
-          portfolioAllocation.bySector.some(({ sector }) => sector === null);
-        const concentration =
-          selectedView === 'asset' ? concentrationOf(groups) : null;
-
-        return (
-          <SlideTransition
-            panelKey={selectedView}
-            direction={viewSelection.direction}
-          >
-            <div className="space-y-4 @container">
+              <SegmentedControl isFullWidthBelowSm>
+                {availableViews.map((view) => (
+                  <SegmentedControlItem
+                    key={view}
+                    name={viewInputName}
+                    value={view}
+                    checked={view === selectedView}
+                    onChange={() =>
+                      setViewSelection({
+                        view,
+                        direction:
+                          ALLOCATION_VIEWS.indexOf(view) >
+                          ALLOCATION_VIEWS.indexOf(selectedView)
+                            ? 1
+                            : -1
+                      })
+                    }
+                  >
+                    {t(`allocation.views.${view}`)}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </fieldset>
+          )
+        }
+        loading={
+          <LoadingState label={t('allocation.loading')}>
+            <div className="@container">
               <div className={CHART_LAYOUT_CLASS_NAME}>
-                <AllocationRing
-                  groups={groups}
-                  totalValue={portfolioAllocation.totalValue}
-                  baseCurrency={portfolioAllocation.baseCurrency}
+                <Skeleton
+                  aria-hidden="true"
+                  className="size-48 shrink-0 rounded-full"
                 />
 
-                <Table label={caption} regionClassName="lg:max-h-96">
-                  <TableCaption className="sr-only">{caption}</TableCaption>
-
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>
-                        {t(`allocation.views.${selectedView}`)}
-                      </TableHead>
-
-                      <TableHead className="text-right">
-                        {t('metrics.share')}
-                      </TableHead>
-
-                      <TableHead className="text-right">
-                        {t('metrics.value')}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-
-                  <TableBody>
-                    {groups.map(
-                      ({
-                        key,
-                        label,
-                        description,
-                        href,
-                        marketValue,
-                        allocation,
-                        color
-                      }) => (
-                        <TableRow key={key}>
-                          <TableRowHeader>
-                            <div className="flex items-center gap-2">
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  'size-2.5 shrink-0 rounded-full',
-                                  allocation !== undefined && color.swatch
-                                )}
-                              />
-
-                              <div className="flex min-w-0 flex-col">
-                                {href === undefined ? (
-                                  <span className="font-medium">{label}</span>
-                                ) : (
-                                  <Link
-                                    href={href}
-                                    className="w-fit rounded-sm font-medium underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                                  >
-                                    {label}
-                                  </Link>
-                                )}
-
-                                {description !== undefined && (
-                                  <span className="text-xs text-muted-foreground">
-                                    {description}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </TableRowHeader>
-
-                          <TableCell className="text-right font-medium">
-                            <Percentage value={allocation} />
-                          </TableCell>
-
-                          <TableCell className="text-right">
-                            <Money
-                              value={marketValue}
-                              currency={portfolioAllocation.baseCurrency}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      )
-                    )}
-                  </TableBody>
-                </Table>
+                <Skeleton aria-hidden="true" className="h-40 w-full" />
               </div>
-
-              {concentration && (
-                <p className="text-sm text-muted-foreground">
-                  {concentration.topShare === undefined
-                    ? t('allocation.concentration.largest', {
-                        symbol: concentration.label,
-                        share: formatPercent(concentration.share)
-                      })
-                    : t('allocation.concentration.largestAndTop', {
-                        symbol: concentration.label,
-                        share: formatPercent(concentration.share),
-                        count: TOP_POSITIONS_COUNT,
-                        topShare: formatPercent(concentration.topShare)
-                      })}
-                </p>
-              )}
-
-              {isUnpriced && <InfoNote>{t('allocation.unpriced')}</InfoNote>}
-
-              {hasUnknownSector && (
-                <InfoNote>{t('allocation.unknownSector')}</InfoNote>
-              )}
             </div>
-          </SlideTransition>
-        );
-      }}
-    </QuerySection>
+          </LoadingState>
+        }
+        empty={<EmptyState message={t('allocation.empty')} />}
+        isEmpty={({ byType }) => byType.length === 0}
+      >
+        {(portfolioAllocation) => {
+          const groups = selectAllocationGroups(
+            portfolioAllocation,
+            selectedView,
+            {
+              typeOf: (type) => t(`instrumentTypes.${type}`),
+              currencyNameOf,
+              noSector: t('allocation.noSector'),
+              noCurrency: t('allocation.noCurrency')
+            }
+          );
+          const caption = t(`allocation.captions.${selectedView}`);
+          const isUnpriced = portfolioAllocation.totalValue === undefined;
+          const hasUnknownSector =
+            selectedView === 'sector' &&
+            portfolioAllocation.bySector.some(({ sector }) => sector === null);
+          const concentration =
+            selectedView === 'asset' ? concentrationOf(groups) : null;
+          const hasTargets = portfolioAllocation.targets !== undefined;
+          const comparesTargets = selectedView === 'type' && hasTargets;
+
+          return (
+            <SlideTransition
+              panelKey={selectedView}
+              direction={viewSelection.direction}
+            >
+              <div className="space-y-4 @container">
+                <div className={CHART_LAYOUT_CLASS_NAME}>
+                  <AllocationRing
+                    groups={groups}
+                    totalValue={portfolioAllocation.totalValue}
+                    baseCurrency={portfolioAllocation.baseCurrency}
+                  />
+
+                  <Table label={caption} regionClassName="lg:max-h-96">
+                    <TableCaption className="sr-only">{caption}</TableCaption>
+
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>
+                          {t(`allocation.views.${selectedView}`)}
+                        </TableHead>
+
+                        {comparesTargets ? (
+                          <TableHead className="text-right">
+                            {t('allocation.targets.gap')}
+                          </TableHead>
+                        ) : (
+                          <>
+                            <TableHead className="text-right">
+                              {t('metrics.share')}
+                            </TableHead>
+
+                            <TableHead className="text-right">
+                              {t('metrics.value')}
+                            </TableHead>
+                          </>
+                        )}
+                      </TableRow>
+                    </TableHeader>
+
+                    <TableBody>
+                      {groups.map(
+                        ({
+                          key,
+                          label,
+                          description,
+                          href,
+                          marketValue,
+                          allocation,
+                          target,
+                          gap,
+                          gapValue,
+                          color
+                        }) => (
+                          <TableRow key={key}>
+                            <TableRowHeader>
+                              <div className="flex items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'size-2.5 shrink-0 rounded-full',
+                                    allocation !== undefined &&
+                                      isNonzeroDecimal(allocation) &&
+                                      color.swatch
+                                  )}
+                                />
+
+                                <div className="flex min-w-0 flex-col">
+                                  {href === undefined ? (
+                                    <span className="font-medium">{label}</span>
+                                  ) : (
+                                    <Link
+                                      href={href}
+                                      className="w-fit rounded-sm font-medium underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                                    >
+                                      {label}
+                                    </Link>
+                                  )}
+
+                                  {comparesTargets ? (
+                                    <span className="flex flex-col text-xs text-muted-foreground tabular-nums">
+                                      <span>
+                                        <Money
+                                          value={marketValue}
+                                          currency={
+                                            portfolioAllocation.baseCurrency
+                                          }
+                                        />
+                                      </span>
+
+                                      <span>
+                                        {t.rich('allocation.targets.shareNow', {
+                                          share: () => (
+                                            <Percentage value={allocation} />
+                                          )
+                                        })}
+                                      </span>
+
+                                      <span>
+                                        {t.rich('allocation.targets.targetOf', {
+                                          share: () => (
+                                            <Percentage value={target} />
+                                          )
+                                        })}
+                                      </span>
+                                    </span>
+                                  ) : (
+                                    description !== undefined && (
+                                      <span className="text-xs text-muted-foreground">
+                                        {description}
+                                      </span>
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                            </TableRowHeader>
+
+                            {comparesTargets ? (
+                              <TableCell className="text-right">
+                                {gap === undefined ? (
+                                  <UnavailableValue />
+                                ) : (
+                                  <div className="flex flex-col items-end">
+                                    <span className="font-medium whitespace-nowrap">
+                                      {t('allocation.targets.points', {
+                                        points: formatPercentagePoints(
+                                          gap,
+                                          SIGNED_FORMAT
+                                        )
+                                      })}
+                                    </span>
+
+                                    <span className="text-xs whitespace-nowrap text-muted-foreground">
+                                      <Money
+                                        value={gapValue}
+                                        currency={
+                                          portfolioAllocation.baseCurrency
+                                        }
+                                        signed
+                                      />
+                                    </span>
+                                  </div>
+                                )}
+                              </TableCell>
+                            ) : (
+                              <>
+                                <TableCell className="text-right font-medium">
+                                  <Percentage value={allocation} />
+                                </TableCell>
+
+                                <TableCell className="text-right">
+                                  <Money
+                                    value={marketValue}
+                                    currency={portfolioAllocation.baseCurrency}
+                                  />
+                                </TableCell>
+                              </>
+                            )}
+                          </TableRow>
+                        )
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {concentration && (
+                  <p className="text-sm text-muted-foreground">
+                    {concentration.topShare === undefined
+                      ? t('allocation.concentration.largest', {
+                          symbol: concentration.label,
+                          share: formatPercent(concentration.share)
+                        })
+                      : t('allocation.concentration.largestAndTop', {
+                          symbol: concentration.label,
+                          share: formatPercent(concentration.share),
+                          count: TOP_POSITIONS_COUNT,
+                          topShare: formatPercent(concentration.topShare)
+                        })}
+                  </p>
+                )}
+
+                {isUnpriced && <InfoNote>{t('allocation.unpriced')}</InfoNote>}
+
+                {hasUnknownSector && (
+                  <InfoNote>{t('allocation.unknownSector')}</InfoNote>
+                )}
+
+                {comparesTargets && (
+                  <InfoNote>{t('allocation.targets.gapNote')}</InfoNote>
+                )}
+
+                {selectedView === 'type' && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => setDialog('targets')}
+                    >
+                      <Target aria-hidden="true" className="size-4" />
+
+                      {hasTargets
+                        ? t('allocation.targets.edit')
+                        : t('allocation.targets.set')}
+                    </Button>
+
+                    {hasTargets && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        onClick={() => setDialog('contribution')}
+                      >
+                        <Split aria-hidden="true" className="size-4" />
+
+                        {t('allocation.targets.split')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </SlideTransition>
+          );
+        }}
+      </QuerySection>
+
+      <DialogPresence>
+        {dialog === 'targets' && allocationQuery.data !== undefined && (
+          <AllocationTargetsDialog
+            key="targets"
+            allocation={allocationQuery.data}
+            onCancel={closeDialog}
+            onSubmit={async (targets) => {
+              await updateTargets({ portfolioId: portfolio.id, targets });
+              closeDialog();
+            }}
+          />
+        )}
+
+        {dialog === 'contribution' && allocationQuery.data !== undefined && (
+          <ContributionSplitDialog
+            key="contribution"
+            portfolio={portfolio}
+            baseCurrency={allocationQuery.data.baseCurrency}
+            onClose={closeDialog}
+          />
+        )}
+      </DialogPresence>
+    </>
   );
 };

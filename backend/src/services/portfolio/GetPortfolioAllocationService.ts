@@ -1,3 +1,7 @@
+import {
+  compareWithTargets,
+  type TargetComparison
+} from '@/domain/AllocationTargets';
 import type { MarketDataProvider } from '@/domain/MarketDataProvider';
 import {
   allocatePortfolio,
@@ -49,9 +53,18 @@ export class GetPortfolioAllocationService {
       { userId, portfolioId }
     );
 
-    return allocatePortfolio(
-      await quoteHoldings(this.marketDataProvider, holdings)
-    );
+    const [quotedHoldings, targets] = await Promise.all([
+      quoteHoldings(this.marketDataProvider, holdings),
+      this.portfolioRepository.getAllocationTargets({ portfolioId })
+    ]);
+    const allocation = allocatePortfolio(quotedHoldings);
+
+    return {
+      ...allocation,
+      ...(targets.length > 0 && {
+        targets: compareWithTargets(allocation, targets)
+      })
+    };
   }
 }
 
@@ -60,5 +73,6 @@ namespace GetPortfolioAllocationService {
     userId: string;
     portfolioId: string;
   };
-  export type Result = PortfolioAllocation;
+  export type Result = PortfolioAllocation &
+    Partial<Record<'targets', Array<TargetComparison>>>;
 }

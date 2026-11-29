@@ -32,6 +32,7 @@ model Portfolio {
   positions    Position[]
   transactions Transaction[]
   imports      TransactionImport[]
+  targets      AllocationTarget[]
   user         User?               @relation(fields: [userId], references: [id])
   userId       String
   createdAt    DateTime            @default(now())
@@ -40,6 +41,18 @@ model Portfolio {
   @@unique([userId, nameKey])
   @@index([userId])
   @@map("portfolios")
+}
+
+model AllocationTarget {
+  portfolio   Portfolio      @relation(fields: [portfolioId], references: [id])
+  portfolioId String
+  type        InstrumentType
+  share       Decimal        @db.Decimal(38, 18)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@id([portfolioId, type])
+  @@map("allocation_targets")
 }
 
 enum InstrumentType {
