@@ -2,33 +2,71 @@
 
 import { useCallback, useRef } from 'react';
 
-export const useFocusReturn = () => {
+const FIELD_SELECTOR =
+  'input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), [role="combobox"]:not([aria-disabled="true"])';
+
+type AutoFocusHandlers = Partial<
+  Record<'onOpenAutoFocus' | 'onCloseAutoFocus', (event: Event) => void>
+>;
+
+export const useFocusReturn = ({
+  onOpenAutoFocus,
+  onCloseAutoFocus
+}: AutoFocusHandlers = {}) => {
   const opener = useRef<HTMLElement | null>(null);
 
-  const onOpenAutoFocus = useCallback(() => {
-    const { activeElement } = document;
-    const menuTriggerId = activeElement
-      ?.closest('[role="menu"]')
-      ?.getAttribute('aria-labelledby');
-    const menuTrigger = menuTriggerId
-      ? document.getElementById(menuTriggerId)
-      : null;
+  const handleOpenAutoFocus = useCallback(
+    (event: Event) => {
+      const { activeElement } = document;
+      const menuTriggerId = activeElement
+        ?.closest('[role="menu"]')
+        ?.getAttribute('aria-labelledby');
+      const menuTrigger = menuTriggerId
+        ? document.getElementById(menuTriggerId)
+        : null;
 
-    opener.current =
-      menuTrigger ??
-      (activeElement instanceof HTMLElement ? activeElement : null);
-  }, []);
+      opener.current =
+        menuTrigger ??
+        (activeElement instanceof HTMLElement ? activeElement : null);
 
-  const onCloseAutoFocus = useCallback((event: Event) => {
-    event.preventDefault();
+      onOpenAutoFocus?.(event);
+    },
+    [onOpenAutoFocus]
+  );
 
-    if (
-      document.activeElement?.closest('[role="dialog"], [role="alertdialog"]')
-    )
-      return;
+  const handleCloseAutoFocus = useCallback(
+    (event: Event) => {
+      onCloseAutoFocus?.(event);
 
-    opener.current?.focus();
-  }, []);
+      if (event.defaultPrevented) return;
 
-  return { onOpenAutoFocus, onCloseAutoFocus };
+      event.preventDefault();
+
+      if (
+        document.activeElement?.closest('[role="dialog"], [role="alertdialog"]')
+      )
+        return;
+
+      opener.current?.focus();
+    },
+    [onCloseAutoFocus]
+  );
+
+  return {
+    onOpenAutoFocus: handleOpenAutoFocus,
+    onCloseAutoFocus: handleCloseAutoFocus
+  };
+};
+
+export const focusContentWithoutFields = (event: Event) => {
+  const content = event.currentTarget;
+
+  if (
+    !(content instanceof HTMLElement) ||
+    content.querySelector(FIELD_SELECTOR)
+  )
+    return;
+
+  event.preventDefault();
+  content.focus();
 };

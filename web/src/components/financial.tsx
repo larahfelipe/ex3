@@ -33,6 +33,8 @@ export const HEADLINE_VALUE_CLASS = 'text-3xl font-bold';
 
 export const PROMINENT_VALUE_CLASS = 'text-lg font-semibold';
 
+export const METRIC_ROW_CLASS = 'flex flex-wrap items-start gap-x-10 gap-y-4';
+
 export const SIGNED_FORMAT: Intl.NumberFormatOptions = {
   signDisplay: 'exceptZero'
 };
@@ -127,7 +129,7 @@ export const ProfitLoss: FC<ProfitLossProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex flex-wrap items-baseline gap-x-2',
+        'inline-flex flex-wrap items-baseline gap-x-2 in-[.text-right]:justify-end',
         signedValueTone(value)
       )}
     >

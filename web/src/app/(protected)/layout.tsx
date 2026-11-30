@@ -22,6 +22,8 @@ export default async function Layout({ children }: Children) {
         {t('skipToContent')}
       </a>
 
+      <NavigationHeader />
+
       <Sidebar
         initialState={
           storedNavigationState === NAVIGATION_STATES.Collapsed
@@ -29,8 +31,6 @@ export default async function Layout({ children }: Children) {
             : NAVIGATION_STATES.Expanded
         }
       />
-
-      <NavigationHeader />
 
       <main
         id={MAIN_CONTENT_ID}

@@ -285,7 +285,7 @@ const ChartCard: FC<
     Partial<Record<'description', string>> &
     Record<'children', ReactNode>
 > = ({ id, title, description, children }) => (
-  <section aria-labelledby={id} className="min-w-0">
+  <section aria-labelledby={id} className="h-full min-w-0">
     <Card className="h-full">
       <SectionHeader id={id} title={title} description={description} />
 

@@ -15,6 +15,7 @@ import { EmptyState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
+  METRIC_ROW_CLASS,
   Money,
   ProfitLoss,
   PROMINENT_VALUE_CLASS
@@ -172,7 +173,7 @@ export const PortfolioValueCard: FC<PortfolioValueCardProps> = ({
         marketData
       }) => (
         <div className="space-y-5">
-          <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+          <dl className={METRIC_ROW_CLASS}>
             <Metric
               label={t('metrics.totalValue')}
               info={t('overview.value.definitions.totalValue', {

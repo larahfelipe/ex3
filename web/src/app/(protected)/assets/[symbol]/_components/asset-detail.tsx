@@ -21,6 +21,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
+  METRIC_ROW_CLASS,
   Money,
   Percentage,
   Price,
@@ -364,7 +365,7 @@ const MarketSection: FC<MarketSectionProps> = ({
   return (
     <DetailSection title={t('asset.market.title')}>
       <div className="space-y-3">
-        <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+        <dl className={METRIC_ROW_CLASS}>
           <Metric
             label={t('asset.market.price')}
             valueClassName={HEADLINE_VALUE_CLASS}
@@ -442,7 +443,7 @@ const PositionSection: FC<PositionSectionProps> = ({
 
   return (
     <DetailSection title={t('title')}>
-      <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+      <dl className={METRIC_ROW_CLASS}>
         <Metric label={t('marketValue')} valueClassName={HEADLINE_VALUE_CLASS}>
           <Money value={marketValue} currency={baseCurrency} />
         </Metric>
@@ -498,7 +499,7 @@ const PositionReturns: FC<PositionReturnsProps> = ({
 
   return (
     <div className="space-y-5">
-      <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+      <dl className={METRIC_ROW_CLASS}>
         <Metric
           label={t('realizedProfitLoss')}
           valueClassName={HEADLINE_VALUE_CLASS}
