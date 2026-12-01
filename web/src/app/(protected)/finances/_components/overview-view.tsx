@@ -286,10 +286,10 @@ const ChartCard: FC<
     Record<'children', ReactNode>
 > = ({ id, title, description, children }) => (
   <section aria-labelledby={id} className="h-full min-w-0">
-    <Card className="h-full">
+    <Card className="flex h-full flex-col">
       <SectionHeader id={id} title={title} description={description} />
 
-      <CardContent>{children}</CardContent>
+      <CardContent className="flex flex-1 flex-col">{children}</CardContent>
     </Card>
   </section>
 );
