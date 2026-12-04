@@ -52,8 +52,6 @@ export const FINANCE_SERIES_COLORS: ReadonlyArray<SeriesColor> = [
   { bar: 'bg-chart-3', swatch: 'bg-chart-3' }
 ];
 
-const PLOT_HEIGHT_CLASS = 'h-44';
-
 const DENSE_COLUMN_COUNT = 12;
 
 const COLUMN_GAP_CLASS = 'gap-1 @md:gap-2';
@@ -317,7 +315,7 @@ export const MonthColumnChart = <Key extends string>({
     });
 
   return (
-    <figure className="@container space-y-3">
+    <figure className="@container flex flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SeriesLegend series={series} />
 
@@ -332,13 +330,10 @@ export const MonthColumnChart = <Key extends string>({
         </Button>
       </div>
 
-      <div className="flex gap-2">
+      <div className="grid flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] @md:gap-x-2">
         <div
           aria-hidden="true"
-          className={cn(
-            'flex shrink-0 flex-col justify-between text-right text-[0.6875rem] text-muted-foreground tabular-nums @max-md:hidden',
-            PLOT_HEIGHT_CLASS
-          )}
+          className="col-start-1 row-start-2 flex flex-col justify-between text-right text-[0.6875rem] text-muted-foreground tabular-nums @max-md:hidden"
         >
           <span className="-translate-y-1/2">
             {formatCompactMoney(highest, currency)}
@@ -349,111 +344,109 @@ export const MonthColumnChart = <Key extends string>({
           </span>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <p
+        <p
+          aria-hidden="true"
+          className="col-start-2 row-start-1 mb-1 text-[0.6875rem] text-muted-foreground tabular-nums @md:hidden"
+        >
+          {formatCompactMoney(highest, currency)}
+        </p>
+
+        <div className="relative col-start-2 row-start-2 min-h-44">
+          <div
             aria-hidden="true"
-            className="mb-1 text-[0.6875rem] text-muted-foreground tabular-nums @md:hidden"
-          >
-            {formatCompactMoney(highest, currency)}
-          </p>
-
-          <div className={cn('relative', PLOT_HEIGHT_CLASS)}>
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 border-t border-border/60"
-            />
-
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-0 top-1/2 border-t border-border/60"
-            />
-
-            <ul
-              className={cn(
-                'relative flex h-full items-end border-b border-border',
-                gapClass
-              )}
-            >
-              {columns.map((column, index) => {
-                const marks = (
-                  <>
-                    <ColumnMarks
-                      column={column}
-                      series={series}
-                      layout={layout}
-                      percentOf={percentOf}
-                    />
-
-                    <ColumnTooltip
-                      column={column}
-                      series={series}
-                      currency={currency}
-                      centre={columnCentreOf(index, columns.length)}
-                      linkLabel={linkLabel}
-                    />
-                  </>
-                );
-                const markClass =
-                  'group flex h-full min-w-0 flex-1 rounded-t-sm outline-hidden hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-focus';
-
-                return (
-                  <li key={column.month} className="flex h-full min-w-0 flex-1">
-                    {column.href === undefined ? (
-                      <span
-                        role="img"
-                        aria-label={describe(column)}
-                        className={markClass}
-                      >
-                        {marks}
-                      </span>
-                    ) : (
-                      <Link
-                        href={column.href}
-                        aria-label={
-                          linkLabel === undefined
-                            ? describe(column)
-                            : t('columnWithLink', {
-                                description: describe(column),
-                                link: linkLabel
-                              })
-                        }
-                        className={markClass}
-                      >
-                        {marks}
-                      </Link>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+            className="absolute inset-x-0 top-0 border-t border-border/60"
+          />
 
           <div
             aria-hidden="true"
+            className="absolute inset-x-0 top-1/2 border-t border-border/60"
+          />
+
+          <ul
             className={cn(
-              'mt-1.5 flex text-[0.6875rem] text-muted-foreground',
+              'relative flex h-full items-end border-b border-border',
               gapClass
             )}
           >
-            {columns.map(({ month }, index) => (
-              <span
-                key={month}
-                className="@container flex min-w-0 flex-1 justify-center whitespace-nowrap"
-              >
-                {(!isDense || index % 2 === 0) && (
-                  <>
-                    <span className={labelClasses.short}>
-                      {formatShortCalendarMonth(month)}
-                    </span>
+            {columns.map((column, index) => {
+              const marks = (
+                <>
+                  <ColumnMarks
+                    column={column}
+                    series={series}
+                    layout={layout}
+                    percentOf={percentOf}
+                  />
 
-                    <span className={labelClasses.narrow}>
-                      {formatNarrowCalendarMonth(month)}
+                  <ColumnTooltip
+                    column={column}
+                    series={series}
+                    currency={currency}
+                    centre={columnCentreOf(index, columns.length)}
+                    linkLabel={linkLabel}
+                  />
+                </>
+              );
+              const markClass =
+                'group flex h-full min-w-0 flex-1 rounded-t-sm outline-hidden hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-focus';
+
+              return (
+                <li key={column.month} className="flex h-full min-w-0 flex-1">
+                  {column.href === undefined ? (
+                    <span
+                      role="img"
+                      aria-label={describe(column)}
+                      className={markClass}
+                    >
+                      {marks}
                     </span>
-                  </>
-                )}
-              </span>
-            ))}
-          </div>
+                  ) : (
+                    <Link
+                      href={column.href}
+                      aria-label={
+                        linkLabel === undefined
+                          ? describe(column)
+                          : t('columnWithLink', {
+                              description: describe(column),
+                              link: linkLabel
+                            })
+                      }
+                      className={markClass}
+                    >
+                      {marks}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div
+          aria-hidden="true"
+          className={cn(
+            'col-start-2 row-start-3 mt-1.5 flex text-[0.6875rem] text-muted-foreground',
+            gapClass
+          )}
+        >
+          {columns.map(({ month }, index) => (
+            <span
+              key={month}
+              className="@container flex min-w-0 flex-1 justify-center whitespace-nowrap"
+            >
+              {(!isDense || index % 2 === 0) && (
+                <>
+                  <span className={labelClasses.short}>
+                    {formatShortCalendarMonth(month)}
+                  </span>
+
+                  <span className={labelClasses.narrow}>
+                    {formatNarrowCalendarMonth(month)}
+                  </span>
+                </>
+              )}
+            </span>
+          ))}
         </div>
       </div>
 

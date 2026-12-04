@@ -24,8 +24,10 @@ export default {
   preferences: {
     title: 'Preferences',
     description:
-      'The interface language, which also writes dates, numbers and amounts',
+      'Interface language and appearance, saved to your account across devices',
     languageHint:
-      'Applies right away and is saved to your account, so every device you sign in on uses it.'
+      'Applies right away and is saved to your account, so every device you sign in on uses it.',
+    themeHint:
+      'Choose dark, light, or follow your operating system preference automatically.'
   }
 } as const satisfies LocaleMessages<Messages['account']>;

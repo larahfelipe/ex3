@@ -32,7 +32,29 @@ export type PaymentMethod =
 
 export type RecurrenceFrequency = 'WEEKLY' | 'MONTHLY' | 'YEARLY';
 
-export type CardBrand = 'VISA' | 'MASTERCARD';
+export type CardBrand = 'VISA' | 'MASTERCARD' | 'ELO' | 'AMEX' | 'HIPERCARD';
+
+export type IncomeCategory =
+  | 'SALARY'
+  | 'FREELANCE'
+  | 'BUSINESS'
+  | 'RENTAL'
+  | 'INVESTMENT_WITHDRAWAL'
+  | 'GIFT'
+  | 'REFUND'
+  | 'OTHER';
+
+export type IncomeStatus = 'EXPECTED' | 'OVERDUE' | 'RECEIVED' | 'CANCELLED';
+
+export type IncomeStatusFilter = IncomeStatus | 'OPEN';
+
+export type IncomeKind = 'ONE_TIME' | 'RECURRING';
+
+export type RecurringIncomeStatus = 'ACTIVE' | 'ENDED' | 'CANCELLED';
+
+export type CardStatementStatus = 'OPEN' | 'CLOSED' | 'PAID' | 'OVERDUE';
+
+export type BudgetStatus = 'OK' | 'WARNING' | 'REACHED' | 'EXCEEDED';
 
 export type ExpenseStatus = 'PENDING' | 'OVERDUE' | 'PAID' | 'CANCELLED';
 
@@ -52,6 +74,8 @@ export type FinanceEventType =
   | 'PAYMENT_RECORDED'
   | 'PAYMENT_CORRECTED'
   | 'PAYMENT_VOIDED'
+  | 'RECEIPT_RECORDED'
+  | 'RECEIPT_VOIDED'
   | 'RESCHEDULED';
 
 export type ExpenseSortField =
@@ -69,16 +93,29 @@ export type CreditCardCycle = Record<'closingDay' | 'dueDay', number>;
 
 export type CreditCardFields = Record<'name' | 'lastFourDigits', string> &
   Record<'brand', CardBrand> &
-  CreditCardCycle;
+  CreditCardCycle & {
+    creditLimit?: DecimalString | null;
+    currency?: string;
+  };
 
 export type CreditCardSummary = WithId &
-  CreditCardFields &
+  Record<'name' | 'lastFourDigits', string> &
+  Record<'brand', CardBrand> &
+  CreditCardCycle &
   Record<'deletedAt', string | null>;
 
 export type CreditCard = WithId &
   WithTimestamps &
-  CreditCardFields &
-  Record<'unpaidBillCount', number>;
+  Record<'name' | 'lastFourDigits', string> &
+  Record<'brand', CardBrand> &
+  CreditCardCycle & {
+    creditLimit?: DecimalString | null;
+    currency?: string;
+    unpaidBillCount: number;
+    committedLimit?: DecimalString;
+    availableLimit?: DecimalString | null;
+    limitUsageRatio?: DecimalString | null;
+  };
 
 type CardCharge = Record<'creditCardId', string | null> &
   Record<'creditCard', CreditCardSummary | null>;
@@ -422,11 +459,289 @@ export type FinanceNotification = Record<'key' | 'notifiedOn', string> &
   Record<'isRead', boolean> &
   Record<'expense', Expense>;
 
+export type StatementSummary = {
+  month: CalendarMonth;
+  closingDate: CalendarDay;
+  dueDate: CalendarDay;
+  currency: string;
+  status: CardStatementStatus;
+  totalAmount: DecimalString;
+  paidAmount: DecimalString;
+  outstandingAmount: DecimalString;
+  itemCount: number;
+  openItemCount: number;
+};
+
+export type CardStatementsOverview = {
+  card: CreditCard;
+  statements: Array<StatementSummary>;
+  selectedMonth: CalendarMonth;
+  items: Array<Expense>;
+};
+
+export type CardStatementAlertSummary = {
+  creditCardId: string;
+  cardName: string;
+  brand: CardBrand;
+  lastFourDigits: string;
+  dueDate: CalendarDay;
+  month: CalendarMonth;
+  status: 'OVERDUE' | 'DUE_SOON';
+  currency: string;
+  billCount: number;
+  outstandingAmount: DecimalString;
+};
+
+export type GetCreditCardStatementsParams = ReferenceDayParams &
+  Partial<Record<'month', CalendarMonth>>;
+
+export type PayCardStatementRequestPayload = ReferenceDayParams & {
+  currency?: string;
+  paidOn?: CalendarDay;
+  method?: PaymentMethod | null;
+  notes?: string | null;
+};
+
+export type StatementCurrencyTotal = {
+  currency: string;
+  totalPaid: DecimalString;
+  paidCount: number;
+};
+
+export type PayCardStatementResponseData = WithMessage & {
+  month: CalendarMonth;
+  paidCount: number;
+  currency: string | null;
+  totalPaid: DecimalString | null;
+  totalsByCurrency: Array<StatementCurrencyTotal>;
+  totals: Array<CurrencyAmount>;
+};
+
+export type IncomeDescription = {
+  description: string;
+  category: IncomeCategory;
+  subcategory: string | null;
+  account: string | null;
+  notes: string | null;
+};
+
+export type IncomeReceipt = WithId &
+  WithTimestamps & {
+    incomeEntryId: string;
+    amount: DecimalString;
+    receivedOn: CalendarDay;
+    notes: string | null;
+    voidedAt: string | null;
+  };
+
+export type IncomeEntry = WithId &
+  WithTimestamps &
+  IncomeDescription & {
+    amount: DecimalString;
+    currency: string;
+    expectedDate: CalendarDay;
+    receivedAmount: DecimalString;
+    outstandingAmount: DecimalString;
+    receivedOn: CalendarDay | null;
+    cancelledAt: string | null;
+    kind: IncomeKind;
+    status: IncomeStatus;
+    recurringIncomeId: string | null;
+    occurrenceDate: CalendarDay | null;
+    isCustomized: boolean;
+    receipts?: Array<IncomeReceipt>;
+  };
+
+export type RecurringIncome = WithId &
+  WithTimestamps &
+  IncomeDescription & {
+    amount: DecimalString;
+    isVariable: boolean;
+    currency: string;
+    frequency: RecurrenceFrequency;
+    startDate: CalendarDay;
+    endDate: CalendarDay | null;
+    cancelledAt: string | null;
+    status: RecurringIncomeStatus;
+    monthlyEquivalent: DecimalString;
+    nextExpectedDate: CalendarDay | null;
+  };
+
+export type IncomeFilters = PageParams & {
+  status?: IncomeStatusFilter;
+  kind?: IncomeKind;
+  category?: IncomeCategory;
+  currency?: string;
+  expectedFrom?: CalendarDay;
+  expectedTo?: CalendarDay;
+  search?: string;
+};
+
+export type GetIncomesResponseData = Page<IncomeEntry>;
+
+export type CreateIncomeRequestPayload = IncomeDescription &
+  Record<'amount' | 'currency' | 'expectedDate', string>;
+
+export type CreateIncomeResponseData = WithId & WithMessage;
+
+export type UpdateIncomeRequestPayload = Partial<
+  IncomeDescription &
+    Record<'amount' | 'expectedDate', string> &
+    Record<'cancelled', boolean>
+>;
+
+export type ReceiveIncomeRequestPayload = ReferenceDayParams & {
+  amount?: string;
+  receivedOn?: CalendarDay;
+  notes?: string | null;
+};
+
+export type ReceiveIncomeResponseData = WithMessage &
+  Record<'income', IncomeEntry>;
+
+export type RecurringIncomeFilters = PageParams & {
+  currency?: string;
+  status?: RecurringIncomeStatus;
+};
+
+export type GetRecurringIncomesResponseData = Page<RecurringIncome>;
+
+export type CreateRecurringIncomeRequestPayload = IncomeDescription &
+  ReferenceDayParams &
+  Record<'amount' | 'currency' | 'startDate', string> &
+  Record<'isVariable', boolean> &
+  Record<'frequency', RecurrenceFrequency> &
+  Record<'endDate', string | null>;
+
+export type UpdateRecurringIncomeRequestPayload = ReferenceDayParams &
+  Partial<
+    IncomeDescription &
+      Record<'amount' | 'effectiveFrom', string> &
+      Record<'isVariable', boolean> &
+      Record<'endDate', string | null>
+  >;
+
+export type CancelRecurringIncomeRequestPayload = ReferenceDayParams &
+  Partial<Record<'effectiveFrom', string>>;
+
+export type CashFlowMonth = {
+  month: CalendarMonth;
+  plannedIncome: DecimalString;
+  receivedIncome: DecimalString;
+  plannedExpenses: DecimalString;
+  paidExpenses: DecimalString;
+  netPlanned: DecimalString;
+  netRealized: DecimalString;
+  savingsRate: DecimalString | null;
+  cumulativeProjected: DecimalString;
+};
+
+export type CashFlowParams = ReferenceDayParams & {
+  currency?: string;
+  months?: number;
+};
+
+export type CashFlowOverdueCarryIn = {
+  income: DecimalString;
+  expenses: DecimalString;
+  net: DecimalString;
+};
+
+export type GetCashFlowResponseData = {
+  currency: string;
+  currencies: Array<string>;
+  today: CalendarDay;
+  startsFromZero: true;
+  overdueCarryIn: CashFlowOverdueCarryIn;
+  months: Array<CashFlowMonth>;
+  totals: {
+    plannedIncome: DecimalString;
+    receivedIncome: DecimalString;
+    plannedExpenses: DecimalString;
+    paidExpenses: DecimalString;
+    netPlanned: DecimalString;
+    savingsRate: DecimalString | null;
+  };
+};
+
+export type CategoryBudget = WithId &
+  WithTimestamps & {
+    category: ExpenseCategory;
+    currency: string;
+    month: CalendarMonth;
+    amount: DecimalString;
+    rollover: boolean;
+    rolloverNegative: boolean;
+  };
+
+export type EvaluatedBudget = CategoryBudget & {
+  rolloverAmount: DecimalString;
+  effectiveLimit: DecimalString;
+  spent: DecimalString;
+  paid: DecimalString;
+  remaining: DecimalString;
+  usagePercent: DecimalString;
+  status: BudgetStatus;
+};
+
+export type BudgetAlert = {
+  key: string;
+  kind: 'BUDGET_WARNING' | 'BUDGET_REACHED' | 'BUDGET_EXCEEDED';
+  category: ExpenseCategory;
+  currency: string;
+  month: CalendarMonth;
+  effectiveLimit: DecimalString;
+  spent: DecimalString;
+  usagePercent: DecimalString;
+};
+
+export type BudgetsParams = ReferenceDayParams & {
+  month?: CalendarMonth;
+  currency?: string;
+};
+
+export type GetBudgetsResponseData = {
+  month: CalendarMonth;
+  currency: string | null;
+  currencies: Array<string>;
+  budgets: Array<EvaluatedBudget>;
+  alerts: Array<BudgetAlert>;
+  totals: {
+    limit: DecimalString;
+    spent: DecimalString;
+    remaining: DecimalString;
+  };
+};
+
+export type UpsertBudgetRequestPayload = {
+  category: ExpenseCategory;
+  currency: string;
+  month: CalendarMonth;
+  amount: string;
+  rollover: boolean;
+  rolloverNegative?: boolean;
+};
+
+export type UpsertBudgetResponseData = WithMessage &
+  Record<'budget', CategoryBudget>;
+
+export type CopyBudgetsRequestPayload = {
+  fromMonth: CalendarMonth;
+  toMonth: CalendarMonth;
+  currency?: string;
+};
+
+export type CopyBudgetsResponseData = WithMessage &
+  Record<'copiedCount', number>;
+
 export type GetFinanceNotificationsResponseData = Record<
   'notifications',
   Array<FinanceNotification>
 > &
-  Record<'unreadCount' | 'total', number>;
+  Record<'unreadCount' | 'total', number> & {
+    budgetAlerts?: Array<BudgetAlert>;
+    statementSummaries?: Array<CardStatementAlertSummary>;
+  };
 
 export type MarkFinanceNotificationsRequestPayload = ReferenceDayParams &
   Record<'action', FinanceNotificationMarkAction> &

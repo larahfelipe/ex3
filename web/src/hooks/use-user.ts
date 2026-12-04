@@ -21,7 +21,8 @@ import type {
   GetCurrentUserResponseData,
   UpdateCurrentUserResponseData,
   UpdateLocaleRequestPayload,
-  UpdateProfileRequestPayload
+  UpdateProfileRequestPayload,
+  UpdateThemeRequestPayload
 } from '@/app/api/v1/user';
 import { APP_ROUTES } from '@/common/constants';
 import { isSupportedLocale, type Locale } from '@/i18n/config';
@@ -32,7 +33,9 @@ import {
 } from '@/lib/bot-challenge';
 import { fullName } from '@/lib/person-name';
 import { queryKeys } from '@/lib/react-query';
+import { isSupportedTheme, type ThemePreference } from '@/lib/theme';
 import { useLocaleSwitch } from '@/providers/locale-provider';
+import { useTheme } from '@/providers/theme-provider';
 import type { Maybe } from '@/types';
 
 import { selectActivePortfolio } from './use-portfolio';
@@ -64,6 +67,7 @@ const SignInWelcome = ({ name }: Record<'name', string>) =>
 export const useSignIn = (destination: string) => {
   const router = useRouter();
   const { switchLocale } = useLocaleSwitch();
+  const { switchTheme } = useTheme();
 
   return useMutation<
     AxiosResponse<SignInResponseData>,
@@ -77,6 +81,9 @@ export const useSignIn = (destination: string) => {
     onSuccess: async ({ data: userData }) => {
       if (isSupportedLocale(userData.locale))
         await switchLocale(userData.locale).catch(() => undefined);
+
+      if (isSupportedTheme(userData.theme))
+        await switchTheme(userData.theme).catch(() => undefined);
 
       toast.success(
         createElement(SignInWelcome, {
@@ -188,6 +195,29 @@ export const useSaveLocale = () => {
       api
         .getInstance()
         .patch('/v1/user', { locale } satisfies UpdateLocaleRequestPayload),
+    onSuccess: ({ data }) =>
+      queryClient.setQueryData<CurrentUserResponse>(
+        queryKeys.currentUser(),
+        (current) => current && { ...current, data: { user: data.user } }
+      )
+  });
+};
+
+const THEME_SAVES = { id: 'user-theme' };
+
+export const useSaveTheme = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    AxiosResponse<UpdateCurrentUserResponseData>,
+    ApiProxyErrorData,
+    ThemePreference
+  >({
+    scope: THEME_SAVES,
+    mutationFn: (theme) =>
+      api
+        .getInstance()
+        .patch('/v1/user', { theme } satisfies UpdateThemeRequestPayload),
     onSuccess: ({ data }) =>
       queryClient.setQueryData<CurrentUserResponse>(
         queryKeys.currentUser(),

@@ -398,6 +398,8 @@ const EVENT_MARKERS: Record<
   PAYMENT_RECORDED: { icon: CircleCheck, tone: 'text-positive' },
   PAYMENT_CORRECTED: { icon: Pencil, tone: 'text-info' },
   PAYMENT_VOIDED: { icon: Undo2, tone: 'text-negative' },
+  RECEIPT_RECORDED: { icon: CircleCheck, tone: 'text-positive' },
+  RECEIPT_VOIDED: { icon: Undo2, tone: 'text-negative' },
   RESCHEDULED: { icon: CalendarClock, tone: 'text-info' }
 };
 

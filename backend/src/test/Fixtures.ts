@@ -1,5 +1,6 @@
 import { envs, InstrumentTypes, TransactionTypes } from '@/config';
 import type {
+  AllocationTarget,
   Instrument,
   Portfolio,
   Position,
@@ -67,6 +68,14 @@ export const createPortfolio = async (
     }
   });
 };
+
+export const createAllocationTargets = async (
+  portfolioId: string,
+  targets: ReadonlyArray<AllocationTarget> = [{ type: 'STOCK', share: '1' }]
+) =>
+  prismaClient.allocationTarget.createMany({
+    data: targets.map((target) => ({ portfolioId, ...target }))
+  });
 
 export const createInstrument = async (
   overrides: Partial<

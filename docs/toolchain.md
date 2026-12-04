@@ -332,6 +332,30 @@ Left behind on purpose: `typescript` 7 (above), `@types/node` 26 (the runtime
 is Node 24), `intl-messageformat` 12 (it must match what `use-intl` resolves)
 and `prisma` 8, which is only a prerelease (`8.1.0-dev`).
 
+## Dependency audit — 2026-12-02
+
+CI's `pnpm audit --audit-level=high` failed in both packages on two advisories
+published after the last update, both in development tooling:
+
+| Advisory | Package | Severity | Arrives through | Fix |
+| --- | --- | --- | --- | --- |
+| GHSA-ghv9-86vm-4v8m, command injection on Windows through batch files | `cross-spawn` 7.0.6 | critical | `eslint` (both), `prisma` → `@prisma/dev` → `foreground-child` (backend) | 7.1.2, within the `^7.0.6` both parents declare: the lockfiles were refreshed, with no override |
+| GHSA-7589-6fvf-x4pw, ReDoS in `Schema.TemplateLiteral` | `effect` 3.20.0 | high | `prisma` → `@prisma/config`, which pins it exactly | `overrides: effect: ^3.22.1` in the backend, resolved to 3.22.5 |
+
+`prisma` 7.10.1 is the newest stable release, so no update of it brings a fixed
+`effect`. `@prisma/config` only uses `Schema` structs, strings, optionals,
+`decodeUnknownEither` and `Either`, which a 3.x minor keeps; `prisma generate`,
+`validate` and `migrate status` load `prisma.config.ts` with it. Drop the
+override once `@prisma/config` depends on `effect@3.22.1` or later.
+
+Both were resolved with `--config.minimum-release-age=2880`, so a release under
+two days old was not taken: `effect` 3.22.6 was published hours before. The
+`cross-spawn` changes from 7.0.6 to 7.1.2 sit behind its `process.platform ===
+'win32'` check, apart from a file descriptor it now closes when a read fails.
+Only those two packages changed in either tree; both `pnpm audit`s report no
+advisory at any severity, and both lockfiles install with `--frozen-lockfile`,
+`--prod` included.
+
 ## Dependency audit — TASK 20.3
 
 `pnpm audit` answers **"No known vulnerabilities found"** in both packages.
@@ -367,6 +391,7 @@ versions within the ranges its parents declare.
 | --- | --- | --- | --- |
 | `braces`, `micromatch`, `picomatch` | `^3.0.3`, `^4.0.8`, `^2.3.2` | `tsc-alias` → `chokidar`/`globby` | ReDoS |
 | `deepmerge-ts` | `^8.0.2` | `prisma` → `@prisma/config` | prototype pollution |
+| `effect` | `^3.22.1` | `prisma` → `@prisma/config` | ReDoS |
 | `mysql2` | `^3.23.1` | `prisma` (a driver this project does not use) | decompression bomb |
 | `postcss` | `^8.5.28` (a direct dependency, updated) | — | arbitrary file read and path traversal in the source map |
 

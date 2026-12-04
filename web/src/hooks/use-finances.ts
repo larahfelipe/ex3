@@ -14,22 +14,34 @@ import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type {
+  BudgetsParams,
   CancelRecurringExpenseRequestPayload,
+  CancelRecurringIncomeRequestPayload,
+  CardStatementsOverview,
+  CashFlowParams,
+  CopyBudgetsRequestPayload,
+  CopyBudgetsResponseData,
   CreateCreditCardRequestPayload,
   CreateCreditCardResponseData,
   CreateExpenseRequestPayload,
   CreateExpenseResponseData,
+  CreateIncomeRequestPayload,
+  CreateIncomeResponseData,
   CreateInstallmentPlanRequestPayload,
   CreateInstallmentPlanResponseData,
   CreateRecurringExpenseRequestPayload,
   CreateRecurringExpenseResponseData,
+  CreateRecurringIncomeRequestPayload,
   DeleteCreditCardResponseData,
   DeleteExpenseResponseData,
   ExpenseFilters,
   FinanceCalendarParams,
   FinanceReportParams,
   FinanceSummaryParams,
+  GetBudgetsResponseData,
+  GetCashFlowResponseData,
   GetCreditCardsResponseData,
+  GetCreditCardStatementsParams,
   GetExpenseResponseData,
   GetExpensesRequestParams,
   GetExpensesResponseData,
@@ -39,20 +51,28 @@ import type {
   GetFinanceReportResponseData,
   GetFinanceSettingsResponseData,
   GetFinanceSummaryResponseData,
+  GetIncomesResponseData,
   GetInstallmentPlanResponseData,
   GetInstallmentPlansResponseData,
   GetPaymentsResponseData,
   GetRecurringExpenseResponseData,
   GetRecurringExpensesResponseData,
+  GetRecurringIncomesResponseData,
+  IncomeFilters,
   InstallmentPlanChangeResponseData,
   InstallmentPlanFilters,
   MarkFinanceNotificationsRequestPayload,
   MarkFinanceNotificationsResponseData,
+  PayCardStatementRequestPayload,
+  PayCardStatementResponseData,
   PaymentEntryPayload,
   PaymentFilters,
+  ReceiveIncomeRequestPayload,
+  ReceiveIncomeResponseData,
   RecordPaymentResponseData,
   RecurringExpenseChangeResponseData,
   RecurringExpenseFilters,
+  RecurringIncomeFilters,
   ReferenceDayParams,
   RescheduleInstallmentPlanRequestPayload,
   UpdateCreditCardRequestPayload,
@@ -61,10 +81,14 @@ import type {
   UpdateExpenseResponseData,
   UpdateFinanceSettingsRequestPayload,
   UpdateFinanceSettingsResponseData,
+  UpdateIncomeRequestPayload,
   UpdateInstallmentPlanRequestPayload,
   UpdatePaymentRequestPayload,
   UpdatePaymentResponseData,
   UpdateRecurringExpenseRequestPayload,
+  UpdateRecurringIncomeRequestPayload,
+  UpsertBudgetRequestPayload,
+  UpsertBudgetResponseData,
   VoidPaymentResponseData
 } from '@/app/api/v1/finances';
 import type { Translator } from '@/i18n/translator';
@@ -72,7 +96,7 @@ import api, { type ApiProxyErrorData } from '@/lib/axios';
 import { calendarDayOf, currentInstant } from '@/lib/dates';
 import { feedWithMark } from '@/lib/finance-notifications';
 import { queryKeys } from '@/lib/react-query';
-import type { Maybe, WithId } from '@/types';
+import type { Maybe, WithId, WithMessage } from '@/types';
 
 type FinanceChangeAnnouncement = Record<'title', string> &
   Partial<Record<'description', string>>;
@@ -85,6 +109,8 @@ type FinanceQuery<Data> = {
 };
 
 type PaymentTarget = Record<'expenseId' | 'paymentId', string>;
+
+type IncomeReceiptTarget = Record<'incomeId' | 'receiptId', string>;
 
 export const useReferenceDay = () => calendarDayOf(currentInstant());
 
@@ -108,6 +134,7 @@ export const refreshFinancesThenAnnounce = async (
   queryClient: QueryClient,
   { title, description }: FinanceChangeAnnouncement
 ) => {
+  void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
   await queryClient.invalidateQueries({ queryKey: queryKeys.finances() });
 
   toast.success(title, { description });
@@ -260,6 +287,266 @@ export const useCreditCards = () =>
     queryKey: queryKeys.creditCards(),
     request: () => api.getInstance().get('/v1/finances/credit-cards')
   });
+
+export const useCreditCardStatements = (
+  cardId: Maybe<string>,
+  month?: string
+) => {
+  const today = useReferenceDay();
+  const params: GetCreditCardStatementsParams = month
+    ? { month, today }
+    : { today };
+
+  return useFinanceQuery<CardStatementsOverview>({
+    queryKey: queryKeys.creditCardStatements(cardId ?? '', params),
+    request: cardId
+      ? () =>
+          api
+            .getInstance()
+            .get(`${creditCardPath(cardId)}/statements`, { params })
+      : null,
+    keepsPreviousData: true
+  });
+};
+
+export const usePayCreditCardStatement = () => {
+  const today = useReferenceDay();
+
+  return useFinanceMutation<
+    Omit<PayCardStatementRequestPayload, 'today'> &
+      Record<'cardId' | 'month', string>,
+    PayCardStatementResponseData
+  >(
+    ({ cardId, month, ...payload }) =>
+      api
+        .getInstance()
+        .post(
+          `${creditCardPath(cardId)}/statements/${encodeURIComponent(month)}/pay`,
+          { ...payload, today } satisfies PayCardStatementRequestPayload
+        ),
+    (t, { paidCount }) => ({
+      title: t('statementPaid'),
+      description: t('statementPaidDetail', { count: paidCount })
+    })
+  );
+};
+
+export const useIncomes = (filters: IncomeFilters) => {
+  const today = useReferenceDay();
+
+  return useFinanceQuery<GetIncomesResponseData>({
+    queryKey: queryKeys.incomes(filters, today),
+    request: () =>
+      api
+        .getInstance()
+        .get('/v1/finances/incomes', { params: { ...filters, today } }),
+    keepsPreviousData: true
+  });
+};
+
+export const useCreateIncome = () =>
+  useFinanceMutation<CreateIncomeRequestPayload, CreateIncomeResponseData>(
+    (payload) => api.getInstance().post('/v1/finances/incomes', payload),
+    (t) => ({ title: t('incomeAdded') })
+  );
+
+export const useUpdateIncome = () =>
+  useFinanceMutation<UpdateIncomeRequestPayload & WithId, WithMessage>(
+    ({ id, ...payload }) =>
+      api
+        .getInstance()
+        .patch(
+          `/v1/finances/incomes/${encodeURIComponent(id)}`,
+          payload satisfies UpdateIncomeRequestPayload
+        ),
+    (t, _data, { cancelled }) => {
+      if (cancelled === true) return { title: t('incomeCancelled') };
+      if (cancelled === false) return { title: t('incomeRestored') };
+
+      return { title: t('incomeUpdated') };
+    }
+  );
+
+export const useReceiveIncome = () => {
+  const today = useReferenceDay();
+
+  return useFinanceMutation<
+    Omit<ReceiveIncomeRequestPayload, 'today'> & WithId,
+    ReceiveIncomeResponseData
+  >(
+    ({ id, ...payload }) =>
+      api
+        .getInstance()
+        .post(`/v1/finances/incomes/${encodeURIComponent(id)}/receive`, {
+          ...payload,
+          today
+        } satisfies ReceiveIncomeRequestPayload),
+    (t) => ({ title: t('incomeReceived') })
+  );
+};
+
+export const useVoidIncomeReceipt = () => {
+  const today = useReferenceDay();
+
+  return useFinanceMutation<IncomeReceiptTarget, ReceiveIncomeResponseData>(
+    ({ incomeId, receiptId }) =>
+      api
+        .getInstance()
+        .delete(
+          `/v1/finances/incomes/${encodeURIComponent(incomeId)}/receipts/${encodeURIComponent(receiptId)}`,
+          { params: referenceDayParams(today) }
+        ),
+    (t) => ({ title: t('incomeReceiptVoided') })
+  );
+};
+
+export const useDeleteIncome = () =>
+  useFinanceMutation<WithId, WithMessage>(
+    ({ id }) =>
+      api
+        .getInstance()
+        .delete(`/v1/finances/incomes/${encodeURIComponent(id)}`),
+    (t) => ({ title: t('incomeDeleted') })
+  );
+
+export const useRecurringIncomes = (filters: RecurringIncomeFilters) => {
+  const today = useReferenceDay();
+
+  return useFinanceQuery<GetRecurringIncomesResponseData>({
+    queryKey: queryKeys.recurringIncomes(filters, today),
+    request: () =>
+      api.getInstance().get('/v1/finances/recurring-incomes', {
+        params: { ...filters, today }
+      }),
+    keepsPreviousData: true
+  });
+};
+
+export const useCreateRecurringIncome = () => {
+  const today = useReferenceDay();
+
+  return useFinanceMutation<
+    Omit<CreateRecurringIncomeRequestPayload, 'today'>,
+    CreateIncomeResponseData
+  >(
+    (payload) =>
+      api.getInstance().post('/v1/finances/recurring-incomes', {
+        ...payload,
+        today
+      } satisfies CreateRecurringIncomeRequestPayload),
+    (t) => ({ title: t('recurringIncomeAdded') })
+  );
+};
+
+export const useUpdateRecurringIncome = () => {
+  const today = useReferenceDay();
+
+  return useFinanceMutation<
+    Omit<UpdateRecurringIncomeRequestPayload, 'today'> & WithId,
+    WithMessage
+  >(
+    ({ id, ...payload }) =>
+      api
+        .getInstance()
+        .patch(`/v1/finances/recurring-incomes/${encodeURIComponent(id)}`, {
+          ...payload,
+          today
+        } satisfies UpdateRecurringIncomeRequestPayload),
+    (t) => ({ title: t('recurringIncomeUpdated') })
+  );
+};
+
+export const useCancelRecurringIncome = () => {
+  const today = useReferenceDay();
+
+  return useFinanceMutation<
+    Omit<CancelRecurringIncomeRequestPayload, 'today'> & WithId,
+    WithMessage
+  >(
+    ({ id, ...payload }) =>
+      api
+        .getInstance()
+        .post(
+          `/v1/finances/recurring-incomes/${encodeURIComponent(id)}/cancel`,
+          {
+            ...payload,
+            today
+          } satisfies CancelRecurringIncomeRequestPayload
+        ),
+    (t) => ({ title: t('recurringIncomeStopped') })
+  );
+};
+
+export const useDeleteRecurringIncome = () =>
+  useFinanceMutation<WithId, WithMessage>(
+    ({ id }) =>
+      api
+        .getInstance()
+        .delete(`/v1/finances/recurring-incomes/${encodeURIComponent(id)}`),
+    (t) => ({ title: t('recurringIncomeDeleted') })
+  );
+
+export const useCashFlow = (params?: Omit<CashFlowParams, 'today'>) => {
+  const today = useReferenceDay();
+  const queryParams: CashFlowParams = {
+    today,
+    ...(params?.currency ? { currency: params.currency } : {}),
+    ...(params?.months ? { months: params.months } : {})
+  };
+
+  return useFinanceQuery<GetCashFlowResponseData>({
+    queryKey: queryKeys.cashFlow(queryParams),
+    request: () =>
+      api.getInstance().get('/v1/finances/cash-flow', { params: queryParams }),
+    keepsPreviousData: true
+  });
+};
+
+export const useBudgets = (params?: Omit<BudgetsParams, 'today'>) => {
+  const today = useReferenceDay();
+  const queryParams: BudgetsParams = {
+    today,
+    ...(params?.month ? { month: params.month } : {}),
+    ...(params?.currency ? { currency: params.currency } : {})
+  };
+
+  return useFinanceQuery<GetBudgetsResponseData>({
+    queryKey: queryKeys.budgets(queryParams),
+    request: () =>
+      api.getInstance().get('/v1/finances/budgets', { params: queryParams }),
+    keepsPreviousData: true
+  });
+};
+
+export const useUpsertBudget = () =>
+  useFinanceMutation<UpsertBudgetRequestPayload, UpsertBudgetResponseData>(
+    (payload) =>
+      api
+        .getInstance()
+        .put(
+          '/v1/finances/budgets',
+          payload satisfies UpsertBudgetRequestPayload
+        ),
+    (t) => ({ title: t('budgetSaved') })
+  );
+
+export const useDeleteBudget = () =>
+  useFinanceMutation<WithId, WithMessage>(
+    ({ id }) =>
+      api
+        .getInstance()
+        .delete(`/v1/finances/budgets/${encodeURIComponent(id)}`),
+    (t) => ({ title: t('budgetDeleted') })
+  );
+
+export const useCopyBudgets = () =>
+  useFinanceMutation<CopyBudgetsRequestPayload, CopyBudgetsResponseData>(
+    (payload) => api.getInstance().post('/v1/finances/budgets/copy', payload),
+    (t, { copiedCount }) => ({
+      title: t('budgetsCopied'),
+      description: t('budgetsCopiedDetail', { count: copiedCount })
+    })
+  );
 
 export const useFinanceCalendar = (
   params: Omit<FinanceCalendarParams, 'today'>

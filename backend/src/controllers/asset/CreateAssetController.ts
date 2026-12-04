@@ -25,7 +25,7 @@ export class CreateAssetController implements Controller {
   async handle(req: ControllerRequest, res: Response) {
     const { user, body } = req;
 
-    const { symbol, portfolioId, listing } = await validate(
+    const { symbol, portfolioId, listing, fixedIncome } = await validate(
       CreateAssetSchema,
       body
     );
@@ -34,6 +34,7 @@ export class CreateAssetController implements Controller {
       symbol,
       portfolioId,
       listing,
+      fixedIncome,
       userId: user.id
     });
 

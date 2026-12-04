@@ -23,11 +23,13 @@ import {
   Plus,
   Search,
   Trash2,
+  TriangleAlert,
   X,
   type LucideIcon
 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
+import type { FixedIncomeCurveStatus } from '@/app/api/v1/assets';
 import type {
   PositionListingParams,
   PositionSortField,
@@ -35,7 +37,11 @@ import type {
   SortOrder
 } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
-import { assetDetailRoute, INSTRUMENT_TYPES } from '@/common/constants';
+import {
+  assetDetailRoute,
+  INSTRUMENT_TYPES,
+  STATUS_TONES
+} from '@/common/constants';
 import { updateUrlQuery } from '@/common/utils';
 import {
   EmptyState,
@@ -86,6 +92,7 @@ import {
   TruncatedText
 } from '@/components/ui';
 import { usePositions } from '@/hooks/use-portfolio';
+import { useFormat } from '@/i18n/format';
 import { FIRST_PAGE, pageNumberFrom } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
 
@@ -258,6 +265,50 @@ const paramsFor = (current: URLSearchParams, listing: PositionListing) => {
   return params;
 };
 
+const CurveStatusBadge: FC<Record<'status', FixedIncomeCurveStatus>> = ({
+  status
+}) => {
+  const t = useTranslations('investments.asset.fixedIncome.curveStatus');
+  const { formatCalendarDay, formatCalendarMonth } = useFormat();
+
+  if (!status.isPartial && !status.isEstimated) return null;
+
+  const badgeLabel = status.isPartial ? t('partialBadge') : t('estimatedBadge');
+  const detail = status.isPartial
+    ? status.lastIndexDate
+      ? t('partialWithDate', {
+          date: formatCalendarDay(status.lastIndexDate) ?? status.lastIndexDate
+        })
+      : t('partialUnavailable')
+    : status.lastIndexDate
+      ? t('estimatedWithMonth', {
+          month:
+            formatCalendarMonth(status.lastIndexDate.slice(0, 7)) ??
+            status.lastIndexDate.slice(0, 7)
+        })
+      : t('estimated');
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            'relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.6875rem] leading-none font-medium ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+            STATUS_TONES.warning
+          )}
+        >
+          <TriangleAlert aria-hidden="true" className="size-3" />
+
+          {badgeLabel}
+        </button>
+      </TooltipTrigger>
+
+      <TooltipContent>{detail}</TooltipContent>
+    </Tooltip>
+  );
+};
+
 export const PositionsTable: FC<PositionsTableProps> = ({
   portfolio,
   onAddAsset,
@@ -364,7 +415,8 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                 type="button"
                 onClick={() => sortBy(field)}
                 className={cn(
-                  'group inline-flex items-center gap-1 rounded-sm font-medium transition-colors ring-offset-background hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+                  'group inline-flex min-h-6 items-center gap-1 rounded-sm font-medium transition-colors ring-offset-background hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+                  field !== 'symbol' && 'flex-row-reverse',
                   isSorted && 'text-foreground'
                 )}
               >
@@ -686,12 +738,20 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                     <TableRow key={position.symbol}>
                       <TableRowHeader className="relative py-3">
                         <div className="flex min-w-0 flex-col items-start gap-0.5">
-                          <Link
-                            href={assetDetailRoute(position.symbol)}
-                            className="rounded-sm font-semibold ring-offset-background after:absolute after:inset-0 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                          >
-                            {position.symbol}
-                          </Link>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link
+                              href={assetDetailRoute(position.symbol)}
+                              className="rounded-sm font-semibold ring-offset-background after:absolute after:inset-0 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                            >
+                              {position.symbol}
+                            </Link>
+
+                            {position.fixedIncomeCurveStatus !== undefined && (
+                              <CurveStatusBadge
+                                status={position.fixedIncomeCurveStatus}
+                              />
+                            )}
+                          </div>
 
                           <TruncatedText className="line-clamp-1 max-w-56 text-xs text-muted-foreground data-truncated:relative data-truncated:z-10">
                             {position.name}
@@ -723,6 +783,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                         )}
                       >
                         <Price
+                          sensitive
                           value={position.averageCost}
                           currency={position.baseCurrency}
                         />
@@ -744,6 +805,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                             {t.rich('positions.averageCostOf', {
                               price: () => (
                                 <Price
+                                  sensitive
                                   value={position.averageCost}
                                   currency={position.baseCurrency}
                                 />

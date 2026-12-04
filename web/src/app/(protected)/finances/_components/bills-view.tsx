@@ -186,7 +186,8 @@ const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 
 const COLUMN_VISIBILITY = {
   due: 'max-md:hidden',
-  status: 'max-sm:hidden'
+  status: 'max-sm:hidden',
+  pay: 'max-sm:hidden'
 } as const;
 
 const dayParamOf = (value: string | null) =>
@@ -896,6 +897,18 @@ const BillRow: FC<
   const isOpen = isOpenExpense(expense);
   const dueDistance = isOpen ? dueDistanceOf(dueDate, today, tFinances) : null;
 
+  const payButton = (className?: string) => (
+    <Button
+      variant="outline"
+      size="xs"
+      aria-label={t('payBill', { description })}
+      className={className}
+      onClick={() => onPay(expense)}
+    >
+      {t('pay')}
+    </Button>
+  );
+
   return (
     <TableRow className={cn(status === 'CANCELLED' && 'text-muted-foreground')}>
       <TableRowHeader className="relative py-3">
@@ -914,7 +927,7 @@ const BillRow: FC<
           {expense.creditCard !== null && (
             <CardLabel
               card={expense.creditCard}
-              className="max-w-full text-xs text-muted-foreground"
+              className="self-stretch text-xs text-muted-foreground contain-inline-size"
             />
           )}
 
@@ -945,23 +958,16 @@ const BillRow: FC<
 
       <TableCell className="text-right tabular-nums">
         <BillAmount expense={expense} />
+
+        {isOpen && payButton('mt-2 sm:hidden')}
       </TableCell>
 
       <TableCell className={cn('text-right', COLUMN_VISIBILITY.status)}>
         <ExpenseStatusBadge status={status} />
       </TableCell>
 
-      <TableCell className="w-0 text-right">
-        {isOpen && (
-          <Button
-            variant="outline"
-            size="xs"
-            aria-label={t('payBill', { description })}
-            onClick={() => onPay(expense)}
-          >
-            {t('pay')}
-          </Button>
-        )}
+      <TableCell className={cn('w-0 text-right', COLUMN_VISIBILITY.pay)}>
+        {isOpen && payButton()}
       </TableCell>
     </TableRow>
   );
@@ -1203,7 +1209,9 @@ export const BillsView: FC = () => {
                           )}
                         />
 
-                        <Skeleton className="h-8 w-12" />
+                        <Skeleton
+                          className={cn('h-8 w-12', COLUMN_VISIBILITY.pay)}
+                        />
                       </div>
                     ))}
                   </div>
@@ -1282,7 +1290,7 @@ export const BillsView: FC = () => {
                         {t('columns.status')}
                       </TableHead>
 
-                      <TableHead className="w-0">
+                      <TableHead className={cn('w-0', COLUMN_VISIBILITY.pay)}>
                         <span className="sr-only">{t('columns.actions')}</span>
                       </TableHead>
                     </TableRow>

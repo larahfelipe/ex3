@@ -15,9 +15,11 @@ const {
   formatList,
   formatMoney,
   formatPercent,
+  formatPercentagePoints,
   formatPrice,
   formatQuantity,
-  formatUnitAmount
+  formatUnitAmount,
+  formatUnitChange
 } = formatOf('pt-BR');
 
 const english = formatOf('en-US');
@@ -77,6 +79,14 @@ describe('currencies', () => {
     assert.equal(formatPrice('0.123456', 'USD'), nbsp('US$ 0,123456'));
     assert.equal(formatPrice('10', 'BRL'), nbsp('R$ 10,00'));
     assert.equal(formatUnitAmount('0.00001234', 'BRL'), nbsp('R$ 0,00001234'));
+    assert.equal(
+      formatUnitChange('0.0004053', 'BRL', { signDisplay: 'exceptZero' }),
+      nbsp('+R$ 0,00041')
+    );
+    assert.equal(
+      formatUnitChange('1.25', 'BRL', { signDisplay: 'exceptZero' }),
+      nbsp('+R$ 1,25')
+    );
   });
 });
 
@@ -94,6 +104,21 @@ describe('numbers', () => {
     assert.equal(formatPercent('0.1234'), '12,34%');
     assert.equal(formatPercent('-0.05'), '-5%');
     assert.equal(formatPercent('0.1', { signDisplay: 'exceptZero' }), '+10%');
+  });
+
+  it('writes a difference of fractions in percentage points, without the percent sign', () => {
+    assert.equal(formatPercentagePoints('0.133333333333333334'), '13,33');
+    assert.equal(
+      formatPercentagePoints('-0.333333333333333333', {
+        signDisplay: 'exceptZero'
+      }),
+      '-33,33'
+    );
+    assert.equal(
+      formatPercentagePoints('0', { signDisplay: 'exceptZero' }),
+      '0'
+    );
+    assert.equal(english.formatPercentagePoints('0.2'), '20');
   });
 
   it('joins a list with “e”', () => {

@@ -9,9 +9,11 @@ import {
   formatList,
   formatMoney,
   formatPercent,
+  formatPercentagePoints,
   formatPrice,
   formatQuantity,
-  formatUnitAmount
+  formatUnitAmount,
+  formatUnitChange
 } from '@/common/utils';
 import {
   formatCalendarDay,
@@ -28,6 +30,7 @@ import {
   weekdayNames
 } from '@/lib/dates';
 import { decimalInputTextOf, readDecimal } from '@/lib/decimal';
+import { PRIVATE_MASK, usePrivacy } from '@/providers/privacy-provider';
 
 import type { Locale } from './config';
 
@@ -39,10 +42,13 @@ const LOCALE_FORMATTERS = {
   formatFileSize,
   formatList,
   formatMoney,
+  formatPublicMoney: formatMoney,
   formatPercent,
+  formatPercentagePoints,
   formatPrice,
   formatQuantity,
   formatUnitAmount,
+  formatUnitChange,
   formatCalendarDay,
   formatCalendarMonth,
   formatExecutionDay,
@@ -75,6 +81,7 @@ export type Format = {
 };
 
 const formats = new Map<Locale, Format>();
+const privateFormats = new Map<Locale, Format>();
 
 export const formatOf = (locale: Locale): Format => {
   const cached = formats.get(locale);
@@ -97,4 +104,26 @@ export const formatOf = (locale: Locale): Format => {
   return format;
 };
 
-export const useFormat = () => formatOf(useLocale());
+const privateFormatOf = (locale: Locale): Format => {
+  const cached = privateFormats.get(locale);
+
+  if (cached !== undefined) return cached;
+
+  const base = formatOf(locale);
+  const masked: Format = {
+    ...base,
+    formatMoney: () => PRIVATE_MASK,
+    formatCompactMoney: () => PRIVATE_MASK
+  };
+
+  privateFormats.set(locale, masked);
+
+  return masked;
+};
+
+export const useFormat = () => {
+  const locale = useLocale();
+  const { isPrivate } = usePrivacy();
+
+  return isPrivate ? privateFormatOf(locale) : formatOf(locale);
+};

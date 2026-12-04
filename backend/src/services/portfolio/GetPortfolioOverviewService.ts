@@ -7,6 +7,7 @@ import {
 } from '@/domain/PortfolioValuation';
 import type { AssetRepository, PortfolioRepository } from '@/infra/database';
 import { log, LogSeverities, type LogSink } from '@/infra/observability';
+import type { GetEconomicSeriesService } from '@/services/market-data';
 
 import { quoteHoldings, readPortfolioHoldings } from './QuotedHoldings';
 
@@ -34,6 +35,7 @@ export class GetPortfolioOverviewService {
   private readonly assetRepository: AssetRepository;
   private readonly portfolioRepository: PortfolioRepository;
   private readonly marketDataProvider: MarketDataProvider;
+  private readonly getEconomicSeriesService: GetEconomicSeriesService;
   private readonly now: () => Date;
   private readonly logEntry: LogSink;
 
@@ -41,12 +43,14 @@ export class GetPortfolioOverviewService {
     assetRepository: AssetRepository,
     portfolioRepository: PortfolioRepository,
     marketDataProvider: MarketDataProvider,
+    getEconomicSeriesService: GetEconomicSeriesService,
     now: () => Date,
     logEntry: LogSink
   ) {
     this.assetRepository = assetRepository;
     this.portfolioRepository = portfolioRepository;
     this.marketDataProvider = marketDataProvider;
+    this.getEconomicSeriesService = getEconomicSeriesService;
     this.now = now;
     this.logEntry = logEntry;
   }
@@ -55,6 +59,7 @@ export class GetPortfolioOverviewService {
     assetRepository: AssetRepository,
     portfolioRepository: PortfolioRepository,
     marketDataProvider: MarketDataProvider,
+    getEconomicSeriesService: GetEconomicSeriesService,
     now: () => Date = () => new Date(),
     logEntry: LogSink = log
   ) {
@@ -63,6 +68,7 @@ export class GetPortfolioOverviewService {
         assetRepository,
         portfolioRepository,
         marketDataProvider,
+        getEconomicSeriesService,
         now,
         logEntry
       );
@@ -80,13 +86,13 @@ export class GetPortfolioOverviewService {
       { userId, portfolioId }
     );
 
-    const quoted = await quoteHoldings(this.marketDataProvider, holdings);
+    const now = this.now();
+    const quoted = await quoteHoldings(this.marketDataProvider, holdings, {
+      economicSeriesService: this.getEconomicSeriesService,
+      now
+    });
     const overview = summarizePortfolio(quoted);
-    const marketData = describeMarketData(
-      quoted,
-      overview.quotedAt,
-      this.now()
-    );
+    const marketData = describeMarketData(quoted, overview.quotedAt, now);
 
     logValuationGaps(
       this.logEntry,

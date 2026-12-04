@@ -1,11 +1,15 @@
 import { type ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies';
 
 import type {
+  BudgetStatus,
   CardBrand,
+  CardStatementStatus,
   ExpenseCategory,
   ExpenseKind,
   ExpenseStatus,
   ExpenseStatusFilter,
+  IncomeCategory,
+  IncomeStatus,
   InstallmentPlanStatus,
   PaymentMethod,
   RecurrenceFrequency,
@@ -35,6 +39,8 @@ export const APP_STORAGE_KEYS = {
   ActivePortfolio: 'ex3:active-portfolio',
   Navigation: 'ex3:navigation',
   Locale: 'ex3:locale',
+  Theme: 'ex3:theme',
+  PrivacyMode: 'ex3:privacy-mode',
   GettingStartedDismissed: 'ex3:getting-started-dismissed'
 };
 
@@ -97,7 +103,10 @@ export const TRANSACTION_TYPES: Array<TransactionType> = [
   'DIVIDEND',
   'JCP',
   'INTEREST',
-  'BONUS'
+  'BONUS',
+  'SPLIT',
+  'TRANSFER_IN',
+  'TRANSFER_OUT'
 ];
 
 export const TRANSACTION_TYPE_TONES: Record<TransactionType, string> = {
@@ -106,13 +115,23 @@ export const TRANSACTION_TYPE_TONES: Record<TransactionType, string> = {
   DIVIDEND: 'text-info',
   JCP: 'text-info',
   INTEREST: 'text-info',
-  BONUS: 'text-primary'
+  BONUS: 'text-primary',
+  SPLIT: 'text-primary',
+  TRANSFER_IN: 'text-positive',
+  TRANSFER_OUT: 'text-warning'
 };
 
 export const UNIT_PRICE_DECIMALS: Partial<Record<InstrumentType, number>> = {
   CRYPTO: 8,
   FUND: 8
 };
+
+export const INSTRUMENT_LIMITS = {
+  SymbolMaxLength: 6,
+  FixedIncomeSymbolMaxLength: 16,
+  FixedIncomeNameMaxLength: 120,
+  FixedIncomeLiquidityMaxLength: 60
+} as const;
 
 export const INSTRUMENT_TYPES: Array<InstrumentType> = [
   'STOCK',
@@ -135,10 +154,15 @@ export const APP_ROUTES = {
     Account: '/account',
     Assets: '/assets',
     AssetImport: '/assets/import',
+    Consolidated: '/portfolios/consolidated',
+    NetWorth: '/net-worth',
     Overview: '/',
     Portfolios: '/portfolios',
     Finances: '/finances',
     FinanceBills: '/finances/bills',
+    FinanceCards: '/finances/cards',
+    FinanceIncome: '/finances/income',
+    FinanceBudgets: '/finances/budgets',
     FinanceInstallments: '/finances/installments',
     FinanceRecurring: '/finances/recurring',
     FinanceCalendar: '/finances/calendar',
@@ -209,7 +233,31 @@ export const PAYMENT_METHODS: Array<PaymentMethod> = [
   'OTHER'
 ];
 
-export const CARD_BRANDS: Array<CardBrand> = ['VISA', 'MASTERCARD'];
+export const CARD_BRANDS: Array<CardBrand> = [
+  'VISA',
+  'MASTERCARD',
+  'ELO',
+  'AMEX',
+  'HIPERCARD'
+];
+
+export const INCOME_CATEGORIES: Array<IncomeCategory> = [
+  'SALARY',
+  'FREELANCE',
+  'BUSINESS',
+  'RENTAL',
+  'INVESTMENT_WITHDRAWAL',
+  'GIFT',
+  'REFUND',
+  'OTHER'
+];
+
+export const INCOME_STATUSES: Array<IncomeStatus> = [
+  'OVERDUE',
+  'EXPECTED',
+  'RECEIVED',
+  'CANCELLED'
+];
 
 export const RECURRENCE_FREQUENCIES: Array<RecurrenceFrequency> = [
   'MONTHLY',
@@ -242,6 +290,28 @@ export const EXPENSE_STATUS_TONES: Record<ExpenseStatus, string> = {
   OVERDUE: STATUS_TONES.error,
   PAID: STATUS_TONES.success,
   CANCELLED: STATUS_TONES.inactive
+};
+
+export const INCOME_STATUS_TONES: Record<IncomeStatus, string> = {
+  EXPECTED: STATUS_TONES.pending,
+  OVERDUE: STATUS_TONES.error,
+  RECEIVED: STATUS_TONES.success,
+  CANCELLED: STATUS_TONES.inactive
+};
+
+export const CARD_STATEMENT_STATUS_TONES: Record<CardStatementStatus, string> =
+  {
+    OPEN: STATUS_TONES.pending,
+    CLOSED: STATUS_TONES.warning,
+    PAID: STATUS_TONES.success,
+    OVERDUE: STATUS_TONES.error
+  };
+
+export const BUDGET_STATUS_TONES: Record<BudgetStatus, string> = {
+  OK: STATUS_TONES.success,
+  WARNING: STATUS_TONES.warning,
+  REACHED: STATUS_TONES.warning,
+  EXCEEDED: STATUS_TONES.error
 };
 
 export const EXPENSE_KINDS: Array<ExpenseKind> = [

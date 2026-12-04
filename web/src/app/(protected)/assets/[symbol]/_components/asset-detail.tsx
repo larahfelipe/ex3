@@ -1,10 +1,24 @@
 'use client';
 
-import { useId, useMemo, useState, type FC } from 'react';
+import {
+  useId,
+  useMemo,
+  useState,
+  type FC,
+  type ReactNode,
+  type SubmitEvent
+} from 'react';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
-import { ArrowLeft, Plus } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  Pencil,
+  Plus,
+  TriangleAlert
+} from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type {
@@ -15,12 +29,17 @@ import type {
   PriceIndicators,
   ReturnIndicators
 } from '@/app/api/v1/portfolio';
-import { APP_ROUTES } from '@/common/constants';
+import {
+  APP_ROUTES,
+  assetDetailRoute,
+  INSTRUMENT_LIMITS
+} from '@/common/constants';
 import { signOf, type ValueSign } from '@/common/utils';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
+  METRIC_ROW_CLASS,
   Money,
   Percentage,
   Price,
@@ -29,19 +48,30 @@ import {
   Quantity,
   Trend
 } from '@/components/financial';
+import { FormField } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { PerformanceChart } from '@/components/performance-chart';
 import { QuerySection } from '@/components/query-section';
 import { SectionHeader } from '@/components/section-header';
 import { SeriesChart, type SeriesTone } from '@/components/series-chart';
+import { SubmitButton } from '@/components/submit-button';
 import { TransactionFormDialog } from '@/components/transaction-form-dialog';
 import {
   Button,
   Card,
   CardContent,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogPresence,
+  DialogTitle,
+  Input,
   Skeleton
 } from '@/components/ui';
+import { useMigrateAsset, useUpdateFixedIncomeAsset } from '@/hooks/use-assets';
 import {
   useActivePortfolio,
   usePosition,
@@ -50,6 +80,7 @@ import {
 } from '@/hooks/use-portfolio';
 import { useCreateTransaction } from '@/hooks/use-transactions';
 import { useFormat } from '@/i18n/format';
+import { apiErrorMessageOf } from '@/lib/api-error-message';
 import { isNotFoundError } from '@/lib/axios';
 import { APPEAR_CLASS } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -57,10 +88,13 @@ import type { Children, Maybe } from '@/types';
 
 import { FundamentalsSection } from './asset-fundamentals';
 import { AssetTransactions } from './asset-transactions';
+import { EditFixedIncomeDialog } from './edit-fixed-income-dialog';
 
 type AssetDetailProps = Record<'symbol', string>;
 
-type DetailSectionProps = Children & Record<'title', string>;
+type DetailSectionProps = Children &
+  Record<'title', string> &
+  Partial<Record<'action', ReactNode>>;
 
 type PositionSectionProps = Record<'position', PositionDetail>;
 
@@ -112,13 +146,17 @@ const CHANGE_TONES: Record<ValueSign, SeriesTone> = {
 
 const WHOLE_HISTORY_KEY = 'whole-history';
 
-const DetailSection: FC<DetailSectionProps> = ({ title, children }) => {
+const MIGRATE_SYMBOL_PATTERN = new RegExp(
+  `^[A-Z0-9]{1,${INSTRUMENT_LIMITS.SymbolMaxLength}}$`
+);
+
+const DetailSection: FC<DetailSectionProps> = ({ title, action, children }) => {
   const headingId = useId();
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
       <Card className="h-full">
-        <SectionHeader id={headingId} title={title} />
+        <SectionHeader id={headingId} title={title} action={action} />
 
         <CardContent className="space-y-5">{children}</CardContent>
       </Card>
@@ -355,16 +393,16 @@ const PriceHistory: FC<IndicatorsQueryProps> = ({
 };
 
 const MarketSection: FC<MarketSectionProps> = ({
-  position: { type, market, currency, sector, quote },
+  position: { type, market, currency, sector, quote, fixedIncome },
   query
 }) => {
   const t = useTranslations('investments');
-  const { formatQuoteTime } = useFormat();
+  const { formatQuoteTime, formatSeriesDay } = useFormat();
 
   return (
     <DetailSection title={t('asset.market.title')}>
       <div className="space-y-3">
-        <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+        <dl className={METRIC_ROW_CLASS}>
           <Metric
             label={t('asset.market.price')}
             valueClassName={HEADLINE_VALUE_CLASS}
@@ -377,6 +415,7 @@ const MarketSection: FC<MarketSectionProps> = ({
             valueClassName={PROMINENT_VALUE_CLASS}
           >
             <ProfitLoss
+              unit
               value={quote?.dayChange}
               percent={quote?.dayChangePercent}
               currency={quote?.currency}
@@ -393,12 +432,21 @@ const MarketSection: FC<MarketSectionProps> = ({
 
         {quote !== undefined && (
           <p className="text-sm text-muted-foreground">
-            {t.rich('asset.market.priceAsOf', {
-              time: formatQuoteTime(quote.timestamp),
-              quoted: (chunks) => (
-                <time dateTime={quote.timestamp}>{chunks}</time>
-              )
-            })}
+            {fixedIncome !== undefined
+              ? t.rich('asset.fixedIncome.curveDateAsOf', {
+                  date: formatSeriesDay(quote.timestamp),
+                  quoted: (chunks) => (
+                    <time dateTime={quote.timestamp.slice(0, 10)}>
+                      {chunks}
+                    </time>
+                  )
+                })
+              : t.rich('asset.market.priceAsOf', {
+                  time: formatQuoteTime(quote.timestamp),
+                  quoted: (chunks) => (
+                    <time dateTime={quote.timestamp}>{chunks}</time>
+                  )
+                })}
           </p>
         )}
       </div>
@@ -442,7 +490,7 @@ const PositionSection: FC<PositionSectionProps> = ({
 
   return (
     <DetailSection title={t('title')}>
-      <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+      <dl className={METRIC_ROW_CLASS}>
         <Metric label={t('marketValue')} valueClassName={HEADLINE_VALUE_CLASS}>
           <Money value={marketValue} currency={baseCurrency} />
         </Metric>
@@ -465,7 +513,7 @@ const PositionSection: FC<PositionSectionProps> = ({
         </Metric>
 
         <Metric label={t('averageCost')}>
-          <Price value={averageCost} currency={baseCurrency} />
+          <Price sensitive value={averageCost} currency={baseCurrency} />
         </Metric>
 
         <Metric label={t('marketPrice')}>
@@ -498,7 +546,7 @@ const PositionReturns: FC<PositionReturnsProps> = ({
 
   return (
     <div className="space-y-5">
-      <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+      <dl className={METRIC_ROW_CLASS}>
         <Metric
           label={t('realizedProfitLoss')}
           valueClassName={HEADLINE_VALUE_CLASS}
@@ -558,7 +606,228 @@ const ReturnsSection: FC<ReturnsSectionProps> = ({ type, query }) => {
   );
 };
 
+const FixedIncomeSection: FC<
+  PositionSectionProps & Record<'onEdit', VoidFunction>
+> = ({ position, onEdit }) => {
+  const t = useTranslations('investments.asset.fixedIncome');
+  const {
+    formatCalendarDay,
+    formatCalendarMonth,
+    formatPercent,
+    formatQuantity
+  } = useFormat();
+  const fixedIncome = position.fixedIncome;
+
+  if (!fixedIncome) return null;
+
+  const rateLabel = t(`rateFormats.${fixedIncome.indexer}`, {
+    rate: formatQuantity(fixedIncome.rate)
+  });
+
+  const curveStatus = fixedIncome.curveStatus;
+  const curveNotices: Array<string> = [];
+
+  if (curveStatus?.isPartial) {
+    const formattedDate = curveStatus.lastIndexDate
+      ? formatCalendarDay(curveStatus.lastIndexDate)
+      : null;
+
+    curveNotices.push(
+      formattedDate !== null
+        ? t('curveStatus.partialWithDate', { date: formattedDate })
+        : t('curveStatus.partialUnavailable')
+    );
+  }
+
+  if (curveStatus?.isEstimated) {
+    const formattedMonth = curveStatus.lastIndexDate
+      ? formatCalendarMonth(curveStatus.lastIndexDate.slice(0, 7))
+      : null;
+
+    curveNotices.push(
+      formattedMonth !== null
+        ? t('curveStatus.estimatedWithMonth', { month: formattedMonth })
+        : t('curveStatus.estimated')
+    );
+  }
+
+  return (
+    <DetailSection
+      title={t('title')}
+      action={
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={onEdit}
+        >
+          <Pencil size={14} aria-hidden="true" />
+
+          {t('editTrigger')}
+        </Button>
+      }
+    >
+      {curveNotices.length > 0 && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm"
+        >
+          <TriangleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-warning"
+          />
+
+          <div className="min-w-0 space-y-1">
+            {curveNotices.map((notice) => (
+              <p key={notice}>{notice}</p>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Metric label={t('remuneration')}>{rateLabel}</Metric>
+
+        <Metric label={t('issueDate')}>
+          {formatCalendarDay(fixedIncome.issueDate)}
+        </Metric>
+
+        {fixedIncome.applicationDate && (
+          <Metric label={t('applicationDate')}>
+            {formatCalendarDay(fixedIncome.applicationDate)}
+          </Metric>
+        )}
+
+        {fixedIncome.maturityDate && (
+          <Metric label={t('maturityDate')}>
+            {formatCalendarDay(fixedIncome.maturityDate)}
+          </Metric>
+        )}
+
+        {fixedIncome.liquidity && (
+          <Metric label={t('liquidity')}>{fixedIncome.liquidity}</Metric>
+        )}
+
+        <Metric label={t('taxation')}>
+          {fixedIncome.isTaxExempt
+            ? t('taxExempt')
+            : fixedIncome.taxEstimate !== undefined
+              ? t('taxRegressiveRate', {
+                  rate: formatPercent(fixedIncome.taxEstimate.taxRate)
+                })
+              : t('taxRegressive')}
+        </Metric>
+
+        {fixedIncome.taxEstimate && (
+          <>
+            <Metric label={t('holdingDays')}>
+              {t('daysCount', { count: fixedIncome.taxEstimate.holdingDays })}
+            </Metric>
+
+            <Metric label={t('estimatedTax')}>
+              <Money
+                value={fixedIncome.taxEstimate.estimatedTax}
+                currency={position.baseCurrency}
+              />
+            </Metric>
+
+            <Metric label={t('netValue')}>
+              <Money
+                value={fixedIncome.taxEstimate.netMarketValue}
+                currency={position.baseCurrency}
+              />
+            </Metric>
+          </>
+        )}
+      </dl>
+    </DetailSection>
+  );
+};
+
+const MigrateTickerDialog: FC<{
+  symbol: string;
+  onCancel: VoidFunction;
+  onConfirm: (newSymbol: string) => Promise<unknown>;
+}> = ({ symbol, onCancel, onConfirm }) => {
+  const t = useTranslations('investments.asset.migrate');
+  const tActions = useTranslations('common.actions');
+  const tErrors = useTranslations('errors');
+  const formId = useId();
+  const [newSymbol, setNewSymbol] = useState('');
+  const [issue, setIssue] = useState<Maybe<string>>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const cleaned = newSymbol.trim().toUpperCase();
+
+    if (!MIGRATE_SYMBOL_PATTERN.test(cleaned) || cleaned === symbol) {
+      setIssue(t('invalid'));
+
+      return;
+    }
+
+    setIsSaving(true);
+    setIssue(null);
+
+    try {
+      await onConfirm(cleaned);
+    } catch (error) {
+      setIssue(apiErrorMessageOf(error, tErrors, t('failed')));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      onOpenChange={() => {
+        if (!isSaving) onCancel();
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('title', { symbol })}</DialogTitle>
+
+          <DialogDescription>{t('description', { symbol })}</DialogDescription>
+        </DialogHeader>
+
+        <DialogBody>
+          <form id={formId} noValidate className="space-y-3" onSubmit={submit}>
+            <FormField label={t('newSymbol')} error={issue ?? undefined}>
+              {(control) => (
+                <Input
+                  {...control}
+                  maxLength={INSTRUMENT_LIMITS.SymbolMaxLength}
+                  autoCapitalize="characters"
+                  placeholder={t('placeholder')}
+                  value={newSymbol}
+                  onChange={({ target }) =>
+                    setNewSymbol(target.value.toUpperCase())
+                  }
+                />
+              )}
+            </FormField>
+          </form>
+        </DialogBody>
+
+        <DialogFooter>
+          <Button variant="outline" disabled={isSaving} onClick={onCancel}>
+            {tActions('cancel')}
+          </Button>
+
+          <SubmitButton form={formId} isPending={isSaving}>
+            {t('confirm')}
+          </SubmitButton>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
+  const router = useRouter();
   const t = useTranslations('investments');
   const {
     data: portfolio,
@@ -571,7 +840,12 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
   const indicatorsQuery = usePositionIndicators(portfolio, symbol);
   const fundamentalsQuery = usePositionFundamentals(portfolio, symbol);
   const { mutateAsync: createTransaction } = useCreateTransaction(portfolio);
+  const { mutateAsync: migrateAsset } = useMigrateAsset(portfolio);
+  const { mutateAsync: updateFixedIncome } =
+    useUpdateFixedIncomeAsset(portfolio);
   const [isAddingTransaction, setIsAddingTransaction] = useState(false);
+  const [isMigratingTicker, setIsMigratingTicker] = useState(false);
+  const [isEditingFixedIncome, setIsEditingFixedIncome] = useState(false);
   const { data: position, error: positionError } = positionQuery;
 
   const isPositionPending =
@@ -580,24 +854,54 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
     positionError !== null && isNotFoundError(positionError);
   const heldPosition = isAssetMissing ? undefined : position;
 
+  const aliasesSummary =
+    heldPosition?.aliases && heldPosition.aliases.length > 0
+      ? t('asset.previousTickers', {
+          symbols: heldPosition.aliases
+            .map(({ oldSymbol }) => oldSymbol)
+            .join(', ')
+        })
+      : undefined;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={heldPosition?.symbol ?? symbol.toUpperCase()}
         isPending={isPending || isPositionPending}
-        description={heldPosition?.name}
+        description={
+          heldPosition
+            ? aliasesSummary
+              ? `${heldPosition.name} · ${aliasesSummary}`
+              : heldPosition.name
+            : undefined
+        }
         action={
           portfolio &&
           heldPosition && (
-            <Button
-              size="sm"
-              className="gap-1.5 max-sm:w-full"
-              onClick={() => setIsAddingTransaction(true)}
-            >
-              <Plus size={16} aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+              {heldPosition.fixedIncome === undefined && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 max-sm:flex-1"
+                  onClick={() => setIsMigratingTicker(true)}
+                >
+                  <ArrowRightLeft size={16} aria-hidden="true" />
 
-              {t('asset.addTransaction')}
-            </Button>
+                  {t('asset.migrate.trigger')}
+                </Button>
+              )}
+
+              <Button
+                size="sm"
+                className="gap-1.5 max-sm:flex-1"
+                onClick={() => setIsAddingTransaction(true)}
+              >
+                <Plus size={16} aria-hidden="true" />
+
+                {t('asset.addTransaction')}
+              </Button>
+            </div>
           )
         }
         navigation={
@@ -673,6 +977,11 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
 
       {portfolio && heldPosition && (
         <>
+          <FixedIncomeSection
+            position={heldPosition}
+            onEdit={() => setIsEditingFixedIncome(true)}
+          />
+
           <MarketSection position={heldPosition} query={indicatorsQuery} />
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -710,6 +1019,38 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
                     assetSymbol: heldPosition.symbol
                   });
                   setIsAddingTransaction(false);
+                }}
+              />
+            )}
+
+            {isMigratingTicker && heldPosition.fixedIncome === undefined && (
+              <MigrateTickerDialog
+                key="migrate-ticker"
+                symbol={heldPosition.symbol}
+                onCancel={() => setIsMigratingTicker(false)}
+                onConfirm={async (newSymbol) => {
+                  await migrateAsset({
+                    symbol: heldPosition.symbol,
+                    newSymbol
+                  });
+                  setIsMigratingTicker(false);
+                  router.replace(assetDetailRoute(newSymbol));
+                }}
+              />
+            )}
+
+            {isEditingFixedIncome && heldPosition.fixedIncome && (
+              <EditFixedIncomeDialog
+                key="edit-fixed-income"
+                position={heldPosition}
+                fixedIncome={heldPosition.fixedIncome}
+                onCancel={() => setIsEditingFixedIncome(false)}
+                onConfirm={async (fixedIncome) => {
+                  await updateFixedIncome({
+                    symbol: heldPosition.symbol,
+                    fixedIncome
+                  });
+                  setIsEditingFixedIncome(false);
                 }}
               />
             )}

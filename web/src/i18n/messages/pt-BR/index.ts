@@ -10,6 +10,7 @@ import imports from './imports';
 import installments from './installments';
 import investments from './investments';
 import navigation from './navigation';
+import netWorth from './netWorth';
 import notifications from './notifications';
 import portfolios from './portfolios';
 import recurring from './recurring';
@@ -20,6 +21,7 @@ import validation from './validation';
 export default {
   common,
   navigation,
+  netWorth,
   notifications,
   auth,
   account,

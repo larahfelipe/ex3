@@ -28,13 +28,17 @@ export type FinanceRefusal =
 const CANCELLED_MESSAGES = {
   EXPENSE: FinanceMessages.EXPENSE_CANCELLED,
   INSTALLMENT_PLAN: FinanceMessages.PLAN_CANCELLED,
-  RECURRING_EXPENSE: FinanceMessages.SERIES_CANCELLED
+  RECURRING_EXPENSE: FinanceMessages.SERIES_CANCELLED,
+  INCOME_ENTRY: FinanceMessages.INCOME_CANCELLED,
+  RECURRING_INCOME: FinanceMessages.RECURRING_INCOME_ALREADY_CANCELLED
 } satisfies Record<FinanceRecordType, string>;
 
 const HAS_PAYMENTS_MESSAGES = {
   EXPENSE: FinanceMessages.EXPENSE_HAS_PAYMENTS,
   INSTALLMENT_PLAN: FinanceMessages.PLAN_HAS_PAYMENTS,
-  RECURRING_EXPENSE: FinanceMessages.SERIES_HAS_PAYMENTS
+  RECURRING_EXPENSE: FinanceMessages.SERIES_HAS_PAYMENTS,
+  INCOME_ENTRY: FinanceMessages.INCOME_HAS_RECEIPT,
+  RECURRING_INCOME: FinanceMessages.RECURRING_INCOME_HAS_RECEIPTS
 } satisfies Record<FinanceRecordType, string>;
 
 export const fieldError = (path: string, message: string) =>

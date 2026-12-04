@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 
 import { APP_STORAGE_KEYS, NAVIGATION_STATES } from '@/common/constants';
+import { CommandPalette } from '@/components/command-palette';
 import { NavigationHeader, Sidebar } from '@/components/sidebar';
 import { getServerTranslator } from '@/i18n/server';
 import type { Children } from '@/types';
@@ -22,6 +23,10 @@ export default async function Layout({ children }: Children) {
         {t('skipToContent')}
       </a>
 
+      <NavigationHeader />
+
+      <CommandPalette />
+
       <Sidebar
         initialState={
           storedNavigationState === NAVIGATION_STATES.Collapsed
@@ -29,8 +34,6 @@ export default async function Layout({ children }: Children) {
             : NAVIGATION_STATES.Expanded
         }
       />
-
-      <NavigationHeader />
 
       <main
         id={MAIN_CONTENT_ID}

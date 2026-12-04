@@ -1,15 +1,21 @@
 import { environmentManager, QueryClient } from '@tanstack/react-query';
 
 import type {
+  BudgetsParams,
+  CashFlowParams,
   ExpenseFilters,
   FinanceCalendarParams,
   FinanceReportParams,
   FinanceSummaryParams,
+  GetCreditCardStatementsParams,
+  IncomeFilters,
   InstallmentPlanFilters,
   PaymentFilters,
-  RecurringExpenseFilters
+  RecurringExpenseFilters,
+  RecurringIncomeFilters
 } from '@/app/api/v1/finances';
 import type {
+  ContributionScope,
   PerformanceParams,
   PositionListingParams
 } from '@/app/api/v1/portfolio';
@@ -88,7 +94,13 @@ export const queryKeys = {
     [...accountPortfolios(), 'page', requestedPage] as const,
   portfolioDetails: (portfolioId: PortfolioId) =>
     [...accountPortfolios(), 'details', portfolioId] as const,
+  consolidatedPortfolio: (currency: Maybe<string>) =>
+    [...accountPortfolios(), 'consolidated', currency] as const,
+  netWorth: (currency: Maybe<string>, today: string) =>
+    ['net-worth', currency, today] as const,
   portfolio: portfolioScope,
+  portfolioGoals: (portfolioId: PortfolioId) =>
+    [...portfolioScope(portfolioId), 'goals'] as const,
   portfolioOverview: (portfolioId: PortfolioId) =>
     [...portfolioScope(portfolioId), 'overview'] as const,
   positions: (portfolioId: PortfolioId, listing: PositionListingParams) =>
@@ -106,6 +118,18 @@ export const queryKeys = {
     ] as const,
   allocation: (portfolioId: PortfolioId) =>
     [...portfolioScope(portfolioId), 'allocation'] as const,
+  allocationContribution: (
+    portfolioId: PortfolioId,
+    amount: string | null,
+    scope: ContributionScope = 'type'
+  ) =>
+    [
+      ...portfolioScope(portfolioId),
+      'allocation',
+      'contribution',
+      amount,
+      scope
+    ] as const,
   income: (portfolioId: PortfolioId) =>
     [...portfolioScope(portfolioId), 'income'] as const,
   performance: (portfolioId: PortfolioId, params: PerformanceParams) =>
@@ -131,6 +155,19 @@ export const queryKeys = {
     [...financeScope(), 'notifications', today] as const,
   financeSettings: () => [...financeScope(), 'settings'] as const,
   creditCards: () => [...financeScope(), 'credit-cards'] as const,
+  creditCardStatements: (
+    cardId: string,
+    params: GetCreditCardStatementsParams
+  ) =>
+    [...financeScope(), 'credit-cards', cardId, 'statements', params] as const,
+  incomes: (filters: IncomeFilters, today: string) =>
+    [...financeScope(), 'incomes', filters, today] as const,
+  recurringIncomes: (filters: RecurringIncomeFilters, today: string) =>
+    [...financeScope(), 'recurring-incomes', filters, today] as const,
+  cashFlow: (params: CashFlowParams) =>
+    [...financeScope(), 'cash-flow', params] as const,
+  budgets: (params: BudgetsParams) =>
+    [...financeScope(), 'budgets', params] as const,
   expenses: (filters: ExpenseFilters, today: string) =>
     [...financeScope(), 'expenses', filters, today] as const,
   expense: (expenseId: string, today: string) =>

@@ -36,9 +36,11 @@ const AlertDialogOverlay = ({
 const AlertDialogContent = ({
   className,
   children,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) => {
-  const focusReturn = useFocusReturn();
+  const focusReturn = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
   const isClosing = useIsDialogClosing();
 
   return (

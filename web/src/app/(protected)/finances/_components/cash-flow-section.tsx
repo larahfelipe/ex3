@@ -1,0 +1,365 @@
+import { useId, type FC } from 'react';
+
+import { useTranslations } from 'use-intl';
+
+import type { GetCashFlowResponseData } from '@/app/api/v1/finances';
+import { capitalizeFirst, signedValueTone } from '@/common/utils';
+import { ErrorState, LoadingState } from '@/components/data-state';
+import {
+  HEADLINE_VALUE_CLASS,
+  Metric,
+  METRIC_ROW_CLASS,
+  Money,
+  Percentage,
+  PROMINENT_VALUE_CLASS,
+  UnavailableValue
+} from '@/components/financial';
+import { InfoNote } from '@/components/info-note';
+import { SectionHeader } from '@/components/section-header';
+import {
+  Card,
+  CardContent,
+  SegmentedControl,
+  SegmentedControlItem,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader
+} from '@/components/ui';
+import { useFormat } from '@/i18n/format';
+import { isNonzeroDecimal } from '@/lib/decimal';
+import { cn } from '@/lib/utils';
+
+export const CASH_FLOW_HORIZONS = [6, 12] as const;
+
+type CashFlowSectionProps = {
+  months: number;
+  onMonthsChange: (months: number) => void;
+  cashFlow?: GetCashFlowResponseData;
+  isPending: boolean;
+  isError: boolean;
+  onRetry: VoidFunction;
+};
+
+export const CashFlowContent: FC<
+  Record<'cashFlow', GetCashFlowResponseData>
+> = ({ cashFlow }) => {
+  const t = useTranslations('finances.income.cashFlow');
+  const { formatCalendarMonth } = useFormat();
+  const hasOverdueCarryIn =
+    isNonzeroDecimal(cashFlow.overdueCarryIn.income) ||
+    isNonzeroDecimal(cashFlow.overdueCarryIn.expenses);
+
+  return (
+    <>
+      <dl className={METRIC_ROW_CLASS}>
+        <Metric
+          label={t('plannedIncome')}
+          valueClassName={HEADLINE_VALUE_CLASS}
+        >
+          <Money
+            value={cashFlow.totals.plannedIncome}
+            currency={cashFlow.currency}
+          />
+        </Metric>
+
+        <Metric
+          label={t('receivedIncome')}
+          valueClassName={PROMINENT_VALUE_CLASS}
+        >
+          <Money
+            value={cashFlow.totals.receivedIncome}
+            currency={cashFlow.currency}
+          />
+        </Metric>
+
+        <Metric
+          label={t('plannedExpenses')}
+          valueClassName={PROMINENT_VALUE_CLASS}
+        >
+          <Money
+            value={cashFlow.totals.plannedExpenses}
+            currency={cashFlow.currency}
+          />
+        </Metric>
+
+        <Metric
+          label={t('paidExpenses')}
+          valueClassName={PROMINENT_VALUE_CLASS}
+        >
+          <Money
+            value={cashFlow.totals.paidExpenses}
+            currency={cashFlow.currency}
+          />
+        </Metric>
+
+        <Metric
+          label={t('netPlanned')}
+          valueClassName={cn(
+            PROMINENT_VALUE_CLASS,
+            signedValueTone(cashFlow.totals.netPlanned)
+          )}
+        >
+          <Money
+            value={cashFlow.totals.netPlanned}
+            currency={cashFlow.currency}
+          />
+        </Metric>
+
+        <Metric label={t('savingsRate')} valueClassName={PROMINENT_VALUE_CLASS}>
+          {cashFlow.totals.savingsRate === null ? (
+            <UnavailableValue />
+          ) : (
+            <Percentage value={cashFlow.totals.savingsRate} />
+          )}
+        </Metric>
+      </dl>
+
+      {cashFlow.startsFromZero && (
+        <InfoNote>{t('startsFromZeroNote')}</InfoNote>
+      )}
+
+      <Table label={t('tableLabel')}>
+        <TableCaption className="sr-only">{t('tableLabel')}</TableCaption>
+
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('columns.month')}</TableHead>
+
+            <TableHead className="text-right whitespace-nowrap">
+              {t('columns.plannedIncome')}
+            </TableHead>
+
+            <TableHead className="text-right whitespace-nowrap">
+              {t('columns.receivedIncome')}
+            </TableHead>
+
+            <TableHead className="text-right whitespace-nowrap">
+              {t('columns.plannedExpenses')}
+            </TableHead>
+
+            <TableHead className="text-right whitespace-nowrap">
+              {t('columns.paidExpenses')}
+            </TableHead>
+
+            <TableHead className="text-right whitespace-nowrap">
+              {t('columns.netPlanned')}
+            </TableHead>
+
+            <TableHead className="text-right whitespace-nowrap">
+              {t('columns.netRealized')}
+            </TableHead>
+
+            <TableHead className="text-right whitespace-nowrap">
+              {t('columns.savingsRate')}
+            </TableHead>
+
+            <TableHead className="text-right whitespace-nowrap">
+              {t('columns.cumulative')}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+
+        <TableBody>
+          {hasOverdueCarryIn && (
+            <TableRow className="bg-warning/5">
+              <TableRowHeader className="font-medium whitespace-nowrap text-warning">
+                {t('overdueRow')}
+              </TableRowHeader>
+
+              <TableCell className="text-right tabular-nums whitespace-nowrap">
+                <Money
+                  value={cashFlow.overdueCarryIn.income}
+                  currency={cashFlow.currency}
+                />
+              </TableCell>
+
+              <TableCell className="text-right tabular-nums whitespace-nowrap">
+                <UnavailableValue />
+              </TableCell>
+
+              <TableCell className="text-right tabular-nums whitespace-nowrap">
+                <Money
+                  value={cashFlow.overdueCarryIn.expenses}
+                  currency={cashFlow.currency}
+                />
+              </TableCell>
+
+              <TableCell className="text-right tabular-nums whitespace-nowrap">
+                <UnavailableValue />
+              </TableCell>
+
+              <TableCell
+                className={cn(
+                  'text-right font-medium tabular-nums whitespace-nowrap',
+                  signedValueTone(cashFlow.overdueCarryIn.net)
+                )}
+              >
+                <Money
+                  value={cashFlow.overdueCarryIn.net}
+                  currency={cashFlow.currency}
+                />
+              </TableCell>
+
+              <TableCell className="text-right tabular-nums whitespace-nowrap">
+                <UnavailableValue />
+              </TableCell>
+
+              <TableCell className="text-right tabular-nums whitespace-nowrap">
+                <UnavailableValue />
+              </TableCell>
+
+              <TableCell
+                className={cn(
+                  'text-right font-medium tabular-nums whitespace-nowrap',
+                  signedValueTone(cashFlow.overdueCarryIn.net)
+                )}
+              >
+                <Money
+                  value={cashFlow.overdueCarryIn.net}
+                  currency={cashFlow.currency}
+                />
+              </TableCell>
+            </TableRow>
+          )}
+
+          {cashFlow.months.map((row) => {
+            const monthLabel = capitalizeFirst(
+              formatCalendarMonth(row.month) ?? row.month
+            );
+
+            return (
+              <TableRow key={row.month}>
+                <TableRowHeader className="whitespace-nowrap">
+                  {monthLabel}
+                </TableRowHeader>
+
+                <TableCell className="text-right tabular-nums whitespace-nowrap">
+                  <Money
+                    value={row.plannedIncome}
+                    currency={cashFlow.currency}
+                  />
+                </TableCell>
+
+                <TableCell className="text-right text-muted-foreground tabular-nums whitespace-nowrap">
+                  <Money
+                    value={row.receivedIncome}
+                    currency={cashFlow.currency}
+                  />
+                </TableCell>
+
+                <TableCell className="text-right tabular-nums whitespace-nowrap">
+                  <Money
+                    value={row.plannedExpenses}
+                    currency={cashFlow.currency}
+                  />
+                </TableCell>
+
+                <TableCell className="text-right text-muted-foreground tabular-nums whitespace-nowrap">
+                  <Money
+                    value={row.paidExpenses}
+                    currency={cashFlow.currency}
+                  />
+                </TableCell>
+
+                <TableCell
+                  className={cn(
+                    'text-right font-medium tabular-nums whitespace-nowrap',
+                    signedValueTone(row.netPlanned)
+                  )}
+                >
+                  <Money value={row.netPlanned} currency={cashFlow.currency} />
+                </TableCell>
+
+                <TableCell
+                  className={cn(
+                    'text-right tabular-nums whitespace-nowrap',
+                    signedValueTone(row.netRealized)
+                  )}
+                >
+                  <Money value={row.netRealized} currency={cashFlow.currency} />
+                </TableCell>
+
+                <TableCell className="text-right tabular-nums whitespace-nowrap">
+                  {row.savingsRate === null ? (
+                    <UnavailableValue />
+                  ) : (
+                    <Percentage value={row.savingsRate} />
+                  )}
+                </TableCell>
+
+                <TableCell
+                  className={cn(
+                    'text-right font-medium tabular-nums whitespace-nowrap',
+                    signedValueTone(row.cumulativeProjected)
+                  )}
+                >
+                  <Money
+                    value={row.cumulativeProjected}
+                    currency={cashFlow.currency}
+                  />
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </>
+  );
+};
+
+export const CashFlowSection: FC<CashFlowSectionProps> = ({
+  months,
+  onMonthsChange,
+  cashFlow,
+  isPending,
+  isError,
+  onRetry
+}) => {
+  const t = useTranslations('finances.income.cashFlow');
+  const horizonName = useId();
+
+  return (
+    <Card>
+      <SectionHeader
+        id="cash-flow-projection"
+        title={t('title')}
+        description={t('description', { months })}
+        action={
+          <SegmentedControl>
+            {CASH_FLOW_HORIZONS.map((horizon) => (
+              <SegmentedControlItem
+                key={horizon}
+                name={horizonName}
+                value={String(horizon)}
+                checked={months === horizon}
+                onChange={() => onMonthsChange(horizon)}
+              >
+                {t('horizonOption', { months: horizon })}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        }
+      />
+
+      <CardContent className="space-y-5">
+        {isPending && !cashFlow && (
+          <LoadingState label={t('loading')}>
+            <Skeleton aria-hidden="true" className="h-44 w-full" />
+          </LoadingState>
+        )}
+
+        {isError && !cashFlow && (
+          <ErrorState message={t('loadFailed')} onRetry={onRetry} />
+        )}
+
+        {cashFlow && <CashFlowContent cashFlow={cashFlow} />}
+      </CardContent>
+    </Card>
+  );
+};

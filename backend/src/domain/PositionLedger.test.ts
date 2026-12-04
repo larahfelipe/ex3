@@ -341,12 +341,202 @@ describe('rebuildPosition', () => {
     }
   });
 
-  it('throws on a type the replay does not implement', () => {
+  it('applies splits and reverse splits by multiplying quantity while preserving total cost', () => {
     const ledger = [
-      ledgerEntry({ type: 'SPLIT', quantity: '1', unitPrice: '10' })
+      ledgerEntry({
+        type: 'BUY',
+        quantity: '10',
+        unitPrice: '100',
+        sequence: 1n
+      }),
+      ledgerEntry({
+        type: 'SPLIT',
+        quantity: '2',
+        unitPrice: '0',
+        executedAt: EXECUTED_LATER,
+        sequence: 2n
+      })
     ];
 
-    assert.throws(() => rebuildPosition(ledger), /does not implement SPLIT/);
+    assert.deepEqual(rebuildPosition(ledger), {
+      outcome: 'rebuilt',
+      position: { quantity: '20', averageCost: '50', investedValue: '1000' }
+    });
+
+    const reverseSplit = [
+      ...ledger,
+      ledgerEntry({
+        type: 'SPLIT',
+        quantity: '0.1',
+        unitPrice: '0',
+        executedAt: EXECUTED_LATER,
+        sequence: 3n
+      })
+    ];
+
+    assert.deepEqual(rebuildPosition(reverseSplit), {
+      outcome: 'rebuilt',
+      position: { quantity: '2', averageCost: '500', investedValue: '1000' }
+    });
+  });
+
+  it('floors reverse split quantities to whole shares and keeps cost basis when auction proceeds are zero', () => {
+    const ledger = [
+      ledgerEntry({
+        type: 'BUY',
+        quantity: '10',
+        unitPrice: '10',
+        sequence: 1n
+      }),
+      ledgerEntry({
+        type: 'SPLIT',
+        quantity: '0.333333333333333333',
+        unitPrice: '0',
+        executedAt: EXECUTED_LATER,
+        sequence: 2n
+      })
+    ];
+
+    assert.deepEqual(rebuildPosition(ledger), {
+      outcome: 'rebuilt',
+      position: {
+        quantity: '3',
+        averageCost: '33.333333333333333333',
+        investedValue: '99.999999999999999999'
+      }
+    });
+    assert.deepEqual(realizeProfitLoss(ledger), {
+      outcome: 'realized',
+      realizedProfitLoss: '0'
+    });
+  });
+
+  it('allocates proportional cost to reverse split fractions and realizes P&L when auction proceeds are recorded', () => {
+    const ledger = [
+      ledgerEntry({
+        type: 'BUY',
+        quantity: '15',
+        unitPrice: '10',
+        sequence: 1n
+      }),
+      ledgerEntry({
+        type: 'SPLIT',
+        quantity: '0.1',
+        unitPrice: '55',
+        executedAt: EXECUTED_LATER,
+        sequence: 2n
+      })
+    ];
+
+    assert.deepEqual(rebuildPosition(ledger), {
+      outcome: 'rebuilt',
+      position: {
+        quantity: '1',
+        averageCost: '100',
+        investedValue: '100'
+      }
+    });
+    assert.deepEqual(realizeProfitLoss(ledger), {
+      outcome: 'realized',
+      realizedProfitLoss: '5'
+    });
+  });
+
+  it('clears the position and realizes fraction P&L when a reverse split leaves zero whole shares', () => {
+    const withProceeds = [
+      ledgerEntry({
+        type: 'BUY',
+        quantity: '2',
+        unitPrice: '10',
+        sequence: 1n
+      }),
+      ledgerEntry({
+        type: 'SPLIT',
+        quantity: '0.1',
+        unitPrice: '24',
+        executedAt: EXECUTED_LATER,
+        sequence: 2n
+      })
+    ];
+    const withoutProceeds = [
+      withProceeds[0],
+      ledgerEntry({
+        type: 'SPLIT',
+        quantity: '0.1',
+        unitPrice: '0',
+        executedAt: EXECUTED_LATER,
+        sequence: 2n
+      })
+    ];
+
+    assert.deepEqual(rebuildPosition(withProceeds), {
+      outcome: 'rebuilt',
+      position: { quantity: '0', averageCost: '0', investedValue: '0' }
+    });
+    assert.deepEqual(realizeProfitLoss(withProceeds), {
+      outcome: 'realized',
+      realizedProfitLoss: '4'
+    });
+
+    assert.deepEqual(rebuildPosition(withoutProceeds), {
+      outcome: 'rebuilt',
+      position: { quantity: '0', averageCost: '0', investedValue: '0' }
+    });
+    assert.deepEqual(realizeProfitLoss(withoutProceeds), {
+      outcome: 'realized',
+      realizedProfitLoss: '-20'
+    });
+  });
+
+  it('tracks custody transfers in with origin cost and transfers out without realizing profit or loss', () => {
+    const ledger = [
+      ledgerEntry({
+        type: 'TRANSFER_IN',
+        quantity: '10',
+        unitPrice: '25',
+        sequence: 1n
+      }),
+      ledgerEntry({
+        type: 'TRANSFER_OUT',
+        quantity: '4',
+        unitPrice: '0',
+        executedAt: EXECUTED_LATER,
+        sequence: 2n
+      })
+    ];
+
+    assert.deepEqual(rebuildPosition(ledger), {
+      outcome: 'rebuilt',
+      position: { quantity: '6', averageCost: '25', investedValue: '150' }
+    });
+    assert.deepEqual(realizeProfitLoss(ledger), {
+      outcome: 'realized',
+      realizedProfitLoss: '0'
+    });
+    assert.deepEqual(
+      rebuildPosition([
+        ledger[0],
+        ledgerEntry({
+          type: 'TRANSFER_OUT',
+          quantity: '11',
+          unitPrice: '0',
+          executedAt: EXECUTED_LATER,
+          sequence: 2n
+        })
+      ]),
+      { outcome: 'negative-amount' }
+    );
+  });
+
+  it('throws on a type the replay does not implement', () => {
+    const ledger = [
+      ledgerEntry({ type: 'ADJUSTMENT', quantity: '1', unitPrice: '10' })
+    ];
+
+    assert.throws(
+      () => rebuildPosition(ledger),
+      /does not implement ADJUSTMENT/
+    );
   });
 });
 

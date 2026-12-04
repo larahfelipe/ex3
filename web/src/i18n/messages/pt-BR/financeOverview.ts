@@ -22,6 +22,15 @@ export default {
     paidThisMonth: 'Pago neste mês',
     plannedThisMonth: 'Previsto para este mês'
   },
+  highlights: {
+    monthlyBalance: 'Saldo previsto do mês',
+    savingsRateDetail: 'Taxa de poupança estimada: {rate}',
+    monthlyBudgets: 'Orçamentos do mês',
+    budgetAlertsCount:
+      '{count, plural, one {# categoria em atenção ou excedida} other {# categorias em atenção ou excedidas}}',
+    budgetAllOk:
+      '{count, plural, one {# categoria dentro do limite} other {# categorias dentro do limite}}'
+  },
   upcoming: {
     title: 'Próximas contas',
     allPending: 'Todas as pendentes',

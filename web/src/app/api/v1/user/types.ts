@@ -1,5 +1,6 @@
 import type { SignInResponseData } from '@/app/api/v1/sign-in';
 import type { Locale } from '@/i18n/config';
+import type { ThemePreference } from '@/lib/theme';
 import type { WithMessage } from '@/types';
 
 export type GetCurrentUserResponseData = Record<'user', SignInResponseData>;
@@ -10,6 +11,8 @@ export type UpdateProfileRequestPayload = Record<
 >;
 
 export type UpdateLocaleRequestPayload = Record<'locale', Locale>;
+
+export type UpdateThemeRequestPayload = Record<'theme', ThemePreference>;
 
 export type ChangePasswordRequestPayload = Record<
   'oldPassword' | 'newPassword',

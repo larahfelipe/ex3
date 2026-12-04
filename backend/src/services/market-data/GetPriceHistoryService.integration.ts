@@ -8,7 +8,12 @@ import type {
   PriceHistoryLookup
 } from '@/domain/MarketDataProvider';
 import { NotFoundError } from '@/errors';
-import { InstrumentRepository, MarketQuoteRepository } from '@/infra/database';
+import {
+  EconomicSeriesRepository,
+  InstrumentRepository,
+  MarketQuoteRepository
+} from '@/infra/database';
+import { BcbSgsProvider } from '@/infra/market-data';
 import {
   FAKE_MARKET_DATA_SOURCE,
   FakeMarketDataProvider
@@ -16,6 +21,7 @@ import {
 import { createInstrument, MISSING_UUID } from '@/test/Fixtures';
 import { registerIntegrationHooks } from '@/test/IntegrationHooks';
 
+import { GetEconomicSeriesService } from './GetEconomicSeriesService';
 import { GetPriceHistoryService } from './GetPriceHistoryService';
 
 const SYMBOL = 'BTC';
@@ -34,10 +40,17 @@ const marketDataProvider = new FakeMarketDataProvider({
   [SYMBOL]: [{ price: '1', currency: CURRENCY, timestamp: NOW }]
 });
 
+const getEconomicSeriesService = GetEconomicSeriesService.getInstance(
+  EconomicSeriesRepository.getInstance(),
+  BcbSgsProvider.getInstance(),
+  () => NOW
+);
+
 const getPriceHistoryService = GetPriceHistoryService.getInstance(
   InstrumentRepository.getInstance(),
   marketQuoteRepository,
   marketDataProvider,
+  getEconomicSeriesService,
   () => NOW
 );
 

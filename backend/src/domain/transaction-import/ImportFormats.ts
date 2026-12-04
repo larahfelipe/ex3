@@ -409,7 +409,17 @@ const TEMPLATE_TYPES: Readonly<Record<string, ImportableType>> = {
   interest: Types.INTEREST,
   juros: Types.INTEREST,
   bonus: Types.BONUS,
-  bonificacao: Types.BONUS
+  bonificacao: Types.BONUS,
+  split: Types.SPLIT,
+  desdobramento: Types.SPLIT,
+  desdobro: Types.SPLIT,
+  grupamento: Types.SPLIT,
+  transfer_in: Types.TRANSFER_IN,
+  'transfer in': Types.TRANSFER_IN,
+  'transferencia entrada': Types.TRANSFER_IN,
+  transfer_out: Types.TRANSFER_OUT,
+  'transfer out': Types.TRANSFER_OUT,
+  'transferencia saida': Types.TRANSFER_OUT
 };
 
 type TemplateField =
@@ -461,8 +471,12 @@ export const Ex3Template: ImportFormat<TemplateField> = {
     const quantity = check.decimal(cells.quantity, 'quantity', {
       isPositive: true
     });
-    const isBonus = type === Types.BONUS;
-    const unitPrice = isBonus
+    const allowsZeroPrice =
+      type === Types.BONUS ||
+      type === Types.SPLIT ||
+      type === Types.TRANSFER_IN ||
+      type === Types.TRANSFER_OUT;
+    const unitPrice = allowsZeroPrice
       ? (check.optionalDecimal(cells.unitPrice, 'unitPrice') ?? '0')
       : check.decimal(cells.unitPrice, 'unitPrice', { isPositive: true });
     const fees = check.optionalDecimal(cells.fees, 'fees') ?? '0';

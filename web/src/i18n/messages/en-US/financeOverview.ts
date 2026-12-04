@@ -24,6 +24,15 @@ export default {
     paidThisMonth: 'Paid this month',
     plannedThisMonth: 'Planned for this month'
   },
+  highlights: {
+    monthlyBalance: 'Planned monthly balance',
+    savingsRateDetail: 'Estimated savings rate: {rate}',
+    monthlyBudgets: 'Monthly budgets',
+    budgetAlertsCount:
+      '{count, plural, one {# category near or over limit} other {# categories near or over limit}}',
+    budgetAllOk:
+      '{count, plural, one {# category within budget} other {# categories within budget}}'
+  },
   upcoming: {
     title: 'Upcoming bills',
     allPending: 'All pending',

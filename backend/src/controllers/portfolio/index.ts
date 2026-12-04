@@ -2,21 +2,29 @@ import type { Request, Response } from 'express';
 
 import {
   AssetRepository,
+  EconomicSeriesRepository,
   ExchangeRateRepository,
+  FinanceReportRepository,
   InstrumentRepository,
   MarketQuoteRepository,
+  PortfolioGoalRepository,
   PortfolioRepository,
+  RecurringExpenseRepository,
   TransactionRepository
 } from '@/infra/database';
-import { YahooFinanceProvider } from '@/infra/market-data';
+import { BcbSgsProvider, YahooFinanceProvider } from '@/infra/market-data';
 import {
+  GetEconomicSeriesService,
   GetExchangeRateHistoryService,
   GetPriceHistoryService
 } from '@/services/market-data';
 import {
   CreatePortfolioService,
   DeletePortfolioService,
+  GetAllocationContributionService,
   GetAllPortfoliosService,
+  GetConsolidatedPortfolioService,
+  GetNetWorthService,
   GetPortfolioAllocationService,
   GetPortfolioIncomeService,
   GetPortfolioOverviewService,
@@ -26,12 +34,18 @@ import {
   GetPortfolioService,
   GetPositionFundamentalsService,
   GetPositionIndicatorsService,
+  PortfolioGoalService,
+  UpdateAllocationTargetsService,
+  UpdateAssetAllocationTargetsService,
   UpdatePortfolioService
 } from '@/services/portfolio';
 
 import { CreatePortfolioController } from './CreatePortfolioController';
 import { DeletePortfolioController } from './DeletePortfolioController';
+import { GetAllocationContributionController } from './GetAllocationContributionController';
 import { GetAllPortfoliosController } from './GetAllPortfoliosController';
+import { GetConsolidatedPortfolioController } from './GetConsolidatedPortfolioController';
+import { GetNetWorthController } from './GetNetWorthController';
 import { GetPortfolioAllocationController } from './GetPortfolioAllocationController';
 import { GetPortfolioController } from './GetPortfolioController';
 import { GetPortfolioIncomeController } from './GetPortfolioIncomeController';
@@ -41,6 +55,15 @@ import { GetPortfolioPositionController } from './GetPortfolioPositionController
 import { GetPortfolioPositionsController } from './GetPortfolioPositionsController';
 import { GetPositionFundamentalsController } from './GetPositionFundamentalsController';
 import { GetPositionIndicatorsController } from './GetPositionIndicatorsController';
+import {
+  CreatePortfolioGoalController,
+  DeletePortfolioGoalController,
+  GetPortfolioGoalsController,
+  SimulatePortfolioGoalController,
+  UpdatePortfolioGoalController
+} from './PortfolioGoalControllers';
+import { UpdateAllocationTargetsController } from './UpdateAllocationTargetsController';
+import { UpdateAssetAllocationTargetsController } from './UpdateAssetAllocationTargetsController';
 import { UpdatePortfolioController } from './UpdatePortfolioController';
 
 export const createPortfolioControllerHandler = (
@@ -119,6 +142,12 @@ export const getPortfolioControllerHandler = (req: Request, res: Response) => {
   return getPortfolioController.handle(req, res);
 };
 
+const economicSeriesService = () =>
+  GetEconomicSeriesService.getInstance(
+    EconomicSeriesRepository.getInstance(),
+    BcbSgsProvider.getInstance()
+  );
+
 export const getPortfolioAllocationControllerHandler = (
   req: Request,
   res: Response
@@ -131,7 +160,8 @@ export const getPortfolioAllocationControllerHandler = (
     GetPortfolioAllocationService.getInstance(
       assetRepository,
       portfolioRepository,
-      marketDataProvider
+      marketDataProvider,
+      economicSeriesService()
     );
 
   const getPortfolioAllocationController =
@@ -167,7 +197,8 @@ export const getPortfolioOverviewControllerHandler = (
   const getPortfolioOverviewService = GetPortfolioOverviewService.getInstance(
     assetRepository,
     portfolioRepository,
-    marketDataProvider
+    marketDataProvider,
+    economicSeriesService()
   );
 
   const getPortfolioOverviewController =
@@ -187,6 +218,7 @@ export const getPortfolioPerformanceControllerHandler = (
   const marketQuoteRepository = MarketQuoteRepository.getInstance();
   const exchangeRateRepository = ExchangeRateRepository.getInstance();
   const marketDataProvider = YahooFinanceProvider.getInstance();
+  const getEconomicSeriesService = economicSeriesService();
 
   const getPortfolioPerformanceService =
     GetPortfolioPerformanceService.getInstance(
@@ -197,12 +229,14 @@ export const getPortfolioPerformanceControllerHandler = (
       GetPriceHistoryService.getInstance(
         instrumentRepository,
         marketQuoteRepository,
-        marketDataProvider
+        marketDataProvider,
+        getEconomicSeriesService
       ),
       GetExchangeRateHistoryService.getInstance(
         exchangeRateRepository,
         marketDataProvider
-      )
+      ),
+      getEconomicSeriesService
     );
 
   const getPortfolioPerformanceController =
@@ -220,11 +254,16 @@ export const getPortfolioPositionControllerHandler = (
   const assetRepository = AssetRepository.getInstance();
   const portfolioRepository = PortfolioRepository.getInstance();
   const marketDataProvider = YahooFinanceProvider.getInstance();
+  const instrumentRepository = InstrumentRepository.getInstance();
+  const transactionRepository = TransactionRepository.getInstance();
 
   const getPortfolioPositionService = GetPortfolioPositionService.getInstance(
     assetRepository,
     portfolioRepository,
-    marketDataProvider
+    marketDataProvider,
+    instrumentRepository,
+    transactionRepository,
+    economicSeriesService()
   );
 
   const getPortfolioPositionController =
@@ -244,7 +283,8 @@ export const getPortfolioPositionsControllerHandler = (
   const getPortfolioPositionsService = GetPortfolioPositionsService.getInstance(
     assetRepository,
     portfolioRepository,
-    marketDataProvider
+    marketDataProvider,
+    economicSeriesService()
   );
 
   const getPortfolioPositionsController =
@@ -294,7 +334,8 @@ export const getPositionIndicatorsControllerHandler = (
     GetPriceHistoryService.getInstance(
       instrumentRepository,
       marketQuoteRepository,
-      marketDataProvider
+      marketDataProvider,
+      economicSeriesService()
     )
   );
 
@@ -302,4 +343,123 @@ export const getPositionIndicatorsControllerHandler = (
     GetPositionIndicatorsController.getInstance(getPositionIndicatorsService);
 
   return getPositionIndicatorsController.handle(req, res);
+};
+
+export const updateAllocationTargetsControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const portfolioRepository = PortfolioRepository.getInstance();
+
+  const updateAllocationTargetsService =
+    UpdateAllocationTargetsService.getInstance(portfolioRepository);
+
+  const updateAllocationTargetsController =
+    UpdateAllocationTargetsController.getInstance(
+      updateAllocationTargetsService
+    );
+
+  return updateAllocationTargetsController.handle(req, res);
+};
+
+export const getAllocationContributionControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const assetRepository = AssetRepository.getInstance();
+  const portfolioRepository = PortfolioRepository.getInstance();
+  const marketDataProvider = YahooFinanceProvider.getInstance();
+
+  const getAllocationContributionService =
+    GetAllocationContributionService.getInstance(
+      assetRepository,
+      portfolioRepository,
+      marketDataProvider,
+      economicSeriesService()
+    );
+
+  const getAllocationContributionController =
+    GetAllocationContributionController.getInstance(
+      getAllocationContributionService
+    );
+
+  return getAllocationContributionController.handle(req, res);
+};
+
+const consolidatedPortfolioService = () =>
+  GetConsolidatedPortfolioService.getInstance(
+    AssetRepository.getInstance(),
+    PortfolioRepository.getInstance(),
+    TransactionRepository.getInstance(),
+    YahooFinanceProvider.getInstance(),
+    economicSeriesService()
+  );
+
+export const getConsolidatedPortfolioControllerHandler = (
+  req: Request,
+  res: Response
+) =>
+  GetConsolidatedPortfolioController.getInstance(
+    consolidatedPortfolioService()
+  ).handle(req, res);
+
+export const updateAssetAllocationTargetsControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const service = UpdateAssetAllocationTargetsService.getInstance(
+    PortfolioRepository.getInstance()
+  );
+
+  return UpdateAssetAllocationTargetsController.getInstance(service).handle(
+    req,
+    res
+  );
+};
+
+const goalService = () =>
+  PortfolioGoalService.getInstance(
+    PortfolioGoalRepository.getInstance(),
+    PortfolioRepository.getInstance(),
+    AssetRepository.getInstance(),
+    TransactionRepository.getInstance(),
+    YahooFinanceProvider.getInstance(),
+    economicSeriesService()
+  );
+
+export const getPortfolioGoalsControllerHandler = (
+  req: Request,
+  res: Response
+) => GetPortfolioGoalsController.getInstance(goalService()).handle(req, res);
+
+export const createPortfolioGoalControllerHandler = (
+  req: Request,
+  res: Response
+) => CreatePortfolioGoalController.getInstance(goalService()).handle(req, res);
+
+export const updatePortfolioGoalControllerHandler = (
+  req: Request,
+  res: Response
+) => UpdatePortfolioGoalController.getInstance(goalService()).handle(req, res);
+
+export const deletePortfolioGoalControllerHandler = (
+  req: Request,
+  res: Response
+) => DeletePortfolioGoalController.getInstance(goalService()).handle(req, res);
+
+export const simulatePortfolioGoalControllerHandler = (
+  req: Request,
+  res: Response
+) =>
+  SimulatePortfolioGoalController.getInstance(goalService()).handle(req, res);
+
+export const getNetWorthControllerHandler = (req: Request, res: Response) => {
+  const service = GetNetWorthService.getInstance(
+    consolidatedPortfolioService(),
+    FinanceReportRepository.getInstance(),
+    RecurringExpenseRepository.getInstance(),
+    YahooFinanceProvider.getInstance()
+  );
+
+  return GetNetWorthController.getInstance(service).handle(req, res);
 };

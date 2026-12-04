@@ -13,7 +13,9 @@ scale of 18 places.
 
 * **Truncation.** Every exposed result is truncated **toward zero** at the
   column's scale (18 places). Nothing is ever rounded up: a displayed value is
-  never greater than the computed one.
+  never greater than the computed one. The split of a contribution is the one
+  exception, so its parts add up to the amount; see
+  [Target allocation](#target-allocation).
 * **Intermediate precision.** The ledger replay computes with
   `2 × 38 + 1 = 77` digits and the valuation with `4 × 38 = 152`, enough that no
   intermediate operation rounds before the final truncation.
@@ -46,11 +48,29 @@ a tie, by the write order (`sequence`).
 Initial state `q₀ = 0`, `c₀ = 0`. For each entry `i`:
 
 ```text
-BUY, BONUS   qᵢ = qᵢ₋₁ + q
+BUY, BONUS, TRANSFER_IN
+             qᵢ = qᵢ₋₁ + q
              total cost = qᵢ₋₁ · cᵢ₋₁ + q · p + f + t
              cᵢ = ⌊total cost · 10¹⁸ ÷ qᵢ⌋ ÷ 10¹⁸      (integer division)
 SELL         qᵢ = qᵢ₋₁ − q,  refused if q > qᵢ₋₁
+             realized += ⌊q · p − f − t − q · cᵢ₋₁⌋₁₈
              cᵢ = cᵢ₋₁, and 0 when qᵢ = 0
+TRANSFER_OUT qᵢ = qᵢ₋₁ − q,  refused if q > qᵢ₋₁
+             cᵢ = cᵢ₋₁, and 0 when qᵢ = 0               (no realized P&L)
+SPLIT        if qᵢ₋₁ = 0: unchanged; else total cost = qᵢ₋₁ · cᵢ₋₁ + f + t
+  forward (q ≥ 1):
+             qᵢ = ⌊qᵢ₋₁ · q⌋₁₈                          (refused if 0)
+             cᵢ = ⌊total cost · 10¹⁸ ÷ qᵢ⌋ ÷ 10¹⁸
+  reverse (q < 1), raw = qᵢ₋₁ · q, whole = ⌊raw⌋₀, frac = raw − whole, proceeds = p:
+             if whole = 0:
+               qᵢ = 0, cᵢ = 0, realized += ⌊proceeds − total cost⌋₁₈
+             else if frac > 0 and proceeds > 0:
+               retainedCost = total cost · whole ÷ raw
+               fractionCost = total cost − retainedCost
+               realized += ⌊proceeds − fractionCost⌋₁₈
+               qᵢ = whole, cᵢ = ⌊retainedCost · 10¹⁸ ÷ whole⌋ ÷ 10¹⁸
+             else:
+               qᵢ = whole, cᵢ = ⌊total cost · 10¹⁸ ÷ whole⌋ ÷ 10¹⁸
 DIVIDEND, JCP, INTEREST
              qᵢ = qᵢ₋₁,  cᵢ = cᵢ₋₁
 ```
@@ -60,6 +80,32 @@ the cost of what remains in the portfolio. Zeroing the position zeroes the cost,
 so that a later repurchase does not inherit the previous position's cost.
 `BONUS` enters with the cost attributed to each unit — a bonus with `p = 0`
 dilutes the average cost, which is the correct effect.
+
+**Corporate actions and custody transfers.**
+
+* `TRANSFER_IN` requires a strictly positive origin cost (`p > 0`) and enters
+  the weighted average cost identically to a purchase; in performance tracking
+  it is evaluated at the day's market close so bringing an existing position
+  under custody does not fabricate a return.
+* `TRANSFER_OUT` removes units at the current average cost (`p` may be `0`)
+  without realizing profit or loss, and is likewise valued at the day's market
+  close in performance tracking.
+* `SPLIT` takes the split factor in `q` (`> 0`). A forward split (`q ≥ 1`)
+  forbids non-zero `unitPrice` and `fractionProceeds`, multiplies units and
+  recomputes average cost over `totalCost + fees + taxes`. A reverse split
+  (`q < 1`) floors the resulting quantity to whole units (`ROUND_DOWN`); when
+  residual fractions are auctioned, optional `fractionProceeds` (normalized
+  into `unitPrice`) allocates total cost proportionally between retained whole
+  units (`whole ÷ raw`) and the auctioned fraction (`1 − whole ÷ raw`) and
+  realizes `proceeds − fractionCost`. Without proceeds, the entire cost basis
+  remains on the retained whole units.
+* **Ticker migration and alias resolution.** Migrating a position with
+  `PATCH /v1/asset/:symbol` (`newSymbol`) preserves the full ledger, position
+  and asset targets on the successor instrument and records an
+  `InstrumentAlias` (`oldSymbol → instrumentId`). During subsequent transaction
+  imports (`TransactionImportRepository`), rows referencing `oldSymbol` resolve
+  through user aliases (then catalog aliases, newest `effectiveAt` first) to
+  the successor instrument rather than creating a duplicate asset.
 
 An intermediate position that does not fit in `DECIMAL(38,18)` is refused with
 `422`, with nothing written: the ledger does not pass through a state the column
@@ -118,6 +164,108 @@ market, and the source is not real time.
 `backend/src/domain/PositionValuation.ts`,
 `backend/src/domain/PortfolioValuation.ts` (`describeMarketData`)
 
+## Fixed income mark-to-curve
+
+Private Brazilian fixed-income securities (`FixedIncomeSpec`) have no exchange
+quote; their unit price and daily close series are computed on an ANBIMA DU/252
+accrual curve (`source: 'fixed-income-curve'`), starting at unit price `1` on
+`issueDate`.
+
+### Brazilian business-day calendar
+
+`backend/src/domain/BrazilianCalendar.ts` implements the ANBIMA DU/252 holiday
+calendar and resolves the current Brazilian market calendar day
+(`brazilianToday`, `America/Sao_Paulo`):
+
+* Fixed-income mark-to-curve valuation, holding-day calculations, fixed-income
+  price history clamping and BCB economic series expected-latest checks all use
+  the `America/Sao_Paulo` calendar day (`brazilianToday`), so late-evening
+  requests in Brazil (21:00–23:59 BRT) never roll forward to the next UTC day.
+* Weekends (Saturday and Sunday) are non-business days.
+* Fixed national holidays: 1 January, 21 April, 1 May, 7 September, 12 October,
+  2 November, 15 November, 25 December, and 20 November (*Consciência Negra*)
+  from 2024 onward.
+* Easter-derived movable national holidays, computed via the
+  Meeus-Jones-Butcher Gregorian Computus: Carnaval Monday (`Easter − 48d`),
+  Carnaval Tuesday (`Easter − 47d`), *Sexta-feira Santa* (`Easter − 2d`) and
+  Corpus Christi (`Easter + 60d`).
+* Monthly IPCA compounding uses the shared helper `ipcaDailyBusinessDayFactor`:
+  `f_IPCA(m, year, month) = (1 + m ÷ 100)^(1 ÷ DU_month)`, where `DU_month` is
+  `businessDaysInMonth(year, month)` (at least `1`).
+
+### Curve accrual
+
+Given `spec` (`indexer`, `rate > 0`, `issueDate`, optional `maturityDate`), the
+curve advances day by day from `issueDate` through `end = min(asOf, maturityDate)`
+(returning an empty series if `end < issueDate`), starting at `P(issueDate) = 1`.
+On each Brazilian business day `D` strictly after `issueDate`, with
+`f_annual(r) = (1 + r ÷ 100)^(1 ÷ 252)`:
+
+```text
+PREFIXED     P(D) = P(D−1) · f_annual(rate)
+CDI_PERCENT  P(D) = P(D−1) · (1 + (r_CDI(D_prev) ÷ 100) · (rate ÷ 100))
+CDI_PLUS     P(D) = P(D−1) · (1 + r_CDI(D_prev) ÷ 100) · f_annual(rate)
+SELIC_PLUS   P(D) = P(D−1) · (1 + r_SELIC(D_prev) ÷ 100) · f_annual(rate)
+IPCA_PLUS    P(D) = P(D−1) · f_annual(rate) · ipcaDailyBusinessDayFactor(m_IPCA, year(D), month(D))
+```
+
+* **ANBIMA D−1 convention (`CDI_PERCENT`, `CDI_PLUS`, `SELIC_PLUS`):** on
+  business day `D`, accrual uses the daily rate published for
+  `D_prev = previousBrazilianBusinessDay(D)` (when `D_prev ≥ issueDate`). If
+  the rate for `D_prev` is missing, the index leg is skipped for that day and
+  `curveStatus.isPartial` becomes `true`.
+* **IPCA estimation (`IPCA_PLUS`):** if the exact month's IPCA is not yet
+  published, the curve falls back to the latest published IPCA strictly before
+  that month and sets `curveStatus.isEstimated = true`. If no prior IPCA point
+  exists, factor `1` is used and `curveStatus.isPartial = true`. Economic series
+  reads fetch IPCA starting 3 months before `issueDate` to ensure a fallback
+  exists for the opening month.
+* **`curveStatus`** (`{ lastIndexDate, isPartial, isEstimated }`): returned as
+  `fixedIncomeCurveStatus` on `GET /v1/portfolio/positions` and on
+  `GET /v1/portfolio/positions/:symbol` (also inside `fixedIncome.curveStatus`).
+  `previousClose` on the synthetic quote is the preceding calendar day's curve
+  price.
+
+### Regressive Brazilian IR estimation
+
+For held fixed-income positions, `GET /v1/portfolio/positions/:symbol` reports
+an estimated redemption income tax (`fixedIncome.taxEstimate`: `taxRate`,
+`estimatedTax`, `netMarketValue`, `holdingDays`):
+
+| Calendar holding days (`d`) | Regressive IR bracket (`regressiveTaxRateOf`) |
+| --- | --- |
+| `d ≤ 180` | `22.5%` (`0.225`) |
+| `181 ≤ d ≤ 360` | `20%` (`0.2`) |
+| `361 ≤ d ≤ 720` | `17.5%` (`0.175`) |
+| `d > 720` | `15%` (`0.15`) |
+
+* **Tax-exempt instruments (`isTaxExempt = true`):** `taxRate = '0'`,
+  `estimatedTax = '0'` and `netMarketValue = ⌊marketValue⌋₁₈`, while still
+  reporting `holdingDays`.
+* **FIFO lot derivation (`buildFifoOpenLots`):** open lots are reconstructed
+  read-only from the position's ledger in `(executedAt, sequence)` order. Each
+  `BUY`, `BONUS` and `TRANSFER_IN` opens a lot `{ quantity, costPerUnit, acquiredAt }`
+  (with `costPerUnit = (q·p + f + t) ÷ q`, `acquiredAt = executedAt`); `SELL`
+  and `TRANSFER_OUT` consume open lots FIFO; `SPLIT` adjusts open-lot
+  quantities and per-unit costs proportionally.
+* **Per-lot calculation (`estimateFixedIncomeTaxByLots`):** market value is
+  apportioned by quantity share (`lotMarket = marketValue · lotQty ÷ totalQty`),
+  and tax applies only to lots with positive gain (`lotMarket − lotQty · costPerUnit > 0`)
+  at each lot's bracket rate. `estimatedTax` is truncated to 18 places,
+  `netMarketValue = ⌊marketValue − estimatedTax⌋₁₈`, `holdingDays` is the
+  quantity-weighted average holding period rounded to the nearest integer, and
+  `taxRate` is the exact bracket for a single lot or the effective rate
+  (`rawTotalTax ÷ totalPositiveGain`, falling back to quantity-weighted bracket
+  rate when no lot has positive gain).
+* **Fallback when no open lots exist:** falls back to single-period estimation
+  from `applicationDate ?? issueDate` (`estimateFixedIncomeTax`).
+* **Base currency conversion:** when `portfolio.baseCurrency` differs from the
+  fixed-income quote currency (`BRL`), the estimate is computed in the native
+  currency first and `estimatedTax` is converted to `baseCurrency` at the
+  exchange rate so FX swings do not distort the taxable gain.
+
+`backend/src/domain/FixedIncomeCurve.ts`, `backend/src/domain/BrazilianCalendar.ts`
+
 ## P&L
 
 ```text
@@ -166,6 +314,130 @@ the API's own `allocation` strings in `bigint` units of `10⁻¹⁸`
 recomputed from values; with a single position or a position without a share,
 nothing is said.
 
+## Target allocation
+
+A portfolio can store both class targets (`AllocationTarget`, by
+`Instrument.type`) and per-asset targets (`AssetAllocationTarget`, by held
+instrument, up to 100 assets). In each plan, every `share` is in `[0.0001, 1]`
+with up to 4 places, adding up to exactly `1`. Any held class or asset left out
+of its plan counts as a target of `0`. Each target may also carry an optional
+`tolerance` band in `[0.0001, 1]` with up to 4 places.
+
+```text
+gap(item)           = target − allocation                      (exact; absent if allocation is absent)
+gapValue(item)      = ⌊target × totalValue − marketValue⌋₁₈
+isOutsideBand(item) = |gap(item)| > tolerance                  (present only when tolerance is set)
+```
+
+A positive gap is below target and a negative one above it, in fractions the
+web shows as percentage points. Both are absent while a position of the group
+has no value, or while `totalValue` is absent or zero.
+
+**Splitting a contribution.** `GET /v1/portfolio/allocation/contribution` accepts
+`scope=type` (default, using class targets and returning `byType`) or
+`scope=asset` (using per-asset targets and returning `byAsset`). For an amount
+`C` in the base currency, an item (class or asset) with target `tᵢ` and value
+`vᵢ`, and `T = totalValue`:
+
+```text
+shortfallᵢ       = max(0, tᵢ × (T + C) − vᵢ)
+exactᵢ           = C × shortfallᵢ ÷ Σ shortfall
+contributionᵢ    = ⌊exactᵢ⌋ at the currency's minor unit, plus one minor unit
+                   for each item with the largest remainders, until Σ = C
+allocationAfterᵢ = ⌊(vᵢ + contributionᵢ) ÷ (T + C)⌋₁₈
+```
+
+The leftover minor units are the one exception to truncation: the parts must
+add up to the amount the user typed, so each is its truncation or one minor
+unit above it, by largest remainder, and a tie goes to the first item in code
+order.
+
+The targets add up to 1 and the values to at most `T`, so `Σ shortfall ≥ C`:
+no item receives more than it lacks, beyond the one minor unit a remainder
+may add, and an item whose value already reaches its target of the total after
+the amount (`tᵢ × (T + C) ≤ vᵢ`) receives nothing. With `T = 0` the
+amount is split by the targets alone. An amount with more places than the
+currency's minor units answers `400`, and a portfolio without targets for the
+chosen `scope` answers `422`. While any position has no value, the split goes
+out without `totalValue`, `totalValueAfter` and the per-item amounts, rather
+than splitting over part of the portfolio.
+
+The split is computed from the latest quotes and recorded nowhere: it is a
+calculation for the user to act on, not a recorded contribution or trade order.
+
+`compareWithTargets`, `compareWithAssetTargets`, `splitContribution` and
+`splitContributionByAsset`, in `backend/src/domain/AllocationTargets.ts`
+
+## Portfolio goals
+
+Each `PortfolioGoal` targets either `NET_VALUE` or `MONTHLY_INCOME` in a chosen
+ISO 4217 `currency`, with optional `targetDate` and optional
+`expectedAnnualReturn` (`r_a ∈ [0, 10]`, i.e. 0% to 1000% p.a.).
+
+* **`currentAmount`:**
+  * `NET_VALUE`: equals `totalValue` when `goal.currency = portfolio.baseCurrency`;
+    otherwise `⌊totalValue ÷ rate(goal.currency → baseCurrency)⌋₁₈` using the
+    current exchange rate (absent when `totalValue` or the rate is unavailable).
+  * `MONTHLY_INCOME`: `⌊trailingIncome(goal.currency) ÷ 12⌋₁₈`, reading
+    trailing 12-month recorded income in the goal's exact currency with no FX
+    conversion (`0` when no income was recorded in that currency).
+* **Progress:** `remainingAmount = max(0, target − current)`,
+  `progress = ⌊current ÷ target⌋₁₈`, `isAchieved = current ≥ target`.
+* **`monthsRemaining` (when `targetDate` is set):**
+  `max(0, (year(targetDate) − year(today)) · 12 + (month(targetDate) − month(today)) + (day(targetDate) > day(today) ? 1 : 0))`.
+* **`requiredMonthlyContribution`** (emitted when `monthsRemaining > 0` and
+  `remainingAmount > 0`), with effective monthly rate
+  `r_m = (1 + r_a)^(1 ÷ 12) − 1` (or `0` when `r_a` is absent or `0`):
+
+```text
+if r_m = 0:   required = ⌊(target − current) ÷ n⌋₁₈
+if r_m > 0:   G = (1 + r_m)^n
+              gapAtMaturity = max(0, target − current · G)
+              required = 0                                      if gapAtMaturity = 0
+                       = ⌊gapAtMaturity · r_m ÷ (G − 1)⌋₁₈      otherwise
+```
+
+* **Backend simulation (`simulateGoalProjection`, `POST /v1/portfolio/goals/simulate`):**
+  starts at `balance₀ = currentAmount` (from an owned `goalId` or explicit
+  input) and iterates month by month up to `maxMonths = 1200` (100 years):
+  `balance_k = balance_{k−1} · (1 + r_m) + monthlyContribution`. Stops at the
+  first month `k` with `balance_k ≥ targetAmount` (`achievable: true`,
+  `monthsToGoal: k`), or returns `achievable: false`, `monthsToGoal: null`
+  after `maxMonths` (or immediately when `monthlyContribution ≤ 0` and neither
+  return nor positive balance can grow it). Also reports `projectedAmount`,
+  `totalContributed`, `totalGrowth` and `expectedAnnualReturn`.
+
+`evaluatePortfolioGoals` and `simulateGoalProjection`, in
+`backend/src/domain/PortfolioGoals.ts`
+
+## Consolidated multi-portfolio view
+
+`GET /v1/portfolios/consolidated` aggregates every portfolio owned by the user
+into a single target currency (`currency` query, or the deterministic default
+base currency).
+
+* **Default base currency (`resolveDefaultBaseCurrency`):** selects the most
+  frequent `baseCurrency` across the user's portfolios, breaking ties
+  alphabetically by ISO code (`currencyA < currencyB`), and falls back to
+  `'BRL'` when the user has no portfolios.
+* **Multi-currency conversion and merging:** all held positions across all
+  portfolios are quoted and converted into the target currency in a single
+  batch. `allocation.byAsset` merges identical symbols held across multiple
+  portfolios by summing `marketValue` and `allocation` (truncated to 18 places).
+  `byPortfolio` returns each portfolio's `heldPositionCount`, totals and
+  `allocation = ⌊slice.totalValue ÷ consolidated.totalValue⌋₁₈`.
+* **Concentration metrics (`concentration`):** computed over consolidated
+  `byAsset` (omitting share metrics when any held asset lacks an allocation):
+  * `positionCount`: count of distinct held symbols across all portfolios.
+  * `largestPosition`: `{ symbol, name, allocation }` of the highest-weight
+    asset (ties broken by symbol ascending).
+  * `topFiveShare`: `⌊Σ top 5 allocations⌋₁₈`.
+  * `hhi`: Herfindahl-Hirschman Index `⌊Σ allocationᵢ²⌋₁₈` (from `1 ÷ N` for
+    equal weights up to `1` for a single asset).
+
+`consolidatePortfolios` and `resolveDefaultBaseCurrency`, in
+`backend/src/domain/ConsolidatedPortfolio.ts`
+
 ## Performance
 
 The daily series of the portfolio's value in the base currency. The window ends
@@ -185,12 +457,23 @@ close, so a transaction entered retroactively moves the whole series before it.
 Each entry's cash flow, in the base currency at the point's rate:
 
 ```text
-BUY                        +(q · p + f + t)        contribution
-BONUS                      +(f + t)
-SELL                       −(q · p − f − t)        withdrawal
-DIVIDEND, JCP, INTEREST    −(q · p − f − t)        distribution
+BUY                        +(q · p + f + t) · x_entry                        contribution
+BONUS                      +(f + t) · x_entry
+SPLIT (forward, q ≥ 1)     +(f + t) · x_entry
+SPLIT (reverse, q < 1)     +(f + t − p) · x_entry                            p = fractionProceeds
+SELL                       −(q · p − f − t) · x_entry                        withdrawal
+DIVIDEND, JCP, INTEREST    −(q · p − f − t) · x_entry                        distribution
+TRANSFER_IN                +(q · close · x_quote + (f + t) · x_entry)        TWR-neutral at close
+TRANSFER_OUT               −(q · close · x_quote − (f + t) · x_entry)        TWR-neutral at close
 netContributionᵢ = Σ of the flows executed after point i−1's close, up to point i's
 ```
+
+Evaluating `TRANSFER_IN` and `TRANSFER_OUT` at the day's market close keeps
+custody transfers neutral to `twr`: transferring an asset in or out changes
+portfolio value and `netContribution` by the same market amount. Similarly,
+reverse-split `fractionProceeds` leave the portfolio as cash so the auctioned
+fraction does not appear as a market loss. Fixed-income positions supply daily
+closes from their mark-to-curve series rather than `MarketQuote`.
 
 The first point counts from the start of the window. A transaction on a day
 without a point — a weekend, or a day some held position has no close — still
@@ -369,8 +652,27 @@ lands here.
 
 ## Benchmarks
 
-An optional comparison series in `GET /v1/portfolio/performance`, by catalog
-symbol:
+An optional comparison series in `GET /v1/portfolio/performance` accepts either
+an official Brazilian economic index or an arbitrary catalog/private ticker:
+
+* **Namespace and resolution order:**
+  1. Explicit economic index in the `series:` namespace — `series:CDI`,
+     `series:SELIC`, `series:IPCA` — always resolves to the BCB SGS series,
+     preventing collisions with catalog or private instruments that happen to
+     share an index symbol.
+  2. Visible catalog or private instrument ticker (up to 16 characters,
+     normalized uppercase).
+  3. Bare `CDI`, `SELIC` or `IPCA` falls back to the economic series only if no
+     visible instrument matches that symbol. Otherwise answers `404`.
+* **Economic benchmark series (`buildEconomicIndexCloses`):** indexed from base
+  `100` in `BRL`:
+  * `CDI` and `SELIC`: compound each published daily rate
+    `level ← level · (1 + rate ÷ 100)` starting after the first observed point
+    in the window, carrying the latest level across non-business days.
+  * `IPCA`: compounds on Brazilian business days via the shared
+    `ipcaDailyBusinessDayFactor` helper, falling back to the latest published
+    IPCA month strictly before any unpublished month (queried from 3 months
+    before the window start).
 
 ```text
 valueBase(point) = close(point) · rate(point)                    rate = 1 in the base currency
@@ -384,14 +686,63 @@ are each the latest on or before the point, at most 7 days earlier
 (`BENCHMARK_CARRY_DAYS`), because the benchmark's market may be closed on a day
 the portfolio's trade; both are read from 7 days before the window for that. A
 later point without them is left out; without them on the first point, or with a
-zero value there, the series is empty. `close` is the quoted close, in the
-benchmark's `currency`.
+zero value there, the series is empty. `close` is the quoted close (or index
+level for economic series), in the benchmark's `currency`.
 
-It is a pure price return: it does not reinvest the benchmark's income, while
-the portfolio's `twr` counts the income it was paid. The web says so beside the
-comparison.
+For ticker benchmarks it is a pure price return: it does not reinvest the
+benchmark's income, while the portfolio's `twr` counts the income it was paid.
+The web says so beside the comparison.
 
-`benchmarkReturnsOf`, in `backend/src/domain/PortfolioPerformance.ts`
+### IPCA-deflated real return
+
+Passing `realReturn=true` to `GET /v1/portfolio/performance` deflates every
+point's `twr` (and the optional benchmark's `twr` and `summary.twr`) by
+Brazilian IPCA (`applyRealReturnDeflation`):
+
+```text
+inflationFactor(day) = ipcaLevel(day) ÷ ipcaLevel(firstPoint)
+realTwr(day)         = ⌊(1 + nominalTwr(day)) ÷ inflationFactor(day) − 1⌋₁₈
+```
+
+* `ipcaLevel` is built by the same `buildIpcaIndexSeries` business-day pro-rata
+  compounding used for `IPCA_PLUS` fixed income and `series:IPCA` benchmarks,
+  fetching IPCA from 3 months before `firstPoint` so unpublished trailing
+  months fall back to the last published IPCA month.
+* The response adds `realReturn: true`, `inflationAvailable` (boolean),
+  `inflationAvailableThrough` (`YYYY-MM` of the latest published IPCA month
+  applied, or `null`) and `inflationEstimated` (`true` when any month in the
+  window used fallback estimation).
+
+`benchmarkReturnsOf`, in `backend/src/domain/PortfolioPerformance.ts`, and
+`economicBenchmarkOf` / `applyRealReturnDeflation`, in
+`backend/src/domain/EconomicBenchmarks.ts`
+
+## Net worth
+
+`GET /v1/net-worth` computes a read-only net worth snapshot combining
+consolidated investment assets with open personal finance liabilities, without
+coupling writes between the two domains (`calculateNetWorth` in
+`backend/src/domain/NetWorth.ts`):
+
+* **Assets:** delegates to `GetConsolidatedPortfolioService`, inheriting its
+  explicit `currency` query or deterministic default base currency. When the
+  user holds no units across all portfolios, `assets.total = '0'`; if quotes or
+  FX rates are missing for any held position, `assets.total = null`.
+* **Liabilities:** reads all open (`cancelledAt = null`, `settledOn = null`)
+  one-time bills and installment bills, plus open recurring expenses due
+  through `endOfMonth(today)` (matching personal finance `outstanding` scope so
+  future recurring projections beyond the current month are excluded). Each
+  open bill's `amount − settledAmount` is converted to the target currency at
+  current exchange rates; bills whose currency has no available rate increment
+  `liabilities.unpricedCount` and record their currency in
+  `liabilities.unpricedCurrencies`.
+* **Totals and completeness:**
+  ```text
+  netWorth   = assets.total − liabilities.total          (null when assets.total is null)
+  isComplete = assets.total ≠ null ∧ missingQuoteCount = 0 ∧ unpricedCount = 0
+  ```
+* `liabilities` also breaks down `overdue`, `creditCards` and `byKind`
+  (`oneTime`, `installments`, `recurring`), each as `{ amount, count }`.
 
 ## Drawdown and risk metrics
 
@@ -402,20 +753,25 @@ the input those numbers would need, and no web screen displays a risk measure.
 
 ## What these definitions do not do
 
-* **There are no portfolio goals or rebalancing hints.** No target allocation
-  is stored, so no gap or suggestion is computed; see
-  [Open decisions](domain-model.md#open-decisions).
-* **Recorded income is not converted.** `GET /v1/portfolio/income` keeps each
-  currency apart; see [Dividends](#dividends).
-* **There is no per-lot cost.** The average cost is weighted over the whole
-  position; FIFO, LIFO and specific cost are not options.
+* **No automated trade orders or sell suggestions.** Contribution splitting
+  computes target amounts by asset class (`scope=type`) or by held asset
+  (`scope=asset`) without placing orders or recommending sales; see
+  [Target allocation](#target-allocation).
+* **Recorded income is not converted.** `GET /v1/portfolio/income` (and
+  `MONTHLY_INCOME` goals) keeps each currency apart; see
+  [Dividends](#dividends).
+* **No selectable per-lot cost basis for variable income.** Weighted average
+  cost governs positions and realized P&L across the ledger; FIFO lot
+  reconstruction is derived read-only exclusively for Brazilian fixed-income
+  regressive IR estimation.
 * **The realized result does not enter P&L.** `profitLoss` is always the
   unrealized result of what is still held; each position's realized result
   appears only in its indicators, and the portfolio does not add it up.
 * **There is no separate exchange-rate effect.** See P&L, above.
-* **There is no assessed tax.** `taxes` is the amount entered in the
-  transaction, added to the cost; there is no tax rule, rate or period
-  assessment.
-* **There is no intraday price in the series.** Performance uses the daily
-  close; the overview and the positions use the provider's latest quote, with a
-  60s cache.
+* **No full tax return or DARF assessment.** Variable-income `taxes` are the
+  amounts entered on transactions, added to cost. Brazilian fixed-income
+  regressive IR is provided as an estimate only (excluding short-term IOF under
+  30 days and come-cotas).
+* **There is no intraday price in the series.** Performance uses daily closes
+  (or daily fixed-income curve values); the overview and positions use the
+  provider's latest quote, with a 60s cache.

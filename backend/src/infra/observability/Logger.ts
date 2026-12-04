@@ -22,6 +22,11 @@ export type LogEvent =
       retryInMs: number;
     }
   | { event: 'quote_provider_request_failed'; reason: string }
+  | {
+      event: 'economic_series_provider_unavailable';
+      series: string;
+      reason: string;
+    }
   | { event: 'quote_provider_fallback_served'; count: number }
   | { event: 'ticker_catalog_key_missing' }
   | { event: 'ticker_catalog_loaded'; count: number }

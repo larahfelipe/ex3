@@ -6,7 +6,10 @@ import type {
   CreateAssetRequestPayload,
   CreateAssetResponseData,
   DeleteAssetRequestPayload,
-  DeleteAssetResponseData
+  DeleteAssetResponseData,
+  MigrateAssetRequestPayload,
+  MigrateAssetResponseData,
+  UpdateFixedIncomeAssetRequestPayload
 } from '@/app/api/v1/assets';
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import api, { type ApiProxyErrorData } from '@/lib/axios';
@@ -33,7 +36,7 @@ export const useCreateAsset = (
         ...payload,
         portfolioId: requirePortfolio(portfolio).id
       } satisfies CreateAssetRequestPayload),
-    onSuccess: ({ data: { asset } }, { listing }) => {
+    onSuccess: ({ data: { asset } }, { listing, fixedIncome }) => {
       announceChange({
         title: t('added'),
         description: portfolio
@@ -45,10 +48,61 @@ export const useCreateAsset = (
         }
       });
 
-      if (listing !== undefined)
+      if (listing !== undefined || fixedIncome !== undefined)
         void queryClient.invalidateQueries({
           queryKey: queryKeys.visibleInstruments()
         });
+    }
+  });
+};
+
+export const useMigrateAsset = (portfolio: Maybe<Portfolio>) => {
+  const queryClient = useQueryClient();
+  const announceChange = useAnnouncePortfolioChange(portfolio);
+  const t = useTranslations('investments.assets.notifications');
+
+  return useMutation<
+    AxiosResponse<MigrateAssetResponseData>,
+    ApiProxyErrorData,
+    Omit<MigrateAssetRequestPayload, 'portfolioId'>
+  >({
+    mutationFn: ({ symbol, newSymbol }) =>
+      api.getInstance().patch(`/v1/assets/${encodeURIComponent(symbol)}`, {
+        portfolioId: requirePortfolio(portfolio).id,
+        newSymbol
+      }),
+    onSuccess: (_response, { symbol, newSymbol }) => {
+      announceChange({
+        title: t('migrated'),
+        description: t('migratedDetail', { from: symbol, to: newSymbol })
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.visibleInstruments()
+      });
+    }
+  });
+};
+
+export const useUpdateFixedIncomeAsset = (portfolio: Maybe<Portfolio>) => {
+  const queryClient = useQueryClient();
+  const announceChange = useAnnouncePortfolioChange(portfolio);
+  const t = useTranslations('investments.assets.notifications');
+
+  return useMutation<
+    AxiosResponse<MigrateAssetResponseData>,
+    ApiProxyErrorData,
+    Omit<UpdateFixedIncomeAssetRequestPayload, 'portfolioId'>
+  >({
+    mutationFn: ({ symbol, fixedIncome }) =>
+      api.getInstance().patch(`/v1/assets/${encodeURIComponent(symbol)}`, {
+        portfolioId: requirePortfolio(portfolio).id,
+        fixedIncome
+      } satisfies Omit<UpdateFixedIncomeAssetRequestPayload, 'symbol'>),
+    onSuccess: () => {
+      announceChange({ title: t('updated') });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.visibleInstruments()
+      });
     }
   });
 };

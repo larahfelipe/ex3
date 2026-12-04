@@ -13,6 +13,12 @@ import type {
 } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { updateUrlQuery } from '@/common/utils';
+import {
+  BenchmarkPicker,
+  benchmarkSymbolOf,
+  knownBenchmarkKeyOf,
+  NO_BENCHMARK
+} from '@/components/benchmark-picker';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { Money, ProfitLoss, Trend } from '@/components/financial';
 import { InfoNote } from '@/components/info-note';
@@ -23,12 +29,8 @@ import {
   Label,
   SegmentedControl,
   SegmentedControlItem,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
+  Switch,
   Table,
   TableBody,
   TableCaption,
@@ -63,11 +65,11 @@ type LegendLineProps = Record<'label', string> &
 const RANGE_PARAM = 'range';
 const METRIC_PARAM = 'metric';
 const BENCHMARK_PARAM = 'benchmark';
+const REAL_RETURN_PARAM = 'realReturn';
 
 const DEFAULT_RANGE: PerformanceRange = '1Y';
 const HISTORY_RANGE: PerformanceRange = 'MAX';
 const DEFAULT_METRIC: PerformanceMetric = 'value';
-const NO_BENCHMARK = 'none';
 
 const PERFORMANCE_RANGES: PerformanceRange[] = [
   '1W',
@@ -80,11 +82,6 @@ const PERFORMANCE_RANGES: PerformanceRange[] = [
 ];
 
 const PERFORMANCE_METRICS: PerformanceMetric[] = ['value', 'return'];
-
-const BENCHMARK_SYMBOLS = ['BOVA11', 'VOO'] as const;
-
-const benchmarkSymbolOf = (symbol: Maybe<string>) =>
-  BENCHMARK_SYMBOLS.find((benchmark) => benchmark === symbol);
 
 const ZERO_RETURN: DecimalString = '0';
 
@@ -200,13 +197,13 @@ export const PerformanceSeries: FC<PerformanceSeriesProps> = ({
     () => benchmarkReturnsOn(plotted, benchmark),
     [plotted, benchmark]
   );
-  const comparedSymbol = benchmarkSymbolOf(benchmark?.symbol);
+  const comparedKey = knownBenchmarkKeyOf(benchmark?.symbol);
   const benchmarkLabel =
     benchmark === undefined
       ? undefined
-      : comparedSymbol === undefined
+      : comparedKey === undefined
         ? benchmark.name
-        : t(`benchmarks.${comparedSymbol}`);
+        : t(`benchmarks.${comparedKey}`);
   const isComparing = metric === 'return' && benchmarkLabel !== undefined;
   const hasBenchmarkLine =
     isComparing && benchmark !== undefined && benchmark.series.length > 0;
@@ -392,7 +389,7 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
   symbol
 }) => {
   const searchParams = useSearchParams();
-  const { formatSeriesDay } = useFormat();
+  const { formatCalendarMonth, formatSeriesDay } = useFormat();
   const selectedRange =
     PERFORMANCE_RANGES.find(
       (range) => range === searchParams.get(RANGE_PARAM)
@@ -404,13 +401,17 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
   const selectedBenchmark = benchmarkSymbolOf(
     searchParams.get(BENCHMARK_PARAM)
   );
+  const isRealReturn =
+    selectedMetric === 'return' &&
+    searchParams.get(REAL_RETURN_PARAM) === 'true';
   const [isTableOpen, setIsTableOpen] = useState(false);
   const t = useTranslations('investments.performance');
 
   const comparedQuery = usePerformance(portfolio, {
     range: selectedRange,
     ...(symbol !== undefined && { symbol }),
-    ...(selectedBenchmark !== undefined && { benchmark: selectedBenchmark })
+    ...(selectedBenchmark !== undefined && { benchmark: selectedBenchmark }),
+    ...(isRealReturn && { realReturn: 'true' as const })
   });
   const isBenchmarkMissing =
     selectedBenchmark !== undefined &&
@@ -418,7 +419,11 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
     isNotFoundError(comparedQuery.error);
   const uncomparedQuery = usePerformance(
     isBenchmarkMissing ? portfolio : null,
-    { range: selectedRange, ...(symbol !== undefined && { symbol }) }
+    {
+      range: selectedRange,
+      ...(symbol !== undefined && { symbol }),
+      ...(isRealReturn && { realReturn: 'true' as const })
+    }
   );
   const performanceQuery = isBenchmarkMissing ? uncomparedQuery : comparedQuery;
   const { data: performance, isError, isPlaceholderData } = performanceQuery;
@@ -440,6 +445,7 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
   const rangeInputName = useId();
   const metricInputName = useId();
   const benchmarkSelectId = useId();
+  const realReturnSwitchId = useId();
 
   const updateParam = (name: string, value: string, defaultValue?: string) => {
     const params = new URLSearchParams(searchParams);
@@ -462,7 +468,10 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
           <fieldset className="min-w-0 max-sm:w-full">
             <legend className="sr-only">{t('period')}</legend>
 
-            <SegmentedControl isFullWidthBelowSm>
+            <SegmentedControl
+              isFullWidthBelowSm
+              className="max-sm:overflow-x-auto"
+            >
               {PERFORMANCE_RANGES.map((range) => (
                 <SegmentedControlItem
                   key={range}
@@ -496,7 +505,16 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
       }
       isEmpty={({ series }) => series.length === 0}
     >
-      {({ series, baseCurrency, summary, benchmark }) => {
+      {({
+        series,
+        baseCurrency,
+        summary,
+        benchmark,
+        realReturn,
+        inflationAvailable,
+        inflationAvailableThrough,
+        inflationEstimated
+      }) => {
         const period = t(`periods.${selectedRange}`);
         const caption =
           symbol === undefined
@@ -507,12 +525,29 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
         const benchmarkReturnsByDate = new Map(
           comparedBenchmark?.series.map(({ date, twr }) => [date, twr])
         );
+        const selectedBenchmarkKey = knownBenchmarkKeyOf(selectedBenchmark);
+        const selectedBenchmarkLabel =
+          selectedBenchmark === undefined
+            ? undefined
+            : selectedBenchmarkKey !== undefined
+              ? t(`benchmarks.${selectedBenchmarkKey}`)
+              : selectedBenchmark;
+        const formattedIpcaThrough = inflationAvailableThrough
+          ? formatCalendarMonth(inflationAvailableThrough)
+          : null;
+        const realReturnNotice = inflationEstimated
+          ? formattedIpcaThrough !== null
+            ? t('realReturnEstimatedThrough', { month: formattedIpcaThrough })
+            : t('realReturnEstimated')
+          : formattedIpcaThrough !== null
+            ? t('realReturnNoteThrough', { month: formattedIpcaThrough })
+            : t('realReturnNote');
 
         return (
           <div
             aria-busy={isPlaceholderData}
             className={cn(
-              'space-y-4 transition-opacity',
+              'min-w-0 space-y-4 transition-opacity',
               isPlaceholderData && 'opacity-60'
             )}
           >
@@ -538,52 +573,69 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
               </fieldset>
 
               {selectedMetric === 'return' && (
-                <div className="flex items-center gap-2">
-                  <Label
-                    htmlFor={benchmarkSelectId}
-                    className="text-sm font-normal text-muted-foreground"
-                  >
-                    {t('compareWith')}
-                  </Label>
-
-                  <Select
-                    value={selectedBenchmark ?? NO_BENCHMARK}
-                    onValueChange={(value) =>
-                      updateParam(BENCHMARK_PARAM, value, NO_BENCHMARK)
-                    }
-                  >
-                    <SelectTrigger
-                      id={benchmarkSelectId}
-                      className="h-(--control-height) w-auto gap-2"
+                <>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Label
+                      htmlFor={benchmarkSelectId}
+                      className="text-sm font-normal text-muted-foreground"
                     >
-                      <SelectValue />
-                    </SelectTrigger>
+                      {t('compareWith')}
+                    </Label>
 
-                    <SelectContent>
-                      <SelectItem value={NO_BENCHMARK}>
-                        {t('benchmarks.none')}
-                      </SelectItem>
+                    <BenchmarkPicker
+                      id={benchmarkSelectId}
+                      value={selectedBenchmark}
+                      resolvedName={benchmark?.name}
+                      onChange={(value) =>
+                        updateParam(BENCHMARK_PARAM, value, NO_BENCHMARK)
+                      }
+                    />
+                  </div>
 
-                      {BENCHMARK_SYMBOLS.map((benchmarkSymbol) => (
-                        <SelectItem
-                          key={benchmarkSymbol}
-                          value={benchmarkSymbol}
-                        >
-                          {t(`benchmarks.${benchmarkSymbol}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id={realReturnSwitchId}
+                      checked={isRealReturn}
+                      onCheckedChange={(checked) =>
+                        updateParam(
+                          REAL_RETURN_PARAM,
+                          checked ? 'true' : 'false',
+                          'false'
+                        )
+                      }
+                    />
+
+                    <Label
+                      htmlFor={realReturnSwitchId}
+                      className="cursor-pointer text-sm font-normal text-muted-foreground"
+                    >
+                      {t('realReturn')}
+                    </Label>
+                  </div>
+                </>
               )}
             </div>
 
             {selectedMetric === 'return' &&
+              isRealReturn &&
+              realReturn === true &&
+              inflationAvailable === false && (
+                <InfoNote>{t('realReturnUnavailable')}</InfoNote>
+              )}
+
+            {selectedMetric === 'return' &&
+              isRealReturn &&
+              realReturn === true &&
+              inflationAvailable === true && (
+                <InfoNote>{realReturnNotice}</InfoNote>
+              )}
+
+            {selectedMetric === 'return' &&
               isBenchmarkMissing &&
-              selectedBenchmark !== undefined && (
+              selectedBenchmarkLabel !== undefined && (
                 <InfoNote>
                   {t('benchmarkNotFound', {
-                    benchmark: t(`benchmarks.${selectedBenchmark}`)
+                    benchmark: selectedBenchmarkLabel
                   })}
                 </InfoNote>
               )}

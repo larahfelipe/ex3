@@ -48,8 +48,8 @@ Automation covers part of the set; no item below counts as met merely because
 | # | Rule | Verification |
 | --- | --- | --- |
 | F1 | A visible indicator on every focusable element, with the pair `focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2` and `ring-offset-background`, without which Tailwind 4 paints the gap white | 2.4.7 · `components/ui/button.tsx`, `input.tsx`, `checkbox.tsx` and every component's own control |
-| F2 | Opening an overlay moves focus inside it | 2.4.3 · Radix; no competing `autoFocus` |
-| F3 | Closing an overlay returns focus to the originating element | 2.4.3 · Radix, provided the trigger is still mounted on close |
+| F2 | Opening an overlay moves focus inside it: to the first field of a form, and to the dialog itself, which reads its title and description, when it holds no field (a record's details, a list of cards, content still loading), so no action button opens focused with its tooltip showing | 2.4.3 · Radix; no competing `autoFocus`; `focusContentWithoutFields` in `hooks/use-focus-return.ts`, the default of `DialogContent`'s `onOpenAutoFocus` |
+| F3 | Closing an overlay returns focus to the originating element, also when the dialog moves focus on open itself | 2.4.3 · `useFocusReturn` in `hooks/use-focus-return.ts`, which records the opener before a dialog's own `onOpenAutoFocus` runs, provided the opener is still mounted on close |
 | F4 | No focused element is removed from the tree without focus going to a predictable destination | 2.4.3 · changing page, clearing filters, deleting a row; `QuerySection` returns focus to the section's `<h2>` when the content changes and focus falls to `body`; hiding the Overview's getting-started guide moves focus to the header's "Add asset" button, the next step it pointed to; inside the guide, focus lost with the add-asset button once the asset lands goes to the next step's button, and focus lost as the guide completes or leaves goes to the header's "Add asset" button |
 | F5 | The focused element is not covered by the fixed navigation bar or by an overlay | 2.4.11 · `sm` viewport with the bottom bar; `--navigation-bar` already reserves the space in `(protected)/layout.tsx` |
 | F6 | Focus does not change context because of typing or of a value change | 3.2.1, 3.2.2 · search, filter selects and forms |
@@ -540,3 +540,112 @@ tests render static markup.
 
 Not verified in a browser either, for the reason above; the static tests
 check the names, the popover trigger and the notice markup.
+
+## Browser audit and UX review — 2026-11-29
+
+The first run of this guide's checks in a real browser: axe-core 4.10.3
+injected into Chromium's headless shell, driven over the DevTools protocol,
+against `next build` and `next start` with the API on the test database and a
+seeded account holding three positions, one card, bills, series and plans. Both
+locales, at 1440, 768, 390 and 320 px wide, on the 14 routes and in 16 dialog
+flows (opening, `Escape`, focus on open and after close). Rules:
+`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa` and `best-practice`.
+
+| Finding | Criterion | Change |
+| --- | --- | --- |
+| A record's dialog opened with focus on its close button, while its content loaded, or on its first icon action, so a tooltip covered the content and the first `Escape` only closed the tooltip | 2.4.3; 2.1.2 (two `Escape`s to leave) | F2: a dialog with no field takes focus itself; one `Escape` closes it |
+| A portfolio's deletion, which focuses its name field on open, lost focus to `body` on close: its `onOpenAutoFocus` replaced the one that records the opener | 2.4.3 | F3: `DialogContent` and `AlertDialogContent` pass their consumer's handlers through `useFocusReturn` |
+| Below `sm`, the bottom navigation came before the top bar in the tab and reading order | 2.4.3, 1.3.2 | `NavigationHeader` precedes `Sidebar` in `(protected)/layout.tsx`; no change from `sm` up, where the header is hidden |
+| The bills table was wider than the phone, its *Pay* button half outside the card | 1.4.10 (the table keeps its own scroll, so this was a defect rather than a failure) | see responsiveness.md, *Bills table on a phone* |
+| The rail cut "Notificações", "Visão geral" and "Minha conta" short at 768 px | 1.4.10; 2.5.3 (the tooltip held the whole label) | the rail's labels get its full width |
+| The Assets table's sort buttons were 20 px tall | 2.5.8 (met by spacing) | 24 px (`min-h-6`), with no row taller |
+| On a phone, the transaction type's two rows of options were 28 px tall | 2.5.8 (met) | 36 px rows, as tall as a one-row segmented control's options |
+
+**axe result.** No violation on any route, at any width, in either locale, nor
+in any dialog, except two expected sets:
+
+- the open row menu reports `aria-hidden-focus`, `page-has-heading-one` and
+  `region`. Radix's modal menu marks the rest of the page `aria-hidden` while
+  its own focus trap holds the keyboard, so these three are false positives
+  (the same as the TASK 20.6 note);
+- the bill details reported `region` for the tooltip outside the landmarks.
+  It no longer occurs: no tooltip shows on opening now.
+
+**Contrast that axe could not decide.** The checked segment, the donut's
+centre and the sign-in panel's wordmark lie over other elements, so axe could
+not tell their background. Computed from the tokens:
+
+| Element | Ratio | Requirement |
+| --- | --- | --- |
+| text of the checked segment, `primary-foreground` on `primary` | 5.71 | 4.5 |
+| unchecked segments, `muted-foreground` on `background/60` over `surface` | 7.59 | 4.5 |
+| the donut's centre label, `muted-foreground` on `surface` | 7.11 | 4.5 |
+| the donut's centre value, `foreground` on `surface` | 17.17 | 4.5 |
+| the sign-in panel's EX3 wordmark | 3.01 even over pure `primary` | none: a logotype (1.4.3), and 3 as large text |
+
+**Keyboard.** Every dialog returns focus to its opener on `Escape`, the
+portfolio's deletion included. In the first 18 tab stops of the Overview and
+Assets at 1440 px, and of the Overview and Bills at 390 px, the skip link comes
+first and every stop is in view with its ring.
+
+**Not covered.** No screen reader was used. Names, roles and states were read
+from the accessibility tree and axe. Safari does not focus a button on a mouse
+click, so after a pointer opens a dialog there, focus may return to `body`
+rather than to the button. At 320 px the Overview's three tables and the
+Assets table scroll inside their own region; 1.4.10 exempts data tables. The
+quotes came from fixtures.
+
+## Expanded surfaces — 2026-12-03
+
+Accessibility contracts added or enforced across the new portfolio, personal
+finance and cross-cutting UX surfaces:
+
+- **Command palette (`components/command-palette.tsx`).** Uses the WAI-ARIA 1.2
+  combobox pattern (`role="combobox"`, `aria-expanded`,
+  `aria-activedescendant`) over a `div[role="listbox"]` containing
+  `div[role="group"][aria-labelledby]` sections with `div[role="presentation"]`
+  headings and direct `div[role="option"][aria-selected]` items — no `ul`/`li`
+  wrappers and no nested focusable `<button>` inside options. Empty-result copy
+  sits outside the listbox. Both the `Ctrl/Cmd+K` shortcut and the navigation
+  trigger capture `document.activeElement` before opening; focus enters the
+  search field through `DialogContent`'s `onOpenAutoFocus` (with no competing
+  child `useEffect`) and returns to the exact originating element via
+  `onCloseAutoFocus` when closed without navigating.
+- **Benchmark picker (`components/benchmark-picker.tsx`,
+  `components/benchmark-picker-panel.tsx`).** Uses the same WAI-ARIA 1.2
+  combobox pattern as `SearchableSelect` and `CommandPalette`: the trigger
+  exposes `role="combobox"` with `aria-haspopup="listbox"`, the Radix
+  `PopoverContent` dialog carries an explicit `aria-label`, the search input
+  controls `div[role="listbox"]` via `aria-activedescendant` and keyboard
+  navigation (`ArrowDown`, `ArrowUp`, `Home`, `End`, `PageUp`, `PageDown`,
+  `Enter`, `Tab`), selectable items use `div[role="option"][aria-selected]`
+  inside `div[role="group"][aria-labelledby]` sections, and searching/empty
+  messages render outside the listbox.
+- **Metrics outside `<dl>` (`components/financial.tsx`).** `Metric` keeps
+  `<dt>`/`<dd>` by default when inside a `<dl>` and offers `as="div"`
+  (`<p>`/`<div>`) for standalone cards inside `<Link>` elements (Net Worth
+  liability cards) or non-`<dl>` dialog summaries (Pay Statement dialog),
+  preventing `dlitem` violations.
+- **Form validation binding (`P2`).** Every new and refactored form dialog
+  (fixed-income creation and editing, portfolio goals and backend simulator,
+  per-asset allocation targets, one-time and recurring income, income receipts,
+  category budgets and statement batch payment) uses `react-hook-form` with
+  `FormField`/`ChoiceField`, setting `aria-invalid` and `aria-describedby` on
+  each invalid control rather than showing an unbound form-level alert alone.
+- **Privacy mode (`providers/privacy-provider.tsx`, `components/financial.tsx`,
+  `i18n/format.ts`).** Masked values render `<span aria-hidden="true">••••</span>`
+  paired with an `sr-only` hidden-value announcement in `Money`, `ProfitLoss`
+  and `<Price sensitive>` (used for user average cost and trade execution
+  prices, while public market quotes remain visible). `useFormat()` respects
+  privacy mode centrally for `formatMoney` and `formatCompactMoney` so
+  summaries, charts, dialogs and tooltips cannot leak user amounts. The global
+  shortcut matches `event.code === 'KeyP'` with `altKey` (ignoring editable
+  controls) so macOS `Option+P` (`event.key === 'π'`) toggles reliably.
+- **System theme pre-paint (`app/layout.tsx`, `lib/theme.ts`).** When the user
+  selects `system`, SSR emits no forced `dark` class, provides media-qualified
+  `theme-color` meta tags (`prefers-color-scheme: light` / `dark`) via
+  `generateViewport`, and injects a CSP-nonced synchronous pre-paint script
+  (`themeInitScript()`) that aligns `.dark` and `color-scheme` before first
+  paint.
+
+

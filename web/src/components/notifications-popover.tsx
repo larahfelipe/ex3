@@ -17,18 +17,21 @@ import {
   Check,
   CheckCheck,
   CircleAlert,
+  CreditCard,
+  Gauge,
   X,
   type LucideIcon
 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type {
+  BudgetAlert,
   FinanceNotification,
   FinanceNotificationKind
 } from '@/app/api/v1/finances';
 import { APP_ROUTES, billDetailRoute } from '@/common/constants';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
-import { Money } from '@/components/financial';
+import { Money, Percentage } from '@/components/financial';
 import {
   Button,
   IconButton,
@@ -66,7 +69,51 @@ const KIND_TONES: Record<FinanceNotificationKind, string> = {
   DUE_SOON: 'bg-warning/10 text-warning'
 };
 
+const BUDGET_ALERT_TONES: Record<BudgetAlert['kind'], string> = {
+  BUDGET_WARNING: 'text-warning',
+  BUDGET_REACHED: 'text-primary',
+  BUDGET_EXCEEDED: 'text-negative'
+};
+
 const PLACEHOLDER_ROWS = 3;
+
+type BudgetAlertItemProps = Record<'alert', BudgetAlert> &
+  Record<'onOpen', VoidFunction>;
+
+export const BudgetAlertItem: FC<BudgetAlertItemProps> = ({
+  alert,
+  onOpen
+}) => {
+  const t = useTranslations('notifications');
+  const tCategories = useTranslations('finances.categories');
+  const tone = BUDGET_ALERT_TONES[alert.kind];
+
+  return (
+    <li>
+      <Link
+        href={`${APP_ROUTES.Protected.FinanceBudgets}?${new URLSearchParams({ month: alert.month, currency: alert.currency })}`}
+        onClick={onOpen}
+        className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-accent/60"
+      >
+        <Gauge size={15} aria-hidden="true" className={cn('shrink-0', tone)} />
+
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">
+            {tCategories(alert.category)}
+          </span>
+
+          <span className={cn('truncate text-[0.6875rem]', tone)}>
+            {t(`budgetAlertKinds.${alert.kind}`)}
+          </span>
+        </span>
+
+        <span className={cn('shrink-0 font-semibold tabular-nums', tone)}>
+          <Percentage value={alert.usagePercent} />
+        </span>
+      </Link>
+    </li>
+  );
+};
 
 export const NotificationItem: FC<NotificationItemProps> = ({
   notification: { kind, isRead, notifiedOn, expense },
@@ -186,6 +233,8 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
 
   const unreadCount = feed?.unreadCount ?? 0;
   const notifications = feed?.notifications ?? [];
+  const budgetAlerts = feed?.budgetAlerts ?? [];
+  const statementSummaries = feed?.statementSummaries ?? [];
 
   const close = () => setIsOpen(false);
 
@@ -216,7 +265,11 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
         </div>
       );
 
-    if (notifications.length === 0)
+    if (
+      notifications.length === 0 &&
+      budgetAlerts.length === 0 &&
+      statementSummaries.length === 0
+    )
       return (
         <div className="p-4">
           <EmptyState icon={Bell} message={t('empty')} />
@@ -225,26 +278,86 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
 
     return (
       <>
-        <ul className="divide-y">
-          {notifications.map((notification) => {
-            const keys = [notification.key];
+        {statementSummaries.length > 0 && (
+          <div className="border-b px-3 py-2">
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+              {t('statementSummariesTitle')}
+            </p>
 
-            return (
-              <NotificationItem
-                key={notification.key}
-                notification={notification}
-                today={today}
-                onOpen={() => {
-                  if (!notification.isRead) mark({ action: 'READ', keys });
+            <ul className="space-y-1">
+              {statementSummaries.map((summary) => (
+                <li
+                  key={`${summary.creditCardId}:${summary.month}:${summary.currency}`}
+                >
+                  <Link
+                    href={`${APP_ROUTES.Protected.FinanceCards}?${new URLSearchParams({ card: summary.creditCardId, month: summary.month })}`}
+                    onClick={close}
+                    className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-accent/60"
+                  >
+                    <CreditCard
+                      size={15}
+                      aria-hidden="true"
+                      className={cn(
+                        'shrink-0',
+                        summary.status === 'OVERDUE'
+                          ? 'text-negative'
+                          : 'text-warning'
+                      )}
+                    />
 
-                  close();
-                }}
-                onMarkRead={() => mark({ action: 'READ', keys })}
-                onDismiss={() => mark({ action: 'DISMISS', keys })}
-              />
-            );
-          })}
-        </ul>
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {summary.cardName}
+                    </span>
+
+                    <span className="shrink-0 font-semibold tabular-nums">
+                      <Money
+                        value={summary.outstandingAmount}
+                        currency={summary.currency}
+                      />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {budgetAlerts.length > 0 && (
+          <div className="border-b px-3 py-2">
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+              {t('budgetAlertsTitle')}
+            </p>
+
+            <ul className="space-y-1">
+              {budgetAlerts.map((alert) => (
+                <BudgetAlertItem key={alert.key} alert={alert} onOpen={close} />
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {notifications.length > 0 && (
+          <ul className="divide-y">
+            {notifications.map((notification) => {
+              const keys = [notification.key];
+
+              return (
+                <NotificationItem
+                  key={notification.key}
+                  notification={notification}
+                  today={today}
+                  onOpen={() => {
+                    if (!notification.isRead) mark({ action: 'READ', keys });
+
+                    close();
+                  }}
+                  onMarkRead={() => mark({ action: 'READ', keys })}
+                  onDismiss={() => mark({ action: 'DISMISS', keys })}
+                />
+              );
+            })}
+          </ul>
+        )}
 
         {feed && feed.total > notifications.length && (
           <p className="border-t px-4 py-2 text-xs text-muted-foreground">

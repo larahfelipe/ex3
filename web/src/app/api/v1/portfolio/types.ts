@@ -1,5 +1,6 @@
 import type { DecimalString, Maybe, Page, PageParams } from '@/types';
 
+import type { FixedIncomeCurveStatus, FixedIncomeDetails } from '../assets';
 import type { Portfolio } from '../portfolios';
 import type { TransactionType } from '../transactions';
 
@@ -55,9 +56,30 @@ export type PortfolioPosition = WithBaseCurrency &
       | 'profitLossPercent',
       DecimalString
     >
-  >;
+  > &
+  Partial<Record<'fixedIncomeCurveStatus', FixedIncomeCurveStatus>>;
 
 type AllocationShare = Pick<PortfolioPosition, 'marketValue' | 'allocation'>;
+
+export type AllocationTarget = Record<'type', InstrumentType> &
+  Record<'share', DecimalString> &
+  Partial<Record<'tolerance', Maybe<DecimalString>>>;
+
+export type AssetAllocationTarget = Record<'symbol', string> &
+  Record<'share', DecimalString> &
+  Partial<Record<'tolerance', Maybe<DecimalString>>>;
+
+export type TargetComparison = Record<'type', InstrumentType> &
+  Record<'target', DecimalString> &
+  AllocationShare &
+  Partial<Record<'tolerance' | 'gap' | 'gapValue', DecimalString>> &
+  Partial<Record<'isOutsideBand', boolean>>;
+
+export type AssetTargetComparison = Record<'symbol' | 'name', string> &
+  Record<'target', DecimalString> &
+  AllocationShare &
+  Partial<Record<'tolerance' | 'gap' | 'gapValue', DecimalString>> &
+  Partial<Record<'isOutsideBand', boolean>>;
 
 export type PortfolioAllocation = WithBaseCurrency &
   Pick<PortfolioOverview, 'totalValue'> & {
@@ -67,7 +89,57 @@ export type PortfolioAllocation = WithBaseCurrency &
     byType: Array<Record<'type', InstrumentType> & AllocationShare>;
     bySector: Array<Record<'sector', Maybe<string>> & AllocationShare>;
     byCurrency: Array<Record<'currency', Maybe<string>> & AllocationShare>;
+    targets?: Array<TargetComparison>;
+    assetTargets?: Array<AssetTargetComparison>;
   };
+
+export type UpdateAllocationTargetsRequestPayload = PortfolioScopeParams &
+  Record<'targets', Array<AllocationTarget>>;
+
+export type UpdateAllocationTargetsResponseData = Record<
+  'targets',
+  Array<AllocationTarget>
+> &
+  Record<'message', string>;
+
+export type UpdateAssetAllocationTargetsRequestPayload = PortfolioScopeParams &
+  Record<'targets', Array<AssetAllocationTarget>>;
+
+export type UpdateAssetAllocationTargetsResponseData = Record<
+  'targets',
+  Array<AssetAllocationTarget>
+> &
+  Record<'message', string>;
+
+export type ContributionScope = 'type' | 'asset';
+
+export type GetAllocationContributionRequestParams = PortfolioScopeParams &
+  Record<'amount', DecimalString> &
+  Partial<Record<'scope', ContributionScope>>;
+
+export type ContributionShare = Record<'type', InstrumentType> &
+  Record<'target', DecimalString> &
+  Partial<
+    Record<
+      'marketValue' | 'contribution' | 'marketValueAfter' | 'allocationAfter',
+      DecimalString
+    >
+  >;
+
+export type AssetContributionShare = Record<'symbol' | 'name', string> &
+  Record<'target', DecimalString> &
+  Partial<
+    Record<
+      'marketValue' | 'contribution' | 'marketValueAfter' | 'allocationAfter',
+      DecimalString
+    >
+  >;
+
+export type GetAllocationContributionResponseData = WithBaseCurrency &
+  Record<'amount', DecimalString> &
+  Partial<Record<'totalValue' | 'totalValueAfter', DecimalString>> &
+  Record<'byType', Array<ContributionShare>> &
+  Partial<Record<'byAsset', Array<AssetContributionShare>>>;
 
 export type GetPortfolioOverviewResponseData = PortfolioOverview &
   Record<'marketData', MarketDataStatus>;
@@ -108,10 +180,14 @@ export type PositionQuote = Record<'price', DecimalString> &
     Record<'previousClose' | 'dayChange' | 'dayChangePercent', DecimalString>
   >;
 
+export type PositionAlias = Record<'oldSymbol' | 'effectiveAt', string>;
+
 export type PositionDetail = PortfolioPosition &
   Record<'type', InstrumentType> &
   Record<'market' | 'currency' | 'sector', Maybe<string>> &
-  Partial<Record<'quote', PositionQuote>>;
+  Partial<Record<'quote', PositionQuote>> &
+  Partial<Record<'fixedIncome', FixedIncomeDetails>> &
+  Partial<Record<'aliases', Array<PositionAlias>>>;
 
 export type GetPortfolioPositionResponseData = PositionDetail;
 
@@ -139,10 +215,15 @@ export type PortfolioPerformance = WithBaseCurrency &
   Record<'from' | 'to', string> &
   Record<'series', Array<PerformancePoint>> &
   Partial<Record<'summary', PerformanceSummary>> &
-  Partial<Record<'benchmark', PerformanceBenchmark>>;
+  Partial<Record<'benchmark', PerformanceBenchmark>> &
+  Partial<
+    Record<'realReturn' | 'inflationAvailable' | 'inflationEstimated', boolean>
+  > &
+  Partial<Record<'inflationAvailableThrough', Maybe<string>>>;
 
 export type PerformanceParams = Record<'range', PerformanceRange> &
-  Partial<Record<'symbol' | 'benchmark', string>>;
+  Partial<Record<'symbol' | 'benchmark', string>> &
+  Partial<Record<'realReturn', 'true' | 'false'>>;
 
 export type GetPortfolioPerformanceRequestParams = PortfolioScopeParams &
   PerformanceParams;
@@ -222,3 +303,102 @@ export type PositionFundamentals =
   | ReportedFundamentals;
 
 export type GetPositionFundamentalsResponseData = PositionFundamentals;
+
+export type PortfolioGoalKind = 'NET_VALUE' | 'MONTHLY_INCOME';
+
+export type PortfolioGoal = {
+  id: string;
+  portfolioId: string;
+  name: string;
+  kind: PortfolioGoalKind;
+  targetAmount: DecimalString;
+  currency: string;
+  targetDate: Maybe<string>;
+  expectedAnnualReturn: Maybe<DecimalString>;
+  currentAmount?: DecimalString;
+  remainingAmount?: DecimalString;
+  progress?: DecimalString;
+  isAchieved?: boolean;
+  monthsRemaining?: number;
+  requiredMonthlyContribution?: DecimalString;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type GetPortfolioGoalsResponseData = Record<
+  'goals',
+  Array<PortfolioGoal>
+>;
+
+export type CreatePortfolioGoalRequestPayload = PortfolioScopeParams & {
+  name: string;
+  kind: PortfolioGoalKind;
+  targetAmount: DecimalString;
+  currency: string;
+  targetDate?: Maybe<string>;
+  expectedAnnualReturn?: Maybe<DecimalString>;
+};
+
+export type UpdatePortfolioGoalRequestPayload = {
+  id: string;
+  name?: string;
+  kind?: PortfolioGoalKind;
+  targetAmount?: DecimalString;
+  currency?: string;
+  targetDate?: Maybe<string>;
+  expectedAnnualReturn?: Maybe<DecimalString>;
+};
+
+export type SimulatePortfolioGoalRequestPayload = {
+  goalId?: string;
+  monthlyContribution: DecimalString;
+  expectedAnnualReturn?: DecimalString;
+  currentAmount?: DecimalString;
+  targetAmount?: DecimalString;
+};
+
+export type SimulatePortfolioGoalResponseData = {
+  achievable: boolean;
+  monthsToGoal: Maybe<number>;
+  projectedAmount: DecimalString;
+  totalContributed: DecimalString;
+  totalGrowth: DecimalString;
+  expectedAnnualReturn: DecimalString;
+};
+
+export type PortfolioGoalResponseData = {
+  goal: PortfolioGoal;
+  message: string;
+};
+
+export type ConsolidatedPortfolioSlice = Pick<
+  Portfolio,
+  'id' | 'name' | 'baseCurrency'
+> & {
+  heldPositionCount: number;
+  totalValue?: DecimalString;
+  investedValue?: DecimalString;
+  profitLoss?: DecimalString;
+  profitLossPercent?: DecimalString;
+  allocation?: DecimalString;
+};
+
+export type PortfolioConcentration = {
+  largestPosition?: {
+    symbol: string;
+    name: string;
+    allocation: DecimalString;
+  };
+  topFiveShare?: DecimalString;
+  hhi?: DecimalString;
+  positionCount: number;
+};
+
+export type GetConsolidatedPortfolioResponseData = {
+  overview: PortfolioOverview & Record<'portfolioCount', number>;
+  marketData: MarketDataStatus;
+  allocation: PortfolioAllocation;
+  concentration: PortfolioConcentration;
+  byPortfolio: Array<ConsolidatedPortfolioSlice>;
+  income: PortfolioIncome;
+};

@@ -47,14 +47,15 @@ already stacked, never the navigation.
 
 | Region | Behaviour |
 | --- | --- |
-| Navigation | Bar fixed at the bottom, height `--navigation-bar` (3.75 rem), five 44 px targets spread across it — overview, assets, portfolios, finances and account; signing out is in the top bar and on the account page —, its labels needing 305 px of the 312 px it has at 320 px, brand hidden — the first tab is the Overview, where the brand leads |
+| Navigation | Bar fixed at the bottom, height `--navigation-bar` (3.75 rem), five 44 px targets spread across it — overview, assets, portfolios, finances and account; signing out is in the top bar and on the account page —, its labels needing 305 px of the 312 px it has at 320 px, with no side padding of their own, brand hidden — the top bar comes before it in the tab and reading order, so the first stop after the skip link is the top bar's wordmark |
 | Top bar | `NavigationHeader`, `--navigation-header` (3.5 rem) tall, above the page and not sticky: the wordmark on the left, linking to the overview, and two 44 px targets on the right, 4 px apart — the *Notifications* bell, whose popover opens below it, at most the screen's width less 16 px, and scrolls inside itself, then *Sign out*, an icon button in `--negative` under the pointer that spins and goes `aria-disabled` while the session closes |
 | Toasts | Top centre, 16 px from the sides, so the bottom bar stays clear, starting 8 px under where the top bar ends (`--navigation-header` plus `env(safe-area-inset-top)`) — on the authentication pages, which have no top bar, too, so a toast shown across sign-in or sign-out does not jump. The `Toaster` switches by `(width < 40rem)`, the same cut as `max-sm`, rather than `sonner`'s own 600 px; a toast enters from the top and is swiped up to dismiss |
 | Page shell | `<main>` with `pb-(--navigation-bar)` so it does not sit under the bar; the container in `(protected)/layout.tsx`, shared by every page, gives 16 px of side padding (`px-4`) and 32 px of vertical padding (`py-8`) |
 | Dashboard | A single stack: portfolio value, performance chart, allocation, positions summary, recorded income, recent transactions |
-| Allocation | Container below 448 px: ring above, legend below, in a column |
+| Allocation | Container below 448 px: ring above, legend below, in a column. The class view's comparison with a target allocation has two columns, class and gap, with the value, current share and target under the class's name, so the gap stays in view in the 254 px left at 320 px |
 | Positions | Filter, search and actions at full width; the table shows asset, value and the actions menu, with the result repeated under the symbol. Quantity, average cost, price, allocation and the two result columns leave the screen and remain on the asset detail, reachable through the symbol link |
-| Dashboard tables | Primary columns only: the positions summary shows asset, market value and result, with the quantity held as a secondary line under the name and the share of the portfolio under the value, so neither is lost below `sm`; transactions show date, type, asset and details, with unit price on the asset detail and in the details dialog. The recorded income's table keeps its three columns, type and two amounts, inside the table's named scrollable region should long amounts not fit |
+| Dashboard tables | Primary columns only: the positions summary shows asset, market value and result, with the quantity held as a secondary line under the name and the share of the portfolio under the value, so neither is lost below `sm` — the share wraps under the value rather than widen the column, which in English ("23.08% of the portfolio") pushed the table 11 px past a 390 px screen; transactions show date, type, asset and details, with unit price on the asset detail and in the details dialog. The recorded income's table keeps its three columns, type and two amounts, inside the table's named scrollable region should long amounts not fit |
+| Bills table | Bill and amount only: the due date and the status sit under the description, and *Pay* under the amount, so the table fits the 254 px it has at 320 px without scrolling. A card's name is cut short beside its digits, whole in its tooltip, rather than widening the column (`contain-inline-size` on `CardLabel`) |
 | Residual scrolling | Whatever still overflows stays inside the region in `components/ui/table.tsx`, which only then is named and takes `Tab` — never the document |
 | Asset detail | One column; the two `lg:grid-cols-2` grids stay stacked |
 | Forms | Fields in a single column; the forms' `sm:grid-cols-2` does not apply. A form opens on its essential fields, and optional ones wait behind outline buttons that wrap onto as many rows as they need |
@@ -71,7 +72,7 @@ already stacked, never the navigation.
 
 | Region | Behaviour |
 | --- | --- |
-| Navigation | Rail sticky on the left, `--navigation-rail` (5 rem), label visible, brand visible as a link to the Overview, *Notifications* first in its footer with its popover opening to the right; `<main>` beside it, in the layout's flex row |
+| Navigation | Rail sticky on the left, `--navigation-rail` (5 rem), label visible on one line across the rail's 72 px (4 px of rail padding, none on the item), which holds the longest, "Notificações" at 71 px, brand visible as a link to the Overview, *Notifications* first in its footer with its popover opening to the right; `<main>` beside it, in the layout's flex row |
 | Toasts | Bottom right, 24 px from the edges, as on every width from `sm` up |
 | Usable width | 640 px of content, with 24 px of side padding (`sm:px-6`) |
 | Dashboard | Still a single stack — the grid only splits at 1280 px |
@@ -87,7 +88,7 @@ already stacked, never the navigation.
 | Region | Behaviour |
 | --- | --- |
 | Usable width | 752 px of content with the menu expanded and 880 px with it collapsed, with 32 px of side padding (`lg:px-8`) |
-| Dashboard | Three-column grid: allocation in one, positions summary in two (`lg:col-span-2`), leaving ~490 px for the table with the menu expanded |
+| Dashboard | Three-column grid: allocation in one, positions summary in two (`lg:col-span-2`), leaving ~490 px for the table with the menu expanded. The allocation card leaves its legend about 193 px at 1024 px with the menu expanded: the asset view needs about 295 px, and the class view's target comparison 209 px in pt-BR and 195 px in en-US, so both scroll sideways until about 1070 px; from 1280 px (273 px) the comparison fits |
 | Asset detail | Both grids move to two columns |
 | Authentication | Screen split into two equal columns, form on the left and art on the right |
 | Positions | The table normally fits with no horizontal overflow |
@@ -98,6 +99,7 @@ already stacked, never the navigation.
 | --- | --- |
 | Usable width | 1152 px of content with the menu expanded and 1280 px with it collapsed, with 40 px of side padding (`xl:px-10`) |
 | Dashboard | Same grid as 1024 px, leaving ~760 px for the summary table with the menu expanded |
+| Account | The page keeps to 48 rem (`max-w-3xl`), so a password field is 726 px wide rather than 1110 px |
 | Other regions | Same as 1024 px. The page container stops growing at 1536 px (`max-w-(--breakpoint-2xl)`) and centres itself to the right of the menu, which only happens above 1824 px with the menu expanded |
 
 ## Gaps known at capture time
@@ -116,4 +118,37 @@ Observed while writing this document, each addressed in the task indicated:
 | ~~The finance column charts scroll the page sideways below `sm`: each column's tooltip, laid out while hidden and anchored to its column, runs past the screen~~ — solved: the tooltip is placed against the plot and never wider than it, and below 448 px of chart the scale moves above the plot and the month labels shorten to fit their columns | R1, R4 | — |
 | ~~The finance overview's Planned and paid and Upcoming bills cards scroll the page sideways below `xl`, and with it the bottom bar, whose last tab is cut off: their grid's implicit column, sized `auto`, grows to a bill description held on one line by `truncate`~~ — solved: the grid sets `grid-cols-1`, as do the commitment cards' grid and `DialogBody`, whose tables also widened the whole body, and the description wraps onto two lines | R1, R2 | — |
 | ~~Where the finance tabs scroll, from 640 px beside the expanded menu, their baseline stops at the row's visible edge~~ — solved: the list is at least as wide as the row and as wide as its tabs | — | — |
+
+## Expanded routes — 2026-12-03
+
+Responsive layout rules applied to the added routes and cards so document
+`scrollWidth` matches the viewport width down to 390 px and 320 px:
+
+- **Overview (`(overview)/page.tsx`, `portfolio-goals-card.tsx`).** Goal rows
+  and headers use `min-w-0`, `flex-wrap` and stacked mobile layouts so long
+  goal names, target amounts and pace summaries never push cards past 390 px;
+  grid children set `min-w-0` and embedded tables stay inside scrollable table
+  regions (`R1`, `R2`).
+- **Consolidated view (`/portfolios/consolidated`).** Grid containers and cards
+  (overview, concentration, per-portfolio breakdown, consolidated allocation,
+  merged assets and income) set `min-w-0` and wrap tabular breakdowns inside
+  `overflow-x-auto` / `Table` regions. The base currency selection persists in
+  `?currency=` across reloads.
+- **Net worth (`/net-worth`).** Asset and liability breakdown grids set
+  `grid-cols-1` / `min-w-0` and stack card metrics cleanly below `sm` with no
+  horizontal document overflow.
+- **Finance views (`/finances/income`, `/finances/budgets`,
+  `/finances/cards`).** The income status filter trigger enforces minimum width
+  with a concise "All" / "Todos" label so it never truncates at 390 px or
+  1440 px; the income entries table progressively collapses secondary columns
+  (`category` below `lg`, `expectedDate` below `md`, `status` and `actions`
+  below `sm`) so 390 px displays only description + metadata/badge and amount +
+  actions with no horizontal scrolling, mirroring the bills table; statement
+  month chips surface the current statement first and keep credit limit
+  utilization in the card header summary; cash-flow and receipt tables scroll
+  within their own regions.
+
 | ~~Below about 410 px the performance periods, and at 320 px the allocation views, wrap onto a second row, an oversized control with a gap under its first row's last option; the import filters scroll sideways~~ — solved: the controls span the row in one line on a phone, and the import filters are a select below `md` | R1, R3 | — |
+| ~~The bills table is 377 px wide on a 390 px phone (324 px of card), so *Pay* sits half outside it: a card's name held on one line sets the first column's minimum at 198 px~~ — solved: the name no longer sets that minimum, and below `sm` *Pay* moves under the amount | R2 | — |
+| ~~At 768 px the rail cuts "Notificações", "Visão geral" and "Minha conta" short: each label had 55 px~~ — solved: 72 px | R1 | — |
+| ~~From `xl`, the finance overview's *Planned and paid* card stops short of *Upcoming bills* beside it, leaving a 62 px gap under it~~ — solved: `ChartCard`'s section fills its grid cell, and its chart's plot takes the height left over, so no empty band stays at the card's foot; *Upcoming months* beside *By category* grows the same way | — | — |

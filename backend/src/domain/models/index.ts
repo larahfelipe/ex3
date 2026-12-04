@@ -1,3 +1,4 @@
+export * from './EconomicSeries';
 export * from './ExchangeRate';
 export * from './Finance';
 export * from './Instrument';

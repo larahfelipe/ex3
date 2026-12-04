@@ -3,6 +3,7 @@ import type { Locale } from '@/domain/Locale';
 import type { User } from '@/domain/models';
 import { isDerivedFromEmail } from '@/domain/PasswordPolicy';
 import { personNames } from '@/domain/PersonName';
+import type { Theme } from '@/domain/Theme';
 import { ValidationError } from '@/errors';
 import type { Bcrypt } from '@/infra/cryptography';
 import type { UserRepository } from '@/infra/database';
@@ -32,6 +33,7 @@ export class UpdateUserService {
     firstName,
     lastName,
     locale,
+    theme,
     passwordChange
   }: UpdateUserService.DTO): Promise<UpdateUserService.Result> {
     if (passwordChange) {
@@ -62,6 +64,7 @@ export class UpdateUserService {
               lastName === undefined ? user.lastName : lastName
             ),
       locale: locale ?? null,
+      theme: theme ?? null,
       password: passwordChange?.newPassword ?? null
     });
 
@@ -78,6 +81,7 @@ namespace UpdateUserService {
     firstName?: string;
     lastName?: string | null;
     locale?: Locale;
+    theme?: Theme;
     passwordChange?: Record<'oldPassword' | 'newPassword', string>;
   };
   export type Result = {

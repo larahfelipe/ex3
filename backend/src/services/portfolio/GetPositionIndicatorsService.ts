@@ -1,4 +1,5 @@
 import { AssetMessages } from '@/config';
+import { brazilianToday } from '@/domain/BrazilianCalendar';
 import type { Portfolio } from '@/domain/models';
 import {
   describePositionIndicators,
@@ -56,6 +57,22 @@ export class GetPositionIndicatorsService {
     return GetPositionIndicatorsService.INSTANCE;
   }
 
+  static create(
+    assetRepository: AssetRepository,
+    portfolioRepository: PortfolioRepository,
+    transactionRepository: TransactionRepository,
+    getPriceHistoryService: GetPriceHistoryService,
+    now: () => Date = () => new Date()
+  ) {
+    return new GetPositionIndicatorsService(
+      assetRepository,
+      portfolioRepository,
+      transactionRepository,
+      getPriceHistoryService,
+      now
+    );
+  }
+
   async execute({
     userId,
     portfolioId,
@@ -66,7 +83,7 @@ export class GetPositionIndicatorsService {
       portfolioId
     });
 
-    const position = await this.assetRepository.getBySymbol({
+    const position = await this.assetRepository.getPositionWithSpec({
       symbol,
       portfolioId
     });
@@ -74,7 +91,9 @@ export class GetPositionIndicatorsService {
     if (!position) throw new NotFoundError(AssetMessages.NOT_FOUND);
 
     const now = this.now();
-    const { instrumentId, investedValue } = position;
+    const { instrumentId, investedValue, instrument } = position;
+    const indicatorNow =
+      instrument.fixedIncomeSpec !== null ? brazilianToday(now) : now;
 
     const [ledger, closes] = await Promise.all([
       this.transactionRepository.getLedgerUpTo({
@@ -84,11 +103,17 @@ export class GetPositionIndicatorsService {
       }),
       this.getPriceHistoryService.execute({
         instrumentId,
-        ...indicatorClosesRangeOf(now)
+        instrument,
+        ...indicatorClosesRangeOf(indicatorNow)
       })
     ]);
 
-    return describePositionIndicators({ now, closes, ledger, investedValue });
+    return describePositionIndicators({
+      now: indicatorNow,
+      closes,
+      ledger,
+      investedValue
+    });
   }
 }
 

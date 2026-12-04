@@ -57,6 +57,10 @@ export default {
     minorUnits:
       '{places, plural, =0 {Valores em {currency} não têm casas decimais} one {Valores em {currency} têm no máximo # casa decimal} other {Valores em {currency} têm no máximo # casas decimais}}'
   },
+  targets: {
+    invalid: 'Use uma porcentagem de 0,01 a 100 com até 2 casas decimais',
+    notWhole: 'As metas somam {total}: faça-as somar {whole}'
+  },
   installments: {
     countRequired: 'Informe o número de parcelas',
     countWhole: 'Informe um número inteiro de parcelas',

@@ -5,7 +5,12 @@ import {
 } from '@/config';
 import { isQuotedCurrencyOf } from '@/domain/InstrumentCatalog';
 import type { MarketDataProvider } from '@/domain/MarketDataProvider';
-import type { Instrument, Position } from '@/domain/models';
+import type {
+  FixedIncomeIndex,
+  Instrument,
+  InstrumentType,
+  Position
+} from '@/domain/models';
 import {
   ConflictError,
   DomainError,
@@ -60,7 +65,8 @@ export class CreateAssetService {
     userId,
     portfolioId,
     symbol,
-    listing
+    listing,
+    fixedIncome
   }: CreateAssetService.DTO): Promise<CreateAssetService.Result> {
     const portfolio = await requireOwnedPortfolio(this.portfolioRepository, {
       userId,
@@ -71,18 +77,75 @@ export class CreateAssetService {
       await this.instrumentRepository.getVisibleBySymbol({ symbol, userId });
 
     const asset =
-      listing === undefined
-        ? await this.addVisibleInstrument(portfolio.id, visibleInstrument)
-        : await this.addListedInstrument(portfolio.id, visibleInstrument, {
-            ...listing,
+      fixedIncome !== undefined
+        ? await this.addFixedIncomeInstrument(portfolio.id, visibleInstrument, {
+            ...fixedIncome,
             symbol,
             ownerId: userId
-          });
+          })
+        : listing === undefined
+          ? await this.addVisibleInstrument(portfolio.id, visibleInstrument)
+          : await this.addListedInstrument(portfolio.id, visibleInstrument, {
+              ...listing,
+              symbol,
+              ownerId: userId
+            });
 
     return {
       asset,
       message: AssetMessages.CREATED
     };
+  }
+
+  private async addFixedIncomeInstrument(
+    portfolioId: Position['portfolioId'],
+    visibleInstrument: Instrument | null,
+    {
+      symbol,
+      ownerId,
+      name,
+      type,
+      currency,
+      indexer,
+      rate,
+      issueDate,
+      applicationDate,
+      maturityDate,
+      liquidity,
+      isTaxExempt
+    }: CreateAssetService.FixedIncomeInstrument
+  ) {
+    if (visibleInstrument?.ownerId === null)
+      throw new ConflictError(InstrumentMessages.ALREADY_EXISTS);
+
+    if (visibleInstrument)
+      throw new ConflictError(InstrumentMessages.PRIVATE_ALREADY_EXISTS);
+
+    const newAsset = await this.assetRepository.addWithFixedIncome({
+      portfolioId,
+      instrument: {
+        symbol,
+        name,
+        type,
+        market: null,
+        currency,
+        ownerId
+      },
+      fixedIncome: {
+        indexer,
+        rate,
+        issueDate,
+        applicationDate: applicationDate ?? null,
+        maturityDate: maturityDate ?? null,
+        liquidity: liquidity ?? null,
+        isTaxExempt
+      }
+    });
+
+    if (!newAsset)
+      throw new ConflictError(InstrumentMessages.PRIVATE_ALREADY_EXISTS);
+
+    return newAsset;
   }
 
   private async addVisibleInstrument(
@@ -142,9 +205,24 @@ namespace CreateAssetService {
   export type ListingReference = Record<'market' | 'currency', string>;
   export type ListedInstrument = ListingReference &
     Record<'symbol' | 'ownerId', string>;
+  export type FixedIncomeReference = {
+    name: string;
+    type: Extract<InstrumentType, 'BOND' | 'TREASURY' | 'CASH'>;
+    currency: string;
+    indexer: FixedIncomeIndex;
+    rate: string;
+    issueDate: string;
+    applicationDate?: string | null;
+    maturityDate?: string | null;
+    liquidity?: string | null;
+    isTaxExempt: boolean;
+  };
+  export type FixedIncomeInstrument = FixedIncomeReference &
+    Record<'symbol' | 'ownerId', string>;
   export type DTO = Pick<Position, 'symbol' | 'portfolioId'> &
     Record<'userId', string> & {
       listing?: ListingReference;
+      fixedIncome?: FixedIncomeReference;
     };
   export type Result = {
     asset: Position;

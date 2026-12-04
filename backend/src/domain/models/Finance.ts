@@ -23,7 +23,29 @@ export type PaymentMethod =
 
 export type RecurrenceFrequency = 'WEEKLY' | 'MONTHLY' | 'YEARLY';
 
-export type CardBrand = 'VISA' | 'MASTERCARD';
+export type CardBrand = 'VISA' | 'MASTERCARD' | 'ELO' | 'AMEX' | 'HIPERCARD';
+
+export type IncomeCategory =
+  | 'SALARY'
+  | 'FREELANCE'
+  | 'BUSINESS'
+  | 'RENTAL'
+  | 'INVESTMENT_WITHDRAWAL'
+  | 'GIFT'
+  | 'REFUND'
+  | 'OTHER';
+
+export type IncomeStatus = 'EXPECTED' | 'OVERDUE' | 'RECEIVED' | 'CANCELLED';
+
+export type IncomeStatusFilter = IncomeStatus | 'OPEN';
+
+export type IncomeKind = 'ONE_TIME' | 'RECURRING';
+
+export type RecurringIncomeStatus = 'ACTIVE' | 'ENDED' | 'CANCELLED';
+
+export type CardStatementStatus = 'OPEN' | 'CLOSED' | 'PAID' | 'OVERDUE';
+
+export type BudgetStatus = 'OK' | 'WARNING' | 'REACHED' | 'EXCEEDED';
 
 export type ExpenseStatus = 'PENDING' | 'OVERDUE' | 'PAID' | 'CANCELLED';
 
@@ -36,7 +58,11 @@ export type InstallmentPlanStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
 export type RecurringExpenseStatus = 'ACTIVE' | 'ENDED' | 'CANCELLED';
 
 export type FinanceRecordType =
-  'EXPENSE' | 'INSTALLMENT_PLAN' | 'RECURRING_EXPENSE';
+  | 'EXPENSE'
+  | 'INSTALLMENT_PLAN'
+  | 'RECURRING_EXPENSE'
+  | 'INCOME_ENTRY'
+  | 'RECURRING_INCOME';
 
 export type FinanceEventType =
   | 'CREATED'
@@ -46,6 +72,8 @@ export type FinanceEventType =
   | 'PAYMENT_RECORDED'
   | 'PAYMENT_CORRECTED'
   | 'PAYMENT_VOIDED'
+  | 'RECEIPT_RECORDED'
+  | 'RECEIPT_VOIDED'
   | 'RESCHEDULED';
 
 export type CalendarDay = string;
@@ -63,7 +91,80 @@ export type CreditCardSummary = CreditCardCycle & {
 };
 
 export type CreditCard = Omit<CreditCardSummary, 'deletedAt'> & {
+  creditLimit: string | null;
+  currency: string;
   unpaidBillCount: number;
+  committedLimit: string;
+  availableLimit: string | null;
+  limitUsageRatio: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type IncomeReceipt = {
+  id: string;
+  incomeEntryId: string;
+  amount: string;
+  receivedOn: CalendarDay;
+  notes: string | null;
+  voidedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type IncomeEntry = {
+  id: string;
+  description: string;
+  category: IncomeCategory;
+  subcategory: string | null;
+  amount: string;
+  currency: string;
+  expectedDate: CalendarDay;
+  receivedAmount: string;
+  outstandingAmount: string;
+  receivedOn: CalendarDay | null;
+  account: string | null;
+  notes: string | null;
+  cancelledAt: Date | null;
+  kind: IncomeKind;
+  status: IncomeStatus;
+  recurringIncomeId: string | null;
+  occurrenceDate: CalendarDay | null;
+  isCustomized: boolean;
+  receipts?: Array<IncomeReceipt>;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type RecurringIncome = {
+  id: string;
+  description: string;
+  category: IncomeCategory;
+  subcategory: string | null;
+  amount: string;
+  isVariable: boolean;
+  currency: string;
+  frequency: RecurrenceFrequency;
+  startDate: CalendarDay;
+  endDate: CalendarDay | null;
+  account: string | null;
+  notes: string | null;
+  cancelledAt: Date | null;
+  status: RecurringIncomeStatus;
+  monthlyEquivalent: string;
+  nextExpectedDate: CalendarDay | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type CategoryBudget = {
+  id: string;
+  category: ExpenseCategory;
+  currency: string;
+  month: CalendarMonth;
+  amount: string;
+  rollover: boolean;
+  rolloverNegative: boolean;
   createdAt: Date;
   updatedAt: Date;
 };

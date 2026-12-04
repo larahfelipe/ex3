@@ -1,8 +1,10 @@
 import type { Request, Response } from 'express';
 
 import {
+  CategoryBudgetRepository,
   CreditCardRepository,
   ExpenseRepository,
+  FinanceIncomeRepository,
   FinanceNotificationRepository,
   FinanceReportRepository,
   InstallmentPlanRepository,
@@ -11,6 +13,7 @@ import {
 import {
   CancelInstallmentPlanService,
   CancelRecurringExpenseService,
+  CategoryBudgetService,
   CreateCreditCardService,
   CreateExpenseService,
   CreateInstallmentPlanService,
@@ -24,6 +27,8 @@ import {
   GetAllInstallmentPlansService,
   GetAllPaymentsService,
   GetAllRecurringExpensesService,
+  GetCashFlowService,
+  GetCreditCardStatementsService,
   GetExpenseService,
   GetFinanceAlertsService,
   GetFinanceCalendarService,
@@ -33,8 +38,11 @@ import {
   GetFinanceSummaryService,
   GetInstallmentPlanService,
   GetRecurringExpenseService,
+  IncomeEntryService,
   MarkFinanceNotificationsService,
+  PayCreditCardStatementService,
   RecordPaymentService,
+  RecurringIncomeService,
   RescheduleInstallmentPlanService,
   UpdateCreditCardService,
   UpdateExpenseService,
@@ -47,6 +55,12 @@ import {
 
 import { CancelInstallmentPlanController } from './CancelInstallmentPlanController';
 import { CancelRecurringExpenseController } from './CancelRecurringExpenseController';
+import {
+  CopyBudgetsController,
+  DeleteBudgetController,
+  GetBudgetsController,
+  UpsertBudgetController
+} from './CategoryBudgetControllers';
 import { CreateCreditCardController } from './CreateCreditCardController';
 import { CreateExpenseController } from './CreateExpenseController';
 import { CreateInstallmentPlanController } from './CreateInstallmentPlanController';
@@ -55,11 +69,27 @@ import { DeleteCreditCardController } from './DeleteCreditCardController';
 import { DeleteExpenseController } from './DeleteExpenseController';
 import { DeleteInstallmentPlanController } from './DeleteInstallmentPlanController';
 import { DeleteRecurringExpenseController } from './DeleteRecurringExpenseController';
+import {
+  CancelRecurringIncomeController,
+  CreateIncomeController,
+  CreateRecurringIncomeController,
+  DeleteIncomeController,
+  DeleteRecurringIncomeController,
+  GetAllIncomesController,
+  GetAllRecurringIncomesController,
+  GetCashFlowController,
+  GetIncomeController,
+  ReceiveIncomeController,
+  UpdateIncomeController,
+  UpdateRecurringIncomeController,
+  VoidIncomeReceiptController
+} from './FinanceIncomeControllers';
 import { GetAllCreditCardsController } from './GetAllCreditCardsController';
 import { GetAllExpensesController } from './GetAllExpensesController';
 import { GetAllInstallmentPlansController } from './GetAllInstallmentPlansController';
 import { GetAllPaymentsController } from './GetAllPaymentsController';
 import { GetAllRecurringExpensesController } from './GetAllRecurringExpensesController';
+import { GetCreditCardStatementsController } from './GetCreditCardStatementsController';
 import { GetExpenseController } from './GetExpenseController';
 import { GetFinanceAlertsController } from './GetFinanceAlertsController';
 import { GetFinanceCalendarController } from './GetFinanceCalendarController';
@@ -70,6 +100,7 @@ import { GetFinanceSummaryController } from './GetFinanceSummaryController';
 import { GetInstallmentPlanController } from './GetInstallmentPlanController';
 import { GetRecurringExpenseController } from './GetRecurringExpenseController';
 import { MarkFinanceNotificationsController } from './MarkFinanceNotificationsController';
+import { PayCreditCardStatementController } from './PayCreditCardStatementController';
 import { RecordPaymentController } from './RecordPaymentController';
 import { RescheduleInstallmentPlanController } from './RescheduleInstallmentPlanController';
 import { UpdateCreditCardController } from './UpdateCreditCardController';
@@ -345,7 +376,8 @@ export const getFinanceAlertsControllerHandler = (
 const notificationSources = () => ({
   financeReportRepository: FinanceReportRepository.getInstance(),
   recurringExpenseRepository: RecurringExpenseRepository.getInstance(),
-  financeNotificationRepository: FinanceNotificationRepository.getInstance()
+  financeNotificationRepository: FinanceNotificationRepository.getInstance(),
+  categoryBudgetRepository: CategoryBudgetRepository.getInstance()
 });
 
 export const getFinanceNotificationsControllerHandler = (
@@ -613,3 +645,135 @@ export const voidPaymentControllerHandler = (req: Request, res: Response) => {
 
   return voidPaymentController.handle(req, res);
 };
+
+export const getCreditCardStatementsControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const service = GetCreditCardStatementsService.getInstance(
+    CreditCardRepository.getInstance(),
+    RecurringExpenseRepository.getInstance()
+  );
+
+  return GetCreditCardStatementsController.getInstance(service).handle(
+    req,
+    res
+  );
+};
+
+export const payCreditCardStatementControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const service = PayCreditCardStatementService.getInstance(
+    CreditCardRepository.getInstance(),
+    RecurringExpenseRepository.getInstance()
+  );
+
+  return PayCreditCardStatementController.getInstance(service).handle(req, res);
+};
+
+const incomeEntryService = () =>
+  IncomeEntryService.getInstance(FinanceIncomeRepository.getInstance());
+
+const recurringIncomeService = () =>
+  RecurringIncomeService.getInstance(FinanceIncomeRepository.getInstance());
+
+const getCashFlowService = () =>
+  GetCashFlowService.getInstance(
+    FinanceIncomeRepository.getInstance(),
+    RecurringExpenseRepository.getInstance()
+  );
+
+export const getAllIncomesControllerHandler = (req: Request, res: Response) =>
+  GetAllIncomesController.getInstance(incomeEntryService()).handle(req, res);
+
+export const getIncomeControllerHandler = (req: Request, res: Response) =>
+  GetIncomeController.getInstance(incomeEntryService()).handle(req, res);
+
+export const createIncomeControllerHandler = (req: Request, res: Response) =>
+  CreateIncomeController.getInstance(incomeEntryService()).handle(req, res);
+
+export const updateIncomeControllerHandler = (req: Request, res: Response) =>
+  UpdateIncomeController.getInstance(incomeEntryService()).handle(req, res);
+
+export const receiveIncomeControllerHandler = (req: Request, res: Response) =>
+  ReceiveIncomeController.getInstance(incomeEntryService()).handle(req, res);
+
+export const voidIncomeReceiptControllerHandler = (
+  req: Request,
+  res: Response
+) =>
+  VoidIncomeReceiptController.getInstance(incomeEntryService()).handle(
+    req,
+    res
+  );
+
+export const deleteIncomeControllerHandler = (req: Request, res: Response) =>
+  DeleteIncomeController.getInstance(incomeEntryService()).handle(req, res);
+
+export const getAllRecurringIncomesControllerHandler = (
+  req: Request,
+  res: Response
+) =>
+  GetAllRecurringIncomesController.getInstance(recurringIncomeService()).handle(
+    req,
+    res
+  );
+
+export const createRecurringIncomeControllerHandler = (
+  req: Request,
+  res: Response
+) =>
+  CreateRecurringIncomeController.getInstance(recurringIncomeService()).handle(
+    req,
+    res
+  );
+
+export const updateRecurringIncomeControllerHandler = (
+  req: Request,
+  res: Response
+) =>
+  UpdateRecurringIncomeController.getInstance(recurringIncomeService()).handle(
+    req,
+    res
+  );
+
+export const cancelRecurringIncomeControllerHandler = (
+  req: Request,
+  res: Response
+) =>
+  CancelRecurringIncomeController.getInstance(recurringIncomeService()).handle(
+    req,
+    res
+  );
+
+export const deleteRecurringIncomeControllerHandler = (
+  req: Request,
+  res: Response
+) =>
+  DeleteRecurringIncomeController.getInstance(recurringIncomeService()).handle(
+    req,
+    res
+  );
+
+export const getCashFlowControllerHandler = (req: Request, res: Response) =>
+  GetCashFlowController.getInstance(getCashFlowService()).handle(req, res);
+
+const budgetService = () =>
+  CategoryBudgetService.getInstance(
+    CategoryBudgetRepository.getInstance(),
+    RecurringExpenseRepository.getInstance()
+  );
+
+export const getBudgetsControllerHandler = (req: Request, res: Response) =>
+  GetBudgetsController.getInstance(budgetService()).handle(req, res);
+
+export const upsertBudgetControllerHandler = (req: Request, res: Response) =>
+  UpsertBudgetController.getInstance(budgetService()).handle(req, res);
+
+export const deleteBudgetControllerHandler = (req: Request, res: Response) =>
+  DeleteBudgetController.getInstance(budgetService()).handle(req, res);
+
+export const copyBudgetsControllerHandler = (req: Request, res: Response) =>
+  CopyBudgetsController.getInstance(budgetService()).handle(req, res);

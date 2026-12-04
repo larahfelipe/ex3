@@ -90,7 +90,7 @@ const readPlanningState = async (
   const symbols = symbolsOf(rows);
   const keys = importKeysOf(rows).filter((key) => key !== null);
 
-  const [positions, instruments, imported] = await Promise.all([
+  const [positions, instruments, aliases, imported] = await Promise.all([
     client.position.findMany({
       where: { portfolioId, instrument: { symbol: { in: symbols } } },
       orderBy: { instrument: PRIVATE_FIRST },
@@ -106,6 +106,21 @@ const readPlanningState = async (
       },
       orderBy: PRIVATE_FIRST,
       select: { id: true, symbol: true, name: true, currency: true }
+    }),
+    client.instrumentAlias.findMany({
+      where: {
+        oldSymbol: { in: symbols },
+        OR: [{ userId }, { userId: null }]
+      },
+      orderBy: [
+        { userId: { sort: 'asc', nulls: 'last' } },
+        { effectiveAt: 'desc' }
+      ],
+      select: {
+        oldSymbol: true,
+        instrumentId: true,
+        instrument: { select: { name: true, currency: true } }
+      }
     }),
     client.transaction.findMany({
       where: { portfolioId, importKey: { in: keys } },
@@ -134,6 +149,44 @@ const readPlanningState = async (
         { instrumentId: id, name, currency }
       ])
   );
+
+  const aliasTargets =
+    aliases.length === 0
+      ? new Set<string>()
+      : new Set(
+          (
+            await client.position.findMany({
+              where: {
+                portfolioId,
+                instrumentId: {
+                  in: [
+                    ...new Set(aliases.map(({ instrumentId }) => instrumentId))
+                  ]
+                }
+              },
+              select: { instrumentId: true }
+            })
+          ).map(({ instrumentId }) => instrumentId)
+        );
+  const seenAliases = new Set<string>();
+
+  for (const alias of aliases) {
+    if (seenAliases.has(alias.oldSymbol) || held.has(alias.oldSymbol)) continue;
+
+    seenAliases.add(alias.oldSymbol);
+    const resolved: KnownInstrument = {
+      instrumentId: alias.instrumentId,
+      name: alias.instrument.name,
+      currency: alias.instrument.currency
+    };
+
+    if (aliasTargets.has(alias.instrumentId)) {
+      tracked.delete(alias.oldSymbol);
+      held.set(alias.oldSymbol, resolved);
+    } else {
+      tracked.set(alias.oldSymbol, resolved);
+    }
+  }
   const transactions: Array<ExistingTransaction> =
     held.size === 0
       ? []

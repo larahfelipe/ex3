@@ -12,7 +12,15 @@ import type { Asset } from '../assets';
 import type { PortfolioScopeParams } from '../portfolio';
 
 export type TransactionType =
-  'BUY' | 'SELL' | 'DIVIDEND' | 'JCP' | 'INTEREST' | 'BONUS';
+  | 'BUY'
+  | 'SELL'
+  | 'DIVIDEND'
+  | 'JCP'
+  | 'INTEREST'
+  | 'BONUS'
+  | 'SPLIT'
+  | 'TRANSFER_IN'
+  | 'TRANSFER_OUT';
 
 export type TransactionProperties = {
   type: TransactionType;
@@ -47,7 +55,8 @@ export type TransactionEntryPayload = Pick<
   TransactionProperties,
   'type' | 'currency' | 'executedAt' | 'broker' | 'notes'
 > &
-  Record<'quantity' | 'unitPrice' | 'fees' | 'taxes', string>;
+  Record<'quantity' | 'unitPrice' | 'fees' | 'taxes', string> &
+  Partial<Record<'fractionProceeds', string>>;
 
 export type CreateTransactionRequestPayload = TransactionEntryPayload &
   Record<'assetSymbol' | 'portfolioId', string>;

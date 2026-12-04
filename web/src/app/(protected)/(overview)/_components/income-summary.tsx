@@ -51,7 +51,7 @@ const CurrencyIncomeSummary: FC<CurrencyIncomeSummaryProps> = ({
         </h3>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <dl className="grid grid-cols-2 content-start gap-4 md:grid-cols-1">
           <Metric
             label={t('trailingTotal')}

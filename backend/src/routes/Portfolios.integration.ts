@@ -5,6 +5,7 @@ import {
   AssetMessages,
   DecimalColumn,
   Errors,
+  InstrumentLimits,
   InstrumentMessages,
   InstrumentTypes,
   PortfolioMessages
@@ -24,6 +25,7 @@ import {
   FakeMarketDataProvider
 } from '@/test/FakeMarketDataProvider';
 import {
+  createAllocationTargets,
   createAsset,
   createInstrument,
   createPortfolio,
@@ -36,6 +38,8 @@ import { registerIntegrationHooks } from '@/test/IntegrationHooks';
 
 const PORTFOLIO_ROUTE = '/v1/portfolio';
 const PORTFOLIO_ALLOCATION_ROUTE = '/v1/portfolio/allocation';
+const ALLOCATION_TARGETS_ROUTE = '/v1/portfolio/allocation/targets';
+const ALLOCATION_CONTRIBUTION_ROUTE = '/v1/portfolio/allocation/contribution';
 const PORTFOLIO_INCOME_ROUTE = '/v1/portfolio/income';
 const PORTFOLIO_OVERVIEW_ROUTE = '/v1/portfolio/overview';
 const PORTFOLIO_PERFORMANCE_ROUTE = '/v1/portfolio/performance';
@@ -501,10 +505,14 @@ describe('portfolios', () => {
       transactions: await prismaClient.transaction.findMany({
         select: { portfolioId: true },
         orderBy: { id: 'asc' }
+      }),
+      targets: await prismaClient.allocationTarget.findMany({
+        select: { portfolioId: true },
+        orderBy: { portfolioId: 'asc' }
       })
     });
 
-    it('deletes a portfolio of the caller with its positions and transactions, keeping the other portfolios and the catalog', async () => {
+    it('deletes a portfolio of the caller with its positions, transactions and target allocation, keeping the other portfolios and the catalog', async () => {
       const { user, portfolio, asset, accessToken } = await signInSeeded();
       const kept = await createPortfolio(user.id, { name: 'Kept' });
       const keptAsset = await createAsset({
@@ -513,6 +521,8 @@ describe('portfolios', () => {
       });
 
       await createTransaction(keptAsset);
+      await createAllocationTargets(portfolio.id);
+      await createAllocationTargets(kept.id);
 
       const res = await requestDeletion(accessToken, portfolio.id);
 
@@ -521,7 +531,8 @@ describe('portfolios', () => {
       assert.deepEqual(await storedLedger(), {
         portfolios: [{ id: kept.id }],
         positions: [{ portfolioId: kept.id }],
-        transactions: [{ portfolioId: kept.id }]
+        transactions: [{ portfolioId: kept.id }],
+        targets: [{ portfolioId: kept.id }]
       });
       assert.equal(
         await prismaClient.instrument.count({
@@ -1240,7 +1251,7 @@ describe('portfolios', () => {
     });
 
     describe('by symbol', () => {
-      const SYMBOL_MAX_LENGTH = 6;
+      const SYMBOL_MAX_LENGTH = InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH;
 
       const AAPL_CATALOG = {
         type: InstrumentTypes.STOCK,
@@ -1651,6 +1662,483 @@ describe('portfolios', () => {
 
         assert.equal(res.status, Errors.VALIDATION.status, `${portfolioId}`);
       }
+    });
+  });
+
+  describe('allocation targets', () => {
+    const XPML11 = {
+      symbol: 'XPML11',
+      name: 'XP Malls',
+      type: InstrumentTypes.REIT,
+      market: 'B3',
+      currency: 'BRL'
+    };
+    const XPML11_POSITION = {
+      quantity: '10',
+      averageCost: '90',
+      investedValue: '900',
+      ledgerCurrency: 'BRL'
+    };
+    const PLAN = [
+      { type: 'STOCK', share: '0.5' },
+      { type: 'REIT', share: '0.3' },
+      { type: 'BOND', share: '0.2' }
+    ] as const;
+    const SORTED_PLAN = [
+      { type: 'BOND', share: '0.2' },
+      { type: 'REIT', share: '0.3' },
+      { type: 'STOCK', share: '0.5' }
+    ];
+
+    const holdStocksAndReits = async (t: TestContext, portfolioId: string) => {
+      await holdPosition(
+        portfolioId,
+        { ...PETR4, type: InstrumentTypes.STOCK },
+        PETR4_POSITION
+      );
+      await holdPosition(portfolioId, XPML11, XPML11_POSITION);
+      quoteFrom(
+        t,
+        new FakeMarketDataProvider({
+          PETR4: [{ price: '50', currency: 'BRL', timestamp: OBSERVED_AT }],
+          XPML11: [{ price: '100', currency: 'BRL', timestamp: OBSERVED_AT }]
+        })
+      );
+    };
+
+    const requestTargets = (accessToken: string, body: object) =>
+      client.put(ALLOCATION_TARGETS_ROUTE).set(bearer(accessToken)).send(body);
+
+    const requestAllocation = (accessToken: string, portfolioId: string) =>
+      client
+        .get(PORTFOLIO_ALLOCATION_ROUTE)
+        .query({ portfolioId })
+        .set(bearer(accessToken));
+
+    const storedTargets = (portfolioId: string) =>
+      prismaClient.allocationTarget
+        .findMany({
+          where: { portfolioId },
+          select: { type: true, share: true }
+        })
+        .then((targets) =>
+          targets
+            .map(({ type, share }) => ({ type, share: share.toFixed() }))
+            .toSorted((a, b) => a.type.localeCompare(b.type))
+        );
+
+    it('saves a plan for the portfolio, upper-casing the classes, and compares every class with its target in the allocation', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await holdStocksAndReits(t, portfolio.id);
+
+      const saved = await requestTargets(accessToken, {
+        portfolioId: portfolio.id,
+        targets: [
+          { type: 'stock', share: '0.50' },
+          { type: ' reit ', share: '0.3' },
+          { type: 'BOND', share: '0.2' }
+        ]
+      });
+
+      assert.equal(saved.status, 200);
+      assert.deepEqual(saved.body, {
+        targets: SORTED_PLAN,
+        message: PortfolioMessages.TARGETS_SAVED
+      });
+      assert.deepEqual(await storedTargets(portfolio.id), SORTED_PLAN);
+
+      const res = await requestAllocation(accessToken, portfolio.id);
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.totalValue, '6000');
+      assert.deepEqual(res.body.targets, [
+        {
+          type: 'BOND',
+          target: '0.2',
+          marketValue: '0',
+          allocation: '0',
+          gap: '0.2',
+          gapValue: '1200'
+        },
+        {
+          type: 'REIT',
+          target: '0.3',
+          marketValue: '1000',
+          allocation: '0.166666666666666666',
+          gap: '0.133333333333333334',
+          gapValue: '800'
+        },
+        {
+          type: 'STOCK',
+          target: '0.5',
+          marketValue: '5000',
+          allocation: '0.833333333333333333',
+          gap: '-0.333333333333333333',
+          gapValue: '-2000'
+        }
+      ]);
+    });
+
+    it('counts a held class left out of the plan as a target of 0', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await holdStocksAndReits(t, portfolio.id);
+      await createAllocationTargets(portfolio.id, [
+        { type: 'STOCK', share: '1' }
+      ]);
+
+      const res = await requestAllocation(accessToken, portfolio.id);
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body.targets, [
+        {
+          type: 'REIT',
+          target: '0',
+          marketValue: '1000',
+          allocation: '0.166666666666666666',
+          gap: '-0.166666666666666666',
+          gapValue: '-1000'
+        },
+        {
+          type: 'STOCK',
+          target: '1',
+          marketValue: '5000',
+          allocation: '0.833333333333333333',
+          gap: '0.166666666666666667',
+          gapValue: '1000'
+        }
+      ]);
+    });
+
+    it('replaces the whole plan, and an empty one removes it from the allocation', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await holdStocksAndReits(t, portfolio.id);
+      await createAllocationTargets(portfolio.id, PLAN);
+
+      const replaced = await requestTargets(accessToken, {
+        portfolioId: portfolio.id,
+        targets: [
+          { type: 'ETF', share: '0.6' },
+          { type: 'STOCK', share: '0.4' }
+        ]
+      });
+
+      assert.equal(replaced.status, 200);
+      assert.deepEqual(await storedTargets(portfolio.id), [
+        { type: 'ETF', share: '0.6' },
+        { type: 'STOCK', share: '0.4' }
+      ]);
+
+      const cleared = await requestTargets(accessToken, {
+        portfolioId: portfolio.id,
+        targets: []
+      });
+
+      assert.equal(cleared.status, 200);
+      assert.deepEqual(cleared.body, {
+        targets: [],
+        message: PortfolioMessages.TARGETS_CLEARED
+      });
+      assert.deepEqual(await storedTargets(portfolio.id), []);
+
+      const res = await requestAllocation(accessToken, portfolio.id);
+
+      assert.equal(res.status, 200);
+      assert.equal('targets' in res.body, false);
+    });
+
+    it('compares the targets without shares or gaps while a position has no quote', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await holdPosition(
+        portfolio.id,
+        { ...PETR4, type: InstrumentTypes.STOCK },
+        PETR4_POSITION
+      );
+      await createAllocationTargets(portfolio.id, PLAN);
+      quoteFrom(t, new FakeMarketDataProvider({}, { isAvailable: false }));
+
+      const res = await requestAllocation(accessToken, portfolio.id);
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body.targets, [
+        { type: 'BOND', target: '0.2', marketValue: '0' },
+        { type: 'REIT', target: '0.3', marketValue: '0' },
+        { type: 'STOCK', target: '0.5' }
+      ]);
+    });
+
+    it('refuses a plan that does not add up to 100%, repeats a class or holds a share outside (0, 1] or past 4 decimal places, keeping the saved one', async () => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await createAllocationTargets(portfolio.id, PLAN);
+
+      for (const [targets, path] of [
+        [
+          [
+            { type: 'STOCK', share: '0.5' },
+            { type: 'BOND', share: '0.4999' }
+          ],
+          'targets'
+        ],
+        [
+          [
+            { type: 'STOCK', share: '0.5' },
+            { type: 'stock', share: '0.5' }
+          ],
+          'targets'
+        ],
+        [[{ type: 'STOCK', share: '1.0001' }], 'targets.0.share'],
+        [
+          [
+            { type: 'STOCK', share: '0' },
+            { type: 'BOND', share: '1' }
+          ],
+          'targets.0.share'
+        ],
+        [
+          [
+            { type: 'STOCK', share: '0.33333' },
+            { type: 'BOND', share: '0.66667' }
+          ],
+          'targets.0.share'
+        ],
+        [[{ type: 'STOCK', share: 1 }], 'targets.0.share'],
+        [[{ type: 'GOLD', share: '1' }], 'targets.0.type'],
+        ['STOCK', 'targets']
+      ] as const) {
+        const res = await requestTargets(accessToken, {
+          portfolioId: portfolio.id,
+          targets
+        });
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(targets)
+        );
+        assert.ok(
+          res.body.details.some(
+            (detail: Record<'path', string>) => detail.path === path
+          ),
+          JSON.stringify(res.body.details)
+        );
+      }
+
+      assert.deepEqual(await storedTargets(portfolio.id), SORTED_PLAN);
+    });
+
+    it("answers another user's portfolio exactly like one that does not exist, saving nothing", async () => {
+      const holder = await createUser();
+      const foreignPortfolio = await createPortfolio(holder.id);
+      const { accessToken } = await signInUser(OTHER_USER_EMAIL);
+
+      const foreign = await requestTargets(accessToken, {
+        portfolioId: foreignPortfolio.id,
+        targets: PLAN
+      });
+      const missing = await requestTargets(accessToken, {
+        portfolioId: MISSING_PORTFOLIO_ID,
+        targets: PLAN
+      });
+
+      assert.equal(foreign.status, Errors.NOT_FOUND.status);
+      assert.equal(foreign.body.message, PortfolioMessages.NOT_FOUND);
+      assert.deepEqual(foreign.body, missing.body);
+      assert.equal(await prismaClient.allocationTarget.count(), 0);
+    });
+  });
+
+  describe('allocation contribution', () => {
+    const requestContribution = (
+      accessToken: string,
+      query: Partial<Record<'portfolioId' | 'amount', string>>
+    ) =>
+      client
+        .get(ALLOCATION_CONTRIBUTION_ROUTE)
+        .query(query)
+        .set(bearer(accessToken));
+
+    const PLAN = [
+      { type: 'STOCK', share: '0.5' },
+      { type: 'REIT', share: '0.3' },
+      { type: 'BOND', share: '0.2' }
+    ] as const;
+
+    const holdStocksAndReits = async (t: TestContext, portfolioId: string) => {
+      await holdPosition(
+        portfolioId,
+        { ...PETR4, type: InstrumentTypes.STOCK },
+        PETR4_POSITION
+      );
+      await holdPosition(
+        portfolioId,
+        {
+          symbol: 'XPML11',
+          type: InstrumentTypes.REIT,
+          market: 'B3',
+          currency: 'BRL'
+        },
+        {
+          quantity: '10',
+          averageCost: '90',
+          investedValue: '900',
+          ledgerCurrency: 'BRL'
+        }
+      );
+
+      return quoteFrom(
+        t,
+        new FakeMarketDataProvider({
+          PETR4: [{ price: '50', currency: 'BRL', timestamp: OBSERVED_AT }],
+          XPML11: [{ price: '100', currency: 'BRL', timestamp: OBSERVED_AT }]
+        })
+      );
+    };
+
+    it('splits an amount across the classes below target, in proportion to what each lacks once it is added, to the cent', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await holdStocksAndReits(t, portfolio.id);
+      await createAllocationTargets(portfolio.id, PLAN);
+
+      const res = await requestContribution(accessToken, {
+        portfolioId: portfolio.id,
+        amount: '2000'
+      });
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, {
+        baseCurrency: 'BRL',
+        amount: '2000',
+        totalValue: '6000',
+        totalValueAfter: '8000',
+        byType: [
+          {
+            type: 'BOND',
+            target: '0.2',
+            marketValue: '0',
+            contribution: '1066.67',
+            marketValueAfter: '1066.67',
+            allocationAfter: '0.13333375'
+          },
+          {
+            type: 'REIT',
+            target: '0.3',
+            marketValue: '1000',
+            contribution: '933.33',
+            marketValueAfter: '1933.33',
+            allocationAfter: '0.24166625'
+          },
+          {
+            type: 'STOCK',
+            target: '0.5',
+            marketValue: '5000',
+            contribution: '0',
+            marketValueAfter: '5000',
+            allocationAfter: '0.625'
+          }
+        ]
+      });
+    });
+
+    it('leaves the split out while a position has no quote', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await holdPosition(
+        portfolio.id,
+        { ...PETR4, type: InstrumentTypes.STOCK },
+        PETR4_POSITION
+      );
+      await createAllocationTargets(portfolio.id, PLAN);
+      quoteFrom(t, new FakeMarketDataProvider({}, { isAvailable: false }));
+
+      const res = await requestContribution(accessToken, {
+        portfolioId: portfolio.id,
+        amount: '2000'
+      });
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, {
+        baseCurrency: 'BRL',
+        amount: '2000',
+        byType: [
+          { type: 'BOND', target: '0.2', marketValue: '0' },
+          { type: 'REIT', target: '0.3', marketValue: '0' },
+          { type: 'STOCK', target: '0.5' }
+        ]
+      });
+    });
+
+    it('refuses to split without a plan, before asking for any quote', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      const { getQuotes } = await holdStocksAndReits(t, portfolio.id);
+
+      const res = await requestContribution(accessToken, {
+        portfolioId: portfolio.id,
+        amount: '2000'
+      });
+
+      assert.equal(res.status, Errors.DOMAIN.status);
+      assert.equal(res.body.code, Errors.DOMAIN.code);
+      assert.equal(res.body.message, PortfolioMessages.TARGETS_REQUIRED);
+      assert.equal(getQuotes.mock.callCount(), 0);
+    });
+
+    it('refuses an amount that is not positive or has more decimal places than the base currency has minor units', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      const { getQuotes } = await holdStocksAndReits(t, portfolio.id);
+      await createAllocationTargets(portfolio.id, PLAN);
+
+      for (const amount of [undefined, '0', '-10', 'ten', '10.001']) {
+        const res = await requestContribution(accessToken, {
+          portfolioId: portfolio.id,
+          amount
+        });
+
+        assert.equal(res.status, Errors.VALIDATION.status, `${amount}`);
+        assert.ok(
+          res.body.details.some(
+            (detail: Record<'path', string>) => detail.path === 'amount'
+          ),
+          `${amount}`
+        );
+      }
+
+      const precise = await requestContribution(accessToken, {
+        portfolioId: portfolio.id,
+        amount: '10.001'
+      });
+
+      assert.equal(
+        precise.body.message,
+        PortfolioMessages.CONTRIBUTION_PRECISION
+      );
+      assert.equal(getQuotes.mock.callCount(), 0);
+    });
+
+    it("answers another user's portfolio exactly like one that does not exist", async () => {
+      const holder = await createUser();
+      const foreignPortfolio = await createPortfolio(holder.id);
+      await createAllocationTargets(foreignPortfolio.id, PLAN);
+      const { accessToken } = await signInUser(OTHER_USER_EMAIL);
+
+      const foreign = await requestContribution(accessToken, {
+        portfolioId: foreignPortfolio.id,
+        amount: '2000'
+      });
+      const missing = await requestContribution(accessToken, {
+        portfolioId: MISSING_PORTFOLIO_ID,
+        amount: '2000'
+      });
+
+      assert.equal(foreign.status, Errors.NOT_FOUND.status);
+      assert.equal(foreign.body.message, PortfolioMessages.NOT_FOUND);
+      assert.deepEqual(foreign.body, missing.body);
     });
   });
 

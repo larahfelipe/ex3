@@ -8,6 +8,7 @@ export type UserProperties = {
   lastName: string | null;
   email: string;
   locale: string | null;
+  theme?: string | null;
 };
 
 export type User = WithId & WithAccessToken & WithTimestamps & UserProperties;

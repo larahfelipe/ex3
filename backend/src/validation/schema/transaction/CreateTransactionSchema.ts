@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { AssetSymbolSchema } from '../asset/AssetSymbolSchema';
 import { PortfolioScopeSchema } from '../PortfolioScopeSchema';
 import {
-  requireUnitPriceUnlessBonus,
+  normalizeTransactionEntry,
+  requireUnitPriceUnlessZeroPriceAllowed,
   TransactionEntrySchema
 } from './TransactionEntrySchema';
 
@@ -13,4 +14,5 @@ export const CreateTransactionSchema = z
     ...TransactionEntrySchema.shape,
     assetSymbol: AssetSymbolSchema
   })
-  .superRefine(requireUnitPriceUnlessBonus);
+  .superRefine(requireUnitPriceUnlessZeroPriceAllowed)
+  .transform(normalizeTransactionEntry);

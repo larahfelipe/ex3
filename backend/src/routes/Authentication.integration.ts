@@ -10,6 +10,7 @@ import { UserRepository } from '@/infra/database';
 import { PrismaClient } from '@/infra/database/PrismaClient';
 import { apiRequest, bearer, signIn } from '@/test/ApiClient';
 import {
+  createAllocationTargets,
   createAsset,
   createPortfolio,
   createTransaction,
@@ -893,18 +894,22 @@ describe('authentication', () => {
         prismaClient.user.count(),
         prismaClient.portfolio.count(),
         prismaClient.position.count(),
-        prismaClient.transaction.count()
+        prismaClient.transaction.count(),
+        prismaClient.allocationTarget.count()
       ]);
 
     it('removes the account with every portfolio it holds and ends its session', async () => {
-      const { user } = await seedPortfolio();
+      const { user, portfolio } = await seedPortfolio();
       const secondPortfolio = await createPortfolio(user.id, {
         name: 'Second'
       });
       await createTransaction(
         await createAsset({ portfolioId: secondPortfolio.id })
       );
-      await seedPortfolio(OTHER_USER);
+      await createAllocationTargets(portfolio.id);
+      await createAllocationTargets(secondPortfolio.id);
+      const { portfolio: otherPortfolio } = await seedPortfolio(OTHER_USER);
+      await createAllocationTargets(otherPortfolio.id);
       const accessToken = await signIn({
         email: user.email,
         password: FIXTURE_PASSWORD
@@ -917,7 +922,7 @@ describe('authentication', () => {
 
       assert.equal(res.status, 200);
       assert.equal(res.body.message, UserMessages.DELETED);
-      assert.deepEqual(await storedRowCounts(), [1, 1, 1, 1]);
+      assert.deepEqual(await storedRowCounts(), [1, 1, 1, 1, 1]);
       assert.equal(
         await prismaClient.user.count({ where: { email: OTHER_USER.email } }),
         1
@@ -931,7 +936,8 @@ describe('authentication', () => {
     });
 
     it('keeps the account and everything it holds when the password is wrong', async () => {
-      const { user } = await seedPortfolio();
+      const { user, portfolio } = await seedPortfolio();
+      await createAllocationTargets(portfolio.id);
       const accessToken = await signIn({
         email: user.email,
         password: FIXTURE_PASSWORD
@@ -944,11 +950,12 @@ describe('authentication', () => {
 
       assert.equal(res.status, Errors.VALIDATION.status);
       assert.equal(res.body.message, UserMessages.INVALID_PASSWORD);
-      assert.deepEqual(await storedRowCounts(), [1, 1, 1, 1]);
+      assert.deepEqual(await storedRowCounts(), [1, 1, 1, 1, 1]);
     });
 
     it('keeps the account and everything it holds when removing the user fails', async (t) => {
-      const { user } = await seedPortfolio();
+      const { user, portfolio } = await seedPortfolio();
+      await createAllocationTargets(portfolio.id);
       const accessToken = await signIn({
         email: user.email,
         password: FIXTURE_PASSWORD
@@ -962,7 +969,7 @@ describe('authentication', () => {
         .send({ password: FIXTURE_PASSWORD });
 
       assert.equal(res.status, Errors.INTERNAL.status);
-      assert.deepEqual(await storedRowCounts(), [1, 1, 1, 1]);
+      assert.deepEqual(await storedRowCounts(), [1, 1, 1, 1, 1]);
     });
   });
 
@@ -989,6 +996,7 @@ describe('authentication', () => {
           lastName: stored.lastName,
           email: stored.email,
           locale: null,
+          theme: null,
           createdAt: stored.createdAt.toISOString(),
           updatedAt: stored.updatedAt.toISOString()
         }

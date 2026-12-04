@@ -150,11 +150,14 @@ const cashFlowOf = ({
   fees,
   taxes
 }: LedgerEntry) => {
-  const traded = new ValuationDecimal(quantity).mul(unitPrice);
+  const entryQuantity = new ValuationDecimal(quantity);
+  const traded = entryQuantity.mul(unitPrice);
   const charges = new ValuationDecimal(fees).add(taxes);
 
   if (type === TransactionTypes.BUY) return traded.add(charges);
   if (type === TransactionTypes.BONUS) return charges;
+  if (type === TransactionTypes.SPLIT)
+    return entryQuantity.lt(ONE) ? charges.sub(unitPrice) : charges;
 
   return traded.sub(charges).neg();
 };
@@ -321,14 +324,48 @@ export const trackPortfolioPerformance = ({
     };
   };
 
+  const transferCashFlowOn = (day: number, entry: PortfolioLedgerEntry) => {
+    const entryRate = rateOn(day, entry.currency);
+    const close = closesByInstrument.get(entry.instrumentId)?.get(day);
+    const quoteRate = rateOn(
+      day,
+      instruments.get(entry.instrumentId)?.currency ?? null
+    );
+
+    if (entryRate === null || close === undefined || quoteRate === null)
+      return null;
+
+    const marketValue = new ValuationDecimal(entry.quantity)
+      .mul(close)
+      .mul(quoteRate);
+    const charges = new ValuationDecimal(entry.fees)
+      .add(entry.taxes)
+      .mul(entryRate);
+
+    return entry.type === TransactionTypes.TRANSFER_IN
+      ? marketValue.add(charges)
+      : charges.sub(marketValue);
+  };
+
   const contributionOn = (
     day: number,
     entries: ReadonlyArray<PortfolioLedgerEntry>
   ) =>
     entries.reduce<Prisma.Decimal | null>((netContribution, entry) => {
+      if (netContribution === null) return null;
+
+      if (
+        entry.type === TransactionTypes.TRANSFER_IN ||
+        entry.type === TransactionTypes.TRANSFER_OUT
+      ) {
+        const flow = transferCashFlowOn(day, entry);
+
+        return flow === null ? null : netContribution.add(flow);
+      }
+
       const rate = rateOn(day, entry.currency);
 
-      return netContribution === null || rate === null
+      return rate === null
         ? null
         : netContribution.add(cashFlowOf(entry).mul(rate));
     }, zero);

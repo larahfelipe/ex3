@@ -10,11 +10,15 @@ import {
   ChartCandlestick,
   ChevronLeft,
   CircleUserRound,
+  Eye,
+  EyeOff,
   Languages,
   LayoutDashboard,
   Loader2,
   LogOut,
   ReceiptText,
+  Scale,
+  Search,
   Wallet
 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
@@ -26,8 +30,10 @@ import {
   NAVIGATION_STATES,
   PREFERENCE_MAX_AGE_SECONDS
 } from '@/common/constants';
+import { openCommandPalette } from '@/components/command-palette';
 import { LanguageSelect } from '@/components/language-select';
 import { NotificationsPopover } from '@/components/notifications-popover';
+import { THEME_ICONS, ThemeSelect } from '@/components/theme-select';
 import {
   Tooltip,
   TooltipContent,
@@ -39,6 +45,7 @@ import { useFinanceAlerts } from '@/hooks/use-finances';
 import { useCurrentUser, useSignOut } from '@/hooks/use-user';
 import { LOCALE_SHORT_NAMES } from '@/i18n/config';
 import { cn } from '@/lib/utils';
+import { usePrivacy } from '@/providers/privacy-provider';
 
 type NavigationState =
   (typeof NAVIGATION_STATES)[keyof typeof NAVIGATION_STATES];
@@ -48,7 +55,7 @@ type NavigationSection = Record<'path', string> &
   Record<'icon', ReactNode>;
 
 type SectionName =
-  'overview' | 'assets' | 'portfolios' | 'finances' | 'account';
+  'overview' | 'assets' | 'portfolios' | 'finances' | 'netWorth' | 'account';
 
 type NavigationLinkProps = NavigationSection &
   Record<'isActive', boolean> &
@@ -85,6 +92,12 @@ const FINANCE_SECTION: NavigationSection = {
   icon: <ReceiptText size={18} />
 };
 
+const NET_WORTH_SECTION: NavigationSection = {
+  name: 'netWorth',
+  path: APP_ROUTES.Protected.NetWorth,
+  icon: <Scale size={18} />
+};
+
 const ALERT_BADGE_MAX = 99;
 
 const ACCOUNT_SECTION: NavigationSection = {
@@ -94,7 +107,7 @@ const ACCOUNT_SECTION: NavigationSection = {
 };
 
 const NAVIGATION_ITEM_CLASS =
-  'group/item relative flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[0.6875rem] font-medium text-muted-foreground outline-hidden ring-offset-background transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-safe:active:scale-95 aria-[current=page]:text-foreground sm:py-2 navigation-expanded:flex-row navigation-expanded:justify-start navigation-expanded:gap-3 navigation-expanded:px-3 navigation-expanded:text-sm navigation-expanded:hover:bg-accent navigation-expanded:aria-[current=page]:bg-accent';
+  'group/item relative flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-0.5 rounded-md px-0 py-1 text-[0.6875rem] font-medium text-muted-foreground outline-hidden ring-offset-background transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-safe:active:scale-95 aria-[current=page]:text-foreground sm:py-2 navigation-expanded:flex-row navigation-expanded:justify-start navigation-expanded:gap-3 navigation-expanded:px-3 navigation-expanded:text-sm navigation-expanded:hover:bg-accent navigation-expanded:aria-[current=page]:bg-accent';
 
 const NAVIGATION_ICON_CLASS =
   'flex h-7 w-12 shrink-0 items-center justify-center rounded-full transition-colors group-hover/item:bg-accent group-aria-[current=page]/item:bg-primary/15 group-aria-[current=page]/item:text-primary navigation-expanded:h-auto navigation-expanded:w-auto navigation-expanded:bg-transparent navigation-expanded:group-hover/item:bg-transparent navigation-expanded:group-aria-[current=page]/item:bg-transparent';
@@ -193,10 +206,14 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
   const pathname = usePathname();
   const t = useTranslations('navigation');
   const tLanguage = useTranslations('common.language');
+  const tTheme = useTranslations('common.theme');
+  const tPrivacy = useTranslations('common.privacy');
+  const tPalette = useTranslations('common.commandPalette');
   const tNotifications = useTranslations('notifications');
 
   const [navigationState, setNavigationState] = useState(initialState);
 
+  const { isPrivate, togglePrivacy } = usePrivacy();
   const { mutate: signOut, isPending: isSigningOut } = useSignOut();
   const { data: user } = useCurrentUser();
   const { data: financeAlerts } = useFinanceAlerts();
@@ -241,7 +258,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
         <TooltipContent side="right">{toggleLabel}</TooltipContent>
       </Tooltip>
 
-      <div className="contents sm:flex sm:min-h-0 sm:flex-1 sm:flex-col sm:overflow-y-auto sm:px-2 sm:py-3 navigation-expanded:px-3">
+      <div className="contents sm:flex sm:min-h-0 sm:flex-1 sm:flex-col sm:overflow-y-auto sm:px-1 sm:py-3 navigation-expanded:px-3">
         <div className="hidden sm:flex sm:justify-center navigation-expanded:justify-start navigation-expanded:pl-1">
           <Tooltip>
             <TooltipTrigger asChild>
@@ -277,9 +294,55 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
               isActive={isCurrentPath(pathname, FINANCE_SECTION.path)}
             />
           </li>
+
+          <li className="flex flex-1 max-sm:hidden">
+            <NavigationLink
+              {...NET_WORTH_SECTION}
+              isActive={isCurrentPath(pathname, NET_WORTH_SECTION.path)}
+            />
+          </li>
         </ul>
 
         <ul className="flex flex-1 sm:mt-auto sm:flex-none sm:flex-col sm:gap-1 sm:border-t sm:pt-3">
+          <li className="flex flex-1 max-sm:hidden">
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              className={NAVIGATION_ITEM_CLASS}
+            >
+              <span aria-hidden="true" className={NAVIGATION_ICON_CLASS}>
+                <Search size={18} />
+              </span>
+
+              <span className="flex max-w-full min-w-0 flex-1 items-center justify-between gap-2">
+                <TruncatedText className="max-w-full truncate">
+                  {tPalette('trigger')}
+                </TruncatedText>
+
+                <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-muted-foreground navigation-expanded:inline-block">
+                  {tPalette('shortcut')}
+                </kbd>
+              </span>
+            </button>
+          </li>
+
+          <li className="flex flex-1 max-sm:hidden">
+            <button
+              type="button"
+              aria-pressed={isPrivate}
+              onClick={togglePrivacy}
+              className={NAVIGATION_ITEM_CLASS}
+            >
+              <span aria-hidden="true" className={NAVIGATION_ICON_CLASS}>
+                {isPrivate ? <EyeOff size={18} /> : <Eye size={18} />}
+              </span>
+
+              <TruncatedText className="max-w-full truncate">
+                {isPrivate ? tPrivacy('showShort') : tPrivacy('hideShort')}
+              </TruncatedText>
+            </button>
+          </li>
+
           <li className="flex flex-1 max-sm:hidden">
             <NotificationsPopover
               side="right"
@@ -325,6 +388,53 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
               {...ACCOUNT_SECTION}
               detail={user?.name ?? undefined}
               isActive={isCurrentPath(pathname, ACCOUNT_SECTION.path)}
+            />
+          </li>
+
+          <li className="flex flex-1 max-sm:hidden">
+            <ThemeSelect
+              side="right"
+              align="end"
+              renderTrigger={({ theme, isPending }) => {
+                const ThemeIcon = THEME_ICONS[theme];
+
+                return (
+                  <button
+                    type="button"
+                    aria-label={tTheme('label')}
+                    className={cn(
+                      NAVIGATION_ITEM_CLASS,
+                      'data-[state=open]:text-foreground navigation-expanded:data-[state=open]:bg-accent'
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        NAVIGATION_ICON_CLASS,
+                        'group-data-[state=open]/item:bg-accent navigation-expanded:group-data-[state=open]/item:bg-transparent'
+                      )}
+                    >
+                      {isPending ? (
+                        <Loader2 size={18} className="animate-spin" />
+                      ) : (
+                        <ThemeIcon size={18} />
+                      )}
+                    </span>
+
+                    <span className="flex max-w-full min-w-0 flex-col items-center navigation-expanded:items-start">
+                      <span aria-hidden="true" className="max-w-full truncate">
+                        {tTheme('label')}
+                      </span>
+
+                      <span className="sr-only max-w-full text-xs font-normal text-muted-foreground navigation-expanded:not-sr-only">
+                        <span className="block truncate">
+                          {tTheme(`options.${theme}`)}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                );
+              }}
             />
           </li>
 
@@ -414,7 +524,10 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
 export const NavigationHeader: FC = () => {
   const t = useTranslations('navigation');
   const tNotifications = useTranslations('notifications');
+  const tPrivacy = useTranslations('common.privacy');
+  const tPalette = useTranslations('common.commandPalette');
 
+  const { isPrivate, togglePrivacy } = usePrivacy();
   const { mutate: signOut, isPending: isSigningOut } = useSignOut();
 
   return (
@@ -428,6 +541,33 @@ export const NavigationHeader: FC = () => {
       </Link>
 
       <div className="flex items-center gap-1">
+        <button
+          type="button"
+          className={HEADER_ACTION_CLASS}
+          onClick={openCommandPalette}
+        >
+          <Search aria-hidden="true" size={20} />
+
+          <span className="sr-only">{tPalette('trigger')}</span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={isPrivate}
+          className={HEADER_ACTION_CLASS}
+          onClick={togglePrivacy}
+        >
+          {isPrivate ? (
+            <EyeOff aria-hidden="true" size={20} />
+          ) : (
+            <Eye aria-hidden="true" size={20} />
+          )}
+
+          <span className="sr-only">
+            {isPrivate ? tPrivacy('show') : tPrivacy('hide')}
+          </span>
+        </button>
+
         <NotificationsPopover
           side="bottom"
           align="end"

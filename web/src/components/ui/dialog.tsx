@@ -11,7 +11,10 @@ import {
   useIsDialogClosing,
   withDialogPresence
 } from '@/components/ui/dialog-presence';
-import { useFocusReturn } from '@/hooks/use-focus-return';
+import {
+  focusContentWithoutFields,
+  useFocusReturn
+} from '@/hooks/use-focus-return';
 import { cn } from '@/lib/utils';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
@@ -48,9 +51,11 @@ const DialogContent = ({
   children,
   hasUnsavedChanges = false,
   onPointerDownOutside,
+  onOpenAutoFocus = focusContentWithoutFields,
+  onCloseAutoFocus,
   ...props
 }: DialogContentProps) => {
-  const focusReturn = useFocusReturn();
+  const focusReturn = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
   const isClosing = useIsDialogClosing();
   const t = useTranslations('common.actions');
 

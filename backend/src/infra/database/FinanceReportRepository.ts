@@ -9,6 +9,7 @@ import type {
 } from '@/domain/FinanceAggregates';
 import { decimalOf } from '@/domain/FinanceMoney';
 import type { Expense } from '@/domain/models';
+import type { OpenLiabilityRow } from '@/domain/NetWorth';
 
 import {
   installmentCountsOf,
@@ -205,6 +206,41 @@ export class FinanceReportRepository {
         .toFixed(),
       count: open._count
     };
+  }
+
+  async getOpenLiabilities(
+    params: Record<'userId', string> & Record<'recurringThrough', Date>
+  ): Promise<Array<OpenLiabilityRow>> {
+    const { userId, recurringThrough } = params;
+
+    const rows = await this.prismaClient.expense.findMany({
+      where: {
+        userId,
+        ...OPEN_EXPENSE_WHERE,
+        OR: [
+          { recurringExpenseId: null },
+          { dueDate: { lte: recurringThrough } }
+        ]
+      },
+      select: {
+        amount: true,
+        settledAmount: true,
+        currency: true,
+        dueDate: true,
+        creditCardId: true,
+        installmentPlanId: true,
+        recurringExpenseId: true
+      }
+    });
+
+    return rows.map((row) => ({
+      amount: row.amount.toFixed(),
+      settledAmount: row.settledAmount.toFixed(),
+      currency: row.currency,
+      dueDate: row.dueDate,
+      kind: expenseKindOf(row),
+      creditCardId: row.creditCardId
+    }));
   }
 
   async getInstallmentSummary(params: Record<'userId' | 'currency', string>) {

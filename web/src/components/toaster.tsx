@@ -11,8 +11,8 @@ import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import { Toaster as Sonner } from 'sonner';
 import { useTranslations } from 'use-intl';
 
-import { APP_THEME } from '@/common/constants';
 import { TOAST_LIFETIME_MS, toastLifetimeOf } from '@/lib/toast-lifetime';
+import { useTheme } from '@/providers/theme-provider';
 
 const FOCUS_RING_CLASSES =
   'focus-visible:outline-hidden! focus-visible:ring-2! focus-visible:ring-focus!';
@@ -43,6 +43,7 @@ const isPhoneLayoutOnServer = () => false;
 export function Toaster() {
   const toasterRef = useRef<HTMLElement>(null);
   const t = useTranslations('common.toasts');
+  const { resolvedTheme } = useTheme();
   const isPhone = useSyncExternalStore(
     subscribeToPhoneLayout,
     isPhoneLayout,
@@ -75,7 +76,7 @@ export function Toaster() {
       position={isPhone ? 'top-center' : 'bottom-right'}
       offset={TOP_OFFSET}
       mobileOffset={TOP_OFFSET}
-      theme={APP_THEME}
+      theme={resolvedTheme}
       closeButton
       containerAriaLabel={t('region')}
       icons={{

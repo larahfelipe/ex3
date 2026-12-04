@@ -1,6 +1,9 @@
 export * from './CreatePortfolioService';
 export * from './DeletePortfolioService';
+export * from './GetAllocationContributionService';
 export * from './GetAllPortfoliosService';
+export * from './GetConsolidatedPortfolioService';
+export * from './GetNetWorthService';
 export * from './GetPortfolioAllocationService';
 export * from './GetPortfolioIncomeService';
 export * from './GetPortfolioOverviewService';
@@ -10,4 +13,7 @@ export * from './GetPortfolioPositionsService';
 export * from './GetPortfolioService';
 export * from './GetPositionFundamentalsService';
 export * from './GetPositionIndicatorsService';
+export * from './PortfolioGoalService';
+export * from './UpdateAllocationTargetsService';
+export * from './UpdateAssetAllocationTargetsService';
 export * from './UpdatePortfolioService';

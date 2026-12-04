@@ -151,11 +151,13 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                     </TableCell>
 
                     <TableCell className="text-right tabular-nums">
-                      <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
-                        <Money
-                          value={position.marketValue}
-                          currency={position.baseCurrency}
-                        />
+                      <div className="flex flex-col items-end gap-0.5">
+                        <span className="whitespace-nowrap">
+                          <Money
+                            value={position.marketValue}
+                            currency={position.baseCurrency}
+                          />
+                        </span>
 
                         <span className="text-xs text-muted-foreground sm:hidden">
                           {t.rich('overview.positions.shareOfPortfolio', {
