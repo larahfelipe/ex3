@@ -118,6 +118,36 @@ Observed while writing this document, each addressed in the task indicated:
 | ~~The finance column charts scroll the page sideways below `sm`: each column's tooltip, laid out while hidden and anchored to its column, runs past the screen~~ — solved: the tooltip is placed against the plot and never wider than it, and below 448 px of chart the scale moves above the plot and the month labels shorten to fit their columns | R1, R4 | — |
 | ~~The finance overview's Planned and paid and Upcoming bills cards scroll the page sideways below `xl`, and with it the bottom bar, whose last tab is cut off: their grid's implicit column, sized `auto`, grows to a bill description held on one line by `truncate`~~ — solved: the grid sets `grid-cols-1`, as do the commitment cards' grid and `DialogBody`, whose tables also widened the whole body, and the description wraps onto two lines | R1, R2 | — |
 | ~~Where the finance tabs scroll, from 640 px beside the expanded menu, their baseline stops at the row's visible edge~~ — solved: the list is at least as wide as the row and as wide as its tabs | — | — |
+
+## Expanded routes — 2026-12-03
+
+Responsive layout rules applied to the added routes and cards so document
+`scrollWidth` matches the viewport width down to 390 px and 320 px:
+
+- **Overview (`(overview)/page.tsx`, `portfolio-goals-card.tsx`).** Goal rows
+  and headers use `min-w-0`, `flex-wrap` and stacked mobile layouts so long
+  goal names, target amounts and pace summaries never push cards past 390 px;
+  grid children set `min-w-0` and embedded tables stay inside scrollable table
+  regions (`R1`, `R2`).
+- **Consolidated view (`/portfolios/consolidated`).** Grid containers and cards
+  (overview, concentration, per-portfolio breakdown, consolidated allocation,
+  merged assets and income) set `min-w-0` and wrap tabular breakdowns inside
+  `overflow-x-auto` / `Table` regions. The base currency selection persists in
+  `?currency=` across reloads.
+- **Net worth (`/net-worth`).** Asset and liability breakdown grids set
+  `grid-cols-1` / `min-w-0` and stack card metrics cleanly below `sm` with no
+  horizontal document overflow.
+- **Finance views (`/finances/income`, `/finances/budgets`,
+  `/finances/cards`).** The income status filter trigger enforces minimum width
+  with a concise "All" / "Todos" label so it never truncates at 390 px or
+  1440 px; the income entries table progressively collapses secondary columns
+  (`category` below `lg`, `expectedDate` below `md`, `status` and `actions`
+  below `sm`) so 390 px displays only description + metadata/badge and amount +
+  actions with no horizontal scrolling, mirroring the bills table; statement
+  month chips surface the current statement first and keep credit limit
+  utilization in the card header summary; cash-flow and receipt tables scroll
+  within their own regions.
+
 | ~~Below about 410 px the performance periods, and at 320 px the allocation views, wrap onto a second row, an oversized control with a gap under its first row's last option; the import filters scroll sideways~~ — solved: the controls span the row in one line on a phone, and the import filters are a select below `md` | R1, R3 | — |
 | ~~The bills table is 377 px wide on a 390 px phone (324 px of card), so *Pay* sits half outside it: a card's name held on one line sets the first column's minimum at 198 px~~ — solved: the name no longer sets that minimum, and below `sm` *Pay* moves under the amount | R2 | — |
 | ~~At 768 px the rail cuts "Notificações", "Visão geral" and "Minha conta" short: each label had 55 px~~ — solved: 72 px | R1 | — |

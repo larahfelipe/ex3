@@ -17,9 +17,13 @@ import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type {
+  ContributionScope,
+  CreatePortfolioGoalRequestPayload,
   GetAllocationContributionRequestParams,
   GetAllocationContributionResponseData,
+  GetConsolidatedPortfolioResponseData,
   GetPortfolioAllocationResponseData,
+  GetPortfolioGoalsResponseData,
   GetPortfolioIncomeResponseData,
   GetPortfolioOverviewResponseData,
   GetPortfolioPerformanceRequestParams,
@@ -30,10 +34,16 @@ import type {
   GetPositionFundamentalsResponseData,
   GetPositionIndicatorsResponseData,
   PerformanceParams,
+  PortfolioGoalResponseData,
   PortfolioScopeParams,
   PositionListingParams,
+  SimulatePortfolioGoalRequestPayload,
+  SimulatePortfolioGoalResponseData,
   UpdateAllocationTargetsRequestPayload,
-  UpdateAllocationTargetsResponseData
+  UpdateAllocationTargetsResponseData,
+  UpdateAssetAllocationTargetsRequestPayload,
+  UpdateAssetAllocationTargetsResponseData,
+  UpdatePortfolioGoalRequestPayload
 } from '@/app/api/v1/portfolio';
 import type {
   CreatePortfolioRequestPayload,
@@ -521,23 +531,50 @@ export const useUpdateAllocationTargets = () => {
   });
 };
 
+export const useUpdateAssetAllocationTargets = () => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('investments.allocation.targets.notifications');
+
+  return useMutation<
+    AxiosResponse<UpdateAssetAllocationTargetsResponseData>,
+    ApiProxyErrorData,
+    UpdateAssetAllocationTargetsRequestPayload
+  >({
+    mutationFn: (payload) =>
+      api
+        .getInstance()
+        .put(
+          '/v1/portfolio/allocation/asset-targets',
+          payload satisfies UpdateAssetAllocationTargetsRequestPayload
+        ),
+    onSuccess: async ({ data: { targets } }, { portfolioId }) => {
+      toast.success(t(targets.length > 0 ? 'saved' : 'cleared'));
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.allocation(portfolioId)
+      });
+    }
+  });
+};
+
 export const useAllocationContribution = (
   portfolio: Maybe<Portfolio>,
-  amount: DecimalString | null
+  amount: DecimalString | null,
+  scope: ContributionScope = 'type'
 ) =>
   useQuery<
     AxiosResponse<GetAllocationContributionResponseData>,
     ApiProxyErrorData,
     GetAllocationContributionResponseData
   >({
-    queryKey: queryKeys.allocationContribution(portfolio?.id, amount),
+    queryKey: queryKeys.allocationContribution(portfolio?.id, amount, scope),
     queryFn:
       portfolio && amount
         ? () =>
             api.getInstance().get('/v1/portfolio/allocation/contribution', {
               params: {
                 portfolioId: portfolio.id,
-                amount
+                amount,
+                scope
               } satisfies GetAllocationContributionRequestParams
             })
         : skipToken,
@@ -552,4 +589,108 @@ export const useIncome = (portfolio: Maybe<Portfolio>) =>
       api.getInstance().get('/v1/portfolio/income', {
         params: { portfolioId } satisfies PortfolioScopeParams
       })
+  });
+
+export const useConsolidatedPortfolio = (currency: Maybe<string>) =>
+  useQuery<
+    AxiosResponse<GetConsolidatedPortfolioResponseData>,
+    ApiProxyErrorData,
+    GetConsolidatedPortfolioResponseData
+  >({
+    queryKey: queryKeys.consolidatedPortfolio(currency),
+    queryFn: () =>
+      api.getInstance().get('/v1/portfolios/consolidated', {
+        params: currency ? { currency } : undefined
+      }),
+    select: ({ data }) => data
+  });
+
+export const usePortfolioGoals = (portfolio: Maybe<Portfolio>) =>
+  usePortfolioScopedQuery<GetPortfolioGoalsResponseData>({
+    queryKey: queryKeys.portfolioGoals(portfolio?.id),
+    portfolio,
+    request: (portfolioId) =>
+      api.getInstance().get('/v1/portfolio/goals', {
+        params: { portfolioId } satisfies PortfolioScopeParams
+      })
+  });
+
+export const useCreatePortfolioGoal = (portfolio: Maybe<Portfolio>) => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('investments.goals.notifications');
+
+  return useMutation<
+    AxiosResponse<PortfolioGoalResponseData>,
+    ApiProxyErrorData,
+    Omit<CreatePortfolioGoalRequestPayload, 'portfolioId'>
+  >({
+    mutationFn: (payload) =>
+      api.getInstance().post('/v1/portfolio/goals', {
+        ...payload,
+        portfolioId: requirePortfolio(portfolio).id
+      } satisfies CreatePortfolioGoalRequestPayload),
+    onSuccess: async () => {
+      toast.success(t('created'));
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolioGoals(portfolio?.id)
+      });
+    }
+  });
+};
+
+export const useUpdatePortfolioGoal = (portfolio: Maybe<Portfolio>) => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('investments.goals.notifications');
+
+  return useMutation<
+    AxiosResponse<PortfolioGoalResponseData>,
+    ApiProxyErrorData,
+    UpdatePortfolioGoalRequestPayload
+  >({
+    mutationFn: ({ id, ...patch }) =>
+      api
+        .getInstance()
+        .patch(`/v1/portfolio/goals/${encodeURIComponent(id)}`, patch),
+    onSuccess: async () => {
+      toast.success(t('updated'));
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolioGoals(portfolio?.id)
+      });
+    }
+  });
+};
+
+export const useDeletePortfolioGoal = (portfolio: Maybe<Portfolio>) => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('investments.goals.notifications');
+
+  return useMutation<
+    AxiosResponse<Record<'message', string>>,
+    ApiProxyErrorData,
+    Record<'id', string>
+  >({
+    mutationFn: ({ id }) =>
+      api.getInstance().delete(`/v1/portfolio/goals/${encodeURIComponent(id)}`),
+    onSuccess: async () => {
+      toast.success(t('deleted'));
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolioGoals(portfolio?.id)
+      });
+    }
+  });
+};
+
+export const useSimulatePortfolioGoal = () =>
+  useMutation<
+    AxiosResponse<SimulatePortfolioGoalResponseData>,
+    ApiProxyErrorData,
+    SimulatePortfolioGoalRequestPayload
+  >({
+    mutationFn: (payload) =>
+      api
+        .getInstance()
+        .post(
+          '/v1/portfolio/goals/simulate',
+          payload satisfies SimulatePortfolioGoalRequestPayload
+        )
   });

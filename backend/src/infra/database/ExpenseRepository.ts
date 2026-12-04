@@ -15,6 +15,7 @@ import type {
 } from '@/domain/models';
 import type { Page } from '@/interfaces';
 
+import { recordExpensePaymentInTx } from './ExpensePaymentHelpers';
 import {
   billDatesOf,
   cardPaymentMethodOf,
@@ -479,46 +480,12 @@ export class ExpenseRepository {
         });
 
         if (!expense) return { outcome: 'not-found' };
-        if (expense.cancelledAt !== null) return { outcome: 'cancelled' };
-        if (expense.settledOn !== null) return { outcome: 'already-settled' };
 
-        const impreciseField = impreciseFieldOf(
-          { amount: entry.amount, discount: entry.discount, fees: entry.fees },
-          expense.currency
-        );
-
-        if (impreciseField !== null)
-          return { outcome: 'imprecise-amount', field: impreciseField };
-
-        const settlement = settleExpense(expense.amount, [
-          ...expense.payments,
-          { ...entry, voidedAt: null }
-        ]);
-
-        if (settlement.outcome === 'over-settled')
-          return { outcome: 'exceeds-outstanding' };
-
-        const payment = await transactionClient.expensePayment.create({
-          data: { ...entry, expenseId, userId }
-        });
-
-        await transactionClient.expense.update({
-          where: { id: expenseId },
-          data: {
-            settledAmount: settlement.settledAmount,
-            settledOn: settlement.settledOn
-          }
-        });
-
-        await recordFinanceEvent(transactionClient, {
+        return recordExpensePaymentInTx(transactionClient, {
+          expense,
           userId,
-          recordType: 'EXPENSE',
-          recordId: expenseId,
-          type: 'PAYMENT_RECORDED',
-          changes: { paymentId: payment.id, ...entry }
+          entry
         });
-
-        return { outcome: 'written', payment: toPayment(payment) };
       }
     );
   }

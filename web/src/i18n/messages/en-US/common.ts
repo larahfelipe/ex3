@@ -74,5 +74,37 @@ export default {
   language: {
     label: 'Language',
     failed: "Couldn't change the language. Try again."
+  },
+  theme: {
+    label: 'Theme',
+    failed: "Couldn't save your theme preference. Try again.",
+    options: {
+      dark: 'Dark',
+      light: 'Light',
+      system: 'System'
+    }
+  },
+  privacy: {
+    hide: 'Hide amounts',
+    show: 'Show amounts',
+    hideShort: 'Privacy',
+    showShort: 'Show amounts',
+    shortcut: 'Alt+P',
+    hiddenValue: 'Amount hidden by privacy mode'
+  },
+  commandPalette: {
+    title: 'Quick search',
+    description: 'Jump to pages, positions, bills or quick actions',
+    trigger: 'Search',
+    shortcut: 'Ctrl+K',
+    placeholder: 'Jump to page, asset, bill or action...',
+    empty: 'No results for “{query}”',
+    switchTheme: 'Switch to {theme} theme',
+    groups: {
+      navigation: 'Navigation',
+      positions: 'Open positions',
+      bills: 'Open bills',
+      actions: 'Quick actions'
+    }
   }
 } as const satisfies LocaleMessages<Messages['common']>;

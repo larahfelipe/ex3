@@ -2149,7 +2149,9 @@ describe('finances', () => {
       assert.deepEqual(cleared, {
         notifications: [],
         unreadCount: 0,
-        total: 0
+        total: 0,
+        budgetAlerts: [],
+        statementSummaries: []
       });
     });
 
@@ -2203,7 +2205,9 @@ describe('finances', () => {
       assert.deepEqual(foreign, {
         notifications: [],
         unreadCount: 0,
-        total: 0
+        total: 0,
+        budgetAlerts: [],
+        statementSummaries: []
       });
       assert.deepEqual(entriesOf(await feedOf(session)), [
         ['OVERDUE', overdue, false]
@@ -2283,12 +2287,17 @@ describe('finances', () => {
 
       assert.equal(created.status, 200, JSON.stringify(created.body));
       assert.deepEqual(Object.keys(created.body[0]).toSorted(), [
+        'availableLimit',
         'brand',
         'closingDay',
+        'committedLimit',
         'createdAt',
+        'creditLimit',
+        'currency',
         'dueDay',
         'id',
         'lastFourDigits',
+        'limitUsageRatio',
         'name',
         'unpaidBillCount',
         'updatedAt'
@@ -2326,7 +2335,7 @@ describe('finances', () => {
         [{ lastFourDigits: '123' }, 'lastFourDigits'],
         [{ lastFourDigits: '12345' }, 'lastFourDigits'],
         [{ lastFourDigits: '12a4' }, 'lastFourDigits'],
-        [{ brand: 'AMEX' }, 'brand'],
+        [{ brand: 'DINERS' }, 'brand'],
         [{ closingDay: 0 }, 'closingDay'],
         [{ closingDay: 32 }, 'closingDay'],
         [{ closingDay: 1.5 }, 'closingDay'],

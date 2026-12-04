@@ -2,12 +2,20 @@ import type { Prisma } from '@prisma/client';
 
 import { SortOrderTypes } from '@/config/Constants';
 
+import type { FixedIncomeTaxEstimate } from './FixedIncomeCurve';
 import type {
   MarketDataFailure,
   Quote,
   QuoteLookup
 } from './MarketDataProvider';
-import type { Instrument, Portfolio, Position } from './models';
+import type {
+  FixedIncomeCurveStatus,
+  FixedIncomeSpec,
+  Instrument,
+  InstrumentAlias,
+  Portfolio,
+  Position
+} from './models';
 import {
   truncateToColumnScale,
   ValuationDecimal,
@@ -58,6 +66,7 @@ export type PortfolioPosition = Pick<
   allocation?: string;
   profitLoss?: string;
   profitLossPercent?: string;
+  fixedIncomeCurveStatus?: FixedIncomeCurveStatus;
 };
 
 export type AllocatedPosition = ListedPosition &
@@ -74,6 +83,11 @@ export type PositionQuote = Pick<
 export type PositionDetail = PortfolioPosition &
   Pick<Instrument, 'type' | 'market' | 'currency' | 'sector'> & {
     quote?: PositionQuote;
+    fixedIncome?: Omit<FixedIncomeSpec, 'instrumentId'> & {
+      taxEstimate?: FixedIncomeTaxEstimate;
+      curveStatus?: FixedIncomeCurveStatus;
+    };
+    aliases?: Array<Pick<InstrumentAlias, 'oldSymbol' | 'effectiveAt'>>;
   };
 
 export const PositionStatuses = {

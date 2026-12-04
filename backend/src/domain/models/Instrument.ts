@@ -1,3 +1,5 @@
+import type { FixedIncomeSpec } from './EconomicSeries';
+
 export type InstrumentType =
   | 'STOCK'
   | 'ETF'
@@ -9,6 +11,13 @@ export type InstrumentType =
   | 'CASH'
   | 'OTHER';
 
+export type InstrumentAlias = {
+  id: string;
+  oldSymbol: string;
+  instrumentId: string;
+  effectiveAt: Date;
+};
+
 export type Instrument = {
   id: string;
   symbol: string;
@@ -19,6 +28,7 @@ export type Instrument = {
   sector: string | null;
   country: string | null;
   ownerId: string | null;
+  fixedIncomeSpec?: FixedIncomeSpec | null;
   createdAt: Date;
   updatedAt: Date;
 };

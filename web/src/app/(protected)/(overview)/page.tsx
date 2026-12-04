@@ -2,7 +2,9 @@
 
 import { useRef, useState } from 'react';
 
-import { Plus, Wallet } from 'lucide-react';
+import Link from 'next/link';
+
+import { Layers, Plus, Wallet } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { APP_ROUTES } from '@/common/constants';
@@ -25,6 +27,7 @@ import {
   useGettingStartedStage
 } from './_components/getting-started';
 import { IncomeSummary } from './_components/income-summary';
+import { PortfolioGoalsCard } from './_components/portfolio-goals-card';
 import { PortfolioSwitcher } from './_components/portfolio-switcher';
 import { PortfolioValueCard } from './_components/portfolio-value-card';
 import {
@@ -74,7 +77,7 @@ export default function Overview() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         title={tNavigation('overview')}
         isPending={isPending}
@@ -93,6 +96,14 @@ export default function Overview() {
                 portfolio={portfolio}
                 onSwitch={resetPositionsPage}
               />
+
+              <Button asChild variant="outline" size="sm" className="gap-1.5">
+                <Link href={APP_ROUTES.Protected.Consolidated}>
+                  <Layers size={16} aria-hidden="true" />
+
+                  {t('consolidatedLink')}
+                </Link>
+              </Button>
 
               <Button
                 ref={addAssetButtonRef}
@@ -148,7 +159,7 @@ export default function Overview() {
           ) : (
             <div
               className={cn(
-                'space-y-6',
+                'min-w-0 space-y-6',
                 guideStage === 'revealed' &&
                   'animate-in fade-in-0 slide-in-from-bottom-2 duration-500 ease-out'
               )}
@@ -157,7 +168,7 @@ export default function Overview() {
 
               <PerformanceChart portfolio={portfolio} />
 
-              <div className="grid gap-6 lg:grid-cols-3">
+              <div className="grid min-w-0 gap-6 lg:grid-cols-3">
                 <AllocationChart portfolio={portfolio} />
 
                 <PositionsSummary
@@ -168,6 +179,8 @@ export default function Overview() {
               </div>
 
               <IncomeSummary portfolio={portfolio} />
+
+              <PortfolioGoalsCard portfolio={portfolio} />
 
               <RecentTransactions portfolio={portfolio} />
             </div>

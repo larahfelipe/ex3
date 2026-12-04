@@ -14,6 +14,7 @@ export * from './searchable-select';
 export * from './segmented-control';
 export * from './select';
 export * from './skeleton';
+export * from './switch';
 export * from './table';
 export * from './tooltip';
 export * from './truncated-text';

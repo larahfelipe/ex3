@@ -31,6 +31,7 @@ export default {
     portfolio: 'Portfolio',
     portfolioOption: '{name} · {currency}',
     allPortfolios: 'All portfolios',
+    consolidatedLink: 'Consolidated',
     gettingStarted: {
       title: 'Get started',
       description:
@@ -236,7 +237,58 @@ export default {
       searchFailed: "Couldn't search the instruments",
       failed: "Couldn't add the asset",
       submit: 'Add',
-      submitNamed: 'Add {symbol}'
+      submitNamed: 'Add {symbol}',
+      modes: {
+        legend: 'Asset registration mode',
+        market: 'Listed market',
+        fixedIncome: 'Brazilian fixed income'
+      },
+      fixedIncome: {
+        symbol: 'Internal code',
+        symbolHint: 'Up to 16 letters or digits (e.g. CDB01, TSEL2029)',
+        symbolPlaceholder: 'CDB01',
+        type: 'Class',
+        name: 'Security name',
+        namePlaceholder: 'CDB Bank X 110% CDI 2028',
+        indexer: 'Indexer',
+        rate: 'Rate / percentage',
+        indexers: {
+          CDI_PERCENT: '% of CDI',
+          CDI_PLUS: 'CDI + annual spread',
+          IPCA_PLUS: 'IPCA + annual rate',
+          SELIC_PLUS: 'Selic + annual spread',
+          PREFIXED: 'Fixed annual rate'
+        },
+        rateHints: {
+          CDI_PERCENT: 'e.g. 100 for 100% of CDI',
+          CDI_PLUS: 'Annual spread in % (e.g. 1.5)',
+          IPCA_PLUS: 'Real annual yield in % (e.g. 6.2)',
+          SELIC_PLUS: 'Annual spread in % (e.g. 0.15)',
+          PREFIXED: 'Fixed annual rate in % (e.g. 12.5)'
+        },
+        issueDate: 'Issue date',
+        applicationDate: 'Application date',
+        applicationDateHint:
+          'When buy transactions are recorded, purchase dates drive tax lots; this date serves as an initial fallback.',
+        maturityDate: 'Maturity date',
+        liquidity: 'Liquidity',
+        liquidityPlaceholder: 'Daily, T+1, At maturity…',
+        taxExempt: 'Tax exempt',
+        taxExemptHint: 'Enable for LCI, LCA, CRI, CRA or incentivized bonds.',
+        unitHint:
+          'Currency fixed to BRL. Valued daily on the curve starting from R$ 1.00 at issue using official Central Bank of Brazil series.',
+        invalidSymbol: 'Enter a code with 1 to 16 letters or digits',
+        nameRequired: 'Enter a name for the security',
+        nameTooLong: 'Use at most {max, number} characters',
+        liquidityTooLong: 'Use at most {max, number} characters',
+        invalidRate: 'Enter a rate greater than zero',
+        issueDateRequired: 'Enter the issue date',
+        maturityBeforeIssue: 'Maturity date must be after the issue date',
+        applicationBeforeIssue:
+          'Application date cannot be before the issue date',
+        applicationAfterMaturity:
+          'Application date must be before the maturity date'
+      }
     },
     deletion: {
       title: 'Delete {symbol}?',
@@ -249,7 +301,10 @@ export default {
       added: 'Asset added',
       addedTo: '{symbol} is now in {portfolio}',
       addTransaction: 'Add transaction',
-      deleted: 'Asset deleted'
+      deleted: 'Asset deleted',
+      migrated: 'Ticker migrated',
+      migratedDetail: '{from} updated to {to}',
+      updated: 'Fixed income parameters updated'
     }
   },
   asset: {
@@ -259,6 +314,60 @@ export default {
     loadFailed: "Couldn't load this asset",
     notHeld: "{symbol} isn't in your portfolio",
     viewAssets: 'View your assets',
+    previousTickers: 'Previously: {symbols}',
+    fixedIncome: {
+      title: 'Fixed income (mark-to-curve)',
+      editTrigger: 'Edit parameters',
+      editTitle: 'Edit parameters for {symbol}',
+      editDescription:
+        'Update the contract terms used for mark-to-curve valuation and estimated income tax.',
+      editFailed: "Couldn't update the parameters",
+      remuneration: 'Remuneration',
+      rateCdiPercent: '{rate}% of CDI',
+      rateAnnual: '{indexer} · {rate}% p.a.',
+      rateFormats: {
+        CDI_PERCENT: '{rate}% of CDI',
+        CDI_PLUS: 'CDI + {rate}% p.a.',
+        IPCA_PLUS: 'IPCA + {rate}% p.a.',
+        SELIC_PLUS: 'Selic + {rate}% p.a.',
+        PREFIXED: 'Fixed {rate}% p.a.'
+      },
+      curveDateAsOf: 'Mark-to-curve as of <quoted>{date}</quoted>',
+      curveStatus: {
+        partialWithDate:
+          'Partial curve valuation: index available through {date}.',
+        partialUnavailable:
+          'Partial curve valuation: economic index unavailable for the period.',
+        estimatedWithMonth:
+          'IPCA estimated from the latest published index ({month}).',
+        estimated: 'IPCA estimated from the latest published index.',
+        partialBadge: 'Partial',
+        estimatedBadge: 'Estimated'
+      },
+      issueDate: 'Issue date',
+      applicationDate: 'Application date',
+      maturityDate: 'Maturity',
+      liquidity: 'Liquidity',
+      taxation: 'Taxation',
+      taxExempt: 'Income-tax exempt',
+      taxRegressive: 'Regressive income tax (22.5% to 15%)',
+      taxRegressiveRate: 'Regressive income tax · {rate}',
+      holdingDays: 'Holding period',
+      daysCount: '{count, plural, one {# day} other {# days}}',
+      estimatedTax: 'Estimated tax on gain',
+      netValue: 'Estimated net value'
+    },
+    migrate: {
+      trigger: 'Migrate ticker',
+      title: 'Migrate ticker for {symbol}',
+      description:
+        'Updates the ticker while keeping all transaction history and average cost. Future imports referencing {symbol} will continue to match automatically.',
+      newSymbol: 'New ticker',
+      placeholder: 'NEW3',
+      confirm: 'Confirm migration',
+      invalid: 'Enter a valid new ticker different from the current one',
+      failed: "Couldn't migrate the ticker"
+    },
     market: {
       title: 'Market',
       price: 'Price',
@@ -404,12 +513,16 @@ export default {
     targets: {
       shareNow: 'Now <share></share>',
       targetOf: 'Target <share></share>',
+      toleranceBand: '(±{points})',
       gap: 'Gap',
       points: '{points} pp',
       gapNote:
         "Gap is the target minus the current share, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. A class you hold outside the plan has a target of 0%.",
       set: 'Set targets',
       edit: 'Edit targets',
+      setAsset: 'Set asset targets',
+      editAsset: 'Edit asset targets',
+      outsideBand: 'Outside band',
       split: 'Split a contribution',
       notifications: {
         saved: 'Target allocation saved',
@@ -420,6 +533,12 @@ export default {
         description:
           'The share of the portfolio each asset class should hold, in percent. The targets must add up to 100%; clear every class to remove them.',
         fieldLabel: '{type}<hidden> target, in percent</hidden>',
+        percentSign: '%',
+        classColumn: 'Class',
+        targetColumn: 'Target (%)',
+        toleranceColumn: 'Band (±)',
+        toleranceAria: 'Tolerance for {type} in percentage points',
+        tolerancePlaceholder: '±',
         current: 'Now {share}',
         notHeld: 'Not held',
         status: {
@@ -430,18 +549,41 @@ export default {
         },
         failed: "Couldn't save the targets",
         save: 'Save targets'
+      },
+      assetForm: {
+        title: 'Asset targets',
+        description:
+          'Set the target share and optional tolerance band (± pp) for each asset in this portfolio. Targets must add up to 100%; clear all to remove them.',
+        assetColumn: 'Asset',
+        targetColumn: 'Target (%)',
+        toleranceColumn: 'Band (±)',
+        current: 'Now {share}',
+        targetAria: 'Target for {symbol} in percent',
+        toleranceAria: 'Tolerance for {symbol} in percentage points',
+        tolerancePlaceholder: '±',
+        invalidPercent: 'Enter valid percentages between 0 and 100',
+        invalidTolerance: 'Enter valid tolerances between 0 and 100',
+        failed: "Couldn't save the asset targets",
+        save: 'Save asset targets'
       }
     },
     contribution: {
       title: 'Split a contribution',
       description:
-        'Enter an amount to add to the portfolio. It goes to the classes below target, in proportion to what each lacks once the amount is in, so no class passes its target.',
+        'Enter an amount to add to the portfolio. It goes to the items below target, in proportion to what each lacks once the amount is in.',
       amount: 'Amount',
       submit: 'Split',
       loading: 'Splitting the amount',
       failed: "Couldn't split the amount",
       caption: 'Split of {amount} by class',
+      captionByAsset: 'Split of {amount} by asset',
       class: 'Class',
+      asset: 'Asset',
+      scopeLabel: 'Contribution split scope',
+      scopes: {
+        type: 'By class',
+        asset: 'By asset'
+      },
       share: 'Amount',
       after: 'Share after',
       targetOf: 'Target {share}',
@@ -496,10 +638,36 @@ export default {
       return: 'Return'
     },
     compareWith: 'Compare with',
+    realReturn: 'Real return (IPCA)',
+    realReturnNote:
+      'Return deflated by the official Brazilian IPCA index (Central Bank) over the displayed period.',
+    realReturnNoteThrough:
+      'Return deflated by the official Brazilian IPCA index (Central Bank), published through {month}.',
+    realReturnEstimatedThrough:
+      'Return deflated by IPCA. IPCA estimated (last published: {month}).',
+    realReturnEstimated:
+      'Return deflated by IPCA. IPCA estimated from the latest published index.',
+    realReturnUnavailable:
+      "Couldn't load the IPCA series for this period; showing nominal return.",
+    benchmarkSearch: 'Search ticker or index…',
+    benchmarkSearchLabel: 'Search catalog benchmark',
+    benchmarkEconomicGroup: 'Economic series',
+    benchmarkMarketGroup: 'Popular indices and ETFs',
+    benchmarkCatalogGroup: 'Catalog assets',
+    benchmarkSearching: 'Searching catalog…',
+    benchmarkNoMatches: 'No asset found for “{query}”',
+    benchmarkClear: 'Remove comparison',
+    benchmarkUseCustom: 'Compare with {symbol}',
     benchmarks: {
       none: 'No comparison',
+      CDI: 'CDI (BCB)',
+      IPCA: 'IPCA (BCB)',
+      SELIC: 'Selic (BCB)',
       BOVA11: 'Ibovespa (BOVA11)',
-      VOO: 'S&P 500 (VOO)'
+      VOO: 'S&P 500 (VOO)',
+      '^BVSP': 'Bovespa Index (^BVSP)',
+      '^GSPC': 'S&P 500 Index (^GSPC)',
+      IVVB11: 'S&P 500 in BRL (IVVB11)'
     },
     portfolioSeries: 'Portfolio',
     valueChart: 'Value on each trading day',
@@ -535,6 +703,112 @@ export default {
       netContribution: 'Net contribution',
       return: 'Return',
       benchmark: '{symbol} return'
+    }
+  },
+  consolidated: {
+    description:
+      'All of your portfolios combined into a single currency, unifying repeated assets and recorded income',
+    backToPortfolios: 'Back to portfolios',
+    currencyLabel: 'Consolidation currency',
+    summaryTitle: 'Consolidated summary',
+    loadFailed: "Couldn't load the consolidated view",
+    loading: 'Loading consolidated view',
+    incompleteQuotes:
+      'Valued {valued, number} of {held, plural, one {# position} other {# positions}} in {currency}; some prices or exchange rates are unavailable.',
+    concentrationTitle: 'Consolidated concentration',
+    concentrationEmpty:
+      'No priced positions available to calculate concentration metrics.',
+    largestPosition: 'Largest position',
+    topFiveShare: 'Top 5 positions share',
+    hhi: 'HHI index',
+    hhiInfo:
+      'Herfindahl-Hirschman Index on a 0 to 1 scale (sum of squared weights). Below 0.15 indicates diversification; 0.15 to 0.25 moderate concentration; above 0.25 high concentration.',
+    hhiLevels: {
+      low: 'Diversified',
+      moderate: 'Moderate',
+      high: 'High'
+    },
+    byPortfolioTitle: 'Share by portfolio',
+    portfolioCol: 'Portfolio',
+    portfolioMeta:
+      '{currency} · {count, plural, =0 {no positions} one {# position} other {# positions}}',
+    byTypeTitle: 'Consolidated allocation by class',
+    mergedAssetsTitle: 'Unified assets',
+    incomeTitle: 'Consolidated recorded income',
+    incomeEmpty:
+      'No income recorded across your portfolios yet. Record dividends, JCP or interest to track them here.'
+  },
+  goals: {
+    title: 'Portfolio goals',
+    loadFailed: "Couldn't load the goals",
+    loading: 'Loading goals',
+    add: 'New goal',
+    empty:
+      'Set net value or monthly income goals to track your progress and simulate required contributions.',
+    targetDateLabel: 'by {date}',
+    assumptionLabel: 'Assumption: {rate} p.a.',
+    simulate: 'Simulate contributions',
+    achievedBadge: 'Goal reached',
+    paceHint: 'Estimated pace: <amount></amount>/mo to reach by target date',
+    remainingHint: '<amount></amount> remaining to reach this goal',
+    kinds: {
+      NET_VALUE: 'Net value',
+      MONTHLY_INCOME: 'Monthly income (12M)'
+    },
+    notifications: {
+      created: 'Goal created',
+      updated: 'Goal updated',
+      deleted: 'Goal removed'
+    },
+    deletion: {
+      title: 'Remove goal “{name}”?',
+      description: "This removes goal tracking and can't be undone.",
+      confirm: 'Remove goal',
+      failed: "Couldn't remove the goal"
+    },
+    form: {
+      newTitle: 'New portfolio goal',
+      editTitle: 'Edit goal',
+      description:
+        'Track progress toward total portfolio value or 12-month average monthly income.',
+      name: 'Goal name',
+      namePlaceholder: 'Emergency fund, Financial independence…',
+      kind: 'Goal type',
+      currency: 'Currency',
+      targetAmount: 'Target amount',
+      targetDate: 'Target date',
+      expectedAnnualReturn: 'Expected annual return (%)',
+      expectedAnnualReturnHint:
+        'Leave blank to assume 0% p.a. (no compound growth).',
+      expectedAnnualReturnInvalid:
+        'Enter a return between 0% and 1,000% per year',
+      nameRequired: 'Enter a goal name',
+      nameTooLong: 'Name must have at most {max, number} characters',
+      amountRequired: 'Enter a positive target amount',
+      failed: "Couldn't save the goal"
+    },
+    simulator: {
+      title: 'Contribution simulator · {name}',
+      description:
+        'Estimate how long it could take to reach this goal with steady monthly contributions.',
+      monthlyContribution: 'Monthly contribution',
+      annualReturn: 'Expected annual return (%)',
+      annualReturnHint: 'Default: 0% p.a. (no compound growth).',
+      submit: 'Simulate',
+      monthlyRequired: 'Enter a monthly contribution greater than zero',
+      annualReturnInvalid: 'Enter a return between 0% and 1,000% per year',
+      failed: "Couldn't run the simulation",
+      prompt:
+        'Enter a monthly contribution and expected annual return to run the projection.',
+      assumption: 'Assumption used: {rate} p.a.',
+      projectedAmount: 'Projected value',
+      totalContributed: 'Total contributed',
+      totalGrowth: 'Compound growth',
+      unreachable:
+        "This goal couldn't be reached within the maximum horizon under the entered parameters.",
+      achieved: 'You have already reached or exceeded this goal.',
+      horizon:
+        'Estimated timeline: {years, plural, =0 {} one {# year and } other {# years and }}{months, plural, one {# month} other {# months}}'
     }
   }
 } as const satisfies LocaleMessages<Messages['investments']>;

@@ -13,6 +13,9 @@ import { cn } from '@/lib/utils';
 const FINANCE_PAGES = [
   { name: 'overview', path: APP_ROUTES.Protected.Finances },
   { name: 'bills', path: APP_ROUTES.Protected.FinanceBills },
+  { name: 'cards', path: APP_ROUTES.Protected.FinanceCards },
+  { name: 'income', path: APP_ROUTES.Protected.FinanceIncome },
+  { name: 'budgets', path: APP_ROUTES.Protected.FinanceBudgets },
   { name: 'installments', path: APP_ROUTES.Protected.FinanceInstallments },
   { name: 'recurring', path: APP_ROUTES.Protected.FinanceRecurring },
   { name: 'calendar', path: APP_ROUTES.Protected.FinanceCalendar },

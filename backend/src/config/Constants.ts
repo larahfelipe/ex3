@@ -1,14 +1,24 @@
 import type {
+  BudgetStatus,
   CardBrand,
+  CardStatementStatus,
+  EconomicIndex,
   ExpenseCategory,
   ExpenseKind,
   ExpenseStatus,
   ExpenseStatusFilter,
+  FixedIncomeIndex,
+  IncomeCategory,
+  IncomeKind,
+  IncomeStatus,
+  IncomeStatusFilter,
   InstallmentPlanStatus,
   InstrumentType,
   PaymentMethod,
+  PortfolioGoalKind,
   RecurrenceFrequency,
   RecurringExpenseStatus,
+  RecurringIncomeStatus,
   TransactionType
 } from '@/domain/models';
 
@@ -186,8 +196,16 @@ export const PortfolioMessages = {
   TARGETS_CLEARED: 'Target allocation removed successfully',
   TARGETS_REQUIRED:
     'Set a target allocation before splitting a contribution across it',
+  ASSET_TARGETS_SAVED: 'Asset target allocation saved successfully',
+  ASSET_TARGETS_CLEARED: 'Asset target allocation removed successfully',
+  ASSET_TARGETS_REQUIRED:
+    'Set asset target allocations before splitting a contribution by asset',
   CONTRIBUTION_PRECISION:
-    'Amount has more decimal places than the base currency has minor units'
+    'Amount has more decimal places than the base currency has minor units',
+  GOAL_NOT_FOUND: 'Portfolio goal not found',
+  GOAL_CREATED: 'Portfolio goal created successfully',
+  GOAL_UPDATED: 'Portfolio goal updated successfully',
+  GOAL_DELETED: 'Portfolio goal deleted successfully'
 };
 
 export const TransactionMessages = {
@@ -258,8 +276,33 @@ export const RecordableTransactionTypes = {
   DIVIDEND: 'DIVIDEND',
   JCP: 'JCP',
   INTEREST: 'INTEREST',
-  BONUS: 'BONUS'
+  BONUS: 'BONUS',
+  SPLIT: 'SPLIT',
+  TRANSFER_IN: 'TRANSFER_IN',
+  TRANSFER_OUT: 'TRANSFER_OUT'
 } as const satisfies Partial<Record<TransactionType, TransactionType>>;
+
+export const EconomicIndexes: Record<EconomicIndex, EconomicIndex> = {
+  CDI: 'CDI',
+  SELIC: 'SELIC',
+  IPCA: 'IPCA'
+} as const;
+
+export const FixedIncomeIndexes: Record<FixedIncomeIndex, FixedIncomeIndex> = {
+  PREFIXED: 'PREFIXED',
+  CDI_PERCENT: 'CDI_PERCENT',
+  CDI_PLUS: 'CDI_PLUS',
+  IPCA_PLUS: 'IPCA_PLUS',
+  SELIC_PLUS: 'SELIC_PLUS'
+} as const;
+
+export const FixedIncomeInstrumentTypes = ['BOND', 'TREASURY', 'CASH'] as const;
+
+export const PortfolioGoalKinds: Record<PortfolioGoalKind, PortfolioGoalKind> =
+  {
+    NET_VALUE: 'NET_VALUE',
+    MONTHLY_INCOME: 'MONTHLY_INCOME'
+  } as const;
 
 export const IncomeTransactionTypes = {
   DIVIDEND: 'DIVIDEND',
@@ -304,6 +347,7 @@ export const CryptoListingCurrencies = ['BRL', 'USD', 'EUR'] as const;
 
 export const InstrumentLimits = {
   SYMBOL_MAX_LENGTH: 6,
+  FIXED_INCOME_SYMBOL_MAX_LENGTH: 16,
   NAME_MAX_LENGTH: 120,
   SECTOR_MAX_LENGTH: 60
 } as const;
@@ -365,7 +409,64 @@ export const PaymentMethods: Record<PaymentMethod, PaymentMethod> = {
 
 export const CardBrands: Record<CardBrand, CardBrand> = {
   VISA: 'VISA',
-  MASTERCARD: 'MASTERCARD'
+  MASTERCARD: 'MASTERCARD',
+  ELO: 'ELO',
+  AMEX: 'AMEX',
+  HIPERCARD: 'HIPERCARD'
+} as const;
+
+export const CardStatementStatuses: Record<
+  CardStatementStatus,
+  CardStatementStatus
+> = {
+  OPEN: 'OPEN',
+  CLOSED: 'CLOSED',
+  PAID: 'PAID',
+  OVERDUE: 'OVERDUE'
+} as const;
+
+export const IncomeCategories: Record<IncomeCategory, IncomeCategory> = {
+  SALARY: 'SALARY',
+  FREELANCE: 'FREELANCE',
+  BUSINESS: 'BUSINESS',
+  RENTAL: 'RENTAL',
+  INVESTMENT_WITHDRAWAL: 'INVESTMENT_WITHDRAWAL',
+  GIFT: 'GIFT',
+  REFUND: 'REFUND',
+  OTHER: 'OTHER'
+} as const;
+
+export const IncomeStatuses: Record<IncomeStatus, IncomeStatus> = {
+  EXPECTED: 'EXPECTED',
+  OVERDUE: 'OVERDUE',
+  RECEIVED: 'RECEIVED',
+  CANCELLED: 'CANCELLED'
+} as const;
+
+export const IncomeStatusFilters: Record<
+  IncomeStatusFilter,
+  IncomeStatusFilter
+> = { ...IncomeStatuses, OPEN: 'OPEN' } as const;
+
+export const IncomeKinds: Record<IncomeKind, IncomeKind> = {
+  ONE_TIME: 'ONE_TIME',
+  RECURRING: 'RECURRING'
+} as const;
+
+export const RecurringIncomeStatuses: Record<
+  RecurringIncomeStatus,
+  RecurringIncomeStatus
+> = {
+  ACTIVE: 'ACTIVE',
+  ENDED: 'ENDED',
+  CANCELLED: 'CANCELLED'
+} as const;
+
+export const BudgetStatuses: Record<BudgetStatus, BudgetStatus> = {
+  OK: 'OK',
+  WARNING: 'WARNING',
+  REACHED: 'REACHED',
+  EXCEEDED: 'EXCEEDED'
 } as const;
 
 export const RecurrenceFrequencies: Record<
@@ -503,7 +604,38 @@ export const FinanceMessages = {
   SETTINGS_UPDATED: 'Finance settings updated successfully',
   CARD_CREATED: 'Credit card created successfully',
   CARD_UPDATED: 'Credit card updated successfully',
-  CARD_DELETED: 'Credit card deleted successfully'
+  CARD_DELETED: 'Credit card deleted successfully',
+  STATEMENT_PAID: 'Credit card statement paid successfully',
+  STATEMENT_NOTHING_TO_PAY: 'There are no open bills on this statement to pay',
+  INCOME_NOT_FOUND: 'Income entry not found',
+  INCOME_CREATED: 'Income entry created successfully',
+  INCOME_UPDATED: 'Income entry updated successfully',
+  INCOME_DELETED: 'Income entry deleted successfully',
+  INCOME_RECEIVED: 'Income receipt recorded successfully',
+  INCOME_RECEIPT_VOIDED: 'Income receipt voided successfully',
+  INCOME_RECEIPT_NOT_FOUND: 'Income receipt not found for this income entry',
+  INCOME_ALREADY_RECEIVED: 'Income entry is already received in full',
+  INCOME_CANCELLED: 'Income entry is cancelled',
+  INCOME_HAS_RECEIPT:
+    'An income entry with received amounts cannot be cancelled or deleted; void its receipts first',
+  INCOME_MANAGED_BY_ORIGIN:
+    'Recurring income occurrences are deleted through their series; cancel this one instead',
+  INCOME_RECEIPT_EXCEEDS_AMOUNT:
+    'Received amount exceeds the remaining expected amount',
+  INCOME_AMOUNT_BELOW_RECEIVED:
+    'The amount cannot be less than what was already received',
+  RECURRING_INCOME_NOT_FOUND: 'Recurring income not found',
+  RECURRING_INCOME_CREATED: 'Recurring income created successfully',
+  RECURRING_INCOME_UPDATED: 'Recurring income updated successfully',
+  RECURRING_INCOME_CANCELLED: 'Recurring income stopped successfully',
+  RECURRING_INCOME_DELETED: 'Recurring income deleted successfully',
+  RECURRING_INCOME_ALREADY_CANCELLED: 'The recurring income is cancelled',
+  RECURRING_INCOME_HAS_RECEIPTS:
+    'A recurring income with received occurrences cannot be deleted; stop it to keep its history',
+  BUDGET_SAVED: 'Category budget saved successfully',
+  BUDGET_DELETED: 'Category budget removed successfully',
+  BUDGET_NOT_FOUND: 'Category budget not found',
+  BUDGETS_COPIED: 'Budgets copied from previous month successfully'
 };
 
 export const DEFAULT_FINANCE_CURRENCY = 'BRL';

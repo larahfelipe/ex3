@@ -12,7 +12,12 @@ import { useTranslations } from 'use-intl';
 import { z } from 'zod';
 
 import type { CreditCard, CreditCardFields } from '@/app/api/v1/finances';
-import { CARD_BRANDS, FINANCE_LIMITS } from '@/common/constants';
+import {
+  CARD_BRANDS,
+  DEFAULT_CURRENCY,
+  FINANCE_LIMITS,
+  OFFERED_CURRENCIES
+} from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import { ChoiceField, FormField } from '@/components/form-field';
@@ -31,8 +36,11 @@ import {
   DialogTitle,
   IconButton,
   Input,
-  SegmentedControl,
-  SegmentedControlItem
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
 } from '@/components/ui';
 import {
   useCreateCreditCard,
@@ -41,7 +49,9 @@ import {
   useUpdateCreditCard
 } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
+import { useFormat } from '@/i18n/format';
 import { presentSubmitError } from '@/lib/submit-error';
+import type { DecimalString } from '@/types';
 
 import { CardBrandLogo, CardLabel } from './credit-card-display';
 import {
@@ -97,7 +107,9 @@ export const creditCardFormSchemaFor = (t: ValidationTranslator) =>
         .regex(/^\d{4}$/, t('card.lastFourDigits')),
       brand: z.enum(CARD_BRANDS),
       closingDay: cardDayFieldFor(t),
-      dueDay: cardDayFieldFor(t)
+      dueDay: cardDayFieldFor(t),
+      creditLimit: z.string().optional(),
+      currency: z.string().optional()
     })
     .refine(({ closingDay, dueDay }) => closingDay !== dueDay, {
       path: ['dueDay'],
@@ -109,7 +121,9 @@ const CARD_FORM_FIELDS = [
   'lastFourDigits',
   'brand',
   'closingDay',
-  'dueDay'
+  'dueDay',
+  'creditLimit',
+  'currency'
 ] as const satisfies ReadonlyArray<keyof CreditCardFormInput>;
 
 const cardFieldOf = fieldOfPath(CARD_FORM_FIELDS);
@@ -121,14 +135,18 @@ const defaultValuesOf = (target: CreditCardFormTarget): CreditCardFormInput =>
         lastFourDigits: '',
         brand: CARD_BRANDS[0],
         closingDay: '',
-        dueDay: ''
+        dueDay: '',
+        creditLimit: '',
+        currency: DEFAULT_CURRENCY
       }
     : {
         name: target.card.name,
         lastFourDigits: target.card.lastFourDigits,
         brand: target.card.brand,
         closingDay: String(target.card.closingDay),
-        dueDay: String(target.card.dueDay)
+        dueDay: String(target.card.dueDay),
+        creditLimit: target.card.creditLimit ?? '',
+        currency: target.card.currency ?? DEFAULT_CURRENCY
       };
 
 export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
@@ -141,6 +159,7 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
   const tValidation = useTranslations('validation');
   const tErrors = useTranslations('errors');
   const tActions = useTranslations('common.actions');
+  const { readDecimal } = useFormat();
   const formId = useId();
   const [isSaving, setIsSaving] = useState(false);
   const schema = useMemo(
@@ -148,7 +167,11 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
     [tValidation]
   );
 
-  const methods = useForm<CreditCardFormInput, unknown, CreditCardFields>({
+  type CreditCardFormParsed = z.output<
+    ReturnType<typeof creditCardFormSchemaFor>
+  >;
+
+  const methods = useForm<CreditCardFormInput, unknown, CreditCardFormParsed>({
     mode: 'onChange',
     resolver: zodResolver(schema),
     defaultValues: defaultValuesOf(target)
@@ -159,14 +182,15 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
   const {
     control,
     register,
+    setValue,
     handleSubmit,
     setError,
     formState: { errors, isDirty, isSubmitting }
   } = methods;
 
-  const [closingDay, dueDay] = useWatch({
+  const [closingDay, dueDay, selectedBrand, selectedCurrency] = useWatch({
     control,
-    name: ['closingDay', 'dueDay']
+    name: ['closingDay', 'dueDay', 'brand', 'currency']
   });
   const movedBillCount =
     target.kind === 'edit' &&
@@ -175,11 +199,34 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
       ? target.card.unpaidBillCount
       : 0;
 
-  const submitCard = async (card: CreditCardFields) => {
+  const submitCard = async (card: CreditCardFormParsed) => {
+    let parsedLimit: DecimalString | null = null;
+    const rawLimit = card.creditLimit?.trim() ?? '';
+
+    if (rawLimit !== '') {
+      const reading = readDecimal(rawLimit);
+
+      if (reading.outcome !== 'read' || Number(reading.value) <= 0) {
+        setError('creditLimit', { message: tValidation('amount.notPositive') });
+
+        return;
+      }
+
+      parsedLimit = reading.value;
+    }
+
     setIsSaving(true);
 
     try {
-      await onSubmit(card);
+      await onSubmit({
+        name: card.name,
+        lastFourDigits: card.lastFourDigits,
+        brand: card.brand,
+        closingDay: card.closingDay,
+        dueDay: card.dueDay,
+        creditLimit: parsedLimit,
+        currency: card.currency || DEFAULT_CURRENCY
+      });
     } catch (error) {
       presentSubmitError(error, {
         setError,
@@ -256,21 +303,34 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
                   error={errors.brand?.message}
                   className="sm:col-span-2"
                 >
-                  <SegmentedControl className="grid min-h-(--field-height) grid-cols-2">
-                    {CARD_BRANDS.map((brand) => (
-                      <SegmentedControlItem
-                        key={brand}
-                        value={brand}
-                        {...register('brand')}
-                      >
-                        <span className="flex items-center gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {CARD_BRANDS.map((brand) => {
+                      const isSelected = selectedBrand === brand;
+
+                      return (
+                        <button
+                          key={brand}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() =>
+                            setValue('brand', brand, {
+                              shouldDirty: true,
+                              shouldValidate: true
+                            })
+                          }
+                          className={
+                            isSelected
+                              ? 'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-primary bg-primary/10 px-3 py-2 text-sm font-medium text-foreground ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2'
+                              : 'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border bg-background px-3 py-2 text-sm text-muted-foreground ring-offset-background transition-colors hover:border-input hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2'
+                          }
+                        >
                           <CardBrandLogo brand={brand} />
 
-                          {tFinances(`cardBrands.${brand}`)}
-                        </span>
-                      </SegmentedControlItem>
-                    ))}
-                  </SegmentedControl>
+                          <span>{tFinances(`cardBrands.${brand}`)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </ChoiceField>
 
                 <FormField
@@ -300,6 +360,44 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
                       className="tabular-nums"
                       {...register('dueDay')}
                     />
+                  )}
+                </FormField>
+
+                <FormField
+                  isOptional
+                  label={t('creditLimit')}
+                  error={errors.creditLimit?.message}
+                >
+                  {(fieldControl) => (
+                    <NumberInput
+                      {...fieldControl}
+                      allowsDecimals
+                      className="tabular-nums"
+                      {...register('creditLimit')}
+                    />
+                  )}
+                </FormField>
+
+                <FormField isOptional label={t('currency')}>
+                  {(fieldControl) => (
+                    <Select
+                      value={selectedCurrency || DEFAULT_CURRENCY}
+                      onValueChange={(value) =>
+                        setValue('currency', value, { shouldDirty: true })
+                      }
+                    >
+                      <SelectTrigger {...fieldControl}>
+                        <SelectValue />
+                      </SelectTrigger>
+
+                      <SelectContent>
+                        {OFFERED_CURRENCIES.map((code) => (
+                          <SelectItem key={code} value={code}>
+                            {code}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   )}
                 </FormField>
               </div>

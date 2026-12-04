@@ -49,17 +49,20 @@ type AllocationTargetsDialogProps = Record<'allocation', PortfolioAllocation> &
   Record<'onCancel', VoidFunction> &
   Record<'onSubmit', (targets: Array<AllocationTarget>) => Promise<unknown>>;
 
-type TargetsFormInput = Record<'percents', Record<InstrumentType, string>>;
+type TargetsFormInput = {
+  percents: Record<InstrumentType, string>;
+  tolerances: Record<InstrumentType, string>;
+};
 
-type TargetsFormOutput = Record<
-  'percents',
-  Record<InstrumentType, DecimalString | null>
->;
+type TargetsFormOutput = {
+  percents: Record<InstrumentType, DecimalString | null>;
+  tolerances: Record<InstrumentType, DecimalString | null>;
+};
 
 type TargetFieldProps = Record<'type', InstrumentType> &
   Record<'current', string | null> &
-  Partial<Record<'error', FieldError>> &
-  Record<'field', UseFormRegisterReturn>;
+  Partial<Record<'error' | 'toleranceError', FieldError>> &
+  Record<'field' | 'toleranceField', UseFormRegisterReturn>;
 
 const MAX_PERCENT_LENGTH = '100.00'.length;
 
@@ -94,6 +97,11 @@ const targetsSchemaFor = (t: Translator<'validation'>, format: Format) => {
       Object.fromEntries(
         INSTRUMENT_TYPES.map((type) => [type, percentField])
       ) as Record<InstrumentType, typeof percentField>
+    ),
+    tolerances: z.object(
+      Object.fromEntries(
+        INSTRUMENT_TYPES.map((type) => [type, percentField])
+      ) as Record<InstrumentType, typeof percentField>
     )
   });
 };
@@ -110,6 +118,17 @@ const percentsOf = ({ targets }: PortfolioAllocation) =>
     })
   ) as Record<InstrumentType, string>;
 
+const tolerancesOf = ({ targets }: PortfolioAllocation) =>
+  Object.fromEntries(
+    INSTRUMENT_TYPES.map((type) => {
+      const tolerance = targets?.find(
+        (planned) => planned.type === type
+      )?.tolerance;
+
+      return [type, tolerance === undefined ? '' : percentOfShare(tolerance)];
+    })
+  ) as Record<InstrumentType, string>;
+
 const totalUnitsOf = (
   percents: Record<InstrumentType, string>,
   format: Format
@@ -120,19 +139,27 @@ const totalUnitsOf = (
     return percent === null ? sum : sum + percentUnitsOf(percent);
   }, 0n);
 
-const TargetField: FC<TargetFieldProps> = ({ type, current, error, field }) => {
+const TargetField: FC<TargetFieldProps> = ({
+  type,
+  current,
+  error,
+  toleranceError,
+  field,
+  toleranceField
+}) => {
   const t = useTranslations('investments');
   const id = useId();
   const currentId = useId();
   const errorId = useId();
-  const hasError = error?.message !== undefined;
+  const hasError =
+    error?.message !== undefined || toleranceError?.message !== undefined;
   const describedBy = [
     ...(current === null ? [] : [currentId]),
     ...(hasError ? [errorId] : [])
   ].join(' ');
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-2.5">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 py-2.5">
       <div className="flex min-w-0 flex-col gap-0.5">
         <Label htmlFor={id}>
           {t.rich('allocation.targets.form.fieldLabel', {
@@ -148,28 +175,49 @@ const TargetField: FC<TargetFieldProps> = ({ type, current, error, field }) => {
         )}
       </div>
 
-      <div className="relative w-28">
+      <div className="relative w-24">
         <NumberInput
           id={id}
           allowsDecimals
           maxLength={MAX_PERCENT_LENGTH}
-          aria-invalid={hasError}
+          aria-invalid={error?.message !== undefined}
           aria-describedby={describedBy === '' ? undefined : describedBy}
-          className="pr-8 text-right tabular-nums"
+          className="pr-7 text-right tabular-nums"
           {...field}
         />
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground"
+          className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground"
         >
-          %
+          {t('allocation.targets.form.percentSign')}
+        </span>
+      </div>
+
+      <div className="relative w-20">
+        <NumberInput
+          allowsDecimals
+          maxLength={MAX_PERCENT_LENGTH}
+          aria-label={t('allocation.targets.form.toleranceAria', {
+            type: t(`instrumentTypes.${type}`)
+          })}
+          placeholder={t('allocation.targets.form.tolerancePlaceholder')}
+          aria-invalid={toleranceError?.message !== undefined}
+          className="pr-6 text-right tabular-nums"
+          {...toleranceField}
+        />
+
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground"
+        >
+          {t('allocation.targets.form.percentSign')}
         </span>
       </div>
 
       {hasError && (
-        <p id={errorId} className="col-span-2 text-sm text-negative">
-          {error?.message}
+        <p id={errorId} className="col-span-3 text-sm text-negative">
+          {error?.message ?? toleranceError?.message}
         </p>
       )}
     </li>
@@ -204,7 +252,10 @@ export const AllocationTargetsDialog: FC<AllocationTargetsDialogProps> = ({
   } = useForm<TargetsFormInput, unknown, TargetsFormOutput>({
     mode: 'onChange',
     resolver: zodResolver(schema),
-    defaultValues: { percents: percentsOf(allocation) }
+    defaultValues: {
+      percents: percentsOf(allocation),
+      tolerances: tolerancesOf(allocation)
+    }
   });
 
   useRevalidateOnLocaleChange(errors, trigger);
@@ -246,7 +297,10 @@ export const AllocationTargetsDialog: FC<AllocationTargetsDialogProps> = ({
       : t('current', { share: format.formatPercent(held.allocation) });
   };
 
-  const submitTargets = async ({ percents: typed }: TargetsFormOutput) => {
+  const submitTargets = async ({
+    percents: typed,
+    tolerances: typedTolerances
+  }: TargetsFormOutput) => {
     if (!canSave) return;
 
     setIsSaving(true);
@@ -255,10 +309,18 @@ export const AllocationTargetsDialog: FC<AllocationTargetsDialogProps> = ({
       await onSubmit(
         INSTRUMENT_TYPES.flatMap((type) => {
           const percent = typed[type];
+          const tolerance = typedTolerances[type];
 
           return percent === null
             ? []
-            : [{ type, share: shareOfPercent(percent) }];
+            : [
+                {
+                  type,
+                  share: shareOfPercent(percent),
+                  tolerance:
+                    tolerance === null ? null : shareOfPercent(tolerance)
+                }
+              ];
         })
       );
     } catch (error) {
@@ -294,6 +356,14 @@ export const AllocationTargetsDialog: FC<AllocationTargetsDialogProps> = ({
             className="grid gap-3"
             onSubmit={handleSubmit(submitTargets)}
           >
+            <div className="grid grid-cols-[minmax(0,1fr)_6rem_5rem] items-center gap-2 border-b pb-1.5 text-xs font-medium text-muted-foreground">
+              <span>{t('classColumn')}</span>
+
+              <span className="text-right">{t('targetColumn')}</span>
+
+              <span className="text-right">{t('toleranceColumn')}</span>
+            </div>
+
             <ul className="divide-y">
               {INSTRUMENT_TYPES.map((type) => (
                 <TargetField
@@ -301,7 +371,9 @@ export const AllocationTargetsDialog: FC<AllocationTargetsDialogProps> = ({
                   type={type}
                   current={heldShareOf(type)}
                   error={errors.percents?.[type]}
+                  toleranceError={errors.tolerances?.[type]}
                   field={register(`percents.${type}`)}
+                  toleranceField={register(`tolerances.${type}`)}
                 />
               ))}
             </ul>

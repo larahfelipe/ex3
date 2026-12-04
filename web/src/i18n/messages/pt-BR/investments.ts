@@ -29,6 +29,7 @@ export default {
     portfolio: 'Carteira',
     portfolioOption: '{name} · {currency}',
     allPortfolios: 'Todas as carteiras',
+    consolidatedLink: 'Consolidado',
     gettingStarted: {
       title: 'Primeiros passos',
       description:
@@ -234,7 +235,59 @@ export default {
       searchFailed: 'Não foi possível buscar os instrumentos',
       failed: 'Não foi possível adicionar o ativo',
       submit: 'Adicionar',
-      submitNamed: 'Adicionar {symbol}'
+      submitNamed: 'Adicionar {symbol}',
+      modes: {
+        legend: 'Tipo de cadastro do ativo',
+        market: 'Mercado listado',
+        fixedIncome: 'Renda fixa nacional'
+      },
+      fixedIncome: {
+        symbol: 'Código interno',
+        symbolHint: 'Até 16 letras ou números (ex.: CDB01, TSEL2029)',
+        symbolPlaceholder: 'CDB01',
+        type: 'Classe',
+        name: 'Nome do título',
+        namePlaceholder: 'CDB Banco X 110% CDI 2028',
+        indexer: 'Indexador',
+        rate: 'Taxa / percentual',
+        indexers: {
+          CDI_PERCENT: '% do CDI',
+          CDI_PLUS: 'CDI + taxa anual',
+          IPCA_PLUS: 'IPCA + taxa anual',
+          SELIC_PLUS: 'Selic + taxa anual',
+          PREFIXED: 'Prefixado anual'
+        },
+        rateHints: {
+          CDI_PERCENT: 'Ex.: 100 para 100% do CDI',
+          CDI_PLUS: 'Spread anual em % (ex.: 1,5)',
+          IPCA_PLUS: 'Juro real anual em % (ex.: 6,2)',
+          SELIC_PLUS: 'Spread anual em % (ex.: 0,15)',
+          PREFIXED: 'Taxa anual prefixada em % (ex.: 12,5)'
+        },
+        issueDate: 'Data de emissão',
+        applicationDate: 'Data de aplicação',
+        applicationDateHint:
+          'Quando houver compras registradas, as datas de compra definem os lotes de IR; esta data serve como referência inicial.',
+        maturityDate: 'Vencimento',
+        liquidity: 'Liquidez',
+        liquidityPlaceholder: 'Diária, D+1, No vencimento…',
+        taxExempt: 'Isento de IR',
+        taxExemptHint:
+          'Ative para LCI, LCA, CRI, CRA ou debêntures incentivadas.',
+        unitHint:
+          'Moeda fixa em BRL. O título é valorizado na curva a partir de R$ 1,00 na emissão usando séries oficiais do Banco Central.',
+        invalidSymbol: 'Informe um código de 1 a 16 letras ou números',
+        nameRequired: 'Informe o nome do título',
+        nameTooLong: 'Use no máximo {max, number} caracteres',
+        liquidityTooLong: 'Use no máximo {max, number} caracteres',
+        invalidRate: 'Informe uma taxa maior que zero',
+        issueDateRequired: 'Informe a data de emissão',
+        maturityBeforeIssue: 'O vencimento deve ser posterior à emissão',
+        applicationBeforeIssue:
+          'A data de aplicação não pode ser anterior à emissão',
+        applicationAfterMaturity:
+          'A data de aplicação deve ser anterior ao vencimento'
+      }
     },
     deletion: {
       title: 'Excluir {symbol}?',
@@ -247,7 +300,10 @@ export default {
       added: 'Ativo adicionado',
       addedTo: '{symbol} agora está em {portfolio}',
       addTransaction: 'Adicionar transação',
-      deleted: 'Ativo excluído'
+      deleted: 'Ativo excluído',
+      migrated: 'Ticker migrado',
+      migratedDetail: '{from} atualizado para {to}',
+      updated: 'Parâmetros de renda fixa atualizados'
     }
   },
   asset: {
@@ -257,6 +313,59 @@ export default {
     loadFailed: 'Não foi possível carregar este ativo',
     notHeld: '{symbol} não está na sua carteira',
     viewAssets: 'Ver seus ativos',
+    previousTickers: 'Anteriormente: {symbols}',
+    fixedIncome: {
+      title: 'Renda fixa (marcação na curva)',
+      editTrigger: 'Editar parâmetros',
+      editTitle: 'Editar parâmetros de {symbol}',
+      editDescription:
+        'Atualize os parâmetros contratuais usados na marcação na curva e na estimativa de imposto de renda.',
+      editFailed: 'Não foi possível atualizar os parâmetros',
+      remuneration: 'Remuneração',
+      rateCdiPercent: '{rate}% do CDI',
+      rateAnnual: '{indexer} · {rate}% a.a.',
+      rateFormats: {
+        CDI_PERCENT: '{rate}% do CDI',
+        CDI_PLUS: 'CDI + {rate}% a.a.',
+        IPCA_PLUS: 'IPCA + {rate}% a.a.',
+        SELIC_PLUS: 'Selic + {rate}% a.a.',
+        PREFIXED: 'Prefixado {rate}% a.a.'
+      },
+      curveDateAsOf: 'Marcação na curva de <quoted>{date}</quoted>',
+      curveStatus: {
+        partialWithDate: 'Marcação parcial: índice disponível até {date}.',
+        partialUnavailable:
+          'Marcação parcial: índice econômico indisponível no período.',
+        estimatedWithMonth:
+          'IPCA estimado com base no último índice publicado ({month}).',
+        estimated: 'IPCA estimado com base no último índice publicado.',
+        partialBadge: 'Parcial',
+        estimatedBadge: 'Estimado'
+      },
+      issueDate: 'Emissão',
+      applicationDate: 'Aplicação',
+      maturityDate: 'Vencimento',
+      liquidity: 'Liquidez',
+      taxation: 'Tributação',
+      taxExempt: 'Isento de IR',
+      taxRegressive: 'IR regressivo (22,5% a 15%)',
+      taxRegressiveRate: 'IR regressivo · {rate}',
+      holdingDays: 'Prazo corrido',
+      daysCount: '{count, plural, one {# dia} other {# dias}}',
+      estimatedTax: 'IR estimado sobre ganho',
+      netValue: 'Valor líquido estimado'
+    },
+    migrate: {
+      trigger: 'Migrar ticker',
+      title: 'Migrar ticker de {symbol}',
+      description:
+        'Atualiza o ticker mantendo todo o histórico de transações e preço médio. Importações futuras com {symbol} continuarão sendo reconhecidas.',
+      newSymbol: 'Novo ticker',
+      placeholder: 'NOVO3',
+      confirm: 'Confirmar migração',
+      invalid: 'Informe um novo ticker válido e diferente do atual',
+      failed: 'Não foi possível migrar o ticker'
+    },
     market: {
       title: 'Mercado',
       price: 'Preço',
@@ -403,12 +512,16 @@ export default {
     targets: {
       shareNow: 'Hoje <share></share>',
       targetOf: 'Meta <share></share>',
+      toleranceBand: '(±{points})',
       gap: 'Diferença',
       points: '{points} p.p.',
       gapNote:
         'A diferença é a meta menos a participação atual, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Uma classe que você tem fora do plano tem meta de 0%.',
       set: 'Definir metas',
       edit: 'Editar metas',
+      setAsset: 'Definir metas por ativo',
+      editAsset: 'Editar metas por ativo',
+      outsideBand: 'Fora da banda',
       split: 'Dividir um aporte',
       notifications: {
         saved: 'Alocação-alvo salva',
@@ -420,6 +533,12 @@ export default {
           'A participação que cada classe de ativo deve ter na carteira, em porcentagem. As metas devem somar 100%; limpe todas as classes para removê-las.',
         fieldLabel:
           '<hidden>Meta de </hidden>{type}<hidden>, em porcentagem</hidden>',
+        percentSign: '%',
+        classColumn: 'Classe',
+        targetColumn: 'Meta (%)',
+        toleranceColumn: 'Banda (±)',
+        toleranceAria: 'Tolerância de {type} em pontos percentuais',
+        tolerancePlaceholder: '±',
         current: 'Hoje {share}',
         notHeld: 'Sem posição',
         status: {
@@ -430,18 +549,41 @@ export default {
         },
         failed: 'Não foi possível salvar as metas',
         save: 'Salvar metas'
+      },
+      assetForm: {
+        title: 'Metas por ativo',
+        description:
+          'Defina a participação-alvo e a banda de tolerância opcional (± p.p.) para cada ativo da carteira. As metas devem somar 100%; limpe todos para remover.',
+        assetColumn: 'Ativo',
+        targetColumn: 'Meta (%)',
+        toleranceColumn: 'Banda (±)',
+        current: 'Hoje {share}',
+        targetAria: 'Meta de {symbol} em porcentagem',
+        toleranceAria: 'Tolerância de {symbol} em pontos percentuais',
+        tolerancePlaceholder: '±',
+        invalidPercent: 'Informe percentuais válidos entre 0 e 100',
+        invalidTolerance: 'Informe tolerâncias válidas entre 0 e 100',
+        failed: 'Não foi possível salvar as metas por ativo',
+        save: 'Salvar metas por ativo'
       }
     },
     contribution: {
       title: 'Dividir um aporte',
       description:
-        'Informe um valor a aportar na carteira. Ele vai para as classes abaixo da meta, na proporção do que falta a cada uma depois do aporte, então nenhuma classe passa da meta.',
+        'Informe um valor a aportar na carteira. Ele vai para os itens abaixo da meta, na proporção do que falta a cada um depois do aporte.',
       amount: 'Valor',
       submit: 'Dividir',
       loading: 'Dividindo o valor',
       failed: 'Não foi possível dividir o valor',
       caption: 'Divisão de {amount} por classe',
+      captionByAsset: 'Divisão de {amount} por ativo',
       class: 'Classe',
+      asset: 'Ativo',
+      scopeLabel: 'Critério de divisão do aporte',
+      scopes: {
+        type: 'Por classe',
+        asset: 'Por ativo'
+      },
       share: 'Valor',
       after: 'Participação depois',
       targetOf: 'Meta {share}',
@@ -496,10 +638,36 @@ export default {
       return: 'Rentabilidade'
     },
     compareWith: 'Comparar com',
+    realReturn: 'Retorno real (IPCA)',
+    realReturnNote:
+      'Rentabilidade deflacionada pelo IPCA oficial (Banco Central) no período exibido.',
+    realReturnNoteThrough:
+      'Rentabilidade deflacionada pelo IPCA oficial (Banco Central), publicado até {month}.',
+    realReturnEstimatedThrough:
+      'Rentabilidade deflacionada pelo IPCA. IPCA estimado (último publicado: {month}).',
+    realReturnEstimated:
+      'Rentabilidade deflacionada pelo IPCA. IPCA estimado com base no último índice publicado.',
+    realReturnUnavailable:
+      'Não foi possível obter a série do IPCA para este período; exibindo retorno nominal.',
+    benchmarkSearch: 'Buscar ticker ou índice…',
+    benchmarkSearchLabel: 'Buscar benchmark no catálogo',
+    benchmarkEconomicGroup: 'Séries econômicas',
+    benchmarkMarketGroup: 'Índices e ETFs populares',
+    benchmarkCatalogGroup: 'Ativos no catálogo',
+    benchmarkSearching: 'Buscando no catálogo…',
+    benchmarkNoMatches: 'Nenhum ativo encontrado para “{query}”',
+    benchmarkClear: 'Remover comparação',
+    benchmarkUseCustom: 'Comparar com {symbol}',
     benchmarks: {
       none: 'Sem comparação',
+      CDI: 'CDI (BCB)',
+      IPCA: 'IPCA (BCB)',
+      SELIC: 'Selic (BCB)',
       BOVA11: 'Ibovespa (BOVA11)',
-      VOO: 'S&P 500 (VOO)'
+      VOO: 'S&P 500 (VOO)',
+      '^BVSP': 'Índice Bovespa (^BVSP)',
+      '^GSPC': 'Índice S&P 500 (^GSPC)',
+      IVVB11: 'S&P 500 em BRL (IVVB11)'
     },
     portfolioSeries: 'Carteira',
     valueChart: 'Valor em cada pregão',
@@ -536,6 +704,113 @@ export default {
       netContribution: 'Aporte líquido',
       return: 'Rentabilidade',
       benchmark: 'Rentabilidade de {symbol}'
+    }
+  },
+  consolidated: {
+    description:
+      'Todas as suas carteiras agregadas em uma única moeda, unificando ativos repetidos e proventos registrados',
+    backToPortfolios: 'Voltar para carteiras',
+    currencyLabel: 'Moeda de consolidação',
+    summaryTitle: 'Resumo consolidado',
+    loadFailed: 'Não foi possível carregar a visão consolidada',
+    loading: 'Carregando visão consolidada',
+    incompleteQuotes:
+      'Foram avaliadas {valued, number} de {held, plural, one {# posição} other {# posições}} em {currency}; algumas cotações ou câmbios estão indisponíveis.',
+    concentrationTitle: 'Concentração da carteira consolidada',
+    concentrationEmpty:
+      'Nenhuma posição precificada para calcular os indicadores de concentração.',
+    largestPosition: 'Maior posição',
+    topFiveShare: 'Participação das 5 maiores',
+    hhi: 'Índice HHI',
+    hhiInfo:
+      'Índice Herfindahl-Hirschman na escala de 0 a 1 (soma dos quadrados das participações). Abaixo de 0,15 indica diversificação; entre 0,15 e 0,25, concentração moderada; acima de 0,25, concentração elevada.',
+    hhiLevels: {
+      low: 'Diversificada',
+      moderate: 'Moderada',
+      high: 'Elevada'
+    },
+    byPortfolioTitle: 'Participação por carteira',
+    portfolioCol: 'Carteira',
+    portfolioMeta:
+      '{currency} · {count, plural, =0 {sem posições} one {# posição} other {# posições}}',
+    byTypeTitle: 'Alocação consolidada por classe',
+    mergedAssetsTitle: 'Ativos unificados',
+    incomeTitle: 'Proventos registrados consolidados',
+    incomeEmpty:
+      'Ainda não há proventos registrados nas suas carteiras. Registre dividendos, JCP ou juros para acompanhá-los aqui.'
+  },
+  goals: {
+    title: 'Metas da carteira',
+    loadFailed: 'Não foi possível carregar as metas',
+    loading: 'Carregando metas',
+    add: 'Nova meta',
+    empty:
+      'Defina metas de patrimônio ou renda mensal para acompanhar o progresso e simular aportes necessários.',
+    targetDateLabel: 'até {date}',
+    assumptionLabel: 'Premissa: {rate} a.a.',
+    simulate: 'Simular aportes',
+    achievedBadge: 'Meta atingida',
+    paceHint: 'Ritmo estimado: <amount></amount>/mês para alcançar no prazo',
+    remainingHint: 'Faltam <amount></amount> para alcançar a meta',
+    kinds: {
+      NET_VALUE: 'Patrimônio',
+      MONTHLY_INCOME: 'Renda mensal (12M)'
+    },
+    notifications: {
+      created: 'Meta criada',
+      updated: 'Meta atualizada',
+      deleted: 'Meta removida'
+    },
+    deletion: {
+      title: 'Remover meta “{name}”?',
+      description:
+        'Esta ação remove o acompanhamento da meta e não pode ser desfeita.',
+      confirm: 'Remover meta',
+      failed: 'Não foi possível remover a meta'
+    },
+    form: {
+      newTitle: 'Nova meta da carteira',
+      editTitle: 'Editar meta',
+      description:
+        'Acompanhe o progresso do patrimônio total ou da renda mensal média dos últimos 12 meses.',
+      name: 'Nome da meta',
+      namePlaceholder: 'Reserva de emergência, Independência financeira…',
+      kind: 'Tipo de meta',
+      currency: 'Moeda',
+      targetAmount: 'Valor-alvo',
+      targetDate: 'Prazo desejado',
+      expectedAnnualReturn: 'Retorno anual esperado (%)',
+      expectedAnnualReturnHint:
+        'Deixe em branco para considerar 0% a.a. (sem retorno composto).',
+      expectedAnnualReturnInvalid:
+        'Informe um retorno entre 0% e 1.000% ao ano',
+      nameRequired: 'Informe um nome para a meta',
+      nameTooLong: 'O nome deve ter no máximo {max, number} caracteres',
+      amountRequired: 'Informe um valor-alvo positivo',
+      failed: 'Não foi possível salvar a meta'
+    },
+    simulator: {
+      title: 'Simulador de aportes · {name}',
+      description:
+        'Simule em quanto tempo a carteira pode atingir a meta com aportes mensais constantes.',
+      monthlyContribution: 'Aporte mensal',
+      annualReturn: 'Retorno anual esperado (%)',
+      annualReturnHint: 'Padrão: 0% a.a. (sem retorno composto).',
+      submit: 'Simular',
+      monthlyRequired: 'Informe um aporte mensal maior que zero',
+      annualReturnInvalid: 'Informe um retorno entre 0% e 1.000% ao ano',
+      failed: 'Não foi possível simular esta meta',
+      prompt:
+        'Informe o aporte mensal e a premissa de retorno anual para calcular a projeção.',
+      assumption: 'Premissa utilizada: {rate} a.a.',
+      projectedAmount: 'Valor projetado',
+      totalContributed: 'Total aportado',
+      totalGrowth: 'Rendimento composto',
+      unreachable:
+        'Não foi possível atingir a meta no horizonte máximo com os parâmetros informados.',
+      achieved: 'Você já atingiu ou superou esta meta.',
+      horizon:
+        'Prazo estimado: {years, plural, =0 {} one {# ano e } other {# anos e }}{months, plural, one {# mês} other {# meses}}'
     }
   }
 } as const;

@@ -996,6 +996,7 @@ describe('authentication', () => {
           lastName: stored.lastName,
           email: stored.email,
           locale: null,
+          theme: null,
           createdAt: stored.createdAt.toISOString(),
           updatedAt: stored.updatedAt.toISOString()
         }

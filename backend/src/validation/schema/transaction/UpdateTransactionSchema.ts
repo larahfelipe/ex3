@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 import {
-  requireUnitPriceUnlessBonus,
+  normalizeTransactionEntry,
+  requireUnitPriceUnlessZeroPriceAllowed,
   TransactionEntrySchema
 } from './TransactionEntrySchema';
 import { TransactionIdSchema } from './TransactionIdSchema';
@@ -11,4 +12,5 @@ export const UpdateTransactionSchema = z
     id: TransactionIdSchema,
     ...TransactionEntrySchema.shape
   })
-  .superRefine(requireUnitPriceUnlessBonus);
+  .superRefine(requireUnitPriceUnlessZeroPriceAllowed)
+  .transform(normalizeTransactionEntry);

@@ -1,23 +1,53 @@
 import type { Prisma } from '@prisma/client';
 
-import type { AllocationTarget, Portfolio } from '@/domain/models';
+import type {
+  AllocationTarget,
+  AssetAllocationTarget,
+  Portfolio
+} from '@/domain/models';
 import { portfolioNameKey } from '@/domain/PortfolioName';
 
 import { PrismaClient } from './PrismaClient';
 
 const NAME_KEY_COLUMN = { nameKey: true } as const;
 
-const TARGET_COLUMNS = { type: true, share: true } as const;
+const TARGET_COLUMNS = { type: true, share: true, tolerance: true } as const;
 
 const byTypeCode = (a: AllocationTarget, b: AllocationTarget) =>
   a.type < b.type ? -1 : 1;
 
 const allocationTargetsOf = (
-  rows: ReadonlyArray<{ type: AllocationTarget['type']; share: Prisma.Decimal }>
+  rows: ReadonlyArray<{
+    type: AllocationTarget['type'];
+    share: Prisma.Decimal;
+    tolerance: Prisma.Decimal | null;
+  }>
 ): Array<AllocationTarget> =>
   rows
-    .map(({ type, share }) => ({ type, share: share.toFixed() }))
+    .map(({ type, share, tolerance }) => ({
+      type,
+      share: share.toFixed(),
+      ...(tolerance !== null && { tolerance: tolerance.toFixed() })
+    }))
     .toSorted(byTypeCode);
+
+const assetAllocationTargetsOf = (
+  rows: ReadonlyArray<{
+    instrumentId: string;
+    share: Prisma.Decimal;
+    tolerance: Prisma.Decimal | null;
+    instrument: { symbol: string; name: string };
+  }>
+): Array<AssetAllocationTarget & Record<'name', string>> =>
+  rows
+    .map(({ instrumentId, share, tolerance, instrument }) => ({
+      instrumentId,
+      symbol: instrument.symbol,
+      name: instrument.name,
+      share: share.toFixed(),
+      ...(tolerance !== null && { tolerance: tolerance.toFixed() })
+    }))
+    .toSorted((a, b) => (a.symbol < b.symbol ? -1 : 1));
 
 export class PortfolioRepository {
   private static INSTANCE: PortfolioRepository;
@@ -52,6 +82,14 @@ export class PortfolioRepository {
       docs,
       pagination: { page, total, limit, totalPages: Math.ceil(total / limit) }
     };
+  }
+
+  async getAllByUser(userId: string) {
+    return this.prismaClient.portfolio.findMany({
+      where: { userId },
+      omit: NAME_KEY_COLUMN,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]
+    });
   }
 
   async getById(params: PortfolioRepository.GetByIdParams) {
@@ -164,6 +202,12 @@ export class PortfolioRepository {
       await transactionClient.allocationTarget.deleteMany({
         where: { portfolioId: id }
       });
+      await transactionClient.assetAllocationTarget.deleteMany({
+        where: { portfolioId: id }
+      });
+      await transactionClient.portfolioGoal.deleteMany({
+        where: { portfolioId: id }
+      });
       await transactionClient.portfolio.delete({ where: { id } });
 
       return { outcome: 'deleted' };
@@ -198,10 +242,11 @@ export class PortfolioRepository {
         where: { portfolioId: id }
       });
       await transactionClient.allocationTarget.createMany({
-        data: targets.map(({ type, share }) => ({
+        data: targets.map(({ type, share, tolerance }) => ({
           portfolioId: id,
           type,
-          share
+          share,
+          tolerance: tolerance ?? null
         }))
       });
 
@@ -211,6 +256,90 @@ export class PortfolioRepository {
           await transactionClient.allocationTarget.findMany({
             where: { portfolioId: id },
             select: TARGET_COLUMNS
+          })
+        )
+      };
+    });
+  }
+
+  async getAssetAllocationTargets({
+    portfolioId
+  }: PortfolioRepository.GetAllocationTargetsParams) {
+    return assetAllocationTargetsOf(
+      await this.prismaClient.assetAllocationTarget.findMany({
+        where: { portfolioId },
+        select: {
+          instrumentId: true,
+          share: true,
+          tolerance: true,
+          instrument: { select: { symbol: true, name: true } }
+        }
+      })
+    );
+  }
+
+  async replaceAssetAllocationTargets({
+    id,
+    userId,
+    targets
+  }: PortfolioRepository.ReplaceAssetAllocationTargetsParams): Promise<PortfolioRepository.ReplaceAssetAllocationTargetsOutcome> {
+    return this.prismaClient.runSerializable(async (transactionClient) => {
+      const portfolio = await transactionClient.portfolio.findFirst({
+        where: { id, userId },
+        select: { id: true }
+      });
+
+      if (!portfolio) return { outcome: 'not-found' };
+
+      const symbols = targets.map(({ symbol }) => symbol);
+      const positions =
+        symbols.length === 0
+          ? []
+          : await transactionClient.position.findMany({
+              where: {
+                portfolioId: id,
+                instrument: { symbol: { in: symbols } }
+              },
+              select: {
+                instrumentId: true,
+                instrument: { select: { symbol: true } }
+              }
+            });
+      const instrumentBySymbol = new Map(
+        positions.map(({ instrumentId, instrument: { symbol } }) => [
+          symbol,
+          instrumentId
+        ])
+      );
+
+      for (const { symbol } of targets)
+        if (!instrumentBySymbol.has(symbol))
+          return { outcome: 'asset-not-found', symbol };
+
+      await transactionClient.assetAllocationTarget.deleteMany({
+        where: { portfolioId: id }
+      });
+      if (targets.length > 0)
+        await transactionClient.assetAllocationTarget.createMany({
+          data: targets.map(({ symbol, share, tolerance }) => ({
+            portfolioId: id,
+            instrumentId: instrumentBySymbol.get(symbol) as string,
+            share,
+            tolerance: tolerance ?? null
+          }))
+        });
+
+      return {
+        outcome: 'replaced',
+        targets: assetAllocationTargetsOf(
+          await transactionClient.assetAllocationTarget.findMany({
+            where: { portfolioId: id },
+            select: {
+              instrumentId: true,
+              share: true,
+              tolerance: true,
+              instrument: { select: { symbol: true, name: true } }
+            }
           })
         )
       };
@@ -240,6 +369,21 @@ namespace PortfolioRepository {
   export type ReplaceAllocationTargetsOutcome =
     | { outcome: 'replaced'; targets: Array<AllocationTarget> }
     | { outcome: 'not-found' };
+  export type ReplaceAssetAllocationTargetsParams = GetByIdParams &
+    Record<
+      'targets',
+      ReadonlyArray<
+        Record<'symbol' | 'share', string> &
+          Partial<Record<'tolerance', string | null>>
+      >
+    >;
+  export type ReplaceAssetAllocationTargetsOutcome =
+    | {
+        outcome: 'replaced';
+        targets: Array<AssetAllocationTarget & Record<'name', string>>;
+      }
+    | { outcome: 'not-found' }
+    | { outcome: 'asset-not-found'; symbol: string };
   export type DeleteOutcome =
     | { outcome: 'deleted' }
     | { outcome: 'not-found' }

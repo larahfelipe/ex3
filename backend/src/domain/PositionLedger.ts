@@ -50,6 +50,7 @@ const LedgerDecimal = Prisma.Decimal.clone({
 });
 
 const ZERO = new LedgerDecimal(0);
+const ONE = new LedgerDecimal(1);
 const COLUMN_SCALE_FACTOR = new LedgerDecimal(10).pow(DecimalColumn.SCALE);
 const COLUMN_MAGNITUDE_BOUND = new LedgerDecimal(10).pow(
   DecimalColumn.PRECISION - DecimalColumn.SCALE
@@ -85,7 +86,8 @@ const replayLedger = <Entry extends LedgerEntry>(
 
     if (
       entry.type === TransactionTypes.BUY ||
-      entry.type === TransactionTypes.BONUS
+      entry.type === TransactionTypes.BONUS ||
+      entry.type === TransactionTypes.TRANSFER_IN
     ) {
       const heldQuantity = quantity.add(entryQuantity);
       const totalCost = quantity
@@ -114,6 +116,70 @@ const replayLedger = <Entry extends LedgerEntry>(
       );
       quantity = quantity.sub(entryQuantity);
       averageCost = quantity.isZero() ? ZERO : averageCost;
+    } else if (entry.type === TransactionTypes.TRANSFER_OUT) {
+      if (entryQuantity.gt(quantity))
+        return { outcome: 'negative-amount', entry };
+
+      quantity = quantity.sub(entryQuantity);
+      averageCost = quantity.isZero() ? ZERO : averageCost;
+    } else if (entry.type === TransactionTypes.SPLIT) {
+      if (!quantity.isZero()) {
+        const totalCost = quantity
+          .mul(averageCost)
+          .add(entry.fees)
+          .add(entry.taxes);
+
+        if (entryQuantity.lt(ONE)) {
+          const rawQuantity = quantity.mul(entryQuantity);
+
+          if (rawQuantity.isZero()) return { outcome: 'out-of-range', entry };
+
+          const wholeQuantity = rawQuantity.toDecimalPlaces(
+            0,
+            LedgerDecimal.ROUND_DOWN
+          );
+          const fractionalUnits = rawQuantity.sub(wholeQuantity);
+          const proceeds = new LedgerDecimal(entry.unitPrice);
+
+          if (wholeQuantity.isZero()) {
+            realizedProfitLoss = realizedProfitLoss.add(
+              truncateToColumnScale(proceeds.sub(totalCost))
+            );
+            quantity = ZERO;
+            averageCost = ZERO;
+          } else if (fractionalUnits.gt(ZERO) && proceeds.gt(ZERO)) {
+            const retainedCost = totalCost.mul(wholeQuantity).div(rawQuantity);
+            const fractionCost = totalCost.sub(retainedCost);
+
+            realizedProfitLoss = realizedProfitLoss.add(
+              truncateToColumnScale(proceeds.sub(fractionCost))
+            );
+            averageCost = retainedCost
+              .mul(COLUMN_SCALE_FACTOR)
+              .divToInt(wholeQuantity)
+              .div(COLUMN_SCALE_FACTOR);
+            quantity = wholeQuantity;
+          } else {
+            averageCost = totalCost
+              .mul(COLUMN_SCALE_FACTOR)
+              .divToInt(wholeQuantity)
+              .div(COLUMN_SCALE_FACTOR);
+            quantity = wholeQuantity;
+          }
+        } else {
+          const nextQuantity = truncateToColumnScale(
+            quantity.mul(entryQuantity)
+          );
+
+          if (nextQuantity.isZero()) return { outcome: 'out-of-range', entry };
+
+          averageCost = totalCost
+            .mul(COLUMN_SCALE_FACTOR)
+            .divToInt(nextQuantity)
+            .div(COLUMN_SCALE_FACTOR);
+          quantity = nextQuantity;
+        }
+      }
     } else if (!Object.hasOwn(IncomeTransactionTypes, entry.type)) {
       throw new Error(`The ledger replay does not implement ${entry.type}`);
     }

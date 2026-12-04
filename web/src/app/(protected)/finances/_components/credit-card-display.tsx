@@ -52,30 +52,74 @@ const MastercardMark: FC = () => (
   </>
 );
 
+const EloMark: FC = () => (
+  <>
+    <circle cx="7" cy="8" r="3" fill="#FFCB05" />
+
+    <circle cx="12" cy="8" r="3" fill="#00A4E0" />
+
+    <circle cx="17" cy="8" r="3" fill="#EF4123" />
+  </>
+);
+
+const AmexMark: FC = () => (
+  <>
+    <rect x="2" y="2.5" width="20" height="11" rx="1.5" fill="#016FD0" />
+
+    <path
+      d="M5 10.5L7 5.5H8.6L10.6 10.5H9.1L8.7 9.4H6.9L6.5 10.5H5ZM7.3 8.2H8.3L7.8 6.8L7.3 8.2ZM11.3 10.5V5.5H13.1L14.2 8.4L15.3 5.5H17.1V10.5H15.8V7.2L14.6 10.5H13.8L12.6 7.2V10.5H11.3Z"
+      fill="#FFFFFF"
+    />
+  </>
+);
+
+const HipercardMark: FC = () => (
+  <>
+    <rect x="2" y="2.5" width="20" height="11" rx="1.5" fill="#822124" />
+
+    <path
+      d="M6 5.5H7.6V7.4H9.9V5.5H11.5V10.5H9.9V8.6H7.6V10.5H6V5.5ZM13.3 5.5H17.6V6.8H14.9V7.5H17.2V8.7H14.9V9.2H17.8V10.5H13.3V5.5Z"
+      fill="#FFFFFF"
+    />
+  </>
+);
+
+const BRAND_MARKS: Record<CardBrand, FC> = {
+  VISA: VisaMark,
+  MASTERCARD: MastercardMark,
+  ELO: EloMark,
+  AMEX: AmexMark,
+  HIPERCARD: HipercardMark
+};
+
 export const CardBrandLogo: FC<CardBrandLogoProps> = ({
   brand,
   label,
   className
-}) => (
-  <svg
-    viewBox="0 0 24 16"
-    role={label === undefined ? undefined : 'img'}
-    aria-label={label}
-    aria-hidden={label === undefined ? true : undefined}
-    className={cn('h-4 w-6 shrink-0', className)}
-  >
-    <rect
-      x="0.5"
-      y="0.5"
-      width="23"
-      height="15"
-      rx="2.5"
-      className="fill-white stroke-border"
-    />
+}) => {
+  const Mark = BRAND_MARKS[brand];
 
-    {brand === 'VISA' ? <VisaMark /> : <MastercardMark />}
-  </svg>
-);
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      role={label === undefined ? undefined : 'img'}
+      aria-label={label}
+      aria-hidden={label === undefined ? true : undefined}
+      className={cn('h-4 w-6 shrink-0', className)}
+    >
+      <rect
+        x="0.5"
+        y="0.5"
+        width="23"
+        height="15"
+        rx="2.5"
+        className="fill-white stroke-border"
+      />
+
+      <Mark />
+    </svg>
+  );
+};
 
 export const CardDigits: FC<Record<'lastFourDigits', string>> = ({
   lastFourDigits

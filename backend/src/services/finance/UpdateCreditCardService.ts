@@ -33,6 +33,9 @@ export class UpdateCreditCardService {
     if (write.outcome === 'same-days')
       throw fieldError('dueDay', FinanceMessages.CARD_SAME_DAYS);
 
+    if (write.outcome === 'imprecise-amount')
+      throw fieldError(write.field, FinanceMessages.AMOUNT_PRECISION);
+
     return {
       message: FinanceMessages.CARD_UPDATED,
       movedBills: write.movedBills
@@ -42,7 +45,8 @@ export class UpdateCreditCardService {
 
 namespace UpdateCreditCardService {
   export type DTO = Record<'id' | 'userId', string> &
-    Partial<Record<'name' | 'lastFourDigits', string>> &
+    Partial<Record<'name' | 'lastFourDigits' | 'currency', string>> &
+    Partial<Record<'creditLimit', string | null>> &
     Partial<Record<'brand', CardBrand>> &
     Partial<Record<'closingDay' | 'dueDay', number>>;
   export type Result = Record<'message', string> & Record<'movedBills', number>;

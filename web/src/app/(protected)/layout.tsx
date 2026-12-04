@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 
 import { APP_STORAGE_KEYS, NAVIGATION_STATES } from '@/common/constants';
+import { CommandPalette } from '@/components/command-palette';
 import { NavigationHeader, Sidebar } from '@/components/sidebar';
 import { getServerTranslator } from '@/i18n/server';
 import type { Children } from '@/types';
@@ -23,6 +24,8 @@ export default async function Layout({ children }: Children) {
       </a>
 
       <NavigationHeader />
+
+      <CommandPalette />
 
       <Sidebar
         initialState={

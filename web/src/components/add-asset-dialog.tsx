@@ -1,12 +1,15 @@
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type FC,
   type SubmitEvent
 } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowDownUp, Search } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
@@ -16,6 +19,13 @@ import type {
   SearchInstrumentsResponseData
 } from '@/app/api/v1/instruments';
 import { ErrorState } from '@/components/data-state';
+import { FixedIncomeFields } from '@/components/fixed-income-fields';
+import {
+  fixedIncomeFieldOfPath,
+  fixedIncomeSchemaFor,
+  type FixedIncomeFormOutput,
+  type FixedIncomeFormValues
+} from '@/components/fixed-income-form-schema';
 import { SubmitButton } from '@/components/submit-button';
 import {
   Button,
@@ -28,12 +38,18 @@ import {
   DialogTitle,
   Input,
   Label,
+  SegmentedControl,
+  SegmentedControlItem,
   TruncatedText
 } from '@/components/ui';
 import { useInstrumentSearch } from '@/hooks/use-instruments';
+import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
+import { useFormat } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
 import { apiErrorMessageOf } from '@/lib/api-error-message';
 import { ApiProxyError, isConflictError } from '@/lib/axios';
+import { calendarDayOf, currentInstant } from '@/lib/dates';
+import { presentSubmitError } from '@/lib/submit-error';
 import type { Maybe } from '@/types';
 
 type AssetAddition = Omit<CreateAssetRequestPayload, 'portfolioId'>;
@@ -43,6 +59,8 @@ type AddAssetDialogProps = {
   onConfirm: (payload: AssetAddition) => Promise<unknown>;
 };
 
+type AddMode = 'market' | 'fixed-income';
+
 type InstrumentChoice = Record<'key' | 'symbol' | 'name', string> &
   Record<'venue' | 'badge', Maybe<string>> &
   Record<'addition', AssetAddition>;
@@ -50,8 +68,8 @@ type InstrumentChoice = Record<'key' | 'symbol' | 'name', string> &
 type AddAssetTranslator = Translator<'investments.assets.add'>;
 
 const SEARCH_MAX_LENGTH = 120;
-
 const SEARCH_DEBOUNCE_MS = 500;
+const CATALOG_SEARCH_PATTERN = /^[\p{L}\p{N} .&'-]+$/u;
 
 const upperCaseInPlace = (input: HTMLInputElement) => {
   const { value, selectionStart, selectionEnd } = input;
@@ -67,8 +85,6 @@ const upperCaseInPlace = (input: HTMLInputElement) => {
 
 const isComposing = (event: Event) =>
   event instanceof InputEvent && event.isComposing;
-
-const CATALOG_SEARCH_PATTERN = /^[\p{L}\p{N} .&'-]+$/u;
 
 const venueOf = ({
   market,
@@ -125,6 +141,129 @@ const submitFailureMessageOf = (
     ? t('alreadyHeld', { symbol })
     : apiErrorMessageOf(error, tErrors, t('failed'));
 
+type FixedIncomeAddSectionProps = {
+  formId: string;
+  onConfirm: (payload: AssetAddition) => Promise<unknown>;
+  onSubmittingChange: (submitting: boolean) => void;
+  onSymbolChange: (symbol: string) => void;
+};
+
+const FixedIncomeAddSection: FC<FixedIncomeAddSectionProps> = ({
+  formId,
+  onConfirm,
+  onSubmittingChange,
+  onSymbolChange
+}) => {
+  const t = useTranslations('investments.assets.add');
+  const tFields = useTranslations('investments.assets.add.fixedIncome');
+  const tErrors = useTranslations('errors');
+  const format = useFormat();
+
+  const schema = useMemo(
+    () => fixedIncomeSchemaFor(tFields, format, true),
+    [tFields, format]
+  );
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    setError,
+    trigger,
+    formState: { errors, isSubmitting }
+  } = useForm<FixedIncomeFormValues, unknown, FixedIncomeFormOutput>({
+    mode: 'onChange',
+    resolver: zodResolver(schema),
+    defaultValues: {
+      symbol: '',
+      name: '',
+      type: 'BOND',
+      indexer: 'CDI_PERCENT',
+      rate: '100',
+      issueDate: calendarDayOf(currentInstant()),
+      applicationDate: '',
+      maturityDate: '',
+      liquidity: '',
+      isTaxExempt: false
+    }
+  });
+
+  useRevalidateOnLocaleChange(errors, trigger);
+
+  const watchedSymbol = useWatch({ control, name: 'symbol' });
+
+  useEffect(() => {
+    onSymbolChange(watchedSymbol.trim().toUpperCase());
+  }, [watchedSymbol, onSymbolChange]);
+
+  useEffect(() => {
+    onSubmittingChange(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
+
+  const submitFixedIncome = async (values: FixedIncomeFormOutput) => {
+    try {
+      await onConfirm({
+        symbol: values.symbol,
+        fixedIncome: {
+          name: values.name,
+          type: values.type,
+          currency: 'BRL',
+          indexer: values.indexer,
+          rate: values.rate,
+          issueDate: values.issueDate,
+          applicationDate: values.applicationDate || null,
+          maturityDate: values.maturityDate || null,
+          liquidity: values.liquidity,
+          isTaxExempt: values.isTaxExempt
+        }
+      });
+    } catch (failure) {
+      if (failure instanceof ApiProxyError && isConflictError(failure)) {
+        setError(
+          'symbol',
+          {
+            type: 'server',
+            message: t('alreadyHeld', { symbol: values.symbol })
+          },
+          { shouldFocus: true }
+        );
+
+        return;
+      }
+
+      presentSubmitError(failure, {
+        setError,
+        fieldOf: fixedIncomeFieldOfPath,
+        t: tErrors,
+        fallbackMessage: t('failed')
+      });
+    }
+  };
+
+  return (
+    <form
+      id={formId}
+      noValidate
+      className="grid min-w-0 gap-3 sm:grid-cols-2"
+      onSubmit={handleSubmit(submitFixedIncome)}
+    >
+      <FixedIncomeFields
+        control={control}
+        register={register}
+        errors={errors}
+        showSymbol
+        showUnitHint
+      />
+
+      {errors.root?.server?.message !== undefined && (
+        <p role="alert" className="text-sm text-negative sm:col-span-2">
+          {errors.root.server.message}
+        </p>
+      )}
+    </form>
+  );
+};
+
 export const AddAssetDialog: FC<AddAssetDialogProps> = ({
   onCancel,
   onConfirm
@@ -132,18 +271,27 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
   const t = useTranslations('investments.assets.add');
   const tErrors = useTranslations('errors');
   const tActions = useTranslations('common.actions');
-  const formId = useId();
+
+  const marketFormId = useId();
+  const fixedIncomeFormId = useId();
+  const modeName = useId();
   const searchId = useId();
   const searchIssueId = useId();
   const searchStatusId = useId();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const [mode, setMode] = useState<AddMode>('market');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState<string | null>(null);
   const [chosenKey, setChosenKey] = useState<Maybe<string>>(null);
   const [submitIssue, setSubmitIssue] = useState<Maybe<string>>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMarketSubmitting, setIsMarketSubmitting] = useState(false);
+  const [isFiSubmitting, setIsFiSubmitting] = useState(false);
+  const [fiSymbol, setFiSymbol] = useState('');
+
+  const isSubmitting =
+    mode === 'fixed-income' ? isFiSubmitting : isMarketSubmitting;
 
   const {
     data: results,
@@ -151,7 +299,7 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
     isPending,
     isPlaceholderData,
     refetch
-  } = useInstrumentSearch(search);
+  } = useInstrumentSearch(mode === 'market' ? search : null);
 
   const searchTerm = searchInput.trim();
   const isSearchAccepted =
@@ -192,8 +340,8 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
   }, [requestedSearch, search]);
 
   useEffect(() => {
-    searchInputRef.current?.focus();
-  }, []);
+    if (mode === 'market') searchInputRef.current?.focus();
+  }, [mode]);
 
   const searchStatus = (() => {
     if (search === null) return '';
@@ -210,8 +358,9 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
     setSubmitIssue(null);
   };
 
-  const submitChoice = async (event: SubmitEvent<HTMLFormElement>) => {
+  const submitMarketForm = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSubmitIssue(null);
 
     if (requestedSearch !== search) {
       applySearch(requestedSearch);
@@ -226,7 +375,7 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
       return;
     }
 
-    setIsSubmitting(true);
+    setIsMarketSubmitting(true);
 
     try {
       await onConfirm(selectedChoice.addition);
@@ -235,9 +384,12 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
         submitFailureMessageOf(failure, selectedChoice, t, tErrors)
       );
     } finally {
-      setIsSubmitting(false);
+      setIsMarketSubmitting(false);
     }
   };
+
+  const activeFormId =
+    mode === 'fixed-income' ? fixedIncomeFormId : marketFormId;
 
   return (
     <Dialog
@@ -258,150 +410,197 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
         </DialogHeader>
 
         <DialogBody>
-          <form
-            id={formId}
-            noValidate
-            className="min-w-0 space-y-3"
-            onSubmit={submitChoice}
-          >
-            <div className="sticky -top-3 z-10 -mx-5 -mt-3 space-y-2 border-b border-transparent bg-surface-elevated px-5 pt-3 pb-3 transition-colors group-has-[[data-scrolled]]/dialog:border-border">
-              <Label htmlFor={searchId}>{t('search')}</Label>
+          <div className="min-w-0 space-y-4">
+            <fieldset>
+              <legend className="sr-only">{t('modes.legend')}</legend>
 
-              <Input
-                ref={searchInputRef}
-                id={searchId}
-                type="search"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                placeholder={t('searchPlaceholder')}
-                maxLength={SEARCH_MAX_LENGTH}
-                value={searchInput}
-                aria-invalid={!isSearchAccepted}
-                aria-describedby={
-                  isSearchAccepted
-                    ? searchStatusId
-                    : `${searchIssueId} ${searchStatusId}`
-                }
-                onChange={({ target, nativeEvent }) =>
-                  setSearchInput(
-                    isComposing(nativeEvent)
-                      ? target.value
-                      : upperCaseInPlace(target)
-                  )
-                }
-                onCompositionEnd={({ currentTarget }) =>
-                  setSearchInput(upperCaseInPlace(currentTarget))
-                }
-                leftElement={
-                  <Search
-                    aria-hidden="true"
-                    size={16}
-                    className="text-muted-foreground"
-                  />
-                }
-              />
+              <SegmentedControl className="grid w-full grid-cols-2">
+                <SegmentedControlItem
+                  name={modeName}
+                  value="market"
+                  checked={mode === 'market'}
+                  onChange={() => {
+                    setMode('market');
+                    setSubmitIssue(null);
+                  }}
+                >
+                  {t('modes.market')}
+                </SegmentedControlItem>
 
-              {!isSearchAccepted && (
-                <p id={searchIssueId} className="text-sm text-negative">
-                  {t('searchPattern')}
-                </p>
-              )}
-            </div>
+                <SegmentedControlItem
+                  name={modeName}
+                  value="fixed-income"
+                  checked={mode === 'fixed-income'}
+                  onChange={() => {
+                    setMode('fixed-income');
+                    setSubmitIssue(null);
+                  }}
+                >
+                  {t('modes.fixedIncome')}
+                </SegmentedControlItem>
+              </SegmentedControl>
+            </fieldset>
 
-            <p
-              id={searchStatusId}
-              role="status"
-              className="text-sm text-muted-foreground empty:hidden"
-            >
-              {searchStatus}
-            </p>
+            {mode === 'market' ? (
+              <>
+                <form
+                  id={marketFormId}
+                  noValidate
+                  className="min-w-0 space-y-4"
+                  onSubmit={submitMarketForm}
+                >
+                  <div className="space-y-2">
+                    <Label htmlFor={searchId}>{t('search')}</Label>
 
-            {search !== null &&
-              !isAwaitingResults &&
-              results?.marketSearch === 'UNAVAILABLE' && (
-                <p className="text-sm text-muted-foreground">
-                  {t.rich('marketUnavailable', {
-                    retry: (chunks) => (
-                      <Button
-                        type="button"
-                        variant="link"
-                        className="h-auto p-0"
-                        onClick={() => refetch()}
-                      >
-                        {chunks}
-                      </Button>
-                    )
-                  })}
-                </p>
-              )}
-
-            {choices.length > 0 && (
-              <fieldset aria-busy={isAwaitingResults} className="min-w-0">
-                <legend className="sr-only">{t('results')}</legend>
-
-                <ul className="divide-y overflow-hidden rounded-lg border">
-                  {choices.map((choice) => (
-                    <li key={choice.key}>
-                      <label className="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/50 has-checked:bg-primary/10 has-checked:shadow-[inset_3px_0_0_var(--color-primary)]">
-                        <input
-                          type="radio"
-                          name={formId}
-                          value={choice.key}
-                          checked={selectedChoice?.key === choice.key}
-                          className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                          onChange={() => chooseInstrument(choice.key)}
+                    <Input
+                      ref={searchInputRef}
+                      id={searchId}
+                      type="search"
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      placeholder={t('searchPlaceholder')}
+                      maxLength={SEARCH_MAX_LENGTH}
+                      value={searchInput}
+                      aria-invalid={!isSearchAccepted}
+                      aria-describedby={
+                        isSearchAccepted
+                          ? searchStatusId
+                          : `${searchIssueId} ${searchStatusId}`
+                      }
+                      onChange={({ target, nativeEvent }) =>
+                        setSearchInput(
+                          isComposing(nativeEvent)
+                            ? target.value
+                            : upperCaseInPlace(target)
+                        )
+                      }
+                      onCompositionEnd={({ currentTarget }) =>
+                        setSearchInput(upperCaseInPlace(currentTarget))
+                      }
+                      leftElement={
+                        <Search
+                          aria-hidden="true"
+                          size={16}
+                          className="text-muted-foreground"
                         />
+                      }
+                    />
 
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2">
-                            <span className="font-semibold">
-                              {choice.symbol}
-                            </span>
+                    {!isSearchAccepted && (
+                      <p id={searchIssueId} className="text-sm text-negative">
+                        {t('searchPattern')}
+                      </p>
+                    )}
+                  </div>
 
-                            {choice.badge !== null && (
-                              <span className="shrink-0 rounded-sm border px-1.5 text-xs text-muted-foreground">
-                                {choice.badge}
+                  <p
+                    id={searchStatusId}
+                    role="status"
+                    className="text-sm text-muted-foreground empty:hidden"
+                  >
+                    {searchStatus}
+                  </p>
+
+                  {search !== null &&
+                    !isAwaitingResults &&
+                    results?.marketSearch === 'UNAVAILABLE' && (
+                      <p className="text-sm text-muted-foreground">
+                        {t.rich('marketUnavailable', {
+                          retry: (chunks) => (
+                            <Button
+                              type="button"
+                              variant="link"
+                              className="h-auto p-0"
+                              onClick={() => refetch()}
+                            >
+                              {chunks}
+                            </Button>
+                          )
+                        })}
+                      </p>
+                    )}
+
+                  {choices.length > 0 && (
+                    <fieldset aria-busy={isAwaitingResults} className="min-w-0">
+                      <legend className="sr-only">{t('results')}</legend>
+
+                      <ul className="divide-y overflow-hidden rounded-lg border">
+                        {choices.map((choice) => (
+                          <li key={choice.key}>
+                            <label className="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/50 has-checked:bg-primary/10 has-checked:shadow-[inset_3px_0_0_var(--color-primary)]">
+                              <input
+                                type="radio"
+                                name={marketFormId}
+                                value={choice.key}
+                                checked={selectedChoice?.key === choice.key}
+                                className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                                onChange={() => chooseInstrument(choice.key)}
+                              />
+
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center gap-2">
+                                  <span className="font-semibold">
+                                    {choice.symbol}
+                                  </span>
+
+                                  {choice.badge !== null && (
+                                    <span className="shrink-0 rounded-sm border px-1.5 text-xs text-muted-foreground">
+                                      {choice.badge}
+                                    </span>
+                                  )}
+                                </span>
+
+                                <TruncatedText className="block truncate text-muted-foreground">
+                                  {choice.name}
+                                </TruncatedText>
                               </span>
-                            )}
-                          </span>
 
-                          <TruncatedText className="block truncate text-muted-foreground">
-                            {choice.name}
-                          </TruncatedText>
-                        </span>
+                              {choice.venue !== null && (
+                                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                                  {choice.venue}
+                                </span>
+                              )}
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </fieldset>
+                  )}
 
-                        {choice.venue !== null && (
-                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                            {choice.venue}
-                          </span>
-                        )}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
+                  {hasListingChoice && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('newListingNote')}
+                    </p>
+                  )}
+
+                  {submitIssue !== null && (
+                    <p role="alert" className="text-sm text-negative">
+                      {submitIssue}
+                    </p>
+                  )}
+                </form>
+
+                {search !== null && error !== null && results === undefined && (
+                  <ErrorState
+                    message={apiErrorMessageOf(
+                      error,
+                      tErrors,
+                      t('searchFailed')
+                    )}
+                    onRetry={refetch}
+                  />
+                )}
+              </>
+            ) : (
+              <FixedIncomeAddSection
+                formId={fixedIncomeFormId}
+                onConfirm={onConfirm}
+                onSubmittingChange={setIsFiSubmitting}
+                onSymbolChange={setFiSymbol}
+              />
             )}
-
-            {hasListingChoice && (
-              <p className="text-xs text-muted-foreground">
-                {t('newListingNote')}
-              </p>
-            )}
-
-            {submitIssue !== null && (
-              <p role="alert" className="text-sm text-negative">
-                {submitIssue}
-              </p>
-            )}
-          </form>
-
-          {search !== null && error !== null && results === undefined && (
-            <ErrorState
-              message={apiErrorMessageOf(error, tErrors, t('searchFailed'))}
-              onRetry={refetch}
-            />
-          )}
+          </div>
         </DialogBody>
 
         <DialogFooter>
@@ -409,10 +608,14 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={isSubmitting}>
-            {selectedChoice === null
-              ? t('submit')
-              : t('submitNamed', { symbol: selectedChoice.symbol })}
+          <SubmitButton form={activeFormId} isPending={isSubmitting}>
+            {mode === 'fixed-income'
+              ? fiSymbol !== ''
+                ? t('submitNamed', { symbol: fiSymbol })
+                : t('submit')
+              : selectedChoice === null
+                ? t('submit')
+                : t('submitNamed', { symbol: selectedChoice.symbol })}
           </SubmitButton>
         </DialogFooter>
       </DialogContent>

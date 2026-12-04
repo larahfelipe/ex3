@@ -2,12 +2,14 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { Pencil, Plus, Trash2, Wallet } from 'lucide-react';
+import Link from 'next/link';
+
+import { Layers, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
-import { STATUS_TONES } from '@/common/constants';
+import { APP_ROUTES, STATUS_TONES } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { InfoNote } from '@/components/info-note';
@@ -92,16 +94,31 @@ export default function Portfolios() {
         title={tNavigation('portfolios')}
         description={t('description')}
         action={
-          <Button
-            ref={newPortfolioButtonRef}
-            size="sm"
-            className="gap-1.5 max-sm:w-full"
-            onClick={openCreateDialog}
-          >
-            <Plus size={16} aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="gap-1.5 max-sm:flex-1"
+            >
+              <Link href={APP_ROUTES.Protected.Consolidated}>
+                <Layers size={16} aria-hidden="true" />
 
-            {t('newPortfolio')}
-          </Button>
+                {t('consolidatedView')}
+              </Link>
+            </Button>
+
+            <Button
+              ref={newPortfolioButtonRef}
+              size="sm"
+              className="gap-1.5 max-sm:flex-1"
+              onClick={openCreateDialog}
+            >
+              <Plus size={16} aria-hidden="true" />
+
+              {t('newPortfolio')}
+            </Button>
+          </div>
         }
       />
 

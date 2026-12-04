@@ -14,6 +14,7 @@ model User {
   lastName       String?
   email          String      @unique
   locale         String?
+  theme          String?
   password       String
   portfolios     Portfolio[]
   sessionVersion Int         @default(0)
@@ -25,7 +26,7 @@ model User {
 }
 
 model Portfolio {
-  id           String              @id @default(uuid())
+  id           String                  @id @default(uuid())
   name         String
   nameKey      String
   baseCurrency String
@@ -33,10 +34,12 @@ model Portfolio {
   transactions Transaction[]
   imports      TransactionImport[]
   targets      AllocationTarget[]
-  user         User?               @relation(fields: [userId], references: [id])
+  assetTargets AssetAllocationTarget[]
+  goals        PortfolioGoal[]
+  user         User?                   @relation(fields: [userId], references: [id])
   userId       String
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
 
   @@unique([userId, nameKey])
   @@index([userId])
@@ -48,11 +51,120 @@ model AllocationTarget {
   portfolioId String
   type        InstrumentType
   share       Decimal        @db.Decimal(38, 18)
+  tolerance   Decimal?       @db.Decimal(38, 18)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
   @@id([portfolioId, type])
   @@map("allocation_targets")
+}
+
+model AssetAllocationTarget {
+  portfolio    Portfolio  @relation(fields: [portfolioId], references: [id])
+  portfolioId  String
+  instrument   Instrument @relation(fields: [instrumentId], references: [id])
+  instrumentId String
+  share        Decimal    @db.Decimal(38, 18)
+  tolerance    Decimal?   @db.Decimal(38, 18)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@id([portfolioId, instrumentId])
+  @@index([instrumentId])
+  @@map("asset_allocation_targets")
+}
+
+enum PortfolioGoalKind {
+  NET_VALUE
+  MONTHLY_INCOME
+}
+
+model PortfolioGoal {
+  id                   String            @id @default(uuid())
+  portfolio            Portfolio         @relation(fields: [portfolioId], references: [id])
+  portfolioId          String
+  name                 String
+  kind                 PortfolioGoalKind
+  targetAmount         Decimal           @db.Decimal(38, 18)
+  currency             String
+  targetDate           DateTime?         @db.Date
+  expectedAnnualReturn Decimal?          @db.Decimal(38, 18)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  @@index([portfolioId])
+  @@map("portfolio_goals")
+}
+
+enum EconomicIndex {
+  CDI
+  SELIC
+  IPCA
+}
+
+model EconomicSeriesPoint {
+  id        String        @id @default(uuid())
+  series    EconomicIndex
+  date      DateTime      @db.Date
+  value     Decimal       @db.Decimal(38, 18)
+  source    String
+  createdAt DateTime      @default(now())
+
+  @@unique([series, date, source])
+  @@map("economic_series_points")
+}
+
+model EconomicSeriesSync {
+  series         EconomicIndex @id
+  source         String
+  fetchedThrough DateTime      @db.Date
+  checkedAt      DateTime
+  updatedAt      DateTime      @updatedAt
+
+  @@map("economic_series_sync")
+}
+
+enum FixedIncomeIndex {
+  PREFIXED
+  CDI_PERCENT
+  CDI_PLUS
+  IPCA_PLUS
+  SELIC_PLUS
+}
+
+model FixedIncomeSpec {
+  instrumentId    String           @id
+  instrument      Instrument       @relation(fields: [instrumentId], references: [id])
+  indexer         FixedIncomeIndex
+  rate            Decimal          @db.Decimal(38, 18)
+  issueDate       DateTime         @db.Date
+  applicationDate DateTime?        @db.Date
+  maturityDate    DateTime?        @db.Date
+  liquidity       String?
+  isTaxExempt     Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@map("fixed_income_specs")
+}
+
+model InstrumentAlias {
+  id           String     @id @default(uuid())
+  oldSymbol    String
+  instrumentId String
+  instrument   Instrument @relation(fields: [instrumentId], references: [id])
+  /// The user who migrated a ticker, or null for catalog-wide aliases. The
+  /// unique index treats nulls as equal (NULLS NOT DISTINCT, set in the
+  /// migration because the schema cannot express it), so each user (or the
+  /// catalog) records at most one alias per (oldSymbol, instrumentId).
+  userId       String?
+  effectiveAt  DateTime   @default(now())
+  createdAt    DateTime   @default(now())
+
+  @@unique([userId, oldSymbol, instrumentId])
+  @@index([instrumentId])
+  @@index([userId, oldSymbol])
+  @@map("instrument_aliases")
 }
 
 enum InstrumentType {
@@ -68,24 +180,27 @@ enum InstrumentType {
 }
 
 model Instrument {
-  id           String         @id @default(uuid())
-  symbol       String
-  name         String
-  type         InstrumentType
-  market       String?
-  currency     String?
-  sector       String?
-  country      String?
+  id              String                  @id @default(uuid())
+  symbol          String
+  name            String
+  type            InstrumentType
+  market          String?
+  currency        String?
+  sector          String?
+  country         String?
   /// The user who registered a private instrument, null for the shared
   /// catalog. The unique index treats nulls as equal (NULLS NOT DISTINCT, set in
   /// the migration because the schema cannot express it), so the catalog holds
   /// one instrument per symbol and each user one private instrument per symbol.
-  ownerId      String?
-  positions    Position[]
-  transactions Transaction[]
-  marketQuotes MarketQuote[]
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  ownerId         String?
+  positions       Position[]
+  transactions    Transaction[]
+  marketQuotes    MarketQuote[]
+  fixedIncomeSpec FixedIncomeSpec?
+  aliases         InstrumentAlias[]
+  assetTargets    AssetAllocationTarget[]
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
 
   @@unique([ownerId, symbol])
   @@map("instruments")
@@ -230,12 +345,28 @@ enum RecurrenceFrequency {
 enum CardBrand {
   VISA
   MASTERCARD
+  ELO
+  AMEX
+  HIPERCARD
+}
+
+enum IncomeCategory {
+  SALARY
+  FREELANCE
+  BUSINESS
+  RENTAL
+  INVESTMENT_WITHDRAWAL
+  GIFT
+  REFUND
+  OTHER
 }
 
 enum FinanceRecordType {
   EXPENSE
   INSTALLMENT_PLAN
   RECURRING_EXPENSE
+  INCOME_ENTRY
+  RECURRING_INCOME
 }
 
 enum FinanceEventType {
@@ -246,6 +377,8 @@ enum FinanceEventType {
   PAYMENT_RECORDED
   PAYMENT_CORRECTED
   PAYMENT_VOIDED
+  RECEIPT_RECORDED
+  RECEIPT_VOIDED
   RESCHEDULED
 }
 
@@ -366,6 +499,8 @@ model CreditCard {
   brand             CardBrand
   closingDay        Int
   dueDay            Int
+  creditLimit       Decimal?           @db.Decimal(38, 18)
+  currency          String             @default("BRL")
   deletedAt         DateTime?
   expenses          Expense[]
   installmentPlans  InstallmentPlan[]
@@ -376,6 +511,91 @@ model CreditCard {
 
   @@index([userId])
   @@map("credit_cards")
+}
+
+model IncomeEntry {
+  id                String           @id @default(uuid())
+  description       String
+  category          IncomeCategory
+  subcategory       String?
+  amount            Decimal          @db.Decimal(38, 18)
+  currency          String
+  expectedDate      DateTime         @db.Date
+  receivedAmount    Decimal          @default(0) @db.Decimal(38, 18)
+  receivedOn        DateTime?        @db.Date
+  account           String?
+  notes             String?
+  cancelledAt       DateTime?
+  recurringIncome   RecurringIncome? @relation(fields: [recurringIncomeId], references: [id])
+  recurringIncomeId String?
+  occurrenceDate    DateTime?        @db.Date
+  isCustomized      Boolean          @default(false)
+  receipts          IncomeReceipt[]
+  userId            String
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@unique([recurringIncomeId, occurrenceDate])
+  @@index([userId, expectedDate])
+  @@map("income_entries")
+}
+
+model IncomeReceipt {
+  id            String      @id @default(uuid())
+  amount        Decimal     @db.Decimal(38, 18)
+  receivedOn    DateTime    @db.Date
+  notes         String?
+  voidedAt      DateTime?
+  incomeEntry   IncomeEntry @relation(fields: [incomeEntryId], references: [id])
+  incomeEntryId String
+  userId        String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([incomeEntryId])
+  @@index([userId, receivedOn])
+  @@map("income_receipts")
+}
+
+model RecurringIncome {
+  id               String              @id @default(uuid())
+  description      String
+  category         IncomeCategory
+  subcategory      String?
+  amount           Decimal             @db.Decimal(38, 18)
+  isVariable       Boolean             @default(false)
+  currency         String
+  frequency        RecurrenceFrequency
+  startDate        DateTime            @db.Date
+  endDate          DateTime?           @db.Date
+  account          String?
+  notes            String?
+  generatedThrough DateTime            @db.Date
+  cancelledAt      DateTime?
+  occurrences      IncomeEntry[]
+  userId           String
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([userId])
+  @@map("recurring_incomes")
+}
+
+model CategoryBudget {
+  id               String          @id @default(uuid())
+  userId           String
+  category         ExpenseCategory
+  currency         String
+  month            String
+  amount           Decimal         @db.Decimal(38, 18)
+  rollover         Boolean         @default(false)
+  rolloverNegative Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([userId, category, currency, month])
+  @@index([userId, month])
+  @@map("category_budgets")
 }
 
 model FinanceEvent {

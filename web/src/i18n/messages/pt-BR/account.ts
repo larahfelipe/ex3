@@ -22,8 +22,10 @@ export default {
   preferences: {
     title: 'Preferências',
     description:
-      'O idioma da interface, que também escreve datas, números e valores',
+      'Idioma e aparência da interface, salvos na sua conta entre dispositivos',
     languageHint:
-      'Vale na hora e fica salvo na sua conta, para valer em todo dispositivo em que você entrar.'
+      'Vale na hora e fica salvo na sua conta, para valer em todo dispositivo em que você entrar.',
+    themeHint:
+      'Escolha entre escuro, claro ou seguir automaticamente a preferência do sistema.'
   }
 } as const;

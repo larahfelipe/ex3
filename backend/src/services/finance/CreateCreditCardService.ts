@@ -31,6 +31,9 @@ export class CreateCreditCardService {
 namespace CreateCreditCardService {
   export type DTO = Record<'userId' | 'name' | 'lastFourDigits', string> &
     Record<'brand', CardBrand> &
-    Record<'closingDay' | 'dueDay', number>;
+    Record<'closingDay' | 'dueDay', number> & {
+      creditLimit?: string | null;
+      currency?: string;
+    };
   export type Result = Record<'id' | 'message', string>;
 }

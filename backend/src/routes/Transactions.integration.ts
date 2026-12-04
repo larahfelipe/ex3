@@ -537,7 +537,7 @@ describe('transactions', () => {
     it('rejects a malformed filter or page', async () => {
       const { list } = await seedLedger();
       const malformedQueries: Array<Record<string, string | number>> = [
-        { type: 'SPLIT' },
+        { type: 'ADJUSTMENT' },
         { symbol: ' ' },
         { broker: ' ' },
         { dateFrom: '2026-01-05' },
@@ -1462,7 +1462,13 @@ describe('transactions', () => {
         await signInWithPortfolio(FIXTURE_USER_EMAIL);
       const asset = await createAsset({ portfolioId: portfolio.id });
 
-      for (const type of ['', '   ', 'HOLD', 'BUYS', TransactionTypes.SPLIT]) {
+      for (const type of [
+        '',
+        '   ',
+        'HOLD',
+        'BUYS',
+        TransactionTypes.ADJUSTMENT
+      ]) {
         const res = await client
           .post(CREATE_TRANSACTION_ROUTE)
           .set(bearer(accessToken))

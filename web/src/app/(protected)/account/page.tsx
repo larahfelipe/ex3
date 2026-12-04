@@ -10,6 +10,7 @@ import { FormField } from '@/components/form-field';
 import { LanguageSelect } from '@/components/language-select';
 import { PageHeader } from '@/components/page-header';
 import { SectionHeader } from '@/components/section-header';
+import { ThemeSelect } from '@/components/theme-select';
 import { Button, Card, CardContent } from '@/components/ui';
 import { useCurrentUser, useSignOut } from '@/hooks/use-user';
 
@@ -23,6 +24,7 @@ export default function Account() {
   const t = useTranslations('account');
   const tNavigation = useTranslations('navigation');
   const tLanguage = useTranslations('common.language');
+  const tTheme = useTranslations('common.theme');
 
   const profileHeadingId = useId();
   const securityHeadingId = useId();
@@ -95,13 +97,22 @@ export default function Account() {
             description={t('preferences.description')}
           />
 
-          <CardContent>
+          <CardContent className="space-y-5">
             <FormField
               label={tLanguage('label')}
               hint={t('preferences.languageHint')}
             >
               {({ id, 'aria-describedby': describedBy }) => (
                 <LanguageSelect id={id} aria-describedby={describedBy} />
+              )}
+            </FormField>
+
+            <FormField
+              label={tTheme('label')}
+              hint={t('preferences.themeHint')}
+            >
+              {({ id, 'aria-describedby': describedBy }) => (
+                <ThemeSelect id={id} aria-describedby={describedBy} />
               )}
             </FormField>
           </CardContent>

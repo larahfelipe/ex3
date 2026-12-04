@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import type { BudgetAlert } from '@/app/api/v1/finances';
 import { NavigationHeader } from '@/components/sidebar';
+import type { Locale } from '@/i18n/config';
 import { calendarDayOf, currentInstant } from '@/lib/dates';
 import { queryKeys } from '@/lib/react-query';
 import {
@@ -13,7 +15,7 @@ import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import { withRouter } from '@/test/router';
 
-import { NotificationItem } from './notifications-popover';
+import { BudgetAlertItem, NotificationItem } from './notifications-popover';
 
 const TODAY = '2026-11-16';
 
@@ -113,7 +115,10 @@ describe('the phone header', () => {
   });
 
   it('shows no badge when every notification is read', () => {
-    assert.match(textOf(phoneHeaderWith([])), /EX3NotificaçõesSair$/);
+    const text = textOf(phoneHeaderWith([]));
+
+    assert.match(text, /NotificaçõesSair$/);
+    assert.doesNotMatch(text, /\d+Notificações/);
   });
 
   it('ends with a sign-out button, named for a screen reader and enabled', () => {
@@ -123,5 +128,60 @@ describe('the phone header', () => {
       markup,
       /<button type="button" aria-disabled="false"[^>]*>(?:(?!<button).)*<span class="sr-only">Sair<\/span><\/button><\/div><\/header>$/
     );
+  });
+});
+
+const budgetAlertOf = (
+  kind: BudgetAlert['kind'],
+  usagePercent: BudgetAlert['usagePercent']
+): BudgetAlert => ({
+  key: `budget:FOOD:2026-11:BRL:${kind}`,
+  kind,
+  category: 'FOOD',
+  currency: 'BRL',
+  month: '2026-11',
+  effectiveLimit: '1000.00',
+  spent: '1000.00',
+  usagePercent
+});
+
+const budgetItemOf = (alert: BudgetAlert, locale: Locale = 'pt-BR') =>
+  renderWithIntl(
+    <ul>
+      <BudgetAlertItem alert={alert} onOpen={noop} />
+    </ul>,
+    locale
+  );
+
+describe('a budget alert', () => {
+  it('renders a BUDGET_REACHED alert with localized 100% status and distinct tone', () => {
+    const ptMarkup = budgetItemOf(budgetAlertOf('BUDGET_REACHED', '1.00'));
+
+    assert.match(
+      ptMarkup,
+      /href="\/finances\/budgets\?month=2026-11&amp;currency=BRL"/
+    );
+    assert.match(ptMarkup, /text-primary/);
+    assert.equal(textOf(ptMarkup), 'AlimentaçãoOrçamento atingido (100%)100%');
+
+    const enMarkup = budgetItemOf(
+      budgetAlertOf('BUDGET_REACHED', '1.00'),
+      'en-US'
+    );
+
+    assert.equal(textOf(enMarkup), 'FoodBudget reached (100%)100%');
+  });
+
+  it('distinguishes BUDGET_WARNING and BUDGET_EXCEEDED statuses and tones', () => {
+    const warningMarkup = budgetItemOf(budgetAlertOf('BUDGET_WARNING', '0.85'));
+    const exceededMarkup = budgetItemOf(
+      budgetAlertOf('BUDGET_EXCEEDED', '1.25')
+    );
+
+    assert.match(warningMarkup, /text-warning/);
+    assert.equal(textOf(warningMarkup), 'AlimentaçãoPróximo do limite85%');
+
+    assert.match(exceededMarkup, /text-negative/);
+    assert.equal(textOf(exceededMarkup), 'AlimentaçãoOrçamento excedido125%');
   });
 });

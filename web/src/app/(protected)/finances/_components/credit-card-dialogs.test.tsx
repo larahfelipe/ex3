@@ -65,4 +65,19 @@ describe('a credit card', () => {
       ['dueDay', 'Escolha um dia de vencimento diferente do dia de fechamento']
     ]);
   });
+
+  it('accepts Elo, American Express and Hipercard with optional credit limit and currency', () => {
+    for (const brand of ['ELO', 'AMEX', 'HIPERCARD'] as const) {
+      const parsed = schema.parse({
+        ...CARD,
+        brand,
+        creditLimit: '8500.00',
+        currency: 'BRL'
+      });
+
+      assert.equal(parsed.brand, brand);
+      assert.equal(parsed.creditLimit, '8500.00');
+      assert.equal(parsed.currency, 'BRL');
+    }
+  });
 });

@@ -75,5 +75,37 @@ export default {
   language: {
     label: 'Idioma',
     failed: 'Não foi possível mudar o idioma. Tente novamente.'
+  },
+  theme: {
+    label: 'Tema',
+    failed: 'Não foi possível salvar o tema. Tente novamente.',
+    options: {
+      dark: 'Escuro',
+      light: 'Claro',
+      system: 'Sistema'
+    }
+  },
+  privacy: {
+    hide: 'Ocultar valores',
+    show: 'Mostrar valores',
+    hideShort: 'Privacidade',
+    showShort: 'Mostrar valores',
+    shortcut: 'Alt+P',
+    hiddenValue: 'Valor oculto pelo modo de privacidade'
+  },
+  commandPalette: {
+    title: 'Busca rápida',
+    description: 'Navegue para telas, ativos, contas ou ações rápidas',
+    trigger: 'Buscar',
+    shortcut: 'Ctrl+K',
+    placeholder: 'Ir para página, ativo, conta ou ação...',
+    empty: 'Nenhum resultado para “{query}”',
+    switchTheme: 'Usar tema {theme}',
+    groups: {
+      navigation: 'Navegação',
+      positions: 'Ativos em carteira',
+      bills: 'Contas em aberto',
+      actions: 'Ações rápidas'
+    }
   }
 } as const;

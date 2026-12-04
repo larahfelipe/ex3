@@ -75,13 +75,14 @@ export class UserRepository {
   }
 
   async update(params: UserRepository.UpdateParams) {
-    const { id, names, locale, password } = params;
+    const { id, names, locale, theme, password } = params;
 
     return this.prismaClient.user.update({
       where: { id },
       data: {
         ...names,
         ...(locale && { locale }),
+        ...(theme && { theme }),
         ...(password && {
           password: await this.bcrypt.hash(password),
           sessionVersion: { increment: 1 }
@@ -124,8 +125,20 @@ export class UserRepository {
       await transactionClient.allocationTarget.deleteMany({
         where: ownedByUser
       });
+      await transactionClient.assetAllocationTarget.deleteMany({
+        where: ownedByUser
+      });
+      await transactionClient.portfolioGoal.deleteMany({
+        where: ownedByUser
+      });
       await transactionClient.marketQuote.deleteMany({
         where: { instrument: { ownerId: id } }
+      });
+      await transactionClient.fixedIncomeSpec.deleteMany({
+        where: { instrument: { ownerId: id } }
+      });
+      await transactionClient.instrumentAlias.deleteMany({
+        where: { OR: [{ userId: id }, { instrument: { ownerId: id } }] }
       });
       await transactionClient.instrument.deleteMany({ where: { ownerId: id } });
       await transactionClient.portfolio.deleteMany({ where: { userId: id } });
@@ -140,6 +153,18 @@ export class UserRepository {
         where: { userId: id }
       });
       await transactionClient.recurringExpense.deleteMany({
+        where: { userId: id }
+      });
+      await transactionClient.incomeReceipt.deleteMany({
+        where: { userId: id }
+      });
+      await transactionClient.incomeEntry.deleteMany({
+        where: { userId: id }
+      });
+      await transactionClient.recurringIncome.deleteMany({
+        where: { userId: id }
+      });
+      await transactionClient.categoryBudget.deleteMany({
         where: { userId: id }
       });
       await transactionClient.creditCard.deleteMany({ where: { userId: id } });
@@ -163,6 +188,7 @@ namespace UserRepository {
   export type UpdateParams = Pick<User, 'id'> & {
     names: Pick<User, 'name' | 'firstName' | 'lastName'> | null;
     locale: User['locale'];
+    theme: User['theme'];
     password: string | null;
   };
 }

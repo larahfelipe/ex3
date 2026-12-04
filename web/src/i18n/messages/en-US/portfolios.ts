@@ -4,6 +4,7 @@ export default {
   description:
     'The active portfolio is the one the overview and the assets show',
   newPortfolio: 'New portfolio',
+  consolidatedView: 'Consolidated view',
   listTitle: 'Your portfolios',
   loadFailed: "Couldn't load your portfolios",
   loading: 'Loading your portfolios',

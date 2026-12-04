@@ -140,7 +140,10 @@ const REFUSAL_REASONS = {
 const RECORDING_RANK: Partial<Record<TransactionType, number>> = {
   BUY: 0,
   BONUS: 0,
-  SELL: 1
+  TRANSFER_IN: 0,
+  SPLIT: 0,
+  SELL: 1,
+  TRANSFER_OUT: 1
 };
 const INCOME_RANK = 2;
 

@@ -1261,3 +1261,52 @@ the second. The margin is wide on purpose: the test must fail when the
 verification is removed, not when the host is busy. Removing it was tried, and
 the test failed at 10.0 ms against 70.3 ms. Rehashing is tested with a digest of another cost, a wrong password that leaves it
 alone, and a password changed between the verification and the write.
+
+## Expanded capabilities coverage — 2026-12-03
+
+### Backend unit suites
+
+| Suite | Covers |
+| --- | --- |
+| `domain/BrazilianCalendar.test.ts` | ANBIMA national holidays (fixed + Easter-derived Carnaval, Good Friday, Corpus Christi; Consciência Negra from 2024+), 252 business days across a calendar year, `previousBrazilianBusinessDay`, shared IPCA business-day pro-rata factor |
+| `domain/FixedIncomeCurve.test.ts` | DU/252 prefixed 12% p.a. compounding (`1.12` within `1e-9`), zero accrual on Carnaval/Corpus Christi, D−1 CDI/Selic accrual producing `dayChange > 0`, missing index `isPartial`/`lastIndexDate`, unpublished IPCA last-known estimate (`isEstimated`), FIFO multi-lot regressive IR brackets |
+| `domain/EconomicBenchmarks.test.ts` | `series:CDI`/`SELIC`/`IPCA` namespace parsing, intra-month IPCA pro-rata parity with `FixedIncomeCurve`, short-window (`1W`/`1M`) real-return deflation with estimated IPCA (`inflationAvailableThrough`, `inflationEstimated`) |
+| `domain/ConsolidatedPortfolio.test.ts` | Cross-portfolio merging, `resolveDefaultBaseCurrency` frequency winner and alphabetical tie-breaker, concentration metrics (`largestPosition`, `topFiveShare`, `hhi`) |
+| `domain/PortfolioPerformance.test.ts` | Market-close transfer cash-flow valuation keeping TWR neutral for `TRANSFER_IN` (below/above market) and `TRANSFER_OUT` (`unitPrice = 0`), plus reverse-split fraction proceeds |
+| `domain/PositionLedger.test.ts` | Reverse-split whole-unit flooring, proportional cost allocation and realized P&L with auction proceeds, zero-whole-share liquidation |
+| `domain/AllocationTargets.test.ts` | Shared class and per-asset target comparison core, tolerance bands including exact boundary, untargeted holdings / unheld targets, `splitContributionByAsset` minor-unit rounding without overshooting |
+| `domain/PortfolioGoals.test.ts` | Linear and compound `requiredMonthlyContribution`, `simulateGoalProjection` (0% vs positive return, already achieved, unachievable), multi-currency `NET_VALUE` conversion |
+| `domain/FinanceIncome.test.ts` | Per-receipt month attribution in `projectCashFlow`, `overdueCarryIn` shifting month-0 cumulative projection, `startsFromZero: true`, partial settlement |
+| `domain/FinanceBudgets.test.ts` | `REACHED` (100%) and `EXCEEDED` (>100%) statuses and alerts, 3-month chained rollover, `rolloverNegative` carry vs. clamp, credit card purchase-date attribution |
+| `domain/CardStatementSummary.test.ts` | `limitUsageRatio`, statement grouping/status, currency-safe statement payment summaries |
+| `domain/NetWorth.test.ts` | Consolidated assets minus converted open liabilities, incomplete FX flags, negative net worth |
+| `infra/market-data/BcbSgsProvider.test.ts` | BCB SGS chunked fetching, payload validation, unavailable pause |
+| `infra/database/ExpensePaymentHelpers.test.ts` | Shared payment recording helper reused by single expense payment and credit card statement batch payment |
+| `services/market-data/GetEconomicSeriesService.test.ts` | Negative cache (`EconomicSeriesSync`) and business-day/IPCA-lag gap detection ensuring at most one provider call across repeated requests with expected gaps |
+| `services/portfolio/GetPortfolioPerformanceService.test.ts` | Homonymous catalog instrument precedence over bare `CDI` vs. explicit `series:CDI`, and lookback IPCA fetching for short real-return windows |
+| `validation/schema/{asset,portfolio,transaction}/*.test.ts` | Fixed-income 16-char vs. 6-char symbols, positive rate, BRL-only currency, date ordering, `series:` benchmarks, `expectedAnnualReturn` bounds, goal simulation schema, `TRANSFER_IN` positive price, `fractionProceeds` normalization |
+
+### Backend integration suites
+
+| Suite | Covers |
+| --- | --- |
+| `routes/Capabilities.integration.ts` | End-to-end flows across fixed income, benchmarks, consolidation, aliases/imports, goals/asset targets, personal finances, theme and net worth |
+| `routes/FixedIncome.integration.ts` | 16-char fixed-income creation, D−1 CDI accrual, `PATCH /v1/asset/:symbol` curve updates, FIFO lot tax regression, `series:` benchmarks, estimated short-window real return, homonymous catalog `CDI`, 400/404/409/422 negative and cross-user isolation checks |
+| `routes/PortfolioExpansion.integration.ts` | Multi-portfolio consolidation + concentration + default currency, `/v1/net-worth` parity, neutral-TWR transfers, reverse-split flooring/proceeds, catalog alias migration + LGPD account deletion (`instrumentAlias` & `incomeReceipt` count = 0), compound/multi-currency goals + `/v1/portfolio/goals/simulate`, asset targets + `scope=asset` split, 400/404/409 checks |
+| `routes/FinanceExpansion.integration.ts` | Partial receipts across months in cash flow, receipt voiding (`DELETE .../receipts/:receiptId`) + `FinanceEvent`, `overdueCarryIn`, recurring occurrence cancel, exact 100% `BUDGET_REACHED` in budgets & notifications, credit card purchase-date budget attribution, 3-month chained rollover + `rolloverNegative`, card `limitUsageRatio` & batch statement pay, 400/404/409/422 checks |
+
+### Web unit & component suites
+
+| Suite | Covers |
+| --- | --- |
+| `lib/theme.test.ts` | SSR theme class resolution, media-qualified `themeColorOf`, `node:vm` execution of `themeInitScript()` for dark/light OS and fallback |
+| `providers/privacy-provider.test.tsx` | `Option+P` (`key: 'π', code: 'KeyP'`), `Alt+P`, ignoring editable inputs, `localStorage` persistence |
+| `components/financial.test.tsx` | Privacy masking via `Money`, `ProfitLoss`, `useFormat()` (`formatMoney`/`formatCompactMoney` vs. `formatPercent`/`formatPublicMoney`), `<Price sensitive>` vs. market quotes, `<Metric as="div">` without `<dt>`/`<dd>` |
+| `components/command-palette.test.tsx` | WAI-ARIA `listbox`/`group`/`option` structure (no `ul`/`li`/`button`), localized bill due dates, keyboard navigation (`aria-activedescendant`), focus return to opener after `Escape` |
+| `components/notifications-popover.test.tsx` | `BUDGET_WARNING`, `BUDGET_REACHED` (100%), `BUDGET_EXCEEDED` and statement alert rendering |
+| `components/benchmark-picker.test.ts` | `series:` prefix handling, ticker normalization and labels |
+| `lib/transaction-effect.test.ts` | `TRANSFER_IN`/`TRANSFER_OUT`, reverse-split fraction proceeds and split ratio formatting |
+| `(overview)/_components/goal-form-schema.test.ts` | Goal annual return percent/fraction conversions, multi-currency validation and simulator schema |
+| `net-worth/_components/net-worth-view.test.tsx` | Verifies liability links render without `<dt>`/`<dd>` tags outside `<dl>` |
+| `finances/_components/{income-view,budgets-view,cards-view}.test.tsx` | Income pagination, recurring cancel vs. delete, form field `aria-invalid` validation, budget `rolloverNegative` & `REACHED` rendering, pay-statement dialog semantic markup without stray `dt`/`dd` |
+

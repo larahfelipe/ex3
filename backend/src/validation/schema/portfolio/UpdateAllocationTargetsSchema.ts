@@ -16,13 +16,23 @@ const TARGET_SHARE_PATTERN = new RegExp(
 
 const INSTRUMENT_TYPE_COUNT = Object.keys(InstrumentTypes).length;
 
-const targetShareSchema = z
+export const targetShareSchema = z
   .string('Target share must be a decimal string')
   .regex(
     TARGET_SHARE_PATTERN,
     `Target share must be a fraction from 0 to 1 with at most ${TARGET_SHARE_DECIMALS} decimal places`
   )
   .regex(NONZERO_DIGIT, 'Target share must be greater than zero');
+
+export const targetToleranceSchema = z
+  .string('Tolerance must be a decimal string')
+  .regex(
+    TARGET_SHARE_PATTERN,
+    `Tolerance must be a fraction from 0 to 1 with at most ${TARGET_SHARE_DECIMALS} decimal places`
+  )
+  .regex(NONZERO_DIGIT, 'Tolerance must be greater than zero')
+  .nullable()
+  .optional();
 
 export const UpdateAllocationTargetsSchema = z
   .object({
@@ -31,7 +41,8 @@ export const UpdateAllocationTargetsSchema = z
       .array(
         z.object({
           type: InstrumentAttributesSchema.shape.type,
-          share: targetShareSchema
+          share: targetShareSchema,
+          tolerance: targetToleranceSchema
         }),
         'Targets must be a list'
       )

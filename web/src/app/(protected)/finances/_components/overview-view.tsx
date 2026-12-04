@@ -31,6 +31,8 @@ import {
   TruncatedText
 } from '@/components/ui';
 import {
+  useBudgets,
+  useCashFlow,
   useCreditCards,
   useFinanceSettings,
   useFinanceSummary,
@@ -510,6 +512,64 @@ const CommitmentSummaries: FC<
   );
 };
 
+const CashFlowAndBudgetsHighlights: FC<
+  Record<'currency' | 'month', string>
+> = ({ currency, month }) => {
+  const t = useTranslations('financeOverview.highlights');
+  const { formatPercent } = useFormat();
+  const cashFlowQuery = useCashFlow({ currency, months: 1 });
+  const budgetsQuery = useBudgets({ month, currency });
+
+  const currentCashFlow = cashFlowQuery.data?.months[0];
+  const hasCashFlow =
+    currentCashFlow !== undefined &&
+    isNonzeroDecimal(currentCashFlow.plannedIncome);
+  const budgets = budgetsQuery.data;
+  const hasBudgets = budgets !== undefined && budgets.budgets.length > 0;
+
+  if (!hasCashFlow && !hasBudgets) return null;
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {hasCashFlow && currentCashFlow && (
+        <LinkedMetric
+          label={t('monthlyBalance')}
+          href={APP_ROUTES.Protected.FinanceIncome}
+          tone={Number(currentCashFlow.netPlanned) < 0 ? 'negative' : undefined}
+          detail={
+            currentCashFlow.savingsRate !== null
+              ? t('savingsRateDetail', {
+                  rate: formatPercent(currentCashFlow.savingsRate)
+                })
+              : undefined
+          }
+        >
+          <Money value={currentCashFlow.netPlanned} currency={currency} />
+        </LinkedMetric>
+      )}
+
+      {hasBudgets && budgets && (
+        <LinkedMetric
+          label={t('monthlyBudgets')}
+          href={`${APP_ROUTES.Protected.FinanceBudgets}?${new URLSearchParams({ month, currency })}`}
+          tone={
+            budgets.alerts.some(({ kind }) => kind === 'BUDGET_EXCEEDED')
+              ? 'negative'
+              : undefined
+          }
+          detail={
+            budgets.alerts.length > 0
+              ? t('budgetAlertsCount', { count: budgets.alerts.length })
+              : t('budgetAllOk', { count: budgets.budgets.length })
+          }
+        >
+          <Money value={budgets.totals.spent} currency={currency} />
+        </LinkedMetric>
+      )}
+    </div>
+  );
+};
+
 const SummaryContent: FC<
   Record<'summary', Summary> &
     Record<'onEditReminders' | 'onManageCards', VoidFunction>
@@ -599,6 +659,8 @@ const SummaryContent: FC<
       )}
 
       <MonthMetrics summary={summary} />
+
+      <CashFlowAndBudgetsHighlights currency={currency} month={month} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <div className="xl:col-span-3">

@@ -6,6 +6,8 @@ const PERCENT_FRACTION_DIGITS = 2;
 
 const UNIT_AMOUNT_SIGNIFICANT_DIGITS = 4;
 
+const UNIT_CHANGE_SIGNIFICANT_DIGITS = 2;
+
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
 const numberFormatOf = (locale: Locale, options?: Intl.NumberFormatOptions) => {
@@ -104,6 +106,18 @@ export const formatUnitAmount = (
     roundingPriority: 'morePrecision'
   });
 
+export const formatUnitChange = (
+  locale: Locale,
+  amount: DecimalString,
+  currency: string,
+  options?: Intl.NumberFormatOptions
+) =>
+  formatMoney(locale, amount, currency, {
+    maximumSignificantDigits: UNIT_CHANGE_SIGNIFICANT_DIGITS,
+    roundingPriority: 'morePrecision',
+    ...options
+  });
+
 export const formatDecimal = (
   locale: Locale,
   value: DecimalString,
@@ -179,6 +193,12 @@ const SIGNED_VALUE_TONES: Record<ValueSign, string> = {
 
 export const signedValueTone = (value: DecimalString) =>
   SIGNED_VALUE_TONES[signOf(value)];
+
+export const capitalizeFirst = (text: string): string => {
+  if (text.length === 0) return text;
+
+  return text[0].toLocaleUpperCase() + text.slice(1);
+};
 
 export const updateUrlQuery = (params: URLSearchParams) =>
   window.history.pushState(

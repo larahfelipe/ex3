@@ -6,6 +6,8 @@ import { useTranslations } from 'use-intl';
 import { z } from 'zod';
 
 import type {
+  AssetContributionShare,
+  ContributionScope,
   ContributionShare,
   GetAllocationContributionResponseData
 } from '@/app/api/v1/portfolio';
@@ -26,6 +28,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  SegmentedControl,
+  SegmentedControlItem,
   Skeleton,
   Table,
   TableBody,
@@ -52,7 +56,12 @@ import type { DecimalString } from '@/types';
 
 type ContributionSplitDialogProps = Record<'portfolio', Portfolio> &
   Record<'baseCurrency', string> &
-  Record<'onClose', VoidFunction>;
+  Record<'onClose', VoidFunction> &
+  Partial<{
+    initialScope: ContributionScope;
+    hasClassTargets: boolean;
+    hasAssetTargets: boolean;
+  }>;
 
 type ContributionInput = Record<'amount', string>;
 
@@ -72,22 +81,30 @@ const contributionSchemaFor = (t: Translator<'validation'>) =>
       .refine(isNonzeroDecimal, t('amount.notPositive'))
   });
 
-const byContributionDescending = (
-  { contribution: left = '0' }: ContributionShare,
-  { contribution: right = '0' }: ContributionShare
+const byContributionDescending = <
+  Row extends Partial<Record<'contribution', DecimalString>>
+>(
+  { contribution: left = '0' }: Row,
+  { contribution: right = '0' }: Row
 ) => compareDecimals(right, left);
 
 export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
   const t = useTranslations('investments');
   const { formatMoney, formatPercent } = useFormat();
-  const { baseCurrency, amount, totalValueAfter, byType } = split;
+  const { baseCurrency, amount, totalValueAfter, byType, byAsset } = split;
+  const isAssetScope = byAsset !== undefined && byAsset.length > 0;
 
   if (totalValueAfter === undefined)
     return <InfoNote>{t('allocation.contribution.unpriced')}</InfoNote>;
 
-  const caption = t('allocation.contribution.caption', {
-    amount: formatMoney(amount, baseCurrency)
-  });
+  const caption = t(
+    isAssetScope
+      ? 'allocation.contribution.captionByAsset'
+      : 'allocation.contribution.caption',
+    {
+      amount: formatMoney(amount, baseCurrency)
+    }
+  );
 
   return (
     <div className="space-y-3">
@@ -98,7 +115,13 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
 
         <TableHeader>
           <TableRow>
-            <TableHead>{t('allocation.contribution.class')}</TableHead>
+            <TableHead>
+              {t(
+                isAssetScope
+                  ? 'allocation.contribution.asset'
+                  : 'allocation.contribution.class'
+              )}
+            </TableHead>
 
             <TableHead className="text-right">
               {t('allocation.contribution.share')}
@@ -111,33 +134,65 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
         </TableHeader>
 
         <TableBody>
-          {byType
-            .toSorted(byContributionDescending)
-            .map(({ type, target, contribution, allocationAfter }) => (
-              <TableRow key={type}>
-                <TableRowHeader>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="font-medium">
-                      {t(`instrumentTypes.${type}`)}
-                    </span>
+          {isAssetScope
+            ? byAsset
+                .toSorted(byContributionDescending<AssetContributionShare>)
+                .map(
+                  ({ symbol, name, target, contribution, allocationAfter }) => (
+                    <TableRow key={symbol}>
+                      <TableRowHeader>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="font-medium">{symbol}</span>
 
-                    <span className="text-xs text-muted-foreground">
-                      {t('allocation.contribution.targetOf', {
-                        share: formatPercent(target)
-                      })}
-                    </span>
-                  </div>
-                </TableRowHeader>
+                          <span className="text-xs text-muted-foreground">
+                            {name}
+                          </span>
 
-                <TableCell className="text-right font-medium">
-                  <Money value={contribution} currency={baseCurrency} />
-                </TableCell>
+                          <span className="text-xs text-muted-foreground">
+                            {t('allocation.contribution.targetOf', {
+                              share: formatPercent(target)
+                            })}
+                          </span>
+                        </div>
+                      </TableRowHeader>
 
-                <TableCell className="text-right">
-                  <Percentage value={allocationAfter} />
-                </TableCell>
-              </TableRow>
-            ))}
+                      <TableCell className="text-right font-medium">
+                        <Money value={contribution} currency={baseCurrency} />
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <Percentage value={allocationAfter} />
+                      </TableCell>
+                    </TableRow>
+                  )
+                )
+            : byType
+                .toSorted(byContributionDescending<ContributionShare>)
+                .map(({ type, target, contribution, allocationAfter }) => (
+                  <TableRow key={type}>
+                    <TableRowHeader>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="font-medium">
+                          {t(`instrumentTypes.${type}`)}
+                        </span>
+
+                        <span className="text-xs text-muted-foreground">
+                          {t('allocation.contribution.targetOf', {
+                            share: formatPercent(target)
+                          })}
+                        </span>
+                      </div>
+                    </TableRowHeader>
+
+                    <TableCell className="text-right font-medium">
+                      <Money value={contribution} currency={baseCurrency} />
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <Percentage value={allocationAfter} />
+                    </TableCell>
+                  </TableRow>
+                ))}
         </TableBody>
       </Table>
 
@@ -155,6 +210,9 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
 export const ContributionSplitDialog: FC<ContributionSplitDialogProps> = ({
   portfolio,
   baseCurrency,
+  initialScope = 'type',
+  hasClassTargets = true,
+  hasAssetTargets = false,
   onClose
 }) => {
   const t = useTranslations('investments.allocation.contribution');
@@ -164,8 +222,10 @@ export const ContributionSplitDialog: FC<ContributionSplitDialogProps> = ({
   const tActions = useTranslations('common.actions');
   const format = useFormat();
   const formId = useId();
+  const scopeName = useId();
+  const [scope, setScope] = useState<ContributionScope>(initialScope);
   const [amount, setAmount] = useState<DecimalString | null>(null);
-  const contributionQuery = useAllocationContribution(portfolio, amount);
+  const contributionQuery = useAllocationContribution(portfolio, amount, scope);
   const schema = useMemo(
     () => contributionSchemaFor(tValidation),
     [tValidation]
@@ -222,6 +282,32 @@ export const ContributionSplitDialog: FC<ContributionSplitDialogProps> = ({
         </DialogHeader>
 
         <DialogBody>
+          {hasClassTargets && hasAssetTargets && (
+            <fieldset className="mb-4">
+              <legend className="sr-only">{t('scopeLabel')}</legend>
+
+              <SegmentedControl className="grid w-full grid-cols-2">
+                <SegmentedControlItem
+                  name={scopeName}
+                  value="type"
+                  checked={scope === 'type'}
+                  onChange={() => setScope('type')}
+                >
+                  {t('scopes.type')}
+                </SegmentedControlItem>
+
+                <SegmentedControlItem
+                  name={scopeName}
+                  value="asset"
+                  checked={scope === 'asset'}
+                  onChange={() => setScope('asset')}
+                >
+                  {t('scopes.asset')}
+                </SegmentedControlItem>
+              </SegmentedControl>
+            </fieldset>
+          )}
+
           <form
             id={formId}
             noValidate

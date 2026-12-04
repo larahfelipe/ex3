@@ -25,14 +25,15 @@ export class UpdateAssetController implements Controller {
   async handle(req: ControllerRequest, res: Response) {
     const { user, body, params } = req;
 
-    const { oldSymbol, newSymbol, portfolioId } = await validate(
+    const { oldSymbol, newSymbol, fixedIncome, portfolioId } = await validate(
       UpdateAssetSchema,
       { ...fieldsOf(body), oldSymbol: params.symbol }
     );
 
     const result = await this.updateAssetService.execute({
       oldSymbol,
-      newSymbol,
+      ...(newSymbol !== undefined && { newSymbol }),
+      ...(fixedIncome !== undefined && { fixedIncome }),
       portfolioId,
       userId: user.id
     });

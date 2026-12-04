@@ -45,7 +45,10 @@ export default {
   },
   cardBrands: {
     VISA: 'Visa',
-    MASTERCARD: 'Mastercard'
+    MASTERCARD: 'Mastercard',
+    ELO: 'Elo',
+    AMEX: 'American Express',
+    HIPERCARD: 'Hipercard'
   },
   frequencies: {
     WEEKLY: 'Semanal',
@@ -93,6 +96,8 @@ export default {
     PAYMENT_RECORDED: 'Pagamento registrado',
     PAYMENT_CORRECTED: 'Pagamento corrigido',
     PAYMENT_VOIDED: 'Pagamento estornado',
+    RECEIPT_RECORDED: 'Recebimento registrado',
+    RECEIPT_VOIDED: 'Recebimento estornado',
     RESCHEDULED: 'Reagendamento'
   },
   changedFields: {
@@ -168,6 +173,9 @@ export default {
     label: 'Seções de finanças',
     overview: 'Visão geral',
     bills: 'Contas',
+    cards: 'Cartões e faturas',
+    income: 'Receitas',
+    budgets: 'Orçamentos',
     installments: 'Parcelamentos',
     recurring: 'Recorrentes',
     calendar: 'Calendário',
@@ -238,6 +246,8 @@ export default {
       closingDayHint: 'Compras a partir deste dia entram na fatura seguinte',
       dueDay: 'Dia de vencimento',
       dueDayHint: 'O dia em que cada fatura é paga',
+      creditLimit: 'Limite de crédito',
+      currency: 'Moeda do limite',
       followsNewDays:
         '{count, plural, one {A conta em aberto neste cartão seguirá os novos dias.} other {As # contas em aberto neste cartão seguirão os novos dias.}} Contas com pagamentos mantêm suas datas.',
       submitAdd: 'Adicionar cartão',
@@ -249,6 +259,302 @@ export default {
         'As contas e despesas recorrentes lançadas nele mantêm suas datas e mostram o cartão como excluído. Ele não poderá mais ser escolhido para uma conta.',
       confirm: 'Excluir cartão',
       failed: 'Não foi possível excluir o cartão'
+    }
+  },
+  statements: {
+    title: 'Cartões e faturas',
+    description:
+      'Acompanhe limites comprometidos, faturas mês a mês e quite todos os lançamentos abertos de uma fatura em um clique.',
+    committedLimit: 'Limite comprometido',
+    creditLimit: 'Limite de crédito',
+    availableLimit: 'Limite disponível',
+    availableLimitOf: 'Disponível: <amount></amount>',
+    totalLimitOf: 'Limite: <amount></amount>',
+    statementsFor: 'Faturas · {card}',
+    payStatement: 'Pagar fatura',
+    loading: 'Carregando faturas do cartão',
+    loadFailed: 'Não foi possível carregar as faturas',
+    emptyStatements: 'Nenhum lançamento encontrado neste cartão ainda.',
+    dates: 'Fechamento {closing} · Vencimento {due}',
+    total: 'Total da fatura',
+    paid: 'Já pago',
+    outstanding: 'Saldo em aberto',
+    limitUtilization: 'Uso do limite',
+    itemsTable: 'Lançamentos da fatura',
+    statuses: {
+      OPEN: 'Aberta',
+      CLOSED: 'Fechada',
+      PAID: 'Paga',
+      OVERDUE: 'Vencida'
+    },
+    columns: {
+      description: 'Descrição',
+      category: 'Categoria',
+      dueDate: 'Vencimento',
+      status: 'Situação',
+      amount: 'Valor'
+    },
+    payDialog: {
+      title: 'Pagar fatura · {card}',
+      description:
+        'Registra o pagamento integral dos {count, plural, one {# lançamento em aberto} other {# lançamentos em aberto}} da fatura de {month}.',
+      amountToPay: 'Total a quitar',
+      paidOn: 'Data do pagamento',
+      futureDate: 'A data do pagamento não pode ser futura',
+      confirm: 'Confirmar pagamento da fatura',
+      failed: 'Não foi possível quitar a fatura'
+    }
+  },
+  income: {
+    title: 'Receitas e fluxo de caixa',
+    description:
+      'Registre entradas previstas e recorrentes para acompanhar seu saldo mensal, taxa de poupança e projeção de caixa.',
+    currencyLabel: 'Moeda',
+    addIncome: 'Nova receita',
+    addRecurring: 'Receita recorrente',
+    categories: {
+      SALARY: 'Salário',
+      FREELANCE: 'Freelance',
+      BUSINESS: 'Pró-labore / Negócio',
+      RENTAL: 'Aluguéis',
+      INVESTMENT_WITHDRAWAL: 'Resgate de investimentos',
+      GIFT: 'Presente / Doação',
+      REFUND: 'Reembolso',
+      OTHER: 'Outras receitas'
+    },
+    statuses: {
+      EXPECTED: 'Prevista',
+      OVERDUE: 'Em atraso',
+      RECEIVED: 'Recebida',
+      CANCELLED: 'Cancelada'
+    },
+    statusFilters: {
+      OPEN: 'Em aberto',
+      EXPECTED: 'Previstas',
+      OVERDUE: 'Em atraso',
+      RECEIVED: 'Recebidas',
+      CANCELLED: 'Canceladas'
+    },
+    cashFlow: {
+      title: 'Fluxo de caixa projetado',
+      description:
+        'Comparativo mensal entre receitas previstas e realizadas e despesas agendadas e pagas para os próximos {months, plural, one {# mês} other {# meses}}.',
+      horizonOption: '{months, number}M',
+      loading: 'Carregando projeção de fluxo de caixa',
+      loadFailed: 'Não foi possível carregar o fluxo de caixa',
+      plannedIncome: 'Receitas previstas',
+      receivedIncome: 'Receitas recebidas',
+      plannedExpenses: 'Despesas previstas',
+      paidExpenses: 'Despesas pagas',
+      netPlanned: 'Saldo líquido projetado',
+      savingsRate: 'Taxa de poupança',
+      startsFromZeroNote:
+        'Acumulado a partir de zero: a projeção parte de saldo inicial zero e incorpora eventuais valores em atraso anteriores ao período.',
+      overdueRow: 'Atrasados',
+      tableLabel: 'Fluxo de caixa mês a mês',
+      columns: {
+        month: 'Mês',
+        plannedIncome: 'Receitas prev.',
+        receivedIncome: 'Receitas real.',
+        plannedExpenses: 'Despesas prev.',
+        paidExpenses: 'Despesas pagas',
+        netPlanned: 'Saldo prev.',
+        netRealized: 'Saldo real.',
+        savingsRate: 'Poupança',
+        cumulative: 'Acumulado a partir de zero'
+      }
+    },
+    entries: {
+      title: 'Lançamentos de receitas',
+      filterStatus: 'Filtrar por situação',
+      allStatuses: 'Todos',
+      expectedFrom: 'De',
+      expectedTo: 'Até',
+      clearPeriod: 'Limpar período',
+      loading: 'Carregando receitas',
+      loadFailed: 'Não foi possível carregar as receitas',
+      empty:
+        'Nenhuma receita registrada para este filtro. Cadastre uma receita avulsa ou recorrente para projetar seu fluxo de caixa.',
+      emptyPage: 'A página {page, number} não tem mais receitas.',
+      goToPage: 'Ir para a página {page, number}',
+      pages: 'Páginas de receitas',
+      count:
+        '{total, plural, =0 {Nenhuma receita} one {# receita} other {# receitas}}',
+      partialProgress: 'Recebido {received} de {total} · Restam {remaining}',
+      partialProgressLabel: 'Progresso do recebimento',
+      receive: 'Registrar recebimento',
+      receipts: 'Recibos / Estornar',
+      cancelOccurrence: 'Cancelar ocorrência',
+      columns: {
+        description: 'Descrição',
+        category: 'Categoria',
+        expectedDate: 'Data prevista',
+        status: 'Situação',
+        amount: 'Valor',
+        actions: 'Ações'
+      },
+      cancelDialog: {
+        title: 'Cancelar ocorrência “{name}”?',
+        description:
+          'Esta ocorrência recorrente será marcada como cancelada e sairá da projeção.',
+        confirm: 'Cancelar ocorrência',
+        failed: 'Não foi possível cancelar a ocorrência'
+      },
+      delete: {
+        title: 'Excluir receita “{name}”?',
+        description: 'Esta ação remove o lançamento e não pode ser desfeita.',
+        confirm: 'Excluir receita',
+        failed: 'Não foi possível excluir a receita'
+      }
+    },
+    recurring: {
+      title: 'Receitas recorrentes',
+      description:
+        'Séries ativas geram ocorrências automaticamente para os próximos 12 meses.',
+      loading: 'Carregando receitas recorrentes',
+      loadFailed: 'Não foi possível carregar as receitas recorrentes',
+      empty:
+        'Nenhuma receita recorrente ativa. Adicione salário ou entradas mensais para preencher sua projeção.',
+      emptyPage: 'A página {page, number} não tem mais receitas recorrentes.',
+      goToPage: 'Ir para a página {page, number}',
+      pages: 'Páginas de receitas recorrentes',
+      count:
+        '{total, plural, =0 {Nenhuma série recorrente} one {# série recorrente} other {# séries recorrentes}}',
+      stop: 'Interromper recorrência',
+      columns: {
+        frequency: 'Frequência',
+        nextDate: 'Próxima entrada',
+        monthlyEquivalent: 'Equivalente mensal'
+      },
+      stopDialog: {
+        title: 'Interromper “{name}”?',
+        description:
+          'Entradas futuras ainda não recebidas serão removidas a partir de hoje.',
+        confirm: 'Interromper',
+        failed: 'Não foi possível interromper a recorrência'
+      },
+      deleteDialog: {
+        title: 'Excluir recorrência “{name}”?',
+        description:
+          'Remove a série e suas ocorrências ainda não recebidas. Esta ação não pode ser desfeita.',
+        confirm: 'Excluir recorrência',
+        failed: 'Não foi possível excluir a recorrência'
+      }
+    },
+    form: {
+      newTitle: 'Nova receita',
+      editTitle: 'Editar receita',
+      description: 'Informe o valor, a categoria e a data prevista de entrada.',
+      name: 'Descrição',
+      namePlaceholder: 'Ex.: Salário, Projeto freelance',
+      category: 'Categoria',
+      expectedDate: 'Data prevista',
+      amount: 'Valor',
+      currency: 'Moeda',
+      account: 'Conta de destino',
+      notes: 'Observações',
+      descriptionRequired: 'Informe uma descrição para a receita',
+      amountRequired: 'Informe um valor positivo',
+      failed: 'Não foi possível salvar a receita'
+    },
+    receiveDialog: {
+      title: 'Registrar recebimento · {name}',
+      viewTitle: 'Recibos · {name}',
+      description: 'Confirme o valor recebido e a data efetiva da entrada.',
+      viewDescription:
+        'Consulte os recebimentos registrados e estorne lançamentos se necessário.',
+      expected: 'Valor previsto',
+      received: 'Já recebido',
+      outstanding: 'Saldo restante',
+      amount: 'Valor recebido',
+      receivedOn: 'Data do recebimento',
+      notes: 'Observações',
+      notesPlaceholder: 'Ex.: transferência bancária, parcela inicial',
+      confirm: 'Confirmar recebimento',
+      receiptsTitle: 'Recebimentos registrados',
+      noReceipts: 'Nenhum recebimento registrado ainda.',
+      voidReceipt: 'Estornar',
+      voidReceiptNamed: 'Estornar recebimento de {amount} em {date}',
+      voidFailed: 'Não foi possível estornar o recebimento',
+      exceedsOutstanding: 'O valor não pode ultrapassar o saldo restante',
+      futureDate: 'A data do recebimento não pode ser futura',
+      amountRequired: 'Informe um valor positivo',
+      failed: 'Não foi possível registrar o recebimento'
+    },
+    recurringForm: {
+      newTitle: 'Nova receita recorrente',
+      editTitle: 'Editar receita recorrente',
+      description:
+        'Ocorrências futuras são geradas automaticamente no horizonte de 12 meses.',
+      name: 'Descrição',
+      namePlaceholder: 'Ex.: Salário mensal',
+      category: 'Categoria',
+      frequency: 'Frequência',
+      amount: 'Valor',
+      currency: 'Moeda',
+      startDate: 'Data inicial',
+      endDate: 'Data final',
+      isVariable: 'Valor variável',
+      isVariableHint: 'Sinaliza que o valor pode oscilar a cada recebimento.',
+      account: 'Conta de destino',
+      notes: 'Observações',
+      descriptionRequired: 'Informe uma descrição',
+      amountRequired: 'Informe um valor positivo',
+      endBeforeStart: 'A data final deve ser igual ou posterior à inicial',
+      failed: 'Não foi possível salvar a receita recorrente'
+    }
+  },
+  budgets: {
+    title: 'Orçamentos mensais',
+    description:
+      'Defina tetos de gasto por categoria, acompanhe alertas a partir de 80% do limite e ative rollover opcional de saldo não utilizado.',
+    currencyLabel: 'Moeda dos orçamentos',
+    copyPrevious: 'Copiar mês anterior',
+    add: 'Definir orçamento',
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    loading: 'Carregando orçamentos',
+    loadFailed: 'Não foi possível carregar os orçamentos',
+    empty: 'Nenhum orçamento configurado para {month} em {currency}.',
+    rolloverIncluded:
+      'Inclui <amount></amount> de saldo acumulado do mês anterior',
+    rolloverReduced: 'Reduzido em <amount></amount> pelo estouro anterior',
+    remaining: 'Restam <amount></amount> no limite',
+    limitReached: 'Limite mensal atingido',
+    overBy: 'Excedido em <amount></amount>',
+    totals: {
+      limit: 'Limite total efetivo',
+      spent: 'Gasto no mês',
+      remaining: 'Saldo disponível'
+    },
+    statuses: {
+      OK: 'Dentro do limite',
+      WARNING: 'Atenção (≥ 80%)',
+      REACHED: 'Limite atingido (100%)',
+      EXCEEDED: 'Excedido'
+    },
+    form: {
+      newTitle: 'Definir orçamento mensal',
+      editTitle: 'Editar orçamento',
+      description: 'Configure o limite mensal para esta categoria de despesa.',
+      category: 'Categoria',
+      amount: 'Limite mensal',
+      currency: 'Moeda',
+      rollover: 'Acumular saldo não gasto (rollover)',
+      rolloverHint:
+        'Soma automaticamente ao limite o que sobrar do orçamento do mês anterior.',
+      rolloverNegative: 'Carregar saldo negativo (estouro)',
+      rolloverNegativeHint:
+        'Deduz do próximo limite o valor que exceder o orçamento do mês anterior.',
+      amountRequired: 'Informe um limite positivo',
+      failed: 'Não foi possível salvar o orçamento'
+    },
+    delete: {
+      title: 'Remover orçamento de {category}?',
+      description:
+        'As despesas registradas continuam intactas; apenas o teto mensal será removido.',
+      confirm: 'Remover orçamento',
+      failed: 'Não foi possível remover o orçamento'
     }
   },
   notifications: {
@@ -281,6 +587,25 @@ export default {
     cardUpdated: 'Cartão atualizado',
     cardBillsMoved:
       '{count, plural, one {# conta em aberto passou para a nova data de pagamento} other {# contas em aberto passaram para as novas datas de pagamento}}',
-    cardDeleted: 'Cartão excluído'
+    cardDeleted: 'Cartão excluído',
+    statementPaid: 'Fatura quitada',
+    statementPaidDetail:
+      '{count, plural, one {# lançamento marcado como pago} other {# lançamentos marcados como pagos}}',
+    incomeAdded: 'Receita adicionada',
+    incomeUpdated: 'Receita atualizada',
+    incomeCancelled: 'Ocorrência de receita cancelada',
+    incomeRestored: 'Receita restaurada',
+    incomeReceived: 'Recebimento registrado',
+    incomeReceiptVoided: 'Recebimento estornado',
+    incomeDeleted: 'Receita excluída',
+    recurringIncomeAdded: 'Receita recorrente adicionada',
+    recurringIncomeUpdated: 'Receita recorrente atualizada',
+    recurringIncomeStopped: 'Receita recorrente interrompida',
+    recurringIncomeDeleted: 'Receita recorrente excluída',
+    budgetSaved: 'Orçamento salvo',
+    budgetDeleted: 'Orçamento removido',
+    budgetsCopied: 'Orçamentos copiados',
+    budgetsCopiedDetail:
+      '{count, plural, =0 {Nenhuma categoria nova para copiar} one {# orçamento copiado do mês anterior} other {# orçamentos copiados do mês anterior}}'
   }
 } as const;

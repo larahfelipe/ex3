@@ -5,6 +5,7 @@ import {
   AssetMessages,
   DecimalColumn,
   Errors,
+  InstrumentLimits,
   InstrumentMessages,
   InstrumentTypes,
   PortfolioMessages
@@ -1250,7 +1251,7 @@ describe('portfolios', () => {
     });
 
     describe('by symbol', () => {
-      const SYMBOL_MAX_LENGTH = 6;
+      const SYMBOL_MAX_LENGTH = InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH;
 
       const AAPL_CATALOG = {
         type: InstrumentTypes.STOCK,

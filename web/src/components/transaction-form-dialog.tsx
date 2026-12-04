@@ -78,7 +78,11 @@ import {
   shiftByWholeUnits
 } from '@/lib/decimal';
 import { presentSubmitError } from '@/lib/submit-error';
-import { isCostOf, transactionEffectOf } from '@/lib/transaction-effect';
+import {
+  isCostOf,
+  isReverseSplitFactor,
+  transactionEffectOf
+} from '@/lib/transaction-effect';
 import type { Maybe } from '@/types';
 
 export type TransactionFormTarget =
@@ -112,7 +116,7 @@ type TransactionFormField = keyof TransactionFormInput;
 
 type AmountField = Extract<
   TransactionFormField,
-  'unitPrice' | 'fees' | 'taxes'
+  'unitPrice' | 'fractionProceeds' | 'fees' | 'taxes'
 >;
 
 type TransactionDetail = (typeof TRANSACTION_DETAILS)[number];
@@ -145,8 +149,14 @@ const TRANSACTION_DETAILS = [
 const isTradedAtMarket = (type: TransactionType) =>
   type === 'BUY' || type === 'SELL';
 
+const allowsZeroUnitPrice = (type: TransactionType) =>
+  type === 'BONUS' || type === 'SPLIT' || type === 'TRANSFER_OUT';
+
 const isQuantityOfHeldUnits = (type: TransactionType) =>
-  type !== 'BUY' && type !== 'BONUS';
+  type !== 'BUY' &&
+  type !== 'BONUS' &&
+  type !== 'SPLIT' &&
+  type !== 'TRANSFER_IN';
 
 const hasWithheldTax = (type: TransactionType) => type === 'JCP';
 
@@ -199,7 +209,7 @@ const unitPriceIssueOf = (
 ) => {
   if (unitPrice === '') return t('amount.required');
   if (!isStorableDecimal(unitPrice)) return decimalLimitsIssueOf(t);
-  if (type !== 'BONUS' && !isNonzeroDecimal(unitPrice))
+  if (!allowsZeroUnitPrice(type) && !isNonzeroDecimal(unitPrice))
     return t('amount.notPositive');
 
   return null;
@@ -255,19 +265,31 @@ const transactionFormSchemaFor = (
       type: z.enum(TRANSACTION_TYPES),
       quantity: quantityFieldFor(t, format),
       unitPrice: z.string(),
+      fractionProceeds: z.string(),
       fees: chargeFieldFor(t),
       taxes: chargeFieldFor(t),
       executionDay: z.string().min(1, t('day.required')),
       broker: optionalTextFieldFor(t, BROKER_MAX_LENGTH),
       notes: optionalTextFieldFor(t, NOTES_MAX_LENGTH)
     })
-    .superRefine(({ type, unitPrice }, ctx) => {
+    .superRefine(({ type, unitPrice, fractionProceeds }, ctx) => {
+      if (type === 'SPLIT') {
+        if (fractionProceeds !== '' && !isStorableDecimal(fractionProceeds))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['fractionProceeds'],
+            message: decimalLimitsIssueOf(t)
+          });
+
+        return;
+      }
+
       const message = unitPriceIssueOf(type, unitPrice, t);
 
       if (message !== null)
         ctx.addIssue({ code: 'custom', path: ['unitPrice'], message });
     })
-    .transform(({ executionDay, ...entry }, ctx) => {
+    .transform(({ executionDay, fractionProceeds, ...entry }, ctx) => {
       const executedAt = instantOfCalendarDay(executionDay);
 
       if (executedAt === null) {
@@ -280,6 +302,20 @@ const transactionFormSchemaFor = (
         return z.NEVER;
       }
 
+      if (entry.type === 'SPLIT') {
+        const hasProceeds =
+          isReverseSplitFactor(entry.quantity) &&
+          fractionProceeds !== '' &&
+          isNonzeroDecimal(fractionProceeds);
+
+        return {
+          ...entry,
+          unitPrice: '0',
+          ...(hasProceeds ? { fractionProceeds } : {}),
+          executedAt
+        };
+      }
+
       return { ...entry, executedAt };
     });
 
@@ -287,6 +323,7 @@ const TRANSACTION_FORM_FIELDS = [
   'type',
   'quantity',
   'unitPrice',
+  'fractionProceeds',
   'fees',
   'taxes',
   'executionDay',
@@ -298,6 +335,7 @@ const EMPTY_TRANSACTION_FORM: TransactionFormInput = {
   type: 'BUY',
   quantity: '',
   unitPrice: '',
+  fractionProceeds: '',
   fees: '',
   taxes: '',
   executionDay: '',
@@ -326,16 +364,22 @@ const toTransactionFormValues = (
     notes
   }: ListedTransaction,
   { decimalInputTextOf }: Format
-): TransactionFormInput => ({
-  type,
-  quantity: decimalInputTextOf(quantity),
-  unitPrice,
-  fees: isNonzeroDecimal(fees) ? fees : '',
-  taxes: isNonzeroDecimal(taxes) ? taxes : '',
-  executionDay: calendarDayOf(executedAt),
-  broker: broker ?? '',
-  notes: notes ?? ''
-});
+): TransactionFormInput => {
+  const isReverseSplit = type === 'SPLIT' && isReverseSplitFactor(quantity);
+
+  return {
+    type,
+    quantity: decimalInputTextOf(quantity),
+    unitPrice: isReverseSplit ? '0' : unitPrice,
+    fractionProceeds:
+      isReverseSplit && isNonzeroDecimal(unitPrice) ? unitPrice : '',
+    fees: isNonzeroDecimal(fees) ? fees : '',
+    taxes: isNonzeroDecimal(taxes) ? taxes : '',
+    executionDay: calendarDayOf(executedAt),
+    broker: broker ?? '',
+    notes: notes ?? ''
+  };
+};
 
 const shownDetailsOf = (
   target: TransactionFormTarget
@@ -444,7 +488,8 @@ const TransactionForm: FC<TransactionFormProps> = ({
       ? {
           ...EMPTY_TRANSACTION_FORM,
           quantity: INITIAL_QUANTITY,
-          unitPrice: marketUnitPrice ?? '',
+          unitPrice:
+            marketUnitPrice ?? (position?.fixedIncome !== undefined ? '1' : ''),
           executionDay: calendarDayOf(openedAt)
         }
       : toTransactionFormValues(target.transaction, format);
@@ -481,6 +526,10 @@ const TransactionForm: FC<TransactionFormProps> = ({
 
   const selectedType = useWatch({ control: formControl, name: 'type' });
   const unitPrice = useWatch({ control: formControl, name: 'unitPrice' });
+  const fractionProceeds = useWatch({
+    control: formControl,
+    name: 'fractionProceeds'
+  });
   const quantity = useWatch({ control: formControl, name: 'quantity' });
   const fees = useWatch({ control: formControl, name: 'fees' });
   const taxes = useWatch({ control: formControl, name: 'taxes' });
@@ -521,9 +570,14 @@ const TransactionForm: FC<TransactionFormProps> = ({
   const increasedQuantity = shiftedQuantityOf(QUANTITY_STEP);
 
   const quantityReading = format.readDecimal(quantity);
+  const isReverseSplit =
+    selectedType === 'SPLIT' &&
+    quantityReading.outcome === 'read' &&
+    isReverseSplitFactor(quantityReading.value);
   const effect = transactionEffectOf(selectedType, {
     quantity: quantityReading.outcome === 'read' ? quantityReading.value : '',
     unitPrice,
+    fractionProceeds,
     fees,
     taxes
   });
@@ -534,9 +588,21 @@ const TransactionForm: FC<TransactionFormProps> = ({
 
     if (hasWithheldTax(type)) details.reveal('taxes');
 
+    if (type !== 'SPLIT' && getValues('fractionProceeds') !== '')
+      setValue('fractionProceeds', '', { shouldValidate: true });
+
+    if (type === 'SPLIT' || type === 'TRANSFER_OUT') {
+      if (currentUnitPrice !== '0')
+        setValue('unitPrice', '0', { shouldValidate: true });
+
+      return;
+    }
+
     if (
       marketUnitPrice === null ||
-      (currentUnitPrice !== '' && currentUnitPrice !== marketUnitPrice)
+      (currentUnitPrice !== '' &&
+        currentUnitPrice !== '0' &&
+        currentUnitPrice !== marketUnitPrice)
     )
       return;
 
@@ -598,7 +664,7 @@ const TransactionForm: FC<TransactionFormProps> = ({
               error={errors.type?.message}
               className="sm:col-span-2"
             >
-              <SegmentedControl className="grid min-h-(--field-height) auto-rows-[minmax(2.25rem,auto)] grid-cols-3 sm:flex sm:w-fit">
+              <SegmentedControl className="grid min-h-(--field-height) auto-rows-[minmax(2.25rem,auto)] grid-cols-3 sm:flex sm:flex-wrap sm:w-fit">
                 {TRANSACTION_TYPES.map((type) => (
                   <SegmentedControlItem
                     key={type}
@@ -631,9 +697,20 @@ const TransactionForm: FC<TransactionFormProps> = ({
             </FormField>
 
             <FormField
-              label={t('fields.quantity')}
+              label={
+                selectedType === 'SPLIT'
+                  ? t('fields.splitFactor')
+                  : t('fields.quantity')
+              }
+              hint={
+                selectedType === 'SPLIT' ? tForm('splitFactorHint') : undefined
+              }
               error={errors.quantity?.message}
-              className={PAIRED_FIELD_CLASS}
+              className={
+                selectedType === 'SPLIT' && !isReverseSplit
+                  ? 'sm:col-span-2'
+                  : PAIRED_FIELD_CLASS
+              }
               action={
                 heldQuantity !== null && isQuantityOfHeldUnits(selectedType) ? (
                   <Button
@@ -699,20 +776,37 @@ const TransactionForm: FC<TransactionFormProps> = ({
               )}
             </FormField>
 
-            <AmountField
-              name="unitPrice"
-              label={t(`unitPrice.${selectedType}`)}
-              currency={currency}
-              decimals={unitPriceDecimals}
-              hint={unitPriceHint}
-              className={PAIRED_FIELD_CLASS}
-              control={formControl}
-            />
+            {selectedType !== 'SPLIT' && (
+              <AmountField
+                name="unitPrice"
+                label={t(`unitPrice.${selectedType}`)}
+                currency={currency}
+                decimals={unitPriceDecimals}
+                hint={unitPriceHint}
+                className={PAIRED_FIELD_CLASS}
+                control={formControl}
+              />
+            )}
+
+            {isReverseSplit && (
+              <AmountField
+                isOptional
+                name="fractionProceeds"
+                label={t('fields.fractionProceeds')}
+                currency={currency}
+                decimals={amountDecimals}
+                hint={tForm('fractionProceedsHint')}
+                className={PAIRED_FIELD_CLASS}
+                control={formControl}
+              />
+            )}
 
             <div className="grid gap-1 rounded-lg border bg-muted/30 px-4 py-3 sm:col-span-2">
               <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <span className="text-sm text-muted-foreground">
-                  {tForm(`effect.${selectedType}`)}
+                  {isReverseSplit && effect !== null
+                    ? tForm('reverseSplitEffect')
+                    : tForm(`effect.${selectedType}`)}
                 </span>
 
                 <span className="text-lg font-semibold tracking-tight tabular-nums">
@@ -725,20 +819,28 @@ const TransactionForm: FC<TransactionFormProps> = ({
               </p>
 
               <p className="text-xs text-muted-foreground tabular-nums">
-                {effect === null
-                  ? tForm('effectPending')
-                  : tForm(
-                      !isNonzeroDecimal(effect.charges)
-                        ? 'effectOf.units'
-                        : isCostOf(selectedType)
-                          ? 'effectOf.unitsPlusCharges'
-                          : 'effectOf.unitsLessCharges',
-                      {
-                        quantity: formatQuantity(effect.quantity),
-                        unitPrice: formatPrice(effect.unitPrice, currency),
-                        charges: formatMoney(effect.charges, currency)
-                      }
-                    )}
+                {selectedType === 'SPLIT'
+                  ? effect !== null
+                    ? tForm('reverseSplitProceedsDetail')
+                    : quantityReading.outcome === 'read'
+                      ? tForm('splitEffectDetail', {
+                          factor: formatQuantity(quantityReading.value)
+                        })
+                      : tForm('effectPending')
+                  : effect === null
+                    ? tForm('effectPending')
+                    : tForm(
+                        !isNonzeroDecimal(effect.charges)
+                          ? 'effectOf.units'
+                          : isCostOf(selectedType)
+                            ? 'effectOf.unitsPlusCharges'
+                            : 'effectOf.unitsLessCharges',
+                        {
+                          quantity: formatQuantity(effect.quantity),
+                          unitPrice: formatPrice(effect.unitPrice, currency),
+                          charges: formatMoney(effect.charges, currency)
+                        }
+                      )}
               </p>
             </div>
 
@@ -835,7 +937,9 @@ const TransactionForm: FC<TransactionFormProps> = ({
 
         <SubmitButton form={formId} isPending={isSubmitting}>
           {target.kind === 'create'
-            ? tForm(`submit.${selectedType}`)
+            ? isReverseSplit
+              ? tForm('reverseSplitSubmit')
+              : tForm(`submit.${selectedType}`)
             : tActions('saveChanges')}
         </SubmitButton>
       </DialogFooter>

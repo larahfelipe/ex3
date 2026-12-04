@@ -63,13 +63,13 @@ const NotReported: FC = () => {
 };
 
 const FigureValue: FC<Record<'figure', FundamentalFigure>> = ({ figure }) => {
-  const { formatDecimal, formatMoney } = useFormat();
+  const { formatDecimal, formatPublicMoney } = useFormat();
 
   if (figure.metric === 'freeCashFlow')
     return figure.value === undefined ? (
       <NotReported />
     ) : (
-      formatMoney(figure.value, figure.currency, CASH_FLOW_FORMAT)
+      formatPublicMoney(figure.value, figure.currency, CASH_FLOW_FORMAT)
     );
 
   if (figure.value === undefined) return <NotReported />;

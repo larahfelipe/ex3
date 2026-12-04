@@ -5,7 +5,19 @@ export default {
     DIVIDEND: 'Dividendo',
     JCP: 'JCP',
     INTEREST: 'Juros',
-    BONUS: 'Bonificação'
+    BONUS: 'Bonificação',
+    SPLIT: 'Desdobramento / Grupamento',
+    TRANSFER_IN: 'Transferência (entrada)',
+    TRANSFER_OUT: 'Transferência (saída)'
+  },
+  splitKinds: {
+    split: 'Desdobramento',
+    reverseSplit: 'Grupamento',
+    splitWithRatio: 'Desdobramento {from, number}:{to, number}',
+    reverseSplitWithRatio: 'Grupamento {from, number}:{to, number}',
+    splitWithFactor: 'Desdobramento × {factor}',
+    reverseSplitWithFactor: 'Grupamento × {factor}',
+    notApplicableQuantity: 'Não aplicável a eventos de fator'
   },
   unitPrice: {
     BUY: 'Preço unitário',
@@ -13,13 +25,18 @@ export default {
     DIVIDEND: 'Valor por unidade',
     JCP: 'Valor por unidade',
     INTEREST: 'Valor por unidade',
-    BONUS: 'Custo atribuído por unidade'
+    BONUS: 'Custo atribuído por unidade',
+    SPLIT: 'Valor do leilão de frações',
+    TRANSFER_IN: 'Custo de origem por unidade',
+    TRANSFER_OUT: 'Preço unitário (0)'
   },
   fields: {
     type: 'Tipo',
     date: 'Data',
     asset: 'Ativo',
     quantity: 'Quantidade',
+    splitFactor: 'Fator',
+    fractionProceeds: 'Valor do leilão de frações',
     unitPrice: 'Preço unitário',
     fees: 'Taxas',
     taxes: 'Impostos',
@@ -61,8 +78,22 @@ export default {
       INTEREST:
         'Juros sobre as unidades em carteira: informe-as e o valor bruto por unidade. A posição não muda.',
       BONUS:
-        'Unidades recebidas em bonificação, ao custo por unidade que a empresa atribuiu, que pode ser zero.'
+        'Unidades recebidas em bonificação, ao custo por unidade que a empresa atribuiu, que pode ser zero.',
+      SPLIT:
+        'Multiplica a quantidade em carteira pelo fator e ajusta o preço médio proporcionalmente. Fator maior que 1 = desdobramento; menor que 1 = grupamento.',
+      TRANSFER_IN:
+        'Adiciona unidades vindas de outra corretora ou carteira preservando o custo unitário de origem.',
+      TRANSFER_OUT:
+        'Retira unidades enviadas a outra corretora ou carteira sem realizar lucro ou prejuízo.'
     },
+    splitFactorHint:
+      'Maior que 1 = desdobramento (ex.: 2 para 1:2). Menor que 1 = grupamento (ex.: 0,1 para 10:1).',
+    fractionProceedsHint:
+      'No grupamento, a quantidade em carteira é arredondada para baixo em unidades inteiras. Informe o valor recebido no leilão de frações, se houver.',
+    reverseSplitEffect: 'Leilão de frações líquido',
+    splitEffectDetail: 'Fator {factor} · sem fluxo de caixa',
+    reverseSplitProceedsDetail: 'Valor do leilão de frações',
+    reverseSplitSubmit: 'Registrar grupamento',
     marketPrice: 'Preço de mercado',
     marketPriceAsOf: 'Preço de mercado de {time}',
     useHeld: 'Usar {quantity} em carteira',
@@ -72,7 +103,10 @@ export default {
       DIVIDEND: 'Rendimento líquido',
       JCP: 'Rendimento líquido',
       INTEREST: 'Rendimento líquido',
-      BONUS: 'Custo adicionado'
+      BONUS: 'Custo adicionado',
+      SPLIT: 'Sem fluxo financeiro',
+      TRANSFER_IN: 'Custo transferido',
+      TRANSFER_OUT: 'Sem realização'
     },
     effectPending: 'Preencha a quantidade e o preço para ver o total',
     effectOf: {
@@ -103,13 +137,16 @@ export default {
       DIVIDEND: 'Adicionar dividendo',
       JCP: 'Adicionar JCP',
       INTEREST: 'Adicionar juros',
-      BONUS: 'Adicionar bonificação'
+      BONUS: 'Adicionar bonificação',
+      SPLIT: 'Adicionar desdobramento',
+      TRANSFER_IN: 'Registrar transferência de entrada',
+      TRANSFER_OUT: 'Registrar transferência de saída'
     },
     failed: 'Não foi possível salvar a transação'
   },
   notifications: {
     recorded:
-      '{type, select, BUY {Compra registrada} SELL {Venda registrada} DIVIDEND {Dividendo registrado} JCP {JCP registrado} INTEREST {Juros registrados} other {Bonificação registrada}}',
+      '{type, select, BUY {Compra registrada} SELL {Venda registrada} DIVIDEND {Dividendo registrado} JCP {JCP registrado} INTEREST {Juros registrados} SPLIT {Desdobramento registrado} TRANSFER_IN {Transferência de entrada registrada} TRANSFER_OUT {Transferência de saída registrada} other {Bonificação registrada}}',
     recordedDetail: '{quantity} {symbol} a {price} em {date}',
     updated: 'Transação atualizada',
     deleted: 'Transação excluída'

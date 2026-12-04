@@ -28,17 +28,16 @@ export class GetPortfolioPerformanceController implements Controller {
   async handle(req: ControllerRequest, res: Response) {
     const { user, query } = req;
 
-    const { portfolioId, range, benchmark, symbol } = await validate(
-      GetPortfolioPerformanceSchema,
-      query
-    );
+    const { portfolioId, range, benchmark, symbol, realReturn } =
+      await validate(GetPortfolioPerformanceSchema, query);
 
     const result = await this.getPortfolioPerformanceService.execute({
       userId: user.id,
       portfolioId,
       range,
       ...(benchmark !== undefined && { benchmark }),
-      ...(symbol !== undefined && { symbol })
+      ...(symbol !== undefined && { symbol }),
+      ...(realReturn && { realReturn })
     });
 
     return res.status(200).json(result);

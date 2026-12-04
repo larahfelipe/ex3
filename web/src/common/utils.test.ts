@@ -18,7 +18,8 @@ const {
   formatPercentagePoints,
   formatPrice,
   formatQuantity,
-  formatUnitAmount
+  formatUnitAmount,
+  formatUnitChange
 } = formatOf('pt-BR');
 
 const english = formatOf('en-US');
@@ -78,6 +79,14 @@ describe('currencies', () => {
     assert.equal(formatPrice('0.123456', 'USD'), nbsp('US$ 0,123456'));
     assert.equal(formatPrice('10', 'BRL'), nbsp('R$ 10,00'));
     assert.equal(formatUnitAmount('0.00001234', 'BRL'), nbsp('R$ 0,00001234'));
+    assert.equal(
+      formatUnitChange('0.0004053', 'BRL', { signDisplay: 'exceptZero' }),
+      nbsp('+R$ 0,00041')
+    );
+    assert.equal(
+      formatUnitChange('1.25', 'BRL', { signDisplay: 'exceptZero' }),
+      nbsp('+R$ 1,25')
+    );
   });
 });
 

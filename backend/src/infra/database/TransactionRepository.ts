@@ -175,6 +175,35 @@ export class TransactionRepository {
     });
   }
 
+  async getLedgerForPortfoliosUpTo(params: {
+    portfolioIds: ReadonlyArray<string>;
+    to: Date;
+  }) {
+    const { portfolioIds, to } = params;
+
+    if (portfolioIds.length === 0) return [];
+
+    return this.prismaClient.transaction.findMany({
+      where: {
+        portfolioId: { in: [...portfolioIds] },
+        executedAt: { lt: to }
+      },
+      orderBy: [{ executedAt: 'asc' }, { sequence: 'asc' }],
+      select: {
+        portfolioId: true,
+        instrumentId: true,
+        sequence: true,
+        type: true,
+        quantity: true,
+        unitPrice: true,
+        fees: true,
+        taxes: true,
+        currency: true,
+        executedAt: true
+      }
+    });
+  }
+
   async getById(params: TransactionRepository.GetByIdParams) {
     const { id, userId } = params;
 

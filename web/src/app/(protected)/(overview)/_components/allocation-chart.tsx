@@ -6,12 +6,13 @@ import { Split, Target } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type {
+  ContributionScope,
   InstrumentType,
   PortfolioAllocation,
   TargetComparison
 } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
-import { assetDetailRoute } from '@/common/constants';
+import { assetDetailRoute, STATUS_TONES } from '@/common/constants';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import {
   Money,
@@ -39,7 +40,8 @@ import {
 } from '@/components/ui';
 import {
   useAllocation,
-  useUpdateAllocationTargets
+  useUpdateAllocationTargets,
+  useUpdateAssetAllocationTargets
 } from '@/hooks/use-portfolio';
 import { useFormat } from '@/i18n/format';
 import {
@@ -50,9 +52,11 @@ import {
 } from '@/lib/decimal';
 import type { SlideDirection } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { PRIVATE_MASK, usePrivacy } from '@/providers/privacy-provider';
 import type { DecimalString } from '@/types';
 
 import { AllocationTargetsDialog } from './allocation-targets-dialog';
+import { AssetAllocationTargetsDialog } from './asset-allocation-targets-dialog';
 import { ContributionSplitDialog } from './contribution-split-dialog';
 
 type AllocationChartProps = Record<'portfolio', Portfolio>;
@@ -64,10 +68,18 @@ type AllocationViewSelection = Record<'view', AllocationView> &
 
 type AllocationColor = Record<'arc' | 'swatch', string>;
 
-type AllocationDialog = 'targets' | 'contribution';
+type AllocationDialog =
+  | { kind: 'targets' }
+  | { kind: 'asset-targets' }
+  | { kind: 'contribution'; scope: ContributionScope };
 
 type TypeShare = PortfolioAllocation['byType'][number] &
-  Partial<Pick<TargetComparison, 'target' | 'gap' | 'gapValue'>>;
+  Partial<
+    Pick<
+      TargetComparison,
+      'target' | 'tolerance' | 'gap' | 'gapValue' | 'isOutsideBand'
+    >
+  >;
 
 type AllocationGroup = Omit<TypeShare, 'type'> &
   Record<'key' | 'label', string> &
@@ -150,7 +162,14 @@ const availableViewsOf = ({
   );
 
 const groupsOf = (
-  { byType, byAsset, bySector, byCurrency, targets }: PortfolioAllocation,
+  {
+    byType,
+    byAsset,
+    bySector,
+    byCurrency,
+    targets,
+    assetTargets
+  }: PortfolioAllocation,
   view: AllocationView,
   labels: GroupLabels
 ): Array<Omit<AllocationGroup, 'color'>> => {
@@ -181,6 +200,15 @@ const groupsOf = (
         ...share
       }));
     case 'asset':
+      if (assetTargets !== undefined && assetTargets.length > 0)
+        return assetTargets.map(({ symbol, name, ...share }) => ({
+          key: symbol,
+          label: symbol,
+          description: name,
+          href: assetDetailRoute(symbol),
+          ...share
+        }));
+
       return byAsset.map(({ symbol, name, ...share }) => ({
         key: symbol,
         label: symbol,
@@ -267,6 +295,7 @@ const AllocationRing: FC<AllocationRingProps> = ({
 }) => {
   const t = useTranslations('investments.metrics');
   const { formatCompactMoney } = useFormat();
+  const { isPrivate } = usePrivacy();
   const maskId = useId();
   const arcs = ringArcsOf(groups);
   const [firstArc] = arcs;
@@ -357,7 +386,9 @@ const AllocationRing: FC<AllocationRingProps> = ({
           ) : (
             <>
               <span aria-hidden="true">
-                {formatCompactMoney(totalValue, baseCurrency)}
+                {isPrivate
+                  ? PRIVATE_MASK
+                  : formatCompactMoney(totalValue, baseCurrency)}
               </span>
 
               <span className="sr-only">
@@ -374,6 +405,7 @@ const AllocationRing: FC<AllocationRingProps> = ({
 export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
   const allocationQuery = useAllocation(portfolio);
   const { mutateAsync: updateTargets } = useUpdateAllocationTargets();
+  const { mutateAsync: updateAssetTargets } = useUpdateAssetAllocationTargets();
   const t = useTranslations('investments');
   const { currencyNameOf, formatPercent, formatPercentagePoints } = useFormat();
   const [viewSelection, setViewSelection] = useState<AllocationViewSelection>({
@@ -466,7 +498,12 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
           const concentration =
             selectedView === 'asset' ? concentrationOf(groups) : null;
           const hasTargets = portfolioAllocation.targets !== undefined;
-          const comparesTargets = selectedView === 'type' && hasTargets;
+          const hasAssetTargets =
+            portfolioAllocation.assetTargets !== undefined &&
+            portfolioAllocation.assetTargets.length > 0;
+          const comparesTargets =
+            (selectedView === 'type' && hasTargets) ||
+            (selectedView === 'asset' && hasAssetTargets);
 
           return (
             <SlideTransition
@@ -518,8 +555,10 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                           marketValue,
                           allocation,
                           target,
+                          tolerance,
                           gap,
                           gapValue,
+                          isOutsideBand,
                           color
                         }) => (
                           <TableRow key={key}>
@@ -566,13 +605,38 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                                         })}
                                       </span>
 
-                                      <span>
+                                      <span className="inline-flex items-baseline gap-1">
                                         {t.rich('allocation.targets.targetOf', {
                                           share: () => (
                                             <Percentage value={target} />
                                           )
                                         })}
+
+                                        {tolerance !== undefined && (
+                                          <span>
+                                            {t(
+                                              'allocation.targets.toleranceBand',
+                                              {
+                                                points:
+                                                  formatPercentagePoints(
+                                                    tolerance
+                                                  )
+                                              }
+                                            )}
+                                          </span>
+                                        )}
                                       </span>
+
+                                      {isOutsideBand && (
+                                        <span
+                                          className={cn(
+                                            'mt-0.5 w-fit rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-medium',
+                                            STATUS_TONES.warning
+                                          )}
+                                        >
+                                          {t('allocation.targets.outsideBand')}
+                                        </span>
+                                      )}
                                     </span>
                                   ) : (
                                     description !== undefined && (
@@ -665,7 +729,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                       variant="outline"
                       size="sm"
                       className="gap-2"
-                      onClick={() => setDialog('targets')}
+                      onClick={() => setDialog({ kind: 'targets' })}
                     >
                       <Target aria-hidden="true" className="size-4" />
 
@@ -679,7 +743,41 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                         variant="outline"
                         size="sm"
                         className="gap-2"
-                        onClick={() => setDialog('contribution')}
+                        onClick={() =>
+                          setDialog({ kind: 'contribution', scope: 'type' })
+                        }
+                      >
+                        <Split aria-hidden="true" className="size-4" />
+
+                        {t('allocation.targets.split')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {selectedView === 'asset' && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => setDialog({ kind: 'asset-targets' })}
+                    >
+                      <Target aria-hidden="true" className="size-4" />
+
+                      {hasAssetTargets
+                        ? t('allocation.targets.editAsset')
+                        : t('allocation.targets.setAsset')}
+                    </Button>
+
+                    {hasAssetTargets && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        onClick={() =>
+                          setDialog({ kind: 'contribution', scope: 'asset' })
+                        }
                       >
                         <Split aria-hidden="true" className="size-4" />
 
@@ -695,7 +793,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
       </QuerySection>
 
       <DialogPresence>
-        {dialog === 'targets' && allocationQuery.data !== undefined && (
+        {dialog?.kind === 'targets' && allocationQuery.data !== undefined && (
           <AllocationTargetsDialog
             key="targets"
             allocation={allocationQuery.data}
@@ -707,14 +805,37 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
           />
         )}
 
-        {dialog === 'contribution' && allocationQuery.data !== undefined && (
-          <ContributionSplitDialog
-            key="contribution"
-            portfolio={portfolio}
-            baseCurrency={allocationQuery.data.baseCurrency}
-            onClose={closeDialog}
-          />
-        )}
+        {dialog?.kind === 'asset-targets' &&
+          allocationQuery.data !== undefined && (
+            <AssetAllocationTargetsDialog
+              key="asset-targets"
+              allocation={allocationQuery.data}
+              onCancel={closeDialog}
+              onSubmit={async (targets) => {
+                await updateAssetTargets({
+                  portfolioId: portfolio.id,
+                  targets
+                });
+                closeDialog();
+              }}
+            />
+          )}
+
+        {dialog?.kind === 'contribution' &&
+          allocationQuery.data !== undefined && (
+            <ContributionSplitDialog
+              key={`contribution-${dialog.scope}`}
+              portfolio={portfolio}
+              baseCurrency={allocationQuery.data.baseCurrency}
+              initialScope={dialog.scope}
+              hasClassTargets={allocationQuery.data.targets !== undefined}
+              hasAssetTargets={
+                allocationQuery.data.assetTargets !== undefined &&
+                allocationQuery.data.assetTargets.length > 0
+              }
+              onClose={closeDialog}
+            />
+          )}
       </DialogPresence>
     </>
   );

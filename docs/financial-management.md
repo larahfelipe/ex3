@@ -1,11 +1,15 @@
 # Personal financial management
 
-The Finances module tracks what an account owes: one-time bills, purchases in
-installments and recurring expenses. It records each payment and reports what
-was planned, paid, outstanding and overdue. It sits beside the investment
-module and never reads or writes its data. Entities, amounts and days follow
-the conventions in [`domain-model.md`](domain-model.md). Errors use the
-envelope in [`errors.md`](errors.md).
+The Finances module tracks personal obligations and cash inflows: one-time
+bills, purchases in installments, recurring expenses, credit cards (with
+statements and limit usage), personal income (one-time and recurring entries
+with partial/full receipts), projected cash flow and monthly category budgets.
+It records each payment and receipt and reports what was planned, realized,
+outstanding and overdue. It sits beside the investment module and never writes
+to its data; the only cross-domain read is `GET /v1/net-worth`, which combines
+consolidated investments with open liabilities read-only. Entities, amounts and
+days follow the conventions in [`domain-model.md`](domain-model.md). Errors use
+the envelope in [`errors.md`](errors.md).
 
 ## Assessment
 
@@ -23,7 +27,7 @@ meant for it.
 | Errors and pagination | Typed `ApplicationError`s and `{ items, page, pageSize, total, totalPages }` | Reused unchanged |
 | Web | TanStack Query with keys in `lib/react-query.ts`, one hook module per domain, React Hook Form with zod, Radix primitives, custom SVG/HTML charts, `QuerySection` states | Reused. The charts are the existing custom ones, with no new chart library |
 | Notifications | None: no email provider, no push, no scheduler or queue | Reminders are in-app only (see [Notifications](#notifications)) |
-| Income or cash balance | None. Portfolio value is invested wealth, not available cash | No projected balance: there is no compatible data to compute one from |
+| Income or cash balance | None originally; bank accounts are still not modeled | Personal income (`IncomeEntry`, `IncomeReceipt`, `RecurringIncome`) and projected cash flow (`GET /v1/finances/cash-flow`) were later added, starting from a zero baseline (`startsFromZero: true`) plus overdue carry-in because there is no bank opening balance |
 | Accounts and cards | No entity | A free-text `account` field on each record. Credit cards later became their own entity (see [Credit cards](#credit-cards)) |
 | Tests | `node:test` unit tests and integration tests against Postgres; no web test runner | Backend unit and integration tests; web unit tests of the module's wording, formats and charts (see [`i18n.md`](i18n.md#tests)); the web is also checked with `lint`, `typecheck`, `build` and by rendering it |
 
@@ -64,12 +68,18 @@ row.
 | `expense_payments` | Payments: `amount` and `discount` settle the bill, `fees` are paid on top, and `voidedAt` keeps a voided payment as history |
 | `installment_plans` | The plan's description, `frequency` (`MONTHLY` by default), optional cash price (`principalAmount`) and the `creditCardId` its installments are charged to. Totals are computed from its installments |
 | `recurring_expenses` | The rule (`frequency`, `startDate`, `endDate`), the amount, `isVariable`, `generatedThrough`, the last day generation covered, and the `creditCardId` its bills are charged to |
-| `credit_cards` | A card to charge bills to: `name`, `lastFourDigits`, `brand` (`VISA` or `MASTERCARD`), the statement's `closingDay` and `dueDay`, and `deletedAt` once removed. No full number, security code or expiry is stored |
-| `finance_events` | Append-only history: `recordType`, `recordId`, `type`, and `changes` as each field's `from` and `to` |
+| `credit_cards` | A card to charge bills to: `name`, `lastFourDigits`, `brand` (`VISA`, `MASTERCARD`, `ELO`, `AMEX`, `HIPERCARD`), statement `closingDay` and `dueDay`, optional `creditLimit` (`> 0`), `currency` (ISO 4217, default `BRL`), and `deletedAt` once removed. No full number, security code or expiry is stored |
+| `income_entries` | Personal income entries: one-time or occurrences of a `RecurringIncome` (`recurringIncomeId`, `occurrenceDate`). Holds `expectedDate`, `receivedAmount` and `receivedOn` (recomputed from active receipts), `cancelledAt` and `isCustomized` |
+| `income_receipts` | Individual partial or full receipts against an `IncomeEntry`: `amount > 0`, `receivedOn`, optional `notes` and nullable `voidedAt` to retain voided receipts as history |
+| `recurring_incomes` | Recurring income rule (`frequency`, `startDate`, optional `endDate`, `amount`, `isVariable`, `currency`, `generatedThrough`, `cancelledAt`) generating `income_entries` up to 12 months ahead |
+| `category_budgets` | Monthly spending limits per `(userId, category, currency, month)` (`YYYY-MM`): `amount > 0`, `rollover` (default `false`) and `rolloverNegative` (default `true`) |
+| `finance_events` | Append-only history: `recordType` (`EXPENSE`, `INSTALLMENT_PLAN`, `RECURRING_EXPENSE`, `INCOME_ENTRY`, `RECURRING_INCOME`), `recordId`, `type` (including `RECEIPT_RECORDED`, `RECEIPT_VOIDED`), and `changes` as each field's `from` and `to` |
 | `finance_settings` | One row per user: `reminderLeadDays`, and the switches `remindOverdue`, `remindUpcomingBills` and `remindUpcomingInstallments` (all on by default) |
 
-One bills table serves all three kinds. Listing, filtering, the calendar and
-every aggregate read one table, and a payment always targets a bill.
+One bills table serves all three expense kinds. Listing, filtering, the
+calendar and every expense aggregate read one table, and a payment always
+targets a bill. Likewise, one `income_entries` table serves both one-time and
+recurring incomes, and every receipt targets an `IncomeEntry`.
 
 Migration `20261115000000_credit_cards` adds the `CardBrand` enum and the
 `credit_cards` table. It also adds nullable columns: `creditCardId` and
@@ -83,6 +93,19 @@ No existing row changes. Check constraints enforce three rules:
 Migration `20261115120000_installment_plan_cards` adds a nullable
 `creditCardId`, with its index, to `installment_plans`. No existing row
 changes.
+
+Migrations `20261202000000_portfolio_finances_expansion` and
+`20261203000000_schema_refinements` expand the personal finance schema:
+
+* `CardBrand` adds `ELO`, `AMEX` and `HIPERCARD`; `credit_cards` gains nullable
+  `creditLimit` (`> 0`) and `currency` (ISO 4217, default `'BRL'`).
+* `IncomeCategory` (`SALARY`, `FREELANCE`, `BUSINESS`, `RENTAL`,
+  `INVESTMENT_WITHDRAWAL`, `GIFT`, `REFUND`, `OTHER`), `income_entries`,
+  `income_receipts` (with backfill of existing `receivedAmount > 0` rows),
+  `recurring_incomes` and `category_budgets` (with `rollover` and
+  `rolloverNegative`) are added.
+* `FinanceRecordType` adds `INCOME_ENTRY` and `RECURRING_INCOME`;
+  `FinanceEventType` adds `RECEIPT_RECORDED` and `RECEIPT_VOIDED`.
 
 ### Categories
 
@@ -118,8 +141,11 @@ can go. The reasoning, against other apps, is in
 
 * Uniqueness:
   * `(installmentPlanId, installmentNumber)`, so an installment exists once;
-  * `(recurringExpenseId, occurrenceDate)`, so an occurrence is never
-    generated twice.
+  * `(recurringExpenseId, occurrenceDate)`, so an expense occurrence is never
+    generated twice;
+  * `(recurringIncomeId, occurrenceDate)`, so an income occurrence is never
+    generated twice;
+  * `(userId, category, currency, month)` on `category_budgets`.
 * Checks on `expenses`:
   * `amount > 0`;
   * `0 ≤ settledAmount ≤ amount`;
@@ -130,13 +156,24 @@ can go. The reasoning, against other apps, is in
   * a payment's `amount`, `discount` and `fees` are each ≥ 0, and
     `amount + discount > 0`;
   * a plan's cash price, when given, is positive;
-  * a series ends on or after its start;
+  * a recurring expense or recurring income series ends on or after its start
+    and has `amount > 0`;
+  * `credit_cards`: `creditLimit > 0` when set, three-letter uppercase
+    `currency`;
+  * `income_entries`: `amount > 0`, `0 ≤ receivedAmount ≤ amount`, three-letter
+    uppercase `currency`;
+  * `income_receipts`: `amount > 0`;
+  * `category_budgets`: `amount > 0`, three-letter uppercase `currency`,
+    `month` matching `YYYY-MM`;
   * `reminderLeadDays` is from 0 to 30.
 * Indexes:
-  * `expenses (userId, dueDate)`;
+  * `expenses (userId, dueDate)` and `(creditCardId)`;
   * `expense_payments (userId, paidOn)` and `(expenseId)`;
+  * `income_entries (userId, expectedDate)`;
+  * `income_receipts (userId, receivedOn)` and `(incomeEntryId)`;
+  * `category_budgets (userId, month)`;
   * the owner index on each other table;
-  * `finance_events (recordType, recordId, createdAt)`.
+  * `finance_events (recordType, recordId, createdAt)` and `(userId)`.
 
 **Applying and reverting.** `pnpm exec prisma migrate deploy` applies the
 migration, as in every environment. Nothing outside the six tables refers to
@@ -303,13 +340,24 @@ not go stale overnight. Creating a bill never records a payment.
 
 ### Credit cards
 
-* **Identification only.** A card is a name (up to 40 characters), the last
-  four digits, the brand and the statement's closing and due days (1–31,
-  different).
+* **Identification and limit.** A card has a name (up to 40 characters), the
+  last four digits, the brand (`VISA`, `MASTERCARD`, `ELO`, `AMEX` or
+  `HIPERCARD`), the statement's closing and due days (1–31, different), an
+  optional positive `creditLimit` (respecting the card's currency minor units)
+  and a `currency` (ISO 4217, default `BRL`).
   * No full number, security code, expiry or other credential is asked for
     or stored, and the module processes no payment.
   * A name holding 12 or more digits, alone or grouped by spaces or dashes,
     is refused, because that is the shape of a card number.
+* **Limit usage (`cardLimitUsageOf` in `domain/CardStatementSummary.ts`).**
+  * `committedLimit` is the sum of `outstandingAmount` across all open
+    (non-cancelled, unpaid) bills charged to the card in the card's `currency`.
+  * `availableLimit` is `max(0, creditLimit − committedLimit)`, or `null` when
+    no `creditLimit` is set.
+  * `limitUsageRatio` is `committedLimit ÷ creditLimit` truncated at 18 places
+    (`0` if limit is zero, `null` when `creditLimit` is unset).
+  * Returned on every card in `GET /v1/finances/credit-cards` and in
+    `GET /v1/finances/credit-cards/:id/statements`.
 * **Statement** (`domain/CardStatement.ts`).
   * A statement is named by the month it falls due in, and is due on the due
     day. It closes on the closing day of that same month when the closing
@@ -380,14 +428,147 @@ not go stale overnight. Creating a bill never records a payment.
   name, brand and last four digits, so it stays readable after the card is
   edited or deleted. A change of the bill's own date is recorded as
   `originalDueDate`, beside `dueDate`.
+* **Statement grouping (`summarizeCardStatements` in
+  `domain/CardStatementSummary.ts`).** `GET /v1/finances/credit-cards/:id/statements`
+  groups non-cancelled bills on the card by `(dueDate month YYYY-MM, currency)`,
+  ordered newest month first and then by currency code. Each statement reports
+  `month`, `closingDate`, `dueDate`, `currency`, `status` (`PAID` when
+  `outstandingAmount = 0`, `OVERDUE` when `dueDate < today`, `CLOSED` when
+  `closingDate ≤ today`, else `OPEN`), `totalAmount`, `paidAmount`,
+  `outstandingAmount`, `itemCount` and `openItemCount`. When `month` is omitted,
+  `selectedMonth` defaults to the earliest non-`PAID` statement, else the
+  latest statement, else the current month, and `items` lists that month's bills.
+* **Atomic batch statement payment (`PayCreditCardStatementService`,
+  `CreditCardRepository.payStatement`).**
+  `POST /v1/finances/credit-cards/:id/statements/:month/pay` settles every open
+  bill on the card whose `dueDate` falls in `month` (optionally filtered by
+  `currency`) in a single serializable transaction. Each bill is settled through
+  the shared `recordExpensePaymentInTx` helper (`ExpensePaymentHelpers.ts`), so
+  validation, `ExpensePayment` insertion, `settledAmount`/`settledOn`
+  recomputation and `PAYMENT_RECORDED` `FinanceEvent` auditing match individual
+  payments identically. Refuses with `404` for a missing/deleted card and `409`
+  (`STATEMENT_NOTHING_TO_PAY`) when no open bill matches. Currency-safe totals
+  (`summarizeStatementPayments`) return `paidCount`, `totalsByCurrency`
+  (`[{ currency, totalPaid, paidCount }]`), `totals` (`[{ currency, amount }]`),
+  and single-currency convenience `currency` and `totalPaid` (set only when all
+  settled bills share one currency; `null` when multiple currencies are settled
+  so amounts in different currencies are never added).
+
+### Personal income and projected cash flow
+
+Personal income tracks expected and received cash inflows separately from
+investment distributions (`domain/FinanceIncome.ts`):
+
+* **Categories (`IncomeCategory`):** `SALARY`, `FREELANCE`, `BUSINESS`,
+  `RENTAL`, `INVESTMENT_WITHDRAWAL`, `GIFT`, `REFUND` and `OTHER`, plus
+  optional free-text `subcategory`, `account` and `notes`.
+* **Income entries (`IncomeEntry`):** one-time (`kind: 'ONE_TIME'`) or
+  occurrences generated from a recurring income (`kind: 'RECURRING'`). Status
+  is derived on read: `CANCELLED` if cancelled, else `RECEIVED` when
+  `receivedAmount ≥ amount`, else `OVERDUE` when `expectedDate < today`, else
+  `EXPECTED`.
+* **Partial and full receipts (`IncomeReceipt`, `settleIncomeReceipts`):**
+  * `POST /v1/finances/incomes/:id/receive` records a receipt for `amount`
+    (optional; defaults to the full remaining `outstandingAmount`) on
+    `receivedOn` (optional; defaults to `today` and cannot be in the future
+    beyond the 1-day tolerance) with optional `notes`.
+  * Every receipt write or void recomputes `receivedAmount` (sum of active
+    receipts) and `receivedOn` (latest `receivedOn` across active receipts)
+    from scratch inside a serializable transaction. Refuses over-receipt
+    (`422`), cancelled or already fully received entries (`409`), and amounts
+    exceeding the currency's minor units (`400`).
+  * `DELETE /v1/finances/incomes/:id/receipts/:receiptId` voids the receipt
+    (`voidedAt`), keeps the row as history and recomputes the parent entry.
+  * Every create, edit, cancel, restore, receipt (`RECEIPT_RECORDED`) and void
+    (`RECEIPT_VOIDED`) appends a `FinanceEvent` (`recordType: 'INCOME_ENTRY'`)
+    in the same transaction.
+  * An entry with active receipts (`receivedAmount > 0`) cannot be cancelled or
+    deleted (`409`); its `amount` cannot be lowered below `receivedAmount`
+    (`422`); recurring occurrences cannot be deleted directly (`422`).
+* **Recurring incomes (`RecurringIncome`):**
+  * Weekly, monthly or yearly from `startDate`, optional `endDate ≥ startDate`,
+    fixed or variable (`isVariable`), with `monthlyEquivalent` truncated to the
+    currency's minor unit and `nextExpectedDate` derived while `ACTIVE`.
+  * Occurrences are generated on creation and before reads up to a **12-month
+    horizon** (`occurrenceHorizonOf(today)`), idempotently via unique
+    `(recurringIncomeId, occurrenceDate)`.
+  * Editing (`PATCH`) applies from `effectiveFrom` (default `today`, capped at
+    `max(through + 1 day, startDate)`) to unreceived, uncustomized occurrences;
+    stopping (`POST .../cancel`) removes unreceived occurrences from
+    `effectiveFrom` onward and sets `cancelledAt` (cannot be edited or stopped
+    again, `409`); deleting (`DELETE`) is allowed only when no occurrence has
+    received amounts (`409` otherwise). All writes append `FinanceEvent` rows
+    (`recordType: 'RECURRING_INCOME'`).
+* **Projected cash flow (`GET /v1/finances/cash-flow`, `projectCashFlow`):**
+  * Projects `months` whole calendar months (1–12, default `6`) starting at the
+    current month (`month 0`) for one `currency` (requested, else the user's
+    first sorted currency, else `BRL`), generating due recurring incomes and
+    recurring expenses first.
+  * **Baseline (`startsFromZero: true`):** because bank account opening
+    balances are not modeled, cumulative projection starts from zero plus
+    `overdueCarryIn`.
+  * **`overdueCarryIn`:** sums unreceived income (`expectedDate` in months
+    before month 0) and unpaid expenses (`dueDate` in months before month 0) as
+    `{ income, expenses, net = income − expenses }`. Month 0's
+    `cumulativeProjected` is `overdueCarryIn.net + months[0].netPlanned`, and
+    each subsequent month chains `+ netPlanned`.
+  * **Monthly attribution:** `plannedIncome` sums active income entries by
+    `expectedDate` month; `receivedIncome` sums active (non-voided)
+    `IncomeReceipt` rows by receipt `receivedOn` month so partial receipts
+    count in the month cash actually arrived; `plannedExpenses` sums active
+    bills by `dueDate` month; `paidExpenses` sums active `ExpensePayment` rows
+    (`amount + fees`) by `paidOn` month. Each month also reports `netPlanned`,
+    `netRealized`, `savingsRate` (`netPlanned ÷ plannedIncome`, `null` when
+    `plannedIncome = 0`) and `cumulativeProjected`, alongside window `totals`.
+
+### Monthly category budgets
+
+Monthly category budgets cap spending per `(category, currency, month)`
+(`domain/FinanceBudgets.ts`, `CategoryBudgetRepository.ts`):
+
+* **Accrual / purchase-date attribution (`budgetAttributionDateOf`):**
+  non-cancelled expenses count toward a budget month according to when the
+  commitment was incurred rather than when a credit card bill falls due:
+  * non-card expenses (`creditCardId = null`): `dueDate`;
+  * one-time and recurring credit card expenses (`creditCardId ≠ null`,
+    `installmentPlanId = null`): `entryDate` (purchase/accrual date);
+  * credit card installments (`creditCardId ≠ null`, `installmentPlanId ≠ null`):
+    `originalDueDate` (each installment's own monthly due date, unaffected by
+    statement closing-day shifts).
+* **Multi-month chained rollover (`rollover`, `rolloverNegative`):**
+  * When `rollover = true`, evaluation walks backward through consecutive prior
+    months (up to `REPORT_MAX_MONTHS = 24`) for the same `(category, currency)`
+    until a month without a budget or with `rollover = false`, then replays
+    forward: each step carries `stepEffectiveLimit − stepSpent`, with
+    `effectiveLimit = max(0, amount + rolloverAmount)`.
+  * `rolloverNegative` (default `true`) controls negative carries per budget:
+    when `true`, prior-month overspending reduces the next month's
+    `effectiveLimit` (floored at `0`); when `false`, negative carries are
+    clamped to `0` so only unused surplus rolls forward.
+* **Statuses and thresholds (`BudgetStatus`):**
+  * `OK`: `usagePercent < 80%` (`< 0.8`) and `spent < effectiveLimit`;
+  * `WARNING`: `80% ≤ usagePercent < 100%` (`spent < effectiveLimit`);
+  * `REACHED`: `spent = effectiveLimit` (or `effectiveLimit = 0`, where
+    `usagePercent = 1`);
+  * `EXCEEDED`: `spent > effectiveLimit`.
+* **In-app alerts (`budgetAlertsOf`):** any budget in `WARNING`, `REACHED` or
+  `EXCEEDED` raises a `BudgetAlert` (`BUDGET_WARNING`, `BUDGET_REACHED` or
+  `BUDGET_EXCEEDED`, key `${prefix}:${category}:${currency}:${month}`),
+  returned on `GET /v1/finances/budgets` (`alerts`) and on
+  `GET /v1/finances/notifications` (`budgetAlerts` for the current month).
+* **Copy from another month (`POST /v1/finances/budgets/copy`):** copies
+  `amount`, `rollover` and `rolloverNegative` from `fromMonth` to `toMonth`
+  (`fromMonth ≠ toMonth`, optional `currency` filter) inside a serializable
+  transaction, skipping categories that already exist in `toMonth` and
+  returning `copiedCount`.
 
 ### History
 
-Every create, edit, cancel, restore, payment, correction, void and reschedule
-appends a `finance_events` row, in the same transaction as the write. An edit
-records only the fields whose value changed, so `10.50` over `10.5` is no
-change. Events are never edited, and are deleted only with the record they
-describe.
+Every create, edit, cancel, restore, payment, correction, void, receipt,
+receipt void and reschedule appends a `finance_events` row, in the same
+transaction as the write. An edit records only the fields whose value changed,
+so `10.50` over `10.5` is no change. Events are never edited, and are deleted
+only with the record they describe.
 
 ### Aggregates
 
@@ -441,11 +622,30 @@ that depend on *today* accept `today`.
 | PATCH | `/v1/finances/recurring-expenses/:id` | descriptive fields, `amount`, `isVariable`, `creditCardId`, `endDate`, `effectiveFrom?` | `200` `{ message }` |
 | POST | `/v1/finances/recurring-expenses/:id/cancel` | `{ effectiveFrom? }` | `200` `{ message }` |
 | DELETE | `/v1/finances/recurring-expenses/:id` | — | `200` `{ message }` |
-| GET | `/v1/finances/credit-cards` | — | `200` the cards not deleted, by name, each with `unpaidBillCount` |
-| POST | `/v1/finances/credit-cards` | `{ name, lastFourDigits, brand, closingDay, dueDay }` | `201` `{ id, message }` |
-| PATCH | `/v1/finances/credit-cards/:id` | any creation field | `200` `{ message, movedBills }` |
+| GET | `/v1/finances/credit-cards` | — | `200` the cards not deleted, by name, each with `creditLimit`, `currency`, `unpaidBillCount`, `committedLimit`, `availableLimit`, `limitUsageRatio` |
+| POST | `/v1/finances/credit-cards` | `{ name, lastFourDigits, brand, closingDay, dueDay, creditLimit?, currency? }` (`brand`: `VISA`, `MASTERCARD`, `ELO`, `AMEX`, `HIPERCARD`; `currency` defaults to `BRL`) | `201` `{ id, message }` |
+| PATCH | `/v1/finances/credit-cards/:id` | any creation field (`creditLimit: null` clears limit) | `200` `{ message, movedBills }` |
 | DELETE | `/v1/finances/credit-cards/:id` | — (the card is kept for its bills, see [Credit cards](#credit-cards)) | `200` `{ message }` |
-| GET | `/v1/finances/notifications` | query `today?` | `200` `{ notifications, unreadCount, total }`, see [Notifications](#notifications) |
+| GET | `/v1/finances/credit-cards/:id/statements` | query `month?`, `today?` | `200` `{ card, statements, selectedMonth, items }` |
+| POST | `/v1/finances/credit-cards/:id/statements/:month/pay` | `{ currency?, paidOn?, method?, notes?, today? }` | `200` `{ month, paidCount, currency, totalPaid, totalsByCurrency, totals, message }` |
+| GET | `/v1/finances/incomes` | query `page`, `pageSize`, `status` (`EXPECTED`, `OVERDUE`, `RECEIVED`, `CANCELLED`, `OPEN`), `kind` (`ONE_TIME`, `RECURRING`), `category`, `currency`, `expectedFrom`, `expectedTo`, `search`, `today?` | `200` paginated `IncomeEntry` (with active `receipts`) |
+| POST | `/v1/finances/incomes` | `{ description, category, subcategory?, amount, currency?, expectedDate, account?, notes? }` | `201` `{ id, message }` |
+| GET | `/v1/finances/incomes/:id` | query `today?` | `200` `IncomeEntry` (with active `receipts`) |
+| PATCH | `/v1/finances/incomes/:id` | any creation field except `currency`, plus `cancelled` | `200` `{ message }` |
+| POST | `/v1/finances/incomes/:id/receive` | `{ amount?, receivedOn?, notes?, today? }` (`amount` defaults to remaining outstanding, `receivedOn` to `today`) | `200` `{ income, message }` |
+| DELETE | `/v1/finances/incomes/:id/receipts/:receiptId` | query/body `today?` (voids the receipt, which stays as history) | `200` `{ income, message }` |
+| DELETE | `/v1/finances/incomes/:id` | — | `200` `{ message }` |
+| GET | `/v1/finances/recurring-incomes` | query `page`, `pageSize`, `currency`, `status` (`ACTIVE`, `ENDED`, `CANCELLED`), `today?` | `200` paginated `RecurringIncome` |
+| POST | `/v1/finances/recurring-incomes` | `{ description, category, subcategory?, amount, isVariable?, currency?, frequency, startDate, endDate?, account?, notes?, today? }` | `201` `{ id, message }` |
+| PATCH | `/v1/finances/recurring-incomes/:id` | descriptive fields, `amount`, `isVariable`, `endDate`, `effectiveFrom?`, `today?` | `200` `{ message }` |
+| POST | `/v1/finances/recurring-incomes/:id/cancel` | `{ effectiveFrom?, today? }` | `200` `{ message }` |
+| DELETE | `/v1/finances/recurring-incomes/:id` | — | `200` `{ message }` |
+| GET | `/v1/finances/cash-flow` | query `currency?`, `months?` (1–12, default 6), `today?` | `200` `{ currency, currencies, today, startsFromZero, overdueCarryIn, months, totals }` |
+| GET | `/v1/finances/budgets` | query `month?` (default current month), `currency?`, `today?` | `200` `{ month, currency, currencies, budgets, alerts, totals }` |
+| PUT | `/v1/finances/budgets` | `{ category, currency?, month, amount, rollover?, rolloverNegative? }` | `200` `{ budget, message }` |
+| POST | `/v1/finances/budgets/copy` | `{ fromMonth, toMonth, currency? }` (`fromMonth ≠ toMonth`) | `200` `{ copiedCount, message }` |
+| DELETE | `/v1/finances/budgets/:id` | — | `200` `{ message }` |
+| GET | `/v1/finances/notifications` | query `today?` | `200` `{ notifications, unreadCount, total, budgetAlerts, statementSummaries }`, see [Notifications](#notifications) |
 | POST | `/v1/finances/notifications/marks` | `{ action, keys?, today? }`: `action` `READ` or `DISMISS`; `keys` 1–50 notification keys, or none for every active notification | `200` the feed after the change |
 
 Status codes for a refused write:
@@ -457,21 +657,28 @@ Status codes for a refused write:
     card;
   * a card on an installment, which follows its plan, on `creditCardId`;
   * an end date before today, or before the start, on `endDate`;
-  * a card's equal closing and due days, on `dueDay`.
-* `409`: the record's state forbids it (cancelled, has payments, already
-  paid, origin cancelled, an end date over a paid occurrence).
+  * a card's equal closing and due days, on `dueDay`, or a `creditLimit` with
+    excess decimal places;
+  * a payment or income receipt date in the future;
+  * a budget copy where `fromMonth === toMonth`.
+* `409`: the record's state forbids it (cancelled, has payments/receipts,
+  already paid/received, origin cancelled, an end date over a paid/received
+  occurrence, or paying a card statement with no open bills).
 * `422`: a domain rule forbids it:
-  * an amount below what was settled;
-  * a payment beyond what is owed;
-  * an installment or occurrence deleted on its own;
+  * an amount below what was settled or already received;
+  * a payment or income receipt beyond what is owed/expected;
+  * an installment, expense occurrence or income occurrence deleted on its own;
   * a split too small;
   * a reschedule due before the kept installment.
 
 **Proxy.** Each route has a Route Handler under
 `web/src/app/api/v1/finances`, which forwards the cookie's token, the query and
-the body. Creation goes through `…/create` (for example
-`POST /api/v1/finances/expenses/create`), as in the existing proxies. A
-payment goes through `POST /api/v1/finances/expenses/[id]/payments/create`.
+the body. Earlier creation proxies use `…/create` (for example
+`POST /api/v1/finances/expenses/create`, `…/credit-cards/create`,
+`…/expenses/[id]/payments/create`); newer resources (`incomes`,
+`recurring-incomes`, `budgets`, `budgets/copy`,
+`credit-cards/[id]/statements/[month]/pay`, `incomes/[id]/receive`,
+`incomes/[id]/receipts/[receiptId]`) forward directly on the resource path.
 
 ## Web
 
@@ -640,6 +847,17 @@ bills on every read rather than stored (`domain/FinanceNotifications.ts`):
   overdue before due soon on the same day. It returns at most 50
   (`NOTIFICATION_ITEMS_LIMIT`), with `unreadCount` and `total` counted over
   all of them.
+* **Budget alerts (`budgetAlerts`).** Derived on read for the current calendar
+  month from `CategoryBudgetRepository` and `budgetAlertsOf`: returns one alert
+  per budget in `WARNING` (`BUDGET_WARNING`), `REACHED` (`BUDGET_REACHED`) or
+  `EXCEEDED` (`BUDGET_EXCEEDED`), with `{ key, kind, category, currency, month,
+  effectiveLimit, spent, usagePercent }`.
+* **Statement alert summaries (`statementSummaries`).** Derived on read via
+  `groupStatementAlerts` (`domain/CardStatementSummary.ts`): groups open credit
+  card bills in the reminder window by `(creditCardId, dueDate, currency)`,
+  ordered by `dueDate` ascending, each carrying `{ creditCardId, cardName,
+  brand, lastFourDigits, dueDate, month, status: 'OVERDUE' | 'DUE_SOON',
+  currency, billCount, outstandingAmount }`.
 * **Read and dismissed.** `finance_notification_marks` keeps, per user and
   key, when a notice was first read and when it was dismissed.
   * A mark is only ever added: reading a dismissed notice keeps it dismissed.
@@ -745,9 +963,10 @@ are the regression check that the module left that behavior unchanged.
 
 ## Known limitations
 
-* **Notifications** are in-app only (see above). Each bill raises its own
-  notice: the bills on one card's statement are not grouped into one. The
-  feed shows the 50 newest, and says how many more there are.
+* **Notifications** are in-app only (see above). Individual bills raise their
+  own bill-level notices (capped at the 50 newest), while `statementSummaries`
+  aggregates open card bills by statement due date and currency alongside
+  `budgetAlerts` for the current month.
 * **Recurring series**:
   * frequency and start date are fixed once created;
   * a stopped series cannot be resumed;
@@ -762,17 +981,23 @@ are the regression check that the module left that behavior unchanged.
   installments are left out.
 * **Interest** is modeled as the financing cost over the cash price, and as
   fees entered on each payment. No interest rate is computed.
-* **Categories** are a fixed list, plus a free-text subcategory.
+* **Categories** are fixed lists (`ExpenseCategory`, `IncomeCategory`), plus a
+  free-text subcategory.
 * **Accounts** are free text, not entities.
 * **Cards**:
-  * only Visa and Mastercard;
+  * supports `VISA`, `MASTERCARD`, `ELO`, `AMEX` and `HIPERCARD`;
   * the card's days are the same every month, with no statement edited on
     its own and no holiday or weekend shift.
-* **Currencies** are never converted. Each currency is viewed on its own.
-* **Report span**: a report covers at most 24 months.
-* **Recurring start**: a series starts at most 12 months back.
-* **Projected balance**: there is none, because the app has no income or cash
-  data. Investments are not available cash.
+* **Currencies** are never converted within personal finance views. Each
+  currency is viewed on its own (cross-currency conversion occurs only in the
+  read-only `GET /v1/net-worth` endpoint).
+* **Report span**: a report covers at most 24 months (and budget rollover
+  lookback is likewise bounded to 24 months).
+* **Recurring start**: a recurring expense series starts at most 12 months back.
+* **Projected cash flow baseline**: `GET /v1/finances/cash-flow` projects net
+  cash flow from personal income and expenses starting from zero
+  (`startsFromZero: true`) plus `overdueCarryIn`, because bank account opening
+  balances are not modeled. Investments are not available cash.
 * **Data export**: none, because the project has no export convention to
   follow.
 * **Deletion**: deleting a record, allowed only without active payments,

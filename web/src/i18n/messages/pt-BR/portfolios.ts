@@ -1,6 +1,7 @@
 export default {
   description: 'A carteira ativa é a que aparece na visão geral e nos ativos',
   newPortfolio: 'Nova carteira',
+  consolidatedView: 'Visão consolidada',
   listTitle: 'Suas carteiras',
   loadFailed: 'Não foi possível carregar suas carteiras',
   loading: 'Carregando suas carteiras',

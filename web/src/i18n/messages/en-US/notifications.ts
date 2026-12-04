@@ -16,5 +16,12 @@ export default {
     'No notifications for now. Bills that are overdue or due soon show up here.',
   loadFailed: "Couldn't load the notifications",
   markFailed: "Couldn't update the notifications",
-  partial: 'The latest {shown, number} of {total, number}'
+  partial: 'The latest {shown, number} of {total, number}',
+  statementSummariesTitle: 'Card statements',
+  budgetAlertsTitle: 'Budget alerts',
+  budgetAlertKinds: {
+    BUDGET_WARNING: 'Approaching limit',
+    BUDGET_REACHED: 'Budget reached (100%)',
+    BUDGET_EXCEEDED: 'Budget exceeded'
+  }
 } as const satisfies LocaleMessages<Messages['notifications']>;

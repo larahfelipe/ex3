@@ -6,7 +6,7 @@ import type { Portfolio } from '@/app/api/v1/portfolios';
 import type { ListedTransaction } from '@/app/api/v1/transactions';
 import { TRANSACTION_TYPE_TONES } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
-import { Price, Quantity } from '@/components/financial';
+import { Price, Quantity, UnavailableValue } from '@/components/financial';
 import { TransactionDetailsDialog } from '@/components/transaction-details-dialog';
 import { TransactionFormDialog } from '@/components/transaction-form-dialog';
 import {
@@ -26,6 +26,10 @@ import {
   useUpdateTransaction
 } from '@/hooks/use-transactions';
 import { useFormat } from '@/i18n/format';
+import type { Translator } from '@/i18n/translator';
+import { isNonzeroDecimal } from '@/lib/decimal';
+import { splitRatioOf } from '@/lib/transaction-effect';
+import type { DecimalString } from '@/types';
 
 type TransactionsTableProps = Record<'portfolio', Portfolio> &
   Record<'transactions', ReadonlyArray<ListedTransaction>> &
@@ -34,6 +38,29 @@ type TransactionsTableProps = Record<'portfolio', Portfolio> &
 type TransactionSelection = {
   transaction: ListedTransaction;
   action: 'details' | 'edit' | 'delete';
+};
+
+const SPLIT_QUANTITY_DASH = '—';
+
+export const transactionTypeLabelOf = (
+  transaction: Pick<ListedTransaction, 'type' | 'quantity'>,
+  t: Translator<'transactions'>,
+  formatQuantity: (value: DecimalString) => string
+) => {
+  if (transaction.type !== 'SPLIT') return t(`types.${transaction.type}`);
+
+  const split = splitRatioOf(transaction.quantity);
+
+  if (split.kind === 'reverse-split')
+    return split.ratio !== null
+      ? t('splitKinds.reverseSplitWithRatio', split.ratio)
+      : t('splitKinds.reverseSplitWithFactor', {
+          factor: formatQuantity(split.factor)
+        });
+
+  return split.ratio !== null
+    ? t('splitKinds.splitWithRatio', split.ratio)
+    : t('splitKinds.splitWithFactor', { factor: formatQuantity(split.factor) });
 };
 
 export const TransactionsTable: FC<TransactionsTableProps> = ({
@@ -88,58 +115,82 @@ export const TransactionsTable: FC<TransactionsTableProps> = ({
         </TableHeader>
 
         <TableBody>
-          {transactions.map((transaction, index) => (
-            <TableRow key={transaction.id}>
-              <TableRowHeader className="sm:whitespace-nowrap">
-                <time dateTime={transaction.executedAt}>
-                  {formatExecutionDay(transaction.executedAt)}
-                </time>
-              </TableRowHeader>
+          {transactions.map((transaction, index) => {
+            const typeLabel = transactionTypeLabelOf(
+              transaction,
+              t,
+              formatQuantity
+            );
+            const isSplit = transaction.type === 'SPLIT';
 
-              <TableCell className={TRANSACTION_TYPE_TONES[transaction.type]}>
-                {t(`types.${transaction.type}`)}
-              </TableCell>
+            return (
+              <TableRow key={transaction.id}>
+                <TableRowHeader className="sm:whitespace-nowrap">
+                  <time dateTime={transaction.executedAt}>
+                    {formatExecutionDay(transaction.executedAt)}
+                  </time>
+                </TableRowHeader>
 
-              {hasAssetColumn && (
-                <TableCell className="font-medium">
-                  {transaction.symbol}
+                <TableCell className={TRANSACTION_TYPE_TONES[transaction.type]}>
+                  {typeLabel}
                 </TableCell>
-              )}
 
-              <TableCell className="text-right max-sm:hidden">
-                <Quantity value={transaction.quantity} />
-              </TableCell>
+                {hasAssetColumn && (
+                  <TableCell className="font-medium">
+                    {transaction.symbol}
+                  </TableCell>
+                )}
 
-              <TableCell className="text-right max-sm:hidden">
-                <Price
-                  exact
-                  value={transaction.unitPrice}
-                  currency={transaction.currency}
-                />
-              </TableCell>
+                <TableCell className="text-right max-sm:hidden">
+                  {isSplit ? (
+                    <span className="text-muted-foreground">
+                      <span aria-hidden="true">{SPLIT_QUANTITY_DASH}</span>
 
-              <TableCell className="text-right">
-                <Button
-                  ref={index === 0 ? firstDetailsRef : null}
-                  variant="link"
-                  size="sm"
-                  className="h-auto p-0"
-                  onClick={() =>
-                    setSelection({ transaction, action: 'details' })
-                  }
-                >
-                  {t.rich('table.detailsOf', {
-                    type: t(`types.${transaction.type}`),
-                    symbol: transaction.symbol,
-                    date: formatExecutionDay(transaction.executedAt),
-                    hidden: (chunks) => (
-                      <span className="sr-only">{chunks}</span>
-                    )
-                  })}
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
+                      <span className="sr-only">
+                        {t('splitKinds.notApplicableQuantity')}
+                      </span>
+                    </span>
+                  ) : (
+                    <Quantity value={transaction.quantity} />
+                  )}
+                </TableCell>
+
+                <TableCell className="text-right max-sm:hidden">
+                  {isSplit && !isNonzeroDecimal(transaction.unitPrice) ? (
+                    <UnavailableValue />
+                  ) : (
+                    <Price
+                      exact
+                      sensitive
+                      value={transaction.unitPrice}
+                      currency={transaction.currency}
+                    />
+                  )}
+                </TableCell>
+
+                <TableCell className="text-right">
+                  <Button
+                    ref={index === 0 ? firstDetailsRef : null}
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0"
+                    onClick={() =>
+                      setSelection({ transaction, action: 'details' })
+                    }
+                  >
+                    {t.rich('table.detailsOf', {
+                      type: typeLabel,
+                      symbol: transaction.symbol,
+                      date: formatExecutionDay(transaction.executedAt),
+                      hidden: (chunks) => (
+                        <span className="sr-only">{chunks}</span>
+                      )
+                    })}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
 
@@ -180,7 +231,11 @@ export const TransactionsTable: FC<TransactionsTableProps> = ({
             key="delete"
             title={t('deletion.title')}
             description={t('deletion.description', {
-              type: t(`types.${selection.transaction.type}`),
+              type: transactionTypeLabelOf(
+                selection.transaction,
+                t,
+                formatQuantity
+              ),
               quantity: formatQuantity(selection.transaction.quantity),
               symbol: selection.transaction.symbol,
               date: formatExecutionDay(selection.transaction.executedAt)

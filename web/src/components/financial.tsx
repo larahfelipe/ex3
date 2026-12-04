@@ -7,6 +7,7 @@ import { signedValueTone, signOf, type ValueSign } from '@/common/utils';
 import { InfoTip } from '@/components/info-tip';
 import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
+import { PRIVATE_MASK, usePrivacy } from '@/providers/privacy-provider';
 import type { Children, DecimalString } from '@/types';
 
 type ValueProps = Partial<Record<'value', DecimalString>>;
@@ -15,17 +16,20 @@ type CurrencyValueProps = ValueProps & Partial<Record<'currency', string>>;
 
 type MoneyProps = CurrencyValueProps & Partial<Record<'signed', boolean>>;
 
-type PriceProps = CurrencyValueProps & Partial<Record<'exact', boolean>>;
+type PriceProps = CurrencyValueProps &
+  Partial<Record<'exact' | 'sensitive', boolean>>;
 
 type TrendProps = ValueProps & Partial<Record<'hasArrow', boolean>>;
 
 type ProfitLossProps = CurrencyValueProps &
-  Partial<Record<'percent', DecimalString>>;
+  Partial<Record<'percent', DecimalString>> &
+  Partial<Record<'unit', boolean>>;
 
 type MetricProps = Children &
   Record<'label', string> &
   Partial<Record<'className' | 'valueClassName', string>> &
-  Partial<Record<'info', ReactNode>>;
+  Partial<Record<'info', ReactNode>> &
+  Partial<Record<'as', 'dl-item' | 'div'>>;
 
 const NO_VALUE = '-';
 
@@ -70,20 +74,43 @@ export const UnavailableValue: FC = () => {
   );
 };
 
+const MaskedValue: FC = () => {
+  const t = useTranslations('common.privacy');
+
+  return (
+    <span className="tracking-widest select-none">
+      <span aria-hidden="true">{PRIVATE_MASK}</span>
+
+      <span className="sr-only">{t('hiddenValue')}</span>
+    </span>
+  );
+};
+
 export const Money: FC<MoneyProps> = ({ value, currency, signed }) => {
   const { formatMoney } = useFormat();
+  const { isPrivate } = usePrivacy();
 
   if (value === undefined || currency === undefined)
     return <UnavailableValue />;
+
+  if (isPrivate) return <MaskedValue />;
 
   return formatMoney(value, currency, signed ? SIGNED_FORMAT : undefined);
 };
 
-export const Price: FC<PriceProps> = ({ value, currency, exact }) => {
+export const Price: FC<PriceProps> = ({
+  value,
+  currency,
+  exact,
+  sensitive
+}) => {
   const { formatPrice, formatUnitAmount } = useFormat();
+  const { isPrivate } = usePrivacy();
 
   if (value === undefined || currency === undefined)
     return <UnavailableValue />;
+
+  if (sensitive && isPrivate) return <MaskedValue />;
 
   return exact
     ? formatPrice(value, currency)
@@ -119,9 +146,11 @@ export const Trend: FC<TrendProps> = ({ value, hasArrow = true }) => {
 export const ProfitLoss: FC<ProfitLossProps> = ({
   value,
   percent,
-  currency
+  currency,
+  unit
 }) => {
-  const { formatMoney, formatPercent } = useFormat();
+  const { formatMoney, formatPercent, formatUnitChange } = useFormat();
+  const { isPrivate } = usePrivacy();
 
   if (value === undefined || currency === undefined)
     return <UnavailableValue />;
@@ -136,7 +165,13 @@ export const ProfitLoss: FC<ProfitLossProps> = ({
       <span className="whitespace-nowrap">
         <ChangeArrow value={value} />
 
-        {formatMoney(value, currency, SIGNED_FORMAT)}
+        {unit ? (
+          formatUnitChange(value, currency, SIGNED_FORMAT)
+        ) : isPrivate ? (
+          <MaskedValue />
+        ) : (
+          formatMoney(value, currency, SIGNED_FORMAT)
+        )}
       </span>
 
       {percent !== undefined && (
@@ -151,13 +186,16 @@ export const Metric: FC<MetricProps> = ({
   className,
   valueClassName,
   info,
+  as = 'dl-item',
   children
 }) => {
   const t = useTranslations('common.metric');
+  const LabelTag = as === 'div' ? 'p' : 'dt';
+  const ValueTag = as === 'div' ? 'div' : 'dd';
 
   return (
     <div className={cn('min-w-0 space-y-1', className)}>
-      <dt
+      <LabelTag
         className={cn(
           'text-sm text-muted-foreground',
           info !== undefined && 'flex items-center gap-0.5'
@@ -168,11 +206,11 @@ export const Metric: FC<MetricProps> = ({
         {info !== undefined && (
           <InfoTip label={t('about', { label })}>{info}</InfoTip>
         )}
-      </dt>
+      </LabelTag>
 
-      <dd className={cn('font-medium wrap-anywhere', valueClassName)}>
+      <ValueTag className={cn('font-medium wrap-anywhere', valueClassName)}>
         {children}
-      </dd>
+      </ValueTag>
     </div>
   );
 };

@@ -45,7 +45,10 @@ export default {
   },
   cardBrands: {
     VISA: 'Visa',
-    MASTERCARD: 'Mastercard'
+    MASTERCARD: 'Mastercard',
+    ELO: 'Elo',
+    AMEX: 'American Express',
+    HIPERCARD: 'Hipercard'
   },
   frequencies: {
     WEEKLY: 'Weekly',
@@ -93,6 +96,8 @@ export default {
     PAYMENT_RECORDED: 'Payment recorded',
     PAYMENT_CORRECTED: 'Payment corrected',
     PAYMENT_VOIDED: 'Payment voided',
+    RECEIPT_RECORDED: 'Receipt recorded',
+    RECEIPT_VOIDED: 'Receipt voided',
     RESCHEDULED: 'Rescheduled'
   },
   changedFields: {
@@ -169,6 +174,9 @@ export default {
     label: 'Finance sections',
     overview: 'Overview',
     bills: 'Bills',
+    cards: 'Cards & statements',
+    income: 'Income',
+    budgets: 'Budgets',
     installments: 'Installments',
     recurring: 'Recurring',
     calendar: 'Calendar',
@@ -238,6 +246,8 @@ export default {
       closingDayHint: 'Purchases from this day on go on the next statement',
       dueDay: 'Due day',
       dueDayHint: 'The day each statement is paid',
+      creditLimit: 'Credit limit',
+      currency: 'Limit currency',
       followsNewDays:
         '{count, plural, one {The open bill on this card will follow the new days.} other {The # open bills on this card will follow the new days.}} Bills with payments keep their dates.',
       submitAdd: 'Add card',
@@ -249,6 +259,300 @@ export default {
         'Bills and recurring expenses charged to it keep their dates and show the card as removed. It can no longer be chosen for a bill.',
       confirm: 'Delete card',
       failed: "Couldn't delete the card"
+    }
+  },
+  statements: {
+    title: 'Cards & statements',
+    description:
+      'Track committed limits, inspect monthly statements and settle every open charge on a statement in one click.',
+    committedLimit: 'Committed limit',
+    creditLimit: 'Credit limit',
+    availableLimit: 'Available limit',
+    availableLimitOf: 'Available: <amount></amount>',
+    totalLimitOf: 'Limit: <amount></amount>',
+    statementsFor: 'Statements · {card}',
+    payStatement: 'Pay statement',
+    loading: 'Loading card statements',
+    loadFailed: "Couldn't load the statements",
+    emptyStatements: 'No charges found on this card yet.',
+    dates: 'Closes {closing} · Due {due}',
+    total: 'Statement total',
+    paid: 'Already paid',
+    outstanding: 'Outstanding balance',
+    limitUtilization: 'Limit used',
+    itemsTable: 'Statement charges',
+    statuses: {
+      OPEN: 'Open',
+      CLOSED: 'Closed',
+      PAID: 'Paid',
+      OVERDUE: 'Overdue'
+    },
+    columns: {
+      description: 'Description',
+      category: 'Category',
+      dueDate: 'Due date',
+      status: 'Status',
+      amount: 'Amount'
+    },
+    payDialog: {
+      title: 'Pay statement · {card}',
+      description:
+        'Marks all {count, plural, one {# open charge} other {# open charges}} on the {month} statement as paid in full.',
+      amountToPay: 'Total to pay',
+      paidOn: 'Payment date',
+      futureDate: 'Payment date cannot be in the future',
+      confirm: 'Confirm statement payment',
+      failed: "Couldn't pay the statement"
+    }
+  },
+  income: {
+    title: 'Income & cash flow',
+    description:
+      'Record planned and recurring inflows to track your monthly balance, savings rate and projected cash flow.',
+    currencyLabel: 'Currency',
+    addIncome: 'New income',
+    addRecurring: 'Recurring income',
+    categories: {
+      SALARY: 'Salary',
+      FREELANCE: 'Freelance',
+      BUSINESS: 'Business / Owner draw',
+      RENTAL: 'Rental income',
+      INVESTMENT_WITHDRAWAL: 'Investment withdrawal',
+      GIFT: 'Gift / Transfer',
+      REFUND: 'Refund',
+      OTHER: 'Other income'
+    },
+    statuses: {
+      EXPECTED: 'Expected',
+      OVERDUE: 'Overdue',
+      RECEIVED: 'Received',
+      CANCELLED: 'Cancelled'
+    },
+    statusFilters: {
+      OPEN: 'Open',
+      EXPECTED: 'Expected',
+      OVERDUE: 'Overdue',
+      RECEIVED: 'Received',
+      CANCELLED: 'Cancelled'
+    },
+    cashFlow: {
+      title: 'Projected cash flow',
+      description:
+        'Monthly comparison between planned and realized inflows and scheduled and paid expenses over the next {months, plural, one {# month} other {# months}}.',
+      horizonOption: '{months, number}M',
+      loading: 'Loading cash flow projection',
+      loadFailed: "Couldn't load the cash flow projection",
+      plannedIncome: 'Planned income',
+      receivedIncome: 'Received income',
+      plannedExpenses: 'Planned expenses',
+      paidExpenses: 'Paid expenses',
+      netPlanned: 'Projected net balance',
+      savingsRate: 'Savings rate',
+      startsFromZeroNote:
+        'Cumulative from zero: the projection starts from a zero baseline and carries in any overdue balance prior to this period.',
+      overdueRow: 'Overdue carry-in',
+      tableLabel: 'Month-by-month cash flow',
+      columns: {
+        month: 'Month',
+        plannedIncome: 'Planned income',
+        receivedIncome: 'Received',
+        plannedExpenses: 'Planned expenses',
+        paidExpenses: 'Paid',
+        netPlanned: 'Planned net',
+        netRealized: 'Realized net',
+        savingsRate: 'Savings',
+        cumulative: 'Cumulative from zero'
+      }
+    },
+    entries: {
+      title: 'Income entries',
+      filterStatus: 'Filter by status',
+      allStatuses: 'All',
+      expectedFrom: 'From',
+      expectedTo: 'To',
+      clearPeriod: 'Clear period',
+      loading: 'Loading income entries',
+      loadFailed: "Couldn't load the income entries",
+      empty:
+        'No income entries found for this filter. Add a one-time or recurring income to project your cash flow.',
+      emptyPage: 'Page {page, number} has no income entries left.',
+      goToPage: 'Go to page {page, number}',
+      pages: 'Income pages',
+      count:
+        '{total, plural, =0 {No income entries} one {# income entry} other {# income entries}}',
+      partialProgress: 'Received {received} of {total} · {remaining} left',
+      partialProgressLabel: 'Receipt progress',
+      receive: 'Record receipt',
+      receipts: 'Receipts / Void',
+      cancelOccurrence: 'Cancel occurrence',
+      columns: {
+        description: 'Description',
+        category: 'Category',
+        expectedDate: 'Expected date',
+        status: 'Status',
+        amount: 'Amount',
+        actions: 'Actions'
+      },
+      cancelDialog: {
+        title: 'Cancel occurrence “{name}”?',
+        description:
+          'This recurring occurrence will be marked as cancelled and excluded from projections.',
+        confirm: 'Cancel occurrence',
+        failed: "Couldn't cancel the occurrence"
+      },
+      delete: {
+        title: 'Delete income “{name}”?',
+        description: "This removes the entry and can't be undone.",
+        confirm: 'Delete income',
+        failed: "Couldn't delete the income"
+      }
+    },
+    recurring: {
+      title: 'Recurring income',
+      description:
+        'Active series automatically generate occurrences 12 months ahead.',
+      loading: 'Loading recurring income',
+      loadFailed: "Couldn't load recurring income",
+      empty:
+        'No active recurring income. Add your salary or regular inflows to populate your forecast.',
+      emptyPage: 'Page {page, number} has no recurring income series left.',
+      goToPage: 'Go to page {page, number}',
+      pages: 'Recurring income pages',
+      count:
+        '{total, plural, =0 {No recurring series} one {# recurring series} other {# recurring series}}',
+      stop: 'Stop recurrence',
+      columns: {
+        frequency: 'Frequency',
+        nextDate: 'Next inflow',
+        monthlyEquivalent: 'Monthly equivalent'
+      },
+      stopDialog: {
+        title: 'Stop “{name}”?',
+        description:
+          'Future unreceived entries from today onward will be removed.',
+        confirm: 'Stop',
+        failed: "Couldn't stop the recurring income"
+      },
+      deleteDialog: {
+        title: 'Delete recurring income “{name}”?',
+        description:
+          "Removes the series and any unreceived entries. This can't be undone.",
+        confirm: 'Delete recurring income',
+        failed: "Couldn't delete the recurring income"
+      }
+    },
+    form: {
+      newTitle: 'New income',
+      editTitle: 'Edit income',
+      description: 'Enter the amount, category and expected receipt date.',
+      name: 'Description',
+      namePlaceholder: 'E.g. Salary, Freelance project',
+      category: 'Category',
+      expectedDate: 'Expected date',
+      amount: 'Amount',
+      currency: 'Currency',
+      account: 'Destination account',
+      notes: 'Notes',
+      descriptionRequired: 'Enter a description for the income',
+      amountRequired: 'Enter a positive amount',
+      failed: "Couldn't save the income"
+    },
+    receiveDialog: {
+      title: 'Record receipt · {name}',
+      viewTitle: 'Receipts · {name}',
+      description: 'Confirm the amount received and the actual receipt date.',
+      viewDescription: 'Review recorded receipts and void entries if needed.',
+      expected: 'Expected amount',
+      received: 'Already received',
+      outstanding: 'Remaining balance',
+      amount: 'Amount received',
+      receivedOn: 'Receipt date',
+      notes: 'Notes',
+      notesPlaceholder: 'E.g. bank transfer, initial installment',
+      confirm: 'Confirm receipt',
+      receiptsTitle: 'Recorded receipts',
+      noReceipts: 'No receipts recorded yet.',
+      voidReceipt: 'Void',
+      voidReceiptNamed: 'Void receipt of {amount} on {date}',
+      voidFailed: "Couldn't void the receipt",
+      exceedsOutstanding: 'Amount cannot exceed the remaining balance',
+      futureDate: 'Receipt date cannot be in the future',
+      amountRequired: 'Enter a positive amount',
+      failed: "Couldn't record the receipt"
+    },
+    recurringForm: {
+      newTitle: 'New recurring income',
+      editTitle: 'Edit recurring income',
+      description:
+        'Future entries are generated automatically over a 12-month horizon.',
+      name: 'Description',
+      namePlaceholder: 'E.g. Monthly salary',
+      category: 'Category',
+      frequency: 'Frequency',
+      amount: 'Amount',
+      currency: 'Currency',
+      startDate: 'Start date',
+      endDate: 'End date',
+      isVariable: 'Variable amount',
+      isVariableHint: 'Marks that the amount may vary from period to period.',
+      account: 'Destination account',
+      notes: 'Notes',
+      descriptionRequired: 'Enter a description',
+      amountRequired: 'Enter a positive amount',
+      endBeforeStart: 'End date must be on or after the start date',
+      failed: "Couldn't save the recurring income"
+    }
+  },
+  budgets: {
+    title: 'Monthly budgets',
+    description:
+      'Set monthly spending caps by category, get warned from 80% utilization and optionally roll over unused allowance.',
+    currencyLabel: 'Budget currency',
+    copyPrevious: 'Copy previous month',
+    add: 'Set budget',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    loading: 'Loading budgets',
+    loadFailed: "Couldn't load the budgets",
+    empty: 'No budgets configured for {month} in {currency}.',
+    rolloverIncluded: 'Includes <amount></amount> carried over from last month',
+    rolloverReduced: 'Reduced by <amount></amount> from prior overspending',
+    remaining: '<amount></amount> left in budget',
+    limitReached: 'Monthly limit reached',
+    overBy: 'Over budget by <amount></amount>',
+    totals: {
+      limit: 'Total effective limit',
+      spent: 'Spent this month',
+      remaining: 'Available balance'
+    },
+    statuses: {
+      OK: 'On track',
+      WARNING: 'Warning (≥ 80%)',
+      REACHED: 'Limit reached (100%)',
+      EXCEEDED: 'Exceeded'
+    },
+    form: {
+      newTitle: 'Set monthly budget',
+      editTitle: 'Edit budget',
+      description: 'Configure the monthly cap for this expense category.',
+      category: 'Category',
+      amount: 'Monthly limit',
+      currency: 'Currency',
+      rollover: 'Carry over unused balance (rollover)',
+      rolloverHint:
+        "Automatically adds last month's unused budget to this month's cap.",
+      rolloverNegative: 'Carry over negative balance',
+      rolloverNegativeHint:
+        "Deducts last month's overspending from next month's cap.",
+      amountRequired: 'Enter a positive limit',
+      failed: "Couldn't save the budget"
+    },
+    delete: {
+      title: 'Remove budget for {category}?',
+      description:
+        'Recorded expenses remain untouched; only the monthly cap is removed.',
+      confirm: 'Remove budget',
+      failed: "Couldn't remove the budget"
     }
   },
   notifications: {
@@ -281,6 +585,25 @@ export default {
     cardUpdated: 'Card updated',
     cardBillsMoved:
       '{count, plural, one {# open bill moved to its new payment date} other {# open bills moved to their new payment dates}}',
-    cardDeleted: 'Card deleted'
+    cardDeleted: 'Card deleted',
+    statementPaid: 'Statement paid',
+    statementPaidDetail:
+      '{count, plural, one {# charge marked as paid} other {# charges marked as paid}}',
+    incomeAdded: 'Income added',
+    incomeUpdated: 'Income updated',
+    incomeCancelled: 'Income occurrence cancelled',
+    incomeRestored: 'Income restored',
+    incomeReceived: 'Receipt recorded',
+    incomeReceiptVoided: 'Receipt voided',
+    incomeDeleted: 'Income deleted',
+    recurringIncomeAdded: 'Recurring income added',
+    recurringIncomeUpdated: 'Recurring income updated',
+    recurringIncomeStopped: 'Recurring income stopped',
+    recurringIncomeDeleted: 'Recurring income deleted',
+    budgetSaved: 'Budget saved',
+    budgetDeleted: 'Budget removed',
+    budgetsCopied: 'Budgets copied',
+    budgetsCopiedDetail:
+      '{count, plural, =0 {No new categories to copy} one {# budget copied from the previous month} other {# budgets copied from the previous month}}'
   }
 } as const satisfies LocaleMessages<Messages['finances']>;

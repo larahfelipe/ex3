@@ -13,6 +13,7 @@ import {
 } from '@/domain/PortfolioValuation';
 import type { AssetRepository, PortfolioRepository } from '@/infra/database';
 import type { Page } from '@/interfaces';
+import type { GetEconomicSeriesService } from '@/services/market-data';
 
 import { quoteHoldings, readPortfolioHoldings } from './QuotedHoldings';
 
@@ -21,27 +22,37 @@ export class GetPortfolioPositionsService {
   private readonly assetRepository: AssetRepository;
   private readonly portfolioRepository: PortfolioRepository;
   private readonly marketDataProvider: MarketDataProvider;
+  private readonly getEconomicSeriesService: GetEconomicSeriesService;
+  private readonly now: () => Date;
 
   private constructor(
     assetRepository: AssetRepository,
     portfolioRepository: PortfolioRepository,
-    marketDataProvider: MarketDataProvider
+    marketDataProvider: MarketDataProvider,
+    getEconomicSeriesService: GetEconomicSeriesService,
+    now: () => Date
   ) {
     this.assetRepository = assetRepository;
     this.portfolioRepository = portfolioRepository;
     this.marketDataProvider = marketDataProvider;
+    this.getEconomicSeriesService = getEconomicSeriesService;
+    this.now = now;
   }
 
   static getInstance(
     assetRepository: AssetRepository,
     portfolioRepository: PortfolioRepository,
-    marketDataProvider: MarketDataProvider
+    marketDataProvider: MarketDataProvider,
+    getEconomicSeriesService: GetEconomicSeriesService,
+    now: () => Date = () => new Date()
   ) {
     if (!GetPortfolioPositionsService.INSTANCE)
       GetPortfolioPositionsService.INSTANCE = new GetPortfolioPositionsService(
         assetRepository,
         portfolioRepository,
-        marketDataProvider
+        marketDataProvider,
+        getEconomicSeriesService,
+        now
       );
 
     return GetPortfolioPositionsService.INSTANCE;
@@ -77,10 +88,23 @@ export class GetPortfolioPositionsService {
       (position) => holdsUnits(position) || listedPositions.includes(position)
     );
 
+    const quoted = await quoteHoldings(this.marketDataProvider, holdings, {
+      economicSeriesService: this.getEconomicSeriesService,
+      now: this.now(),
+      valuedPositions
+    });
     const listedValues = valuePositionsInBaseCurrency(
-      await quoteHoldings(this.marketDataProvider, holdings, valuedPositions),
+      quoted,
       listedPositions
-    );
+    ).map((item) => {
+      const fixedIncomeCurveStatus = quoted.fixedIncomeCurveStatuses?.get(
+        item.symbol
+      );
+
+      return fixedIncomeCurveStatus === undefined
+        ? item
+        : { ...item, fixedIncomeCurveStatus };
+    });
 
     return {
       items:

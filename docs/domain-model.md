@@ -9,32 +9,51 @@ The mathematical definition of each metric derived from these entities —
 average cost, cost, P&L, allocation, performance, income and benchmarks — is in
 [`financial-rules.md`](financial-rules.md).
 
-Personal finance — bills, installment plans, recurring expenses and the credit
-cards they are charged to — is a separate domain, owned directly by the `User`
-and related to no entity here: an expense is not a transaction, and a payment
-never moves a position. Its model and rules are in
-[`financial-management.md`](financial-management.md).
+Personal finance — bills, installment plans, recurring expenses, credit cards,
+personal income, recurring income, cash flow and monthly category budgets — is
+a separate domain, owned directly by the `User` and related to no entity here:
+an expense is not a transaction, and a payment never moves a position. The only
+cross-domain read is `GET /v1/net-worth`, which combines consolidated investment
+value with open liabilities without coupling writes. Its full operational rules
+are in [`financial-management.md`](financial-management.md), with the entity
+summary below.
 
 ## Entities
 
 ```text
 User
- └── Portfolio ─┬── Transaction ──► Instrument ◄── MarketQuote
-                ├── Position ─────► Instrument
-                ├── AllocationTarget
-                └── TransactionImport ◄── Transaction (importId)
+ ├── Portfolio ─┬── Transaction ──► Instrument ─┬── MarketQuote
+ │              ├── Position ─────► Instrument  ├── FixedIncomeSpec (0..1)
+ │              ├── AllocationTarget            └── InstrumentAlias (0..N)
+ │              ├── AssetAllocationTarget ──► Instrument
+ │              ├── PortfolioGoal
+ │              └── TransactionImport ◄── Transaction (importId)
+ └── (Personal finance: Expense, ExpensePayment, InstallmentPlan,
+      RecurringExpense, CreditCard, IncomeEntry, IncomeReceipt,
+      RecurringIncome, CategoryBudget, FinanceEvent, FinanceSettings,
+      FinanceNotificationMark)
+
+Standalone market / macro series:
+  ExchangeRate · EconomicSeriesPoint · EconomicSeriesSync
 ```
 
 | Entity | Responsibility | Owner | Identity |
 | --- | --- | --- | --- |
-| `User` | Identity, name, language, credentials and session. | — | `id`; unique `email` |
+| `User` | Identity, name, language, theme, credentials and session. | — | `id`; unique `email` |
 | `Portfolio` | Groups a user's ledger and positions under a base currency. It is the access boundary: every financial resource is resolved through the authenticated user's portfolio. | a `User`, who may have several | `id`; unique `(userId, nameKey)` |
-| `Instrument` | The tradable market asset: stock, ETF, fund, REIT, crypto, bond, cash. From the global catalog, shared by every user, or private to whoever registered it. | none in the catalog; a `User` when private | `(ownerId, symbol)`, with the catalog counted as a single owner |
+| `Instrument` | The tradable market asset or fixed-income security: stock, ETF, fund, REIT, crypto, bond, treasury, cash, other. From the global catalog, shared by every user, or private to whoever registered it. | none in the catalog; a `User` when private | `(ownerId, symbol)`, with the catalog counted as a single owner (`NULLS NOT DISTINCT`) |
+| `FixedIncomeSpec` | Contractual accrual terms for a private Brazilian fixed-income instrument (`BOND`, `TREASURY`, or `CASH`), used for mark-to-curve valuation and tax estimation. | the instrument's `User` | `instrumentId` (1:1 with `Instrument`) |
+| `InstrumentAlias` | Ticker migration history mapping an `oldSymbol` to its successor `instrumentId`, either user-scoped (`userId`) or catalog-wide (`userId = null`). | a `User`, or none in the catalog | `id`; unique `(userId, oldSymbol, instrumentId)` with `NULLS NOT DISTINCT` |
 | `Transaction` | A financial event of a portfolio over an instrument. The source of truth of every movement. | a `Portfolio` | `id` |
 | `Position` | How much of an instrument a portfolio holds and at what cost. A projection derived from the transactions, never edited directly. | a `Portfolio` | `(portfolioId, instrumentId)` |
-| `AllocationTarget` | The share of a portfolio's value one asset class should hold, set by the user. A portfolio's targets form one plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, type)` |
+| `AllocationTarget` | The share of a portfolio's value one asset class should hold, with an optional `tolerance` band. A portfolio's class targets form one plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, type)` |
+| `AssetAllocationTarget` | The share of a portfolio's value one held instrument should hold, with an optional `tolerance` band. A portfolio's asset targets form one plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, instrumentId)` |
+| `PortfolioGoal` | A portfolio's wealth (`NET_VALUE`) or passive income (`MONTHLY_INCOME`) target, with currency, optional target date and optional expected annual return. See [Portfolio goals](#portfolio-goals). | a `Portfolio` | `id` |
 | `TransactionImport` | One file imported into a portfolio: its name, digest, formats, counts and the positions it opened, kept after an undo with `undoneAt`. See [`transaction-import.md`](transaction-import.md). | a `Portfolio` | `id` |
 | `MarketQuote` | The close of one trading day of an instrument, with currency and source. | — | `(instrumentId, timestamp, source)`, with `timestamp` at the start of the day in UTC |
+| `ExchangeRate` | The daily close of a currency pair against a base currency, with source. | — | `(currency, baseCurrency, timestamp, source)`, with `timestamp` at the start of the day in UTC |
+| `EconomicSeriesPoint` | One observation of an official Brazilian macroeconomic index (`EconomicIndex`: `CDI`, `SELIC`, `IPCA`) on a calendar day. | — | `id`; unique `(series, date, source)` |
+| `EconomicSeriesSync` | Per-index sync watermark (`fetchedThrough`, `checkedAt`, `source`) used for negative caching and gap detection against BCB SGS. | — | `series` (`EconomicIndex`) |
 
 ## User
 
@@ -58,12 +77,20 @@ last picked, `pt-BR` or `en-US` (`domain/Locale.ts`, the web's `LOCALES`), and
 it, and nothing clears it. The web applies it at sign-in; see
 [`i18n.md`](i18n.md#the-accounts-language).
 
+**A theme of its own.** `theme` holds the interface colour scheme the person
+last picked — `dark`, `light` or `system` (`domain/Theme.ts`) — and `null`
+until they pick one; sign-up sets none. A `PATCH /v1/user` that carries no
+`theme` keeps the saved value, nothing clears it, and any value outside the
+three (including `null`) answers `400`. Every user response carries `theme`.
+
 ## Portfolio
 
 Every account has at least one portfolio: sign-up creates the first, with the
 name registration gives it or `Main`, and deleting the last one answers `422`.
-Deleting a portfolio removes its positions, transactions, imports and target
-allocation in the same serializable transaction; the instruments stay registered. `name` changes at any
+Deleting a portfolio removes its positions, transactions, imports, class target
+allocations (`AllocationTarget`), per-asset target allocations
+(`AssetAllocationTarget`) and goals (`PortfolioGoal`) in the same serializable
+transaction; the instruments stay registered. `name` changes at any
 time, and `baseCurrency` only while the portfolio has no transaction (`422`),
 because the web records a new transaction in the base currency and a position
 already open in another currency would refuse the write
@@ -94,15 +121,19 @@ An instrument belongs to the catalog, with no owner and shared by every
 portfolio, or is private, with `ownerId` on the user who registered it and
 visible to them alone. Deleting the account of someone who holds a catalog
 instrument keeps the instrument; deleting the account of a private instrument's
-owner removes the instrument and its quote series in the same transaction.
+owner removes the instrument, its `FixedIncomeSpec`, its `InstrumentAlias` rows
+and its quote series in the same transaction. In addition, account deletion
+removes every `InstrumentAlias` row created by the user (`userId = id`),
+including aliases pointing to shared catalog instruments, so no user-scoped
+migration record survives account erasure (LGPD cleanup).
 
 | Field | Rule |
 | --- | --- |
-| `symbol` | identity, unique per scope and never changed; a new symbol accepts letters and digits only, up to 6 characters |
+| `symbol` | identity, unique per scope and never changed; uppercase letters and digits only (`^[A-Z0-9]+$`), up to 6 characters (`InstrumentLimits.SYMBOL_MAX_LENGTH`) for standard market tickers and up to 16 characters (`InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH`) for private fixed-income instruments registered with `fixedIncome` |
 | `name` | up to 120 characters |
 | `type` | `STOCK`, `ETF`, `FUND`, `REIT`, `CRYPTO`, `BOND`, `TREASURY`, `CASH` or `OTHER` |
-| `market` | trading market: `B3`, `NYSE`, `NASDAQ` or `CRYPTO`, the ones the quote provider prices |
-| `currency` | quote currency, ISO 4217 code; the market's, when the market quotes in a single one |
+| `market` | trading market: `B3`, `NYSE`, `NASDAQ` or `CRYPTO`, the ones the quote provider prices; `null` for private fixed-income instruments valued on a curve |
+| `currency` | quote currency, ISO 4217 code; the market's, when the market quotes in a single one; `BRL` for Brazilian fixed-income specifications |
 | `sector` | optional, up to 60 characters |
 | `country` | optional, two-letter code |
 
@@ -145,6 +176,55 @@ private instruments.
 instrument, and several portfolios may hold a position in the same instrument.
 Transactions reference the portfolio and the instrument.
 
+### Fixed-income specification (`FixedIncomeSpec`)
+
+A private Brazilian fixed-income security is created through `POST /v1/asset`
+with `fixedIncome` (mutually exclusive with `listing`). It registers a private
+`Instrument` (`ownerId = userId`, `market = null`, `currency = 'BRL'`, `type`
+in `BOND`, `TREASURY`, or `CASH`, symbol up to 16 uppercase letters and digits)
+paired 1:1 with a `FixedIncomeSpec` row in `fixed_income_specs` and opens a
+position in the portfolio in one serializable transaction.
+
+| Field | Rule |
+| --- | --- |
+| `indexer` | `FixedIncomeIndex`: `PREFIXED`, `CDI_PERCENT`, `CDI_PLUS`, `IPCA_PLUS` or `SELIC_PLUS` |
+| `rate` | `DECIMAL(38,18)`, strictly positive (`rate > 0`, enforced by `fixed_income_specs_rate_check` and API validation): annual percentage rate for `PREFIXED` and spread for `CDI_PLUS` / `SELIC_PLUS` / `IPCA_PLUS`, or percentage of CDI (e.g. `110` for 110% of CDI) for `CDI_PERCENT` |
+| `issueDate` | mandatory calendar day (`DATE`, `YYYY-MM-DD`); the curve accrues from `P(issueDate) = 1` |
+| `applicationDate` | optional calendar day (`DATE`); when set, `applicationDate >= issueDate` (enforced by `fixed_income_specs_application_check`) and, if `maturityDate` is set, `applicationDate < maturityDate` (API validation). Used as fallback holding-period start for IR estimation when no open lots exist |
+| `maturityDate` | optional calendar day (`DATE`); when set, `maturityDate > issueDate` (enforced by `fixed_income_specs_maturity_check`). Accrual stops at `maturityDate` |
+| `liquidity` | optional descriptive string up to 60 characters (e.g. `D+0`, `At maturity`) |
+| `isTaxExempt` | boolean, defaults to `false` (for LCI, LCA, CRI, CRA or incentivized debentures exempt from Brazilian income tax) |
+
+The owner can update `name`, `type` (`BOND`, `TREASURY`, `CASH`) or any
+`FixedIncomeSpec` attribute via `PATCH /v1/asset/:symbol` with `fixedIncome`
+(mutually exclusive with `newSymbol`). Date invariants are validated against
+the merged effective dates; attempting to update fixed-income terms on a
+non-owned or non-fixed-income instrument answers `422`.
+
+### Ticker migration history (`InstrumentAlias`)
+
+`InstrumentAlias` (`instrument_aliases` table) records historical symbol
+mappings (`oldSymbol` → `instrumentId`, with `effectiveAt` and optional
+`userId`).
+
+* When a user migrates an asset via `PATCH /v1/asset/:symbol` with `newSymbol`,
+  the repository moves the portfolio's transactions, position and any
+  `AssetAllocationTarget` rows to the destination instrument and records
+  `(userId, oldSymbol, newInstrumentId)` in `instrument_aliases` inside the
+  same serializable transaction.
+* The unique index `(userId, oldSymbol, instrumentId)` is created with
+  `NULLS NOT DISTINCT` (in SQL migration, because Prisma cannot declare it),
+  ensuring each user — and the shared catalog (`userId = null`) — stores at
+  most one alias per `(oldSymbol, instrumentId)`.
+* Reads (`InstrumentRepository.getAliasesForInstrument` and transaction
+  imports) resolve user-owned aliases ahead of catalog aliases, newest
+  `effectiveAt` first. `GET /v1/portfolio/positions/:symbol` includes `aliases`
+  when any exist for the instrument.
+* On account deletion (`UserRepository.delete`), every alias where
+  `userId = id` or `instrument.ownerId = id` is deleted in the same
+  serializable transaction, preventing user-created aliases on catalog
+  instruments from persisting after account removal.
+
 **Data predating the catalog.** The migration created one instrument per
 existing symbol, with `name` equal to the symbol, type `OTHER` and the remaining
 fields empty. That is why `market` and `currency` are optional in the database
@@ -163,7 +243,7 @@ position it moves is that of `(portfolioId, instrumentId)`.
 | Field | Rule |
 | --- | --- |
 | `type` | one of the types in [Effect of each type](#effect-of-each-type) |
-| `quantity`, `unitPrice` | positive decimals, stored separately; `unitPrice` may be zero in a `BONUS` |
+| `quantity`, `unitPrice` | positive decimals, stored separately; `unitPrice` may be zero in `BONUS`, `SPLIT` and `TRANSFER_OUT` (and omitted on `SPLIT`). For reverse splits (`SPLIT` with `quantity < 1`), optional `fractionProceeds` is normalized into `unitPrice` to carry auction proceeds of residual fractions; forward splits (`quantity ≥ 1`) forbid non-zero `unitPrice` and `fractionProceeds` |
 | `fees`, `taxes` | non-negative decimals; zero when not given |
 | `currency` | the operation's currency, ISO 4217 code |
 | `executedAt` | when the operation happened, with time zone; mandatory and independent of `createdAt` |
@@ -243,15 +323,17 @@ products does not fit in `DECIMAL(38,18)`.
 | `BUY` | adds | adds `quantity × unitPrice + fees + taxes` |
 | `SELL` | subtracts | subtracts `quantity × averageCost`; generates realized profit |
 | `DIVIDEND`, `JCP`, `INTEREST` | unchanged | unchanged; it is income |
-| `SPLIT` | changes by the split or reverse split | unchanged; the average cost adjusts |
+| `SPLIT` | multiplies by split factor `quantity > 0`; reverse splits (`quantity < 1`) floor held units to whole units | adds `fees + taxes` and adjusts `averageCost`; on reverse splits with fractional auction proceeds (`fractionProceeds` / `unitPrice > 0`), allocates cost proportionally between retained whole units and sold fraction, realizing fraction P&L |
 | `BONUS` | adds | adds `quantity × unitPrice + fees + taxes`, with `unitPrice` the attributed cost |
-| `TRANSFER_IN` | adds | adds the origin cost given |
-| `TRANSFER_OUT` | subtracts | subtracts `quantity × averageCost`, with no realized profit |
+| `TRANSFER_IN` | adds | adds `quantity × unitPrice + fees + taxes` (`unitPrice > 0` origin cost required); TWR-neutral at day's market close |
+| `TRANSFER_OUT` | subtracts | subtracts `quantity × averageCost`, with no realized profit (`unitPrice` may be zero); TWR-neutral at day's market close |
 | `DEPOSIT`, `WITHDRAWAL`, `ADJUSTMENT` | see open decisions | see open decisions |
 
 The API only accepts a type once its effect is defined here and implemented in
-the position rebuild. Today it accepts `BUY`, `SELL`, `DIVIDEND`, `JCP`,
-`INTEREST` and `BONUS`; the rest exist in the schema and are refused with 400.
+the position rebuild. Today it accepts 9 types (`RecordableTransactionTypes`):
+`BUY`, `SELL`, `DIVIDEND`, `JCP`, `INTEREST`, `BONUS`, `SPLIT`, `TRANSFER_IN`
+and `TRANSFER_OUT`; `DEPOSIT`, `WITHDRAWAL` and `ADJUSTMENT` remain in the
+schema and are refused with `400`.
 
 ## Valuation
 
@@ -369,6 +451,15 @@ values in its `baseCurrency`, also in
   `dayChange ÷ previousClose`, as a fraction, both truncated toward zero at 18
   places. With no `previousClose` both go out; with it at zero, only the
   percentage does.
+* For a fixed-income instrument, the quote is computed on the ANBIMA DU/252
+  accrual curve (`source: 'fixed-income-curve'`, see
+  [Fixed income mark-to-curve](financial-rules.md#fixed-income-mark-to-curve)).
+  `GET /v1/portfolio/positions` attaches `fixedIncomeCurveStatus` (`{ lastIndexDate,
+  isPartial, isEstimated }`) to each fixed-income item, and
+  `GET /v1/portfolio/positions/:symbol` includes both `fixedIncomeCurveStatus`
+  and `fixedIncome` (the specification, `curveStatus` and, when units are held
+  and priced, `taxEstimate`). When ticker migration aliases exist for the
+  instrument, the detail also carries `aliases` (`[{ oldSymbol, effectiveAt }]`).
 
 ### Portfolio allocation
 
@@ -401,34 +492,62 @@ values in its `baseCurrency`, also in
 
 ### Target allocation
 
-A portfolio may hold a target allocation: the share of its value each asset
-class (`Instrument.type`) should have, set by the user and stored in the
-`allocation_targets` table, one row per portfolio and class, with `share` in
-`DECIMAL(38,18)`. The comparison and the split are in
+A portfolio may hold class targets (`AllocationTarget`, table
+`allocation_targets`, one row per `(portfolioId, type)`) and per-asset targets
+(`AssetAllocationTarget`, table `asset_allocation_targets`, one row per
+`(portfolioId, instrumentId)`). Both store `share` and an optional `tolerance`
+band in `DECIMAL(38,18)`. The comparisons and contribution splits live in
 `backend/src/domain/AllocationTargets.ts`.
 
-* A plan is replaced as a whole by `PUT /v1/portfolio/allocation/targets`. Each
-  `share` is a fraction above 0 and at most 1, with up to 4 places (a
-  hundredth of a percentage point), each class appears once, and the shares add
-  up to exactly 1. An empty list removes the plan. The database checks the
-  range and the scale; the application checks the sum.
-* A held class left out of the plan counts as a target of `0`, so a plan always
-  covers the whole portfolio.
-* With a plan, `GET /v1/portfolio/allocation` adds `targets`: one item per
-  class that is planned or held, in code order, with `type`, `target`,
-  `marketValue` (`0` for a class not held) and, when the class has
-  `allocation`, `allocation`, `gap` and `gapValue`. `gap` is
-  `target − allocation`, exact, and `gapValue` is `target × totalValue −
-  marketValue`, truncated to 18 places: positive below target, negative above
-  it. With no `totalValue`, or with it zero, no item has a gap, as no group has
-  `allocation`.
-* `GET /v1/portfolio/allocation/contribution` splits an amount in the base
-  currency across the classes below target, in proportion to what each lacks
-  once the amount is added, to the currency's minor unit; see
-  [Target allocation](financial-rules.md#target-allocation). It writes nothing:
-  it is a calculation over the latest quotes, not a recorded contribution, and
-  it names an amount per class, not which assets to buy.
-* Deleting a portfolio deletes its plan.
+* **Class targets** are replaced as a whole by
+  `PUT /v1/portfolio/allocation/targets`. Each `share` is a fraction in `(0, 1]`
+  with up to 4 places (0.01 percentage point), optional `tolerance` follows the
+  same range and 4-place scale (`allocation_targets_tolerance_check`), each
+  class appears once, and the shares add up to exactly 1. An empty list removes
+  the plan. A held class left out counts as a target of `0`.
+* **Per-asset targets** are replaced as a whole by
+  `PUT /v1/portfolio/allocation/asset-targets` (up to 100 assets, each `symbol`
+  must already exist as a position in the portfolio, `404` otherwise). `share`
+  and optional `tolerance` follow the same `(0, 1]` / 4-place checks
+  (`asset_allocation_targets_share_check`,
+  `asset_allocation_targets_tolerance_check`) and add up to exactly 1; an empty
+  list removes the plan. A held asset left out counts as a target of `0`.
+* With targets saved, `GET /v1/portfolio/allocation` adds `targets` (by class)
+  and/or `assetTargets` (by asset). Each item carries `target`, `marketValue`
+  (`0` when not held), optional `tolerance` and, when `allocation` exists,
+  `allocation`, `gap` (`target − allocation`, exact), `gapValue`
+  (`⌊target × totalValue − marketValue⌋₁₈`) and, when `tolerance` is set,
+  `isOutsideBand` (`|gap| > tolerance`).
+* `GET /v1/portfolio/allocation/contribution` accepts `scope=type` (default) or
+  `scope=asset` and splits an amount in the base currency across classes or
+  assets below target to the currency's minor unit, returning `byType` or
+  `byAsset`; see [Target allocation](financial-rules.md#target-allocation). It
+  writes nothing and issues no trade orders.
+* Deleting a portfolio deletes both `allocation_targets` and
+  `asset_allocation_targets`. Deleting an asset deletes its
+  `asset_allocation_targets`, and migrating a ticker moves them along.
+
+### Portfolio goals
+
+A portfolio may define one or more goals in `portfolio_goals`
+(`PortfolioGoal`), evaluated by `backend/src/domain/PortfolioGoals.ts`:
+
+| Field | Rule |
+| --- | --- |
+| `name` | 1–80 characters, trimmed |
+| `kind` | `PortfolioGoalKind`: `NET_VALUE` (portfolio total market value) or `MONTHLY_INCOME` (trailing 12-month passive income ÷ 12) |
+| `targetAmount` | `DECIMAL(38,18)`, strictly positive (`portfolio_goals_targetAmount_check`) |
+| `currency` | ISO 4217 three-letter uppercase code (`portfolio_goals_currency_check`), independent of `portfolio.baseCurrency` |
+| `targetDate` | optional calendar day (`DATE`, `YYYY-MM-DD`) |
+| `expectedAnnualReturn` | optional `DECIMAL(38,18)` fraction in `[0, 10]` (0% to 1000% p.a., `portfolio_goals_expectedAnnualReturn_check`), used for compound `requiredMonthlyContribution` and goal simulations |
+
+* **Multi-currency evaluation.** A `NET_VALUE` goal in a currency other than
+  `portfolio.baseCurrency` converts the portfolio's `totalValue` via current
+  exchange rates. A `MONTHLY_INCOME` goal reads trailing 12-month income in the
+  goal's exact currency divided by 12 without currency conversion.
+* **Simulation.** `POST /v1/portfolio/goals/simulate` projects months to target
+  and growth from an existing `goalId` or ad-hoc amounts (`simulateGoalProjection`).
+* Deleting a portfolio deletes its goals.
 
 ### Portfolio income
 
@@ -476,9 +595,11 @@ valuation routes use the current quote; this one uses each day's close (see
   than it is, as if it had lost value, so it stays out of the series.
 * `netContribution` is the cash since the previous point, or since the start of
   the window for the first: `BUY` adds quantity × price plus fees and taxes,
-  `SELL` and income subtract the net amount, and `BONUS` adds fees and taxes
-  only, because the attributed cost is not money that came in. A transaction on
-  a day without a point counts at the next one. With no cash balance (see
+  `SELL` and income subtract the net amount, `BONUS` adds fees and taxes only,
+  `SPLIT` adds fees and taxes (minus reverse-split `fractionProceeds`), and
+  `TRANSFER_IN` / `TRANSFER_OUT` enter at the day's market close value (± charges)
+  so custody transfers remain TWR-neutral. A transaction on a day without a point
+  counts at the next one. With no cash balance (see
   [Open decisions](#open-decisions)), income leaves the portfolio like a sale's
   net amount, so it counts as the return of the point it falls in. `twr` is the
   time-weighted return accumulated since the first point, chaining
@@ -489,18 +610,24 @@ valuation routes use the current quote; this one uses each day's close (see
   the last, `valueChangePercent` over the first value when it is not zero,
   `netContribution` after the first point and `twr`, the period's return. The
   change in value includes that money and is not a return.
-* `benchmark` is optional and names a catalog symbol: the body gains
-  `{ symbol, name, currency, series }`, each point with the quoted `close` and
-  the price return in the base currency since the portfolio's first point, on
-  the portfolio's own points (see
-  [Benchmarks](financial-rules.md#benchmarks)).
+* `benchmark` is optional and accepts either an economic index in the explicit
+  `series:` namespace (`series:CDI`, `series:SELIC`, `series:IPCA`), a visible
+  catalog or private instrument ticker (up to 16 characters), or bare `CDI` /
+  `SELIC` / `IPCA` when not shadowed by an instrument. The body gains
+  `{ symbol, name, currency, series }`, each point with `close` and the return
+  in the base currency since the portfolio's first point, on the portfolio's
+  own points (see [Benchmarks](financial-rules.md#benchmarks)).
+* `realReturn=true` deflates `twr` across the portfolio series, `summary` and
+  optional `benchmark` by Brazilian IPCA, adding `realReturn`,
+  `inflationAvailable`, `inflationAvailableThrough` and `inflationEstimated`.
 * `symbol` is optional and restricts the ledger to the transactions of that
   symbol's position in the portfolio, so value, contribution and return of the
   whole series are that position's alone. A symbol with no position in the
   portfolio answers `404`.
-* A market index is not quotable today, because the catalog's symbol pattern
-  refuses `^BVSP`, so the comparison is against an ETF that replicates the
-  index, such as `BOVA11` or `IVV`.
+* Equity market indexes like `^BVSP` are still outside the catalog symbol
+  pattern (compare against replicating ETFs such as `BOVA11` or `IVV`), whereas
+  official Brazilian macroeconomic benchmarks (`series:CDI`, `series:SELIC`,
+  `series:IPCA`) are natively supported via BCB SGS.
 
 ## Quote source
 
@@ -731,6 +858,69 @@ position in a foreign currency into the base currency in
 the other routes still comes from the provider on every request, with no
 storage.
 
+### Economic series
+
+Official Brazilian macroeconomic series (`EconomicIndex`: `CDI`, `SELIC`,
+`IPCA`) are obtained through the `EconomicDataProvider` port
+(`backend/src/domain/EconomicDataProvider.ts`), implemented by `BcbSgsProvider`
+against the public Banco Central do Brasil SGS API (series `12`, `11` and
+`433`), and cached in Postgres by `GetEconomicSeriesService`.
+
+* `EconomicSeriesPoint` (`economic_series_points` table) keeps each observed
+  rate by `(series, date, source)` with `date` as `DATE` and `value` as
+  `DECIMAL(38,18)`. Duplicate `(series, date, source)` writes are skipped so
+  first-observed points stay immutable.
+* `EconomicSeriesSync` (`economic_series_sync` table, primary key `series`)
+  keeps `source`, `fetchedThrough` (`DATE`), `checkedAt` and `updatedAt`. It
+  acts as a negative cache (6-hour TTL) updated atomically via PostgreSQL
+  `INSERT ... ON CONFLICT DO UPDATE` (`GREATEST`) so missing dates already
+  queried from BCB (for example, unscheduled market closures or
+  not-yet-published IPCA months) are not re-fetched on every request;
+  `fetchedThrough` advances monotonically only across the contiguous prefix of
+  ranges that succeeded, never skipping over an earlier failed range.
+
+## Personal finance entities
+
+Personal finance lives in its own tables, owned directly by `User` and never
+coupled to investment writes. Full lifecycle rules and endpoints are in
+[`financial-management.md`](financial-management.md); the schema contracts of
+the entities expanded alongside investments are summarized here:
+
+* **`CreditCard` (`credit_cards`)**: `name` (up to 40 characters, no card
+  number shape), `lastFourDigits` (4 digits), `brand` (`CardBrand`: `VISA`,
+  `MASTERCARD`, `ELO`, `AMEX`, `HIPERCARD`), `closingDay` and `dueDay` (1–31,
+  distinct), optional `creditLimit` (`DECIMAL(38,18) > 0` when set,
+  `credit_cards_creditLimit_check`), `currency` (ISO 4217 uppercase, default
+  `'BRL'`, `credit_cards_currency_check`), and soft-delete `deletedAt`. Reads
+  derive `committedLimit` (sum of open bill outstanding amounts in the card's
+  currency), `availableLimit` (`max(0, creditLimit − committedLimit)` or `null`)
+  and `limitUsageRatio` (`committedLimit ÷ creditLimit` or `null`).
+* **`IncomeEntry` (`income_entries`)**: tracks expected one-time or recurring
+  personal income (`IncomeCategory`: `SALARY`, `FREELANCE`, `BUSINESS`,
+  `RENTAL`, `INVESTMENT_WITHDRAWAL`, `GIFT`, `REFUND`, `OTHER`). Enforces
+  `amount > 0`, `0 ≤ receivedAmount ≤ amount`, ISO 4217 `currency`,
+  `expectedDate` (`DATE`), nullable `receivedOn` (`DATE`), `cancelledAt` and
+  unique `(recurringIncomeId, occurrenceDate)`. Derives `kind` (`ONE_TIME` |
+  `RECURRING`), `outstandingAmount` and `IncomeStatus` (`EXPECTED`, `OVERDUE`,
+  `RECEIVED`, `CANCELLED`).
+* **`IncomeReceipt` (`income_receipts`)**: child ledger of partial or full
+  receipts for an `IncomeEntry` (`amount > 0`, `receivedOn`, optional `notes`,
+  nullable `voidedAt`). Recording or voiding a receipt recomputes the parent's
+  `receivedAmount` and `receivedOn` from active receipts and appends a
+  `FinanceEvent` (`recordType: 'INCOME_ENTRY'`, `RECEIPT_RECORDED` or
+  `RECEIPT_VOIDED`) inside the same serializable transaction.
+* **`RecurringIncome` (`recurring_incomes`)**: weekly, monthly or yearly income
+  rule (`amount > 0`, `isVariable`, ISO 4217 `currency`, `startDate`, optional
+  `endDate ≥ startDate`, `generatedThrough`, `cancelledAt`). Occurrences are
+  generated idempotently up to a 12-month rolling horizon (`occurrenceHorizonOf`)
+  and audited with `FinanceEvent` (`recordType: 'RECURRING_INCOME'`).
+* **`CategoryBudget` (`category_budgets`)**: monthly spending limit per
+  `(userId, category, currency, month)` (`amount > 0`, ISO 4217 `currency`,
+  `month` matching `YYYY-MM`), with `rollover` (default `false`) and
+  `rolloverNegative` (default `true`). Evaluation derives `rolloverAmount`,
+  `effectiveLimit`, `spent`, `paid`, `remaining`, `usagePercent` and
+  `BudgetStatus` (`OK`, `WARNING`, `REACHED`, `EXCEEDED`).
+
 ## Values, currencies and dates
 
 * Quantities and monetary values are exact decimals, never floating point:
@@ -790,8 +980,3 @@ storage.
   contributions and withdrawals are a record of flow alone.
 * **`ADJUSTMENT`.** What may be adjusted and with what effect on quantity and
   cost.
-* **Portfolio goals.** A goal's amount, currency and date, and its progress,
-  are still left out. The target allocation, by asset class only, is in
-  [Target allocation](#target-allocation); a target per asset and buy or sell
-  suggestions are not offered, so the split of a contribution names an amount
-  per class and no asset.

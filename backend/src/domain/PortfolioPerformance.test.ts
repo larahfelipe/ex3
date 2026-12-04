@@ -10,6 +10,7 @@ import {
   type DailyPrice,
   type PortfolioLedgerEntry
 } from './PortfolioPerformance';
+import { rebuildPosition } from './PositionLedger';
 
 const NOW = new Date('2026-09-16T14:30:00.000Z');
 const INSTRUMENT_ID = 'c0ffee00-0000-4000-8000-000000000001';
@@ -566,6 +567,178 @@ describe('trackPortfolioPerformance', () => {
         ratesByCurrency: new Map()
       }),
       { baseCurrency: 'BRL', from: RANGE.from, to: RANGE.to, series: [] }
+    );
+  });
+
+  it('values TRANSFER_OUT at market close so zero unitPrice does not distort TWR', () => {
+    const { series } = trackPortfolioPerformance({
+      baseCurrency: 'BRL',
+      range: RANGE,
+      ledger: [
+        tradeOf(TransactionTypes.BUY, '2026-09-14T13:00:00.000Z', '10', '30'),
+        tradeOf(
+          TransactionTypes.TRANSFER_OUT,
+          '2026-09-15T13:00:00.000Z',
+          '4',
+          '0'
+        )
+      ],
+      instruments: quotedIn('BRL', [
+        closeOn('2026-09-14', '30'),
+        closeOn('2026-09-15', '30')
+      ]),
+      ratesByCurrency: new Map()
+    });
+
+    assert.deepEqual(
+      series.map(({ value, investedValue, netContribution, twr }) => ({
+        value,
+        investedValue,
+        netContribution,
+        twr
+      })),
+      [
+        {
+          value: '300',
+          investedValue: '300',
+          netContribution: '300',
+          twr: '0'
+        },
+        {
+          value: '180',
+          investedValue: '180',
+          netContribution: '-120',
+          twr: '0'
+        }
+      ]
+    );
+  });
+
+  it('values TRANSFER_IN at market close for TWR while keeping origin average cost', () => {
+    const ledger = [
+      tradeOf(TransactionTypes.BUY, '2026-09-14T13:00:00.000Z', '10', '30'),
+      tradeOf(
+        TransactionTypes.TRANSFER_IN,
+        '2026-09-15T13:00:00.000Z',
+        '10',
+        '10'
+      )
+    ];
+    const rebuilt = rebuildPosition(ledger);
+
+    assert.equal(rebuilt.outcome, 'rebuilt');
+    assert.equal(rebuilt.position.averageCost, '20');
+
+    const { series } = trackPortfolioPerformance({
+      baseCurrency: 'BRL',
+      range: RANGE,
+      ledger,
+      instruments: quotedIn('BRL', [
+        closeOn('2026-09-14', '30'),
+        closeOn('2026-09-15', '30')
+      ]),
+      ratesByCurrency: new Map()
+    });
+
+    assert.deepEqual(
+      series.map(({ value, investedValue, netContribution, twr }) => ({
+        value,
+        investedValue,
+        netContribution,
+        twr
+      })),
+      [
+        {
+          value: '300',
+          investedValue: '300',
+          netContribution: '300',
+          twr: '0'
+        },
+        {
+          value: '600',
+          investedValue: '400',
+          netContribution: '300',
+          twr: '0'
+        }
+      ]
+    );
+  });
+
+  it('converts multi-currency transfers using instrument quote rate and entry fee rate', () => {
+    const { series } = trackPortfolioPerformance({
+      baseCurrency: 'BRL',
+      range: RANGE,
+      ledger: [
+        tradeOf(
+          TransactionTypes.BUY,
+          '2026-09-14T13:00:00.000Z',
+          '10',
+          '10',
+          'BRL'
+        ),
+        {
+          ...tradeOf(
+            TransactionTypes.TRANSFER_IN,
+            '2026-09-15T13:00:00.000Z',
+            '10',
+            '4',
+            'BRL'
+          ),
+          fees: '0'
+        }
+      ],
+      instruments: quotedIn('USD', [
+        closeOn('2026-09-14', '10'),
+        closeOn('2026-09-15', '10')
+      ]),
+      ratesByCurrency: new Map([
+        ['USD', [closeOn('2026-09-14', '5'), closeOn('2026-09-15', '6')]]
+      ])
+    });
+
+    assert.deepEqual(
+      series.map(({ value, netContribution, twr }) => ({
+        value,
+        netContribution,
+        twr
+      })),
+      [
+        { value: '500', netContribution: '100', twr: '0' },
+        { value: '1200', netContribution: '600', twr: '0.2' }
+      ]
+    );
+  });
+
+  it('treats reverse split fraction auction proceeds as cash outflow for TWR', () => {
+    const { series } = trackPortfolioPerformance({
+      baseCurrency: 'BRL',
+      range: RANGE,
+      ledger: [
+        tradeOf(TransactionTypes.BUY, '2026-09-14T13:00:00.000Z', '10', '10'),
+        tradeOf(
+          TransactionTypes.SPLIT,
+          '2026-09-15T13:00:00.000Z',
+          '0.25',
+          '20'
+        )
+      ],
+      instruments: quotedIn('BRL', [
+        closeOn('2026-09-14', '10'),
+        closeOn('2026-09-15', '40')
+      ]),
+      ratesByCurrency: new Map()
+    });
+
+    assert.deepEqual(
+      series.map(({ value, netContribution, twr }) => ({
+        value,
+        netContribution,
+        twr
+      })),
+      [
+        { value: '100', netContribution: '100', twr: '0' },
+        { value: '80', netContribution: '-20', twr: '0' }
+      ]
     );
   });
 });

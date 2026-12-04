@@ -3,19 +3,31 @@ import { Router, type Application } from 'express';
 import {
   cancelInstallmentPlanControllerHandler,
   cancelRecurringExpenseControllerHandler,
+  cancelRecurringIncomeControllerHandler,
+  copyBudgetsControllerHandler,
   createCreditCardControllerHandler,
   createExpenseControllerHandler,
+  createIncomeControllerHandler,
   createInstallmentPlanControllerHandler,
   createRecurringExpenseControllerHandler,
+  createRecurringIncomeControllerHandler,
+  deleteBudgetControllerHandler,
   deleteCreditCardControllerHandler,
   deleteExpenseControllerHandler,
+  deleteIncomeControllerHandler,
   deleteInstallmentPlanControllerHandler,
   deleteRecurringExpenseControllerHandler,
+  deleteRecurringIncomeControllerHandler,
   getAllCreditCardsControllerHandler,
   getAllExpensesControllerHandler,
+  getAllIncomesControllerHandler,
   getAllInstallmentPlansControllerHandler,
   getAllPaymentsControllerHandler,
   getAllRecurringExpensesControllerHandler,
+  getAllRecurringIncomesControllerHandler,
+  getBudgetsControllerHandler,
+  getCashFlowControllerHandler,
+  getCreditCardStatementsControllerHandler,
   getExpenseControllerHandler,
   getFinanceAlertsControllerHandler,
   getFinanceCalendarControllerHandler,
@@ -23,17 +35,24 @@ import {
   getFinanceReportControllerHandler,
   getFinanceSettingsControllerHandler,
   getFinanceSummaryControllerHandler,
+  getIncomeControllerHandler,
   getInstallmentPlanControllerHandler,
   getRecurringExpenseControllerHandler,
   markFinanceNotificationsControllerHandler,
+  payCreditCardStatementControllerHandler,
+  receiveIncomeControllerHandler,
   recordPaymentControllerHandler,
   rescheduleInstallmentPlanControllerHandler,
   updateCreditCardControllerHandler,
   updateExpenseControllerHandler,
   updateFinanceSettingsControllerHandler,
+  updateIncomeControllerHandler,
   updateInstallmentPlanControllerHandler,
   updatePaymentControllerHandler,
   updateRecurringExpenseControllerHandler,
+  updateRecurringIncomeControllerHandler,
+  upsertBudgetControllerHandler,
+  voidIncomeReceiptControllerHandler,
   voidPaymentControllerHandler
 } from '@/controllers/finance';
 import { authMiddleware } from '@/middleware';
@@ -110,6 +129,18 @@ financeRouter.delete(
   '/v1/finances/credit-cards/:id',
   authMiddleware,
   deleteCreditCardControllerHandler as Application
+);
+
+financeRouter.get(
+  '/v1/finances/credit-cards/:id/statements',
+  authMiddleware,
+  getCreditCardStatementsControllerHandler as Application
+);
+
+financeRouter.post(
+  '/v1/finances/credit-cards/:id/statements/:month/pay',
+  authMiddleware,
+  payCreditCardStatementControllerHandler as Application
 );
 
 financeRouter.get(
@@ -242,6 +273,108 @@ financeRouter.delete(
   '/v1/finances/recurring-expenses/:id',
   authMiddleware,
   deleteRecurringExpenseControllerHandler as Application
+);
+
+financeRouter.get(
+  '/v1/finances/incomes',
+  authMiddleware,
+  getAllIncomesControllerHandler as Application
+);
+
+financeRouter.post(
+  '/v1/finances/incomes',
+  authMiddleware,
+  createIncomeControllerHandler as Application
+);
+
+financeRouter.get(
+  '/v1/finances/incomes/:id',
+  authMiddleware,
+  getIncomeControllerHandler as Application
+);
+
+financeRouter.patch(
+  '/v1/finances/incomes/:id',
+  authMiddleware,
+  updateIncomeControllerHandler as Application
+);
+
+financeRouter.post(
+  '/v1/finances/incomes/:id/receive',
+  authMiddleware,
+  receiveIncomeControllerHandler as Application
+);
+
+financeRouter.delete(
+  '/v1/finances/incomes/:id/receipts/:receiptId',
+  authMiddleware,
+  voidIncomeReceiptControllerHandler as Application
+);
+
+financeRouter.delete(
+  '/v1/finances/incomes/:id',
+  authMiddleware,
+  deleteIncomeControllerHandler as Application
+);
+
+financeRouter.get(
+  '/v1/finances/recurring-incomes',
+  authMiddleware,
+  getAllRecurringIncomesControllerHandler as Application
+);
+
+financeRouter.post(
+  '/v1/finances/recurring-incomes',
+  authMiddleware,
+  createRecurringIncomeControllerHandler as Application
+);
+
+financeRouter.patch(
+  '/v1/finances/recurring-incomes/:id',
+  authMiddleware,
+  updateRecurringIncomeControllerHandler as Application
+);
+
+financeRouter.post(
+  '/v1/finances/recurring-incomes/:id/cancel',
+  authMiddleware,
+  cancelRecurringIncomeControllerHandler as Application
+);
+
+financeRouter.delete(
+  '/v1/finances/recurring-incomes/:id',
+  authMiddleware,
+  deleteRecurringIncomeControllerHandler as Application
+);
+
+financeRouter.get(
+  '/v1/finances/cash-flow',
+  authMiddleware,
+  getCashFlowControllerHandler as Application
+);
+
+financeRouter.get(
+  '/v1/finances/budgets',
+  authMiddleware,
+  getBudgetsControllerHandler as Application
+);
+
+financeRouter.put(
+  '/v1/finances/budgets',
+  authMiddleware,
+  upsertBudgetControllerHandler as Application
+);
+
+financeRouter.post(
+  '/v1/finances/budgets/copy',
+  authMiddleware,
+  copyBudgetsControllerHandler as Application
+);
+
+financeRouter.delete(
+  '/v1/finances/budgets/:id',
+  authMiddleware,
+  deleteBudgetControllerHandler as Application
 );
 
 export { financeRouter };

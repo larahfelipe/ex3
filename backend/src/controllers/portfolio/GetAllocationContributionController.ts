@@ -30,7 +30,7 @@ export class GetAllocationContributionController implements Controller {
   async handle(req: ControllerRequest, res: Response) {
     const { user, query } = req;
 
-    const { portfolioId, amount } = await validate(
+    const { portfolioId, amount, scope } = await validate(
       GetAllocationContributionSchema,
       query
     );
@@ -38,7 +38,8 @@ export class GetAllocationContributionController implements Controller {
     const result = await this.getAllocationContributionService.execute({
       userId: user.id,
       portfolioId,
-      amount
+      amount,
+      scope
     });
 
     return res.status(200).json(result);

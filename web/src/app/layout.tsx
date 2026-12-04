@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { connection } from 'next/server';
 
 import {
-  APP_THEME,
-  APP_THEME_COLOR,
+  APP_STORAGE_KEYS,
   APP_TITLE,
   APP_TITLE_TEMPLATE,
   NONCE_HEADER
@@ -12,21 +11,36 @@ import {
 import { inter, raleway } from '@/common/fonts';
 import { MESSAGES } from '@/i18n/messages';
 import { getRequestLocale, getServerTranslator } from '@/i18n/server';
+import {
+  DEFAULT_THEME,
+  isSupportedTheme,
+  ssrThemeClassOf,
+  themeColorOf,
+  themeInitScript,
+  type ThemePreference
+} from '@/lib/theme';
 import { AppProvider } from '@/providers/app-provider';
 import type { Children } from '@/types';
 
 import './globals.css';
+
+const getRequestTheme = async (): Promise<ThemePreference> => {
+  const storedTheme = (await cookies()).get(APP_STORAGE_KEYS.Theme)?.value;
+
+  return isSupportedTheme(storedTheme) ? storedTheme : DEFAULT_THEME;
+};
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: { default: APP_TITLE, template: APP_TITLE_TEMPLATE },
   description: (await getServerTranslator('navigation'))('appDescription')
 });
 
-export const viewport: Viewport = {
+export const generateViewport = async (): Promise<Viewport> => ({
   width: 'device-width',
   initialScale: 1,
-  interactiveWidget: 'resizes-content'
-};
+  interactiveWidget: 'resizes-content',
+  themeColor: themeColorOf(await getRequestTheme())
+});
 
 /**
  * Next.js stamps its scripts with the nonce of the request's CSP only while
@@ -37,19 +51,32 @@ export default async function RootLayout({ children }: Children) {
   await connection();
 
   const locale = await getRequestLocale();
+  const theme = await getRequestTheme();
+  const htmlThemeClass = ssrThemeClassOf(theme);
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
 
   return (
     <html
       lang={locale}
-      className={`${APP_THEME} ${inter.variable} ${raleway.variable}`}
+      suppressHydrationWarning
+      className={`${htmlThemeClass} ${inter.variable} ${raleway.variable}`.trim()}
     >
-      <head>
-        <meta name="theme-color" content={APP_THEME_COLOR} />
-      </head>
+      {theme === 'system' && (
+        <head>
+          <script
+            nonce={nonce}
+            dangerouslySetInnerHTML={{ __html: themeInitScript() }}
+          />
+        </head>
+      )}
 
       <body className="font-sans">
-        <AppProvider locale={locale} messages={MESSAGES[locale]} nonce={nonce}>
+        <AppProvider
+          locale={locale}
+          theme={theme}
+          messages={MESSAGES[locale]}
+          nonce={nonce}
+        >
           {children}
         </AppProvider>
       </body>

@@ -5,5 +5,6 @@ import { PortfolioScopeSchema } from '../PortfolioScopeSchema';
 
 export const GetAllocationContributionSchema = z.object({
   ...PortfolioScopeSchema.shape,
-  amount: positiveDecimalSchema('Amount')
+  amount: positiveDecimalSchema('Amount'),
+  scope: z.enum(['type', 'asset']).default('type')
 });

@@ -595,3 +595,57 @@ rather than to the button. At 320 px the Overview's three tables and the
 Assets table scroll inside their own region; 1.4.10 exempts data tables. The
 quotes came from fixtures.
 
+## Expanded surfaces — 2026-12-03
+
+Accessibility contracts added or enforced across the new portfolio, personal
+finance and cross-cutting UX surfaces:
+
+- **Command palette (`components/command-palette.tsx`).** Uses the WAI-ARIA 1.2
+  combobox pattern (`role="combobox"`, `aria-expanded`,
+  `aria-activedescendant`) over a `div[role="listbox"]` containing
+  `div[role="group"][aria-labelledby]` sections with `div[role="presentation"]`
+  headings and direct `div[role="option"][aria-selected]` items — no `ul`/`li`
+  wrappers and no nested focusable `<button>` inside options. Empty-result copy
+  sits outside the listbox. Both the `Ctrl/Cmd+K` shortcut and the navigation
+  trigger capture `document.activeElement` before opening; focus enters the
+  search field through `DialogContent`'s `onOpenAutoFocus` (with no competing
+  child `useEffect`) and returns to the exact originating element via
+  `onCloseAutoFocus` when closed without navigating.
+- **Benchmark picker (`components/benchmark-picker.tsx`,
+  `components/benchmark-picker-panel.tsx`).** Uses the same WAI-ARIA 1.2
+  combobox pattern as `SearchableSelect` and `CommandPalette`: the trigger
+  exposes `role="combobox"` with `aria-haspopup="listbox"`, the Radix
+  `PopoverContent` dialog carries an explicit `aria-label`, the search input
+  controls `div[role="listbox"]` via `aria-activedescendant` and keyboard
+  navigation (`ArrowDown`, `ArrowUp`, `Home`, `End`, `PageUp`, `PageDown`,
+  `Enter`, `Tab`), selectable items use `div[role="option"][aria-selected]`
+  inside `div[role="group"][aria-labelledby]` sections, and searching/empty
+  messages render outside the listbox.
+- **Metrics outside `<dl>` (`components/financial.tsx`).** `Metric` keeps
+  `<dt>`/`<dd>` by default when inside a `<dl>` and offers `as="div"`
+  (`<p>`/`<div>`) for standalone cards inside `<Link>` elements (Net Worth
+  liability cards) or non-`<dl>` dialog summaries (Pay Statement dialog),
+  preventing `dlitem` violations.
+- **Form validation binding (`P2`).** Every new and refactored form dialog
+  (fixed-income creation and editing, portfolio goals and backend simulator,
+  per-asset allocation targets, one-time and recurring income, income receipts,
+  category budgets and statement batch payment) uses `react-hook-form` with
+  `FormField`/`ChoiceField`, setting `aria-invalid` and `aria-describedby` on
+  each invalid control rather than showing an unbound form-level alert alone.
+- **Privacy mode (`providers/privacy-provider.tsx`, `components/financial.tsx`,
+  `i18n/format.ts`).** Masked values render `<span aria-hidden="true">••••</span>`
+  paired with an `sr-only` hidden-value announcement in `Money`, `ProfitLoss`
+  and `<Price sensitive>` (used for user average cost and trade execution
+  prices, while public market quotes remain visible). `useFormat()` respects
+  privacy mode centrally for `formatMoney` and `formatCompactMoney` so
+  summaries, charts, dialogs and tooltips cannot leak user amounts. The global
+  shortcut matches `event.code === 'KeyP'` with `altKey` (ignoring editable
+  controls) so macOS `Option+P` (`event.key === 'π'`) toggles reliably.
+- **System theme pre-paint (`app/layout.tsx`, `lib/theme.ts`).** When the user
+  selects `system`, SSR emits no forced `dark` class, provides media-qualified
+  `theme-color` meta tags (`prefers-color-scheme: light` / `dark`) via
+  `generateViewport`, and injects a CSP-nonced synchronous pre-paint script
+  (`themeInitScript()`) that aligns `.dark` and `color-scheme` before first
+  paint.
+
+
