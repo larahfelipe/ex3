@@ -63,8 +63,8 @@ parsed.
 * `TURNSTILE_SITE_KEY` is public by design and reaches the page as a prop. The
   secret key is read by the backend alone and travels only in the body of a
   request to Cloudflare's fixed origin, with redirects refused. The YH Finance
-  and brapi keys are sent only from the backend, each in a header to its
-  provider's fixed origin, with redirects refused.
+  key is sent only from the backend, in a header to the provider's fixed
+  origin, with redirects refused.
 
 ## Session cookie
 

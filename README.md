@@ -91,9 +91,9 @@ browser ──▶ web (Next.js)                           ──▶ backend (Exp
             proxy.ts        session, CSP nonce          routes ──▶ middleware          (Prisma 7)
             app/(public)    sign-in, sign-up                   ──▶ controllers
             app/(protected) overview, assets, import,          ──▶ services        ──▶ YH Finance
-                            portfolios, consolidated,          ──▶ domain (pure)   ──▶ brapi
-                            finances, net-worth,               ──▶ infra           ──▶ BCB SGS
-                            account                                                ──▶ Turnstile
+                            portfolios, consolidated,          ──▶ domain (pure)   ──▶ BCB SGS
+                            finances, net-worth,               ──▶ infra           ──▶ Turnstile
+                            account
             app/api/v1      proxy, httpOnly cookie
 ```
 
@@ -192,9 +192,6 @@ pnpm dev
   - `YAHOO_FINANCE_API_KEY`: supplies live quotes, FX rates, historical prices,
     and fundamentals. Without it, the app still runs and reports quotes as
     unavailable while displaying quantity and cost basis.
-  - `BRAPI_API_KEY`: optional free-plan key used to resolve B3 tickers during
-    imports without spending YH Finance quota; without it, imports fall back to
-    YH Finance.
   - **BCB SGS**: public Banco Central do Brasil API used for `CDI`, `SELIC`, and
     `IPCA` series; requires no key and caches points in PostgreSQL.
 - **Personal Finances** — Needs no seed or configuration; every account starts

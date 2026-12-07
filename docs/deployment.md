@@ -18,7 +18,7 @@ browser ──HTTPS──▶ Cloudflare ◀──tunnel, opened from inside─�
                                                              backend:8080
                                                                   │ egress
                      Supabase (Session pooler, TLS verified) ◀────┤
-                     YH Finance, brapi, Turnstile siteverify ◀────┘
+                     YH Finance, BCB SGS, Turnstile siteverify ◀──┘
 ```
 
 | Network | Members | Internet |
@@ -246,7 +246,7 @@ None of these could be run before the stack faced the internet:
 - Response headers and the CSP reach the browser unchanged by Cloudflare
   (browser developer tools, Network tab).
 - `ex3-prod logs backend` shows `database_connected`, and no
-  `bot_challenge_not_enforced` or `ticker_catalog_key_missing`.
+  `bot_challenge_not_enforced`.
 
 ## Operating
 

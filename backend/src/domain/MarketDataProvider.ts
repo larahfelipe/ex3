@@ -84,11 +84,3 @@ export type ListingSource = Pick<
   MarketDataProvider,
   'findListings' | 'describeListing'
 >;
-
-export type ListingCatalogLookup =
-  | { outcome: 'listed'; listings: ReadonlyMap<string, DescribedListing> }
-  | { outcome: 'unavailable' };
-
-export interface ListingCatalog {
-  getListings: () => Promise<ListingCatalogLookup>;
-}

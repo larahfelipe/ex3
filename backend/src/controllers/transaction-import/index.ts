@@ -4,7 +4,7 @@ import {
   PortfolioRepository,
   TransactionImportRepository
 } from '@/infra/database';
-import { CatalogListingSource } from '@/infra/market-data';
+import { YahooFinanceProvider } from '@/infra/market-data';
 import {
   CreateTransactionImportService,
   GetAllTransactionImportsService,
@@ -23,7 +23,7 @@ export const previewTransactionImportControllerHandler = (
 ) => {
   const transactionImportRepository = TransactionImportRepository.getInstance();
   const portfolioRepository = PortfolioRepository.getInstance();
-  const listingSource = CatalogListingSource.getInstance();
+  const listingSource = YahooFinanceProvider.getInstance();
 
   const previewTransactionImportService =
     PreviewTransactionImportService.getInstance(
@@ -46,7 +46,7 @@ export const createTransactionImportControllerHandler = (
 ) => {
   const transactionImportRepository = TransactionImportRepository.getInstance();
   const portfolioRepository = PortfolioRepository.getInstance();
-  const listingSource = CatalogListingSource.getInstance();
+  const listingSource = YahooFinanceProvider.getInstance();
 
   const createTransactionImportService =
     CreateTransactionImportService.getInstance(
