@@ -29,7 +29,7 @@ export default function PageError({ retry }: ErrorProps) {
           <h1
             ref={headingRef}
             tabIndex={-1}
-            className="text-2xl font-bold focus:outline-hidden"
+            className="font-display text-xl font-bold tracking-tight focus:outline-hidden sm:text-2xl"
           >
             {t('title')}
           </h1>
@@ -37,7 +37,11 @@ export default function PageError({ retry }: ErrorProps) {
           <p className="text-sm text-muted-foreground">{t('description')}</p>
         </div>
 
-        <Button variant="secondary" className="gap-2" onClick={() => retry()}>
+        <Button
+          variant="secondary"
+          className="gap-2 max-sm:w-full"
+          onClick={() => retry()}
+        >
           <RefreshCw aria-hidden="true" className="size-4" />
 
           <span>{t('retry')}</span>

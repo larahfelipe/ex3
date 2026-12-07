@@ -105,7 +105,7 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                   className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border p-4"
                 >
                   <div className="min-w-0 space-y-2">
-                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{goal.name}</p>
 
@@ -124,7 +124,7 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                         </p>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-1 max-sm:-mx-1.5 max-sm:justify-end">
                         {goal.kind === 'NET_VALUE' && (
                           <IconButton
                             icon={Calculator}
@@ -163,23 +163,32 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                       />
                     </div>
 
-                    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 text-sm tabular-nums">
-                      <span>
-                        <Money
-                          value={goal.currentAmount}
-                          currency={goal.currency}
-                        />
+                    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm tabular-nums">
+                      <span className="min-w-0">
+                        <span className="whitespace-nowrap">
+                          <Money
+                            value={goal.currentAmount}
+                            currency={goal.currency}
+                          />
+                        </span>
+
+                        <span
+                          aria-hidden="true"
+                          className="text-muted-foreground"
+                        >
+                          {' / '}
+                        </span>
+
+                        <span className="whitespace-nowrap text-muted-foreground">
+                          <Money
+                            value={goal.targetAmount}
+                            currency={goal.currency}
+                          />
+                        </span>
                       </span>
 
-                      <span className="font-medium">
+                      <span className="shrink-0 font-medium whitespace-nowrap">
                         <Percentage value={goal.progress} />
-                      </span>
-
-                      <span className="text-muted-foreground">
-                        <Money
-                          value={goal.targetAmount}
-                          currency={goal.currency}
-                        />
                       </span>
                     </div>
                   </div>

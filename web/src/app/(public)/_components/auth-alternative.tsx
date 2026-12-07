@@ -20,7 +20,7 @@ export const AuthAlternative = async ({
       link: (chunks) => (
         <Link
           href={href}
-          className="rounded-sm font-medium text-foreground underline decoration-muted-foreground underline-offset-4 ring-offset-background transition-colors hover:decoration-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+          className="-my-1.5 inline-block rounded-sm py-1.5 font-medium text-foreground underline decoration-muted-foreground underline-offset-4 ring-offset-background transition-colors hover:decoration-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:my-0 sm:py-0"
         >
           {chunks}
         </Link>

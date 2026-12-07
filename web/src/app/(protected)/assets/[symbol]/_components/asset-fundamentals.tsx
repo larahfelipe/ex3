@@ -91,7 +91,7 @@ const FundamentalFigures: FC<Record<'fundamentals', ReportedFundamentals>> = ({
 
   return (
     <div className="space-y-5">
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {figures.map((figure) => (
           <Metric
             key={figure.metric}

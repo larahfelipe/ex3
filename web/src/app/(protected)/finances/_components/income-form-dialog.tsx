@@ -159,6 +159,7 @@ export const IncomeFormFields: FC<Record<'isEditing', boolean>> = ({
         isOptional
         label={t('account')}
         error={errors.account?.message}
+        className="sm:col-span-2"
       >
         {(fieldControl) => (
           <Input
@@ -171,7 +172,12 @@ export const IncomeFormFields: FC<Record<'isEditing', boolean>> = ({
         )}
       </FormField>
 
-      <FormField isOptional label={t('notes')} error={errors.notes?.message}>
+      <FormField
+        isOptional
+        label={t('notes')}
+        error={errors.notes?.message}
+        className="sm:col-span-2"
+      >
         {(fieldControl) => (
           <Input
             {...fieldControl}

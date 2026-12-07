@@ -97,7 +97,7 @@ export const DatePicker: FC<DatePickerProps> = ({
           aria-describedby={[valueId, describedBy].filter(Boolean).join(' ')}
           className={cn(
             FIELD_CLASS,
-            'h-(--field-height) w-full justify-start gap-2 px-3 font-normal hover:bg-background/60 motion-safe:active:scale-100',
+            'h-(--field-height) w-full justify-start gap-2 px-3 text-base font-normal hover:bg-background/60 motion-safe:active:scale-100 sm:text-sm',
             shownDay === null && 'text-muted-foreground'
           )}
           onBlur={onBlur}
@@ -112,7 +112,10 @@ export const DatePicker: FC<DatePickerProps> = ({
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent align="start" className="w-auto">
+      <PopoverContent
+        align="start"
+        className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-2.5 sm:p-3"
+      >
         <Calendar
           // eslint-disable-next-line jsx-a11y/no-autofocus -- DayPicker's prop, not the attribute: opening the calendar moves focus to the chosen day, as the APG date picker dialog does
           autoFocus

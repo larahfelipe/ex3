@@ -28,7 +28,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -84,20 +83,21 @@ const RolloverSwitch: FC<{
   const { field } = useController({ name, control });
 
   return (
-    <div
+    <label
+      htmlFor={id}
       className={cn(
-        'flex items-center justify-between gap-3 rounded-lg border p-3',
+        'flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50',
         muted && 'bg-muted/30'
       )}
     >
-      <div className="space-y-0.5">
-        <Label htmlFor={id}>{label}</Label>
+      <span className="min-w-0 space-y-0.5">
+        <span className="block text-sm leading-none font-medium">{label}</span>
 
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      </div>
+        <span className="block text-xs text-muted-foreground">{hint}</span>
+      </span>
 
       <Switch id={id} checked={field.value} onCheckedChange={field.onChange} />
-    </div>
+    </label>
   );
 };
 

@@ -136,7 +136,7 @@ const SegmentedControl = ({
       ref={groupRef}
       data-full-width={isFullWidthBelowSm || undefined}
       className={cn(
-        'group/segmented relative flex max-w-full rounded-md border border-input bg-background/60 p-0.5 in-data-invalid:border-negative max-sm:min-h-(--control-height) max-sm:p-1',
+        'group/segmented relative flex min-h-(--control-height) max-w-full rounded-md border border-input bg-background/60 p-0.5 in-data-invalid:border-negative max-sm:p-1',
         isFullWidthBelowSm && 'max-sm:w-full',
         className
       )}

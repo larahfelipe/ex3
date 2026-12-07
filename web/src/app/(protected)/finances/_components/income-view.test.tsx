@@ -303,7 +303,7 @@ describe('income entries section', () => {
 
     assert.match(
       descriptionCell,
-      /class="[^"]*font-medium wrap-anywhere sm:max-w-64 sm:truncate[^"]*"/
+      /class="[^"]*font-medium wrap-anywhere sm:max-w-44 sm:truncate md:max-w-64[^"]*"/
     );
     assert.match(
       descriptionCell,
@@ -333,11 +333,11 @@ describe('income entries section', () => {
     assert.ok(textOf(amountCell).includes(nbsp('R$ 3.200,00')));
     assert.match(
       amountCell,
-      /class="[^"]*\bflex justify-end gap-0\.5 mt-1\.5 sm:hidden\b[^"]*"/
+      /class="[^"]*\bmt-1\.5 flex items-center justify-end gap-0\.5 sm:hidden\b[^"]*"/
     );
     assert.match(amountCell, /aria-label="Registrar recebimento"/);
-    assert.match(amountCell, /aria-label="Editar"/);
-    assert.match(amountCell, /aria-label="Excluir"/);
+    assert.match(amountCell, /aria-haspopup="menu"/);
+    assert.match(amountCell, /aria-label="Ações"/);
 
     assert.match(actionsCell, /^<td[^>]*max-sm:hidden/);
     assert.match(actionsCell, /aria-label="Registrar recebimento"/);

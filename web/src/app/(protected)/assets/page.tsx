@@ -59,7 +59,7 @@ export default function Assets() {
         }
         action={
           portfolio && (
-            <div className="flex gap-2 max-sm:w-full">
+            <div className="flex flex-wrap gap-2 max-sm:w-full">
               <Button
                 asChild
                 variant="outline"

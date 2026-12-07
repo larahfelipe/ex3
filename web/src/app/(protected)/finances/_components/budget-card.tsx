@@ -62,20 +62,20 @@ export const BudgetCard: FC<BudgetCardProps> = ({
 
   return (
     <Card className="h-full">
-      <CardContent className="flex h-full flex-col justify-between gap-3 pt-5">
+      <CardContent className="flex h-full flex-col justify-between gap-3 pt-4 sm:pt-5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={billsHref}
-                className="font-semibold underline-offset-4 hover:underline"
+                className="rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
               >
                 {tCategories(budget.category)}
               </Link>
 
               <span
                 className={cn(
-                  'rounded-full border px-2 py-0.5 text-xs font-medium',
+                  'rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
                   BUDGET_BADGE_TONES[budget.status]
                 )}
               >
@@ -102,7 +102,7 @@ export const BudgetCard: FC<BudgetCardProps> = ({
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-0.5">
             <IconButton
               icon={Pencil}
               label={tActions('edit')}
@@ -120,7 +120,11 @@ export const BudgetCard: FC<BudgetCardProps> = ({
 
         <div className="space-y-2">
           <div
-            aria-hidden="true"
+            role="progressbar"
+            aria-label={tCategories(budget.category)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(barPercent)}
             className="h-2 overflow-hidden rounded-full bg-muted"
           >
             <div
@@ -132,16 +136,18 @@ export const BudgetCard: FC<BudgetCardProps> = ({
             />
           </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm tabular-nums">
-            <span>
-              <Money value={budget.spent} currency={budget.currency} />
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm tabular-nums">
+            <span className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="whitespace-nowrap">
+                <Money value={budget.spent} currency={budget.currency} />
+              </span>
+
+              <span className="text-xs text-muted-foreground">
+                <Percentage value={budget.usagePercent} />
+              </span>
             </span>
 
-            <span className="text-xs text-muted-foreground">
-              <Percentage value={budget.usagePercent} />
-            </span>
-
-            <span className="font-medium">
+            <span className="font-medium whitespace-nowrap">
               <Money value={budget.effectiveLimit} currency={budget.currency} />
             </span>
           </div>

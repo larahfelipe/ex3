@@ -200,6 +200,7 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
             <FormField
               label={t('targetAmount')}
               error={errors.targetAmount?.message}
+              className="sm:col-span-2"
             >
               {(control) => (
                 <NumberInput
@@ -220,6 +221,7 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
               isOptional
               label={t('targetDate')}
               error={errors.targetDate?.message}
+              className="sm:col-span-2"
               action={
                 targetDateField.value !== '' ? (
                   <Button

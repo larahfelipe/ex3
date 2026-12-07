@@ -91,30 +91,37 @@ export default function Overview() {
         }
         action={
           portfolio && (
-            <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full sm:gap-3">
               <PortfolioSwitcher
                 portfolio={portfolio}
                 onSwitch={resetPositionsPage}
               />
 
-              <Button asChild variant="outline" size="sm" className="gap-1.5">
-                <Link href={APP_ROUTES.Protected.Consolidated}>
-                  <Layers size={16} aria-hidden="true" />
+              <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 max-sm:flex-1"
+                >
+                  <Link href={APP_ROUTES.Protected.Consolidated}>
+                    <Layers size={16} aria-hidden="true" />
 
-                  {t('consolidatedLink')}
-                </Link>
-              </Button>
+                    {t('consolidatedLink')}
+                  </Link>
+                </Button>
 
-              <Button
-                ref={addAssetButtonRef}
-                size="sm"
-                className="gap-1.5 max-sm:w-full"
-                onClick={openAddAssetDialog}
-              >
-                <Plus size={16} aria-hidden="true" />
+                <Button
+                  ref={addAssetButtonRef}
+                  size="sm"
+                  className="gap-1.5 max-sm:flex-1"
+                  onClick={openAddAssetDialog}
+                >
+                  <Plus size={16} aria-hidden="true" />
 
-                {t('addAsset')}
-              </Button>
+                  {t('addAsset')}
+                </Button>
+              </div>
             </div>
           )
         }
@@ -168,13 +175,16 @@ export default function Overview() {
 
               <PerformanceChart portfolio={portfolio} />
 
-              <div className="grid min-w-0 gap-6 lg:grid-cols-3">
-                <AllocationChart portfolio={portfolio} />
+              <div className="grid min-w-0 gap-6 xl:grid-cols-12">
+                <AllocationChart
+                  portfolio={portfolio}
+                  className="xl:col-span-5"
+                />
 
                 <PositionsSummary
                   portfolio={portfolio}
                   onAddAsset={openAddAssetDialog}
-                  className="lg:col-span-2"
+                  className="xl:col-span-7"
                 />
               </div>
 

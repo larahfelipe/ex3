@@ -141,7 +141,12 @@ export const CardLabel: FC<CardLabelProps> = ({ card, className }) => {
   const t = useTranslations('finances');
 
   return (
-    <span className={cn('inline-flex min-w-0 items-center gap-1.5', className)}>
+    <span
+      className={cn(
+        'inline-flex max-w-full min-w-0 items-center gap-1.5',
+        className
+      )}
+    >
       <CardBrandLogo brand={card.brand} label={t(`cardBrands.${card.brand}`)} />
 
       <TruncatedText className="min-w-0 truncate data-truncated:relative data-truncated:z-10">

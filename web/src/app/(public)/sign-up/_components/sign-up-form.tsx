@@ -408,14 +408,14 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
         action={BOT_CHALLENGE.Actions.SignUp}
       />
 
-      <div className="mt-6 flex gap-3">
+      <div className="mt-6 flex flex-col-reverse gap-3 min-[360px]:flex-row">
         {step > 0 && (
           <Button
             type="button"
             variant="outline"
             size="lg"
             disabled={isSubmitting}
-            className="flex-1"
+            className="flex-1 px-4 sm:px-6"
             onClick={() => goToStep(step - 1)}
           >
             {tActions('back')}
@@ -423,11 +423,15 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
         )}
 
         {isLastStep ? (
-          <SubmitButton isPending={isSubmitting} size="lg" className="flex-1">
+          <SubmitButton
+            isPending={isSubmitting}
+            size="lg"
+            className="flex-1 px-4 sm:px-6"
+          >
             {t('signUp.submit')}
           </SubmitButton>
         ) : (
-          <Button type="submit" size="lg" className="flex-1">
+          <Button type="submit" size="lg" className="flex-1 px-4 sm:px-6">
             {t('signUp.continue')}
           </Button>
         )}

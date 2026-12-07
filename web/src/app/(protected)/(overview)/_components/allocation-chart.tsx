@@ -59,7 +59,8 @@ import { AllocationTargetsDialog } from './allocation-targets-dialog';
 import { AssetAllocationTargetsDialog } from './asset-allocation-targets-dialog';
 import { ContributionSplitDialog } from './contribution-split-dialog';
 
-type AllocationChartProps = Record<'portfolio', Portfolio>;
+type AllocationChartProps = Record<'portfolio', Portfolio> &
+  Partial<Record<'className', string>>;
 
 type AllocationView = 'asset' | 'type' | 'sector' | 'currency';
 
@@ -139,7 +140,7 @@ const RING_MASK_STROKES = [
 ] as const;
 
 const CHART_LAYOUT_CLASS_NAME =
-  'flex flex-col items-center gap-6 @md:flex-row @md:items-start';
+  'flex flex-col items-center gap-6 @lg:flex-row @lg:items-start';
 
 const compareShareDescending = (
   { allocation: left }: Pick<AllocationGroup, 'allocation'>,
@@ -305,7 +306,7 @@ const AllocationRing: FC<AllocationRingProps> = ({
       : Math.max(0, Math.min(RING_CAP, firstArc.length - RING_THICKNESS));
 
   return (
-    <div className="relative size-48 shrink-0">
+    <div className="relative size-40 shrink-0 @lg:size-48">
       <svg
         aria-hidden="true"
         viewBox={RING_VIEW_BOX}
@@ -377,10 +378,10 @@ const AllocationRing: FC<AllocationRingProps> = ({
         </g>
       </svg>
 
-      <p className="absolute inset-0 flex animate-in flex-col items-center justify-center px-6 text-center duration-500 ease-out fade-in-0 zoom-in-95">
+      <p className="absolute inset-0 flex animate-in flex-col items-center justify-center px-5 text-center duration-500 ease-out fade-in-0 zoom-in-95 @lg:px-6">
         <span className="text-xs text-muted-foreground">{t('totalValue')}</span>
 
-        <span className="text-xl font-semibold tracking-tight tabular-nums">
+        <span className="text-lg font-semibold tracking-tight tabular-nums @lg:text-xl">
           {totalValue === undefined ? (
             <UnavailableValue />
           ) : (
@@ -402,7 +403,10 @@ const AllocationRing: FC<AllocationRingProps> = ({
   );
 };
 
-export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
+export const AllocationChart: FC<AllocationChartProps> = ({
+  portfolio,
+  className
+}) => {
   const allocationQuery = useAllocation(portfolio);
   const { mutateAsync: updateTargets } = useUpdateAllocationTargets();
   const { mutateAsync: updateAssetTargets } = useUpdateAssetAllocationTargets();
@@ -430,6 +434,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
     <>
       <QuerySection
         title={t('allocation.title')}
+        className={className}
         query={allocationQuery}
         errorMessage={t('allocation.loadFailed')}
         action={
@@ -437,7 +442,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
             <fieldset className="min-w-0 max-sm:w-full">
               <legend className="sr-only">{t('allocation.groupBy')}</legend>
 
-              <SegmentedControl isFullWidthBelowSm>
+              <SegmentedControl isFullWidthBelowSm className="overflow-x-auto">
                 {availableViews.map((view) => (
                   <SegmentedControlItem
                     key={view}
@@ -468,7 +473,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
               <div className={CHART_LAYOUT_CLASS_NAME}>
                 <Skeleton
                   aria-hidden="true"
-                  className="size-48 shrink-0 rounded-full"
+                  className="size-40 shrink-0 rounded-full @lg:size-48"
                 />
 
                 <Skeleton aria-hidden="true" className="h-40 w-full" />
@@ -605,7 +610,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                                         })}
                                       </span>
 
-                                      <span className="inline-flex items-baseline gap-1">
+                                      <span className="inline-flex flex-wrap items-baseline gap-1">
                                         {t.rich('allocation.targets.targetOf', {
                                           share: () => (
                                             <Percentage value={target} />
@@ -640,7 +645,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                                     </span>
                                   ) : (
                                     description !== undefined && (
-                                      <span className="text-xs text-muted-foreground">
+                                      <span className="line-clamp-1 text-xs text-muted-foreground">
                                         {description}
                                       </span>
                                     )
@@ -678,11 +683,11 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                               </TableCell>
                             ) : (
                               <>
-                                <TableCell className="text-right font-medium">
+                                <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
                                   <Percentage value={allocation} />
                                 </TableCell>
 
-                                <TableCell className="text-right">
+                                <TableCell className="text-right whitespace-nowrap tabular-nums">
                                   <Money
                                     value={marketValue}
                                     currency={portfolioAllocation.baseCurrency}
@@ -728,7 +733,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="gap-2"
+                      className="gap-2 max-sm:flex-1"
                       onClick={() => setDialog({ kind: 'targets' })}
                     >
                       <Target aria-hidden="true" className="size-4" />
@@ -742,7 +747,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="gap-2"
+                        className="gap-2 max-sm:flex-1"
                         onClick={() =>
                           setDialog({ kind: 'contribution', scope: 'type' })
                         }
@@ -760,7 +765,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="gap-2"
+                      className="gap-2 max-sm:flex-1"
                       onClick={() => setDialog({ kind: 'asset-targets' })}
                     >
                       <Target aria-hidden="true" className="size-4" />
@@ -774,7 +779,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({ portfolio }) => {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="gap-2"
+                        className="gap-2 max-sm:flex-1"
                         onClick={() =>
                           setDialog({ kind: 'contribution', scope: 'asset' })
                         }

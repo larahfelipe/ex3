@@ -52,7 +52,7 @@ const AlertDialogContent = ({
         inert={isClosing}
         className={cn(
           DIALOG_CONTENT_CLASS,
-          'gap-4 overflow-y-auto overscroll-contain p-5',
+          'gap-4 overflow-y-auto overscroll-contain p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5',
           className
         )}
         {...props}
@@ -70,10 +70,7 @@ const AlertDialogHeader = ({
   ...props
 }: React.ComponentProps<'div'>) => (
   <div
-    className={cn(
-      'flex flex-col space-y-1.5 text-center sm:text-left',
-      className
-    )}
+    className={cn('flex flex-col space-y-1.5 text-left', className)}
     {...props}
   />
 );

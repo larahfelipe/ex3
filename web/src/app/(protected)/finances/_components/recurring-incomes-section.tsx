@@ -1,6 +1,12 @@
 import type { FC } from 'react';
 
-import { Pencil, Repeat, StopCircle, Trash2 } from 'lucide-react';
+import {
+  MoreHorizontal,
+  Pencil,
+  Repeat,
+  StopCircle,
+  Trash2
+} from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type {
@@ -13,8 +19,14 @@ import { Money, UnavailableValue } from '@/components/financial';
 import { PageNavigation } from '@/components/page-navigation';
 import { SectionHeader } from '@/components/section-header';
 import {
+  Button,
   Card,
   CardContent,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   IconButton,
   Skeleton,
   Table,
@@ -30,6 +42,13 @@ import {
 import { cn } from '@/lib/utils';
 
 import { CalendarDayText } from './finance-display';
+
+const RECURRING_COLUMN_VISIBILITY = {
+  frequency: 'max-lg:hidden',
+  nextDate: 'max-md:hidden',
+  status: 'max-sm:hidden',
+  actions: 'max-sm:hidden'
+} as const;
 
 type RecurringIncomesSectionProps = {
   data?: GetRecurringIncomesResponseData;
@@ -118,102 +137,220 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
             </TableCaption>
 
             <TableHeader>
-              <TableRow>
+              <TableRow className="hover:bg-transparent">
                 <TableHead>{t('entries.columns.description')}</TableHead>
 
-                <TableHead>{t('recurring.columns.frequency')}</TableHead>
+                <TableHead className={RECURRING_COLUMN_VISIBILITY.frequency}>
+                  {t('recurring.columns.frequency')}
+                </TableHead>
 
-                <TableHead>{t('recurring.columns.nextDate')}</TableHead>
+                <TableHead className={RECURRING_COLUMN_VISIBILITY.nextDate}>
+                  {t('recurring.columns.nextDate')}
+                </TableHead>
 
-                <TableHead>{t('entries.columns.status')}</TableHead>
+                <TableHead className={RECURRING_COLUMN_VISIBILITY.status}>
+                  {t('entries.columns.status')}
+                </TableHead>
 
                 <TableHead className="text-right">
                   {t('recurring.columns.monthlyEquivalent')}
                 </TableHead>
 
-                <TableHead className="text-right">
+                <TableHead
+                  className={cn(
+                    'text-right',
+                    RECURRING_COLUMN_VISIBILITY.actions
+                  )}
+                >
                   {t('entries.columns.actions')}
                 </TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
-              {recurringSeries.map((series) => (
-                <TableRow key={series.id}>
-                  <TableRowHeader>
-                    <div className="flex flex-col">
-                      <TruncatedText className="max-w-64 truncate font-medium">
-                        {series.description}
-                      </TruncatedText>
-
-                      <span className="text-xs text-muted-foreground">
-                        {t(`categories.${series.category}`)}
-                      </span>
-                    </div>
-                  </TableRowHeader>
-
-                  <TableCell>{tFrequencies(series.frequency)}</TableCell>
-
-                  <TableCell>
-                    {series.nextExpectedDate ? (
-                      <CalendarDayText day={series.nextExpectedDate} />
-                    ) : (
-                      <UnavailableValue />
+              {recurringSeries.map((series) => {
+                const statusBadge = (className?: string) => (
+                  <span
+                    className={cn(
+                      'inline-flex rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+                      RECURRING_EXPENSE_STATUS_TONES[series.status],
+                      className
                     )}
-                  </TableCell>
+                  >
+                    {tSeriesStatuses(series.status)}
+                  </span>
+                );
 
-                  <TableCell>
-                    <span
+                return (
+                  <TableRow key={series.id}>
+                    <TableRowHeader className="py-3">
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <TruncatedText className="font-medium wrap-anywhere sm:max-w-44 sm:truncate md:max-w-64">
+                          {series.description}
+                        </TruncatedText>
+
+                        <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                          <span>{t(`categories.${series.category}`)}</span>
+
+                          <span aria-hidden="true" className="lg:hidden">
+                            ·
+                          </span>
+
+                          <span className="lg:hidden">
+                            {tFrequencies(series.frequency)}
+                          </span>
+
+                          {series.nextExpectedDate && (
+                            <>
+                              <span aria-hidden="true" className="md:hidden">
+                                ·
+                              </span>
+
+                              <span className="whitespace-nowrap md:hidden">
+                                <CalendarDayText
+                                  day={series.nextExpectedDate}
+                                />
+                              </span>
+                            </>
+                          )}
+                        </div>
+
+                        {statusBadge('mt-1 self-start sm:hidden')}
+                      </div>
+                    </TableRowHeader>
+
+                    <TableCell
+                      className={RECURRING_COLUMN_VISIBILITY.frequency}
+                    >
+                      {tFrequencies(series.frequency)}
+                    </TableCell>
+
+                    <TableCell
                       className={cn(
-                        'inline-flex rounded-full border px-2 py-0.5 text-xs font-medium',
-                        RECURRING_EXPENSE_STATUS_TONES[series.status]
+                        'whitespace-nowrap',
+                        RECURRING_COLUMN_VISIBILITY.nextDate
                       )}
                     >
-                      {tSeriesStatuses(series.status)}
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="text-right font-medium tabular-nums">
-                    <Money
-                      value={series.monthlyEquivalent}
-                      currency={series.currency}
-                    />
-                  </TableCell>
-
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-0.5">
-                      {series.status === 'ACTIVE' && (
-                        <>
-                          <IconButton
-                            icon={Pencil}
-                            label={tActions('edit')}
-                            onClick={() => onEdit(series)}
-                          />
-
-                          <IconButton
-                            icon={StopCircle}
-                            label={t('recurring.stop')}
-                            onClick={() => onStop(series)}
-                          />
-                        </>
+                      {series.nextExpectedDate ? (
+                        <CalendarDayText day={series.nextExpectedDate} />
+                      ) : (
+                        <UnavailableValue />
                       )}
+                    </TableCell>
 
-                      <IconButton
-                        icon={Trash2}
-                        variant="ghost-destructive"
-                        label={tActions('delete')}
-                        onClick={() => onDelete(series)}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    <TableCell className={RECURRING_COLUMN_VISIBILITY.status}>
+                      {statusBadge()}
+                    </TableCell>
+
+                    <TableCell className="text-right tabular-nums">
+                      <span className="font-medium whitespace-nowrap">
+                        <Money
+                          value={series.monthlyEquivalent}
+                          currency={series.currency}
+                        />
+                      </span>
+
+                      <div className="mt-1.5 flex justify-end sm:hidden">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t('entries.columns.actions')}
+                            >
+                              <MoreHorizontal size={16} aria-hidden="true" />
+                            </Button>
+                          </DropdownMenuTrigger>
+
+                          <DropdownMenuContent align="end">
+                            {series.status === 'ACTIVE' && (
+                              <>
+                                <DropdownMenuItem
+                                  onSelect={() => onEdit(series)}
+                                >
+                                  <Pencil
+                                    size={16}
+                                    aria-hidden="true"
+                                    className="mr-2"
+                                  />
+
+                                  {tActions('edit')}
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem
+                                  onSelect={() => onStop(series)}
+                                >
+                                  <StopCircle
+                                    size={16}
+                                    aria-hidden="true"
+                                    className="mr-2"
+                                  />
+
+                                  {t('recurring.stop')}
+                                </DropdownMenuItem>
+
+                                <DropdownMenuSeparator />
+                              </>
+                            )}
+
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive"
+                              onSelect={() => onDelete(series)}
+                            >
+                              <Trash2
+                                size={16}
+                                aria-hidden="true"
+                                className="mr-2"
+                              />
+
+                              {tActions('delete')}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </TableCell>
+
+                    <TableCell
+                      className={cn(
+                        'text-right',
+                        RECURRING_COLUMN_VISIBILITY.actions
+                      )}
+                    >
+                      <div className="flex justify-end gap-0.5">
+                        {series.status === 'ACTIVE' && (
+                          <>
+                            <IconButton
+                              icon={Pencil}
+                              label={tActions('edit')}
+                              onClick={() => onEdit(series)}
+                            />
+
+                            <IconButton
+                              icon={StopCircle}
+                              label={t('recurring.stop')}
+                              onClick={() => onStop(series)}
+                            />
+                          </>
+                        )}
+
+                        <IconButton
+                          icon={Trash2}
+                          variant="ghost-destructive"
+                          label={tActions('delete')}
+                          onClick={() => onDelete(series)}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
 
         {data !== undefined && data.total > 0 && (
-          <div className="flex justify-end">
+          <div className="sm:flex sm:justify-end">
             <PageNavigation
               label={t('recurring.pages')}
               page={data.page}

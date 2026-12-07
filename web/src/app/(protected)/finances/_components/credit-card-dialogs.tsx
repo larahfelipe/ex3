@@ -51,6 +51,7 @@ import {
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { useFormat } from '@/i18n/format';
 import { presentSubmitError } from '@/lib/submit-error';
+import { cn } from '@/lib/utils';
 import type { DecimalString } from '@/types';
 
 import { CardBrandLogo, CardLabel } from './credit-card-display';
@@ -318,11 +319,12 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
                               shouldValidate: true
                             })
                           }
-                          className={
+                          className={cn(
+                            'flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2.5 py-2 text-xs ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-10 sm:text-sm',
                             isSelected
-                              ? 'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-primary bg-primary/10 px-3 py-2 text-sm font-medium text-foreground ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2'
-                              : 'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border bg-background px-3 py-2 text-sm text-muted-foreground ring-offset-background transition-colors hover:border-input hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2'
-                          }
+                              ? 'border-primary bg-primary/10 font-medium text-foreground'
+                              : 'bg-background text-muted-foreground hover:border-input hover:text-foreground'
+                          )}
                         >
                           <CardBrandLogo brand={brand} />
 

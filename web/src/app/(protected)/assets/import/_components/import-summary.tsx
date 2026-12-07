@@ -57,7 +57,7 @@ export const ImportSummary: FC<ImportSummaryProps> = ({
         />
 
         <CardContent>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-6 xl:gap-x-6">
             <Metric
               label={t('summary.selected')}
               valueClassName="text-2xl font-semibold tabular-nums"
@@ -84,6 +84,8 @@ export const ImportSummary: FC<ImportSummaryProps> = ({
           {preview.file.formats.includes('b3-movements') && (
             <InfoNote className="mt-5">{t('summary.settlementDates')}</InfoNote>
           )}
+
+          <InfoNote className="mt-4 sm:hidden">{t('confirm.note')}</InfoNote>
         </CardContent>
       </Card>
     </section>
@@ -99,15 +101,24 @@ export const ImportConfirmBar: FC<ImportConfirmBarProps> = ({
 }) => {
   const t = useTranslations('imports');
   const isBlocked = isReplanning || isImporting || selectedCount === 0;
+  const hasStatus = isReplanning || error !== null;
 
   return (
-    <div className="sticky bottom-4 z-10">
+    <div className="sticky bottom-[calc(var(--navigation-bar)+env(safe-area-inset-bottom,0px)+0.75rem)] z-20 sm:bottom-4">
       <Card className="border-primary/30 shadow-lg">
-        <CardContent className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between sm:pt-5">
+        <CardContent
+          className={cn(
+            'flex flex-col pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-5',
+            hasStatus && 'gap-3'
+          )}
+        >
           <div className="min-w-0 space-y-1">
-            <InfoNote>{t('confirm.note')}</InfoNote>
+            <InfoNote className="max-sm:hidden">{t('confirm.note')}</InfoNote>
 
-            <p aria-live="polite" className="text-sm">
+            <p
+              aria-live="polite"
+              className={cn('text-sm', !hasStatus && 'sr-only')}
+            >
               {isReplanning && (
                 <span className="text-muted-foreground">
                   {t('summary.replanning')}

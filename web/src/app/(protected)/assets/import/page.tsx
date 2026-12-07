@@ -39,7 +39,7 @@ export default function AssetImport() {
             asChild
             variant="link"
             size="sm"
-            className="h-auto gap-1.5 p-0 text-muted-foreground"
+            className="-my-2 h-auto gap-1.5 px-0 py-2 text-muted-foreground sm:my-0 sm:py-0"
           >
             <Link href={APP_ROUTES.Protected.Assets}>
               <ArrowLeft aria-hidden="true" className="size-4" />

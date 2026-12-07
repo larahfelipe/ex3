@@ -8,7 +8,7 @@ export default function Layout({ children }: Children) {
     <div className="min-h-dvh bg-background lg:grid lg:grid-cols-2">
       <SessionCacheDisposal />
 
-      <div className="relative isolate flex min-h-dvh flex-col px-6 py-8 sm:px-10 lg:px-16 xl:px-24">
+      <div className="relative isolate flex min-h-dvh flex-col px-4 py-6 sm:px-10 sm:py-8 lg:px-16 xl:px-24">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 -scale-y-100 bg-brand-glow mask-t-from-0% lg:hidden"
@@ -22,7 +22,7 @@ export default function Layout({ children }: Children) {
           </p>
         </header>
 
-        <main className="m-auto w-full max-w-100 space-y-6 py-12 duration-500 ease-out animate-in fade-in-0 slide-in-from-bottom-2">
+        <main className="m-auto w-full max-w-100 space-y-6 py-6 duration-500 ease-out animate-in fade-in-0 slide-in-from-bottom-2 sm:py-12">
           {children}
         </main>
       </div>

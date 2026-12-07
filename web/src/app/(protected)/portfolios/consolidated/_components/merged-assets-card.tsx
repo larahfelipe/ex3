@@ -17,7 +17,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TableRowHeader
+  TableRowHeader,
+  TruncatedText
 } from '@/components/ui';
 
 type MergedAssetsCardProps = {
@@ -50,7 +51,9 @@ export const MergedAssetsCard: FC<MergedAssetsCardProps> = ({
             <TableRow>
               <TableHead>{t('metrics.asset')}</TableHead>
 
-              <TableHead className="text-right">{t('metrics.share')}</TableHead>
+              <TableHead className="text-right max-sm:hidden">
+                {t('metrics.share')}
+              </TableHead>
 
               <TableHead className="text-right">
                 {t('metrics.marketValue')}
@@ -65,18 +68,29 @@ export const MergedAssetsCard: FC<MergedAssetsCardProps> = ({
                   <div className="flex min-w-0 flex-col">
                     <span className="font-medium">{asset.symbol}</span>
 
-                    <span className="text-xs text-muted-foreground">
+                    <TruncatedText className="line-clamp-1 text-xs text-muted-foreground">
                       {asset.name}
-                    </span>
+                    </TruncatedText>
                   </div>
                 </TableRowHeader>
 
-                <TableCell className="text-right whitespace-nowrap tabular-nums">
+                <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                   <Percentage value={asset.allocation} />
                 </TableCell>
 
-                <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                  <Money value={asset.marketValue} currency={baseCurrency} />
+                <TableCell className="text-right tabular-nums">
+                  <div className="flex flex-col items-end gap-0.5">
+                    <span className="font-medium whitespace-nowrap">
+                      <Money
+                        value={asset.marketValue}
+                        currency={baseCurrency}
+                      />
+                    </span>
+
+                    <span className="text-xs whitespace-nowrap text-muted-foreground sm:hidden">
+                      <Percentage value={asset.allocation} />
+                    </span>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

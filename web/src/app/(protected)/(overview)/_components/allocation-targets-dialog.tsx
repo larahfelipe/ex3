@@ -159,9 +159,9 @@ const TargetField: FC<TargetFieldProps> = ({
   ].join(' ');
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 py-2.5">
+    <li className="grid grid-cols-1 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem] sm:items-center sm:gap-x-2 sm:gap-y-1 sm:py-2.5">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <Label htmlFor={id}>
+        <Label htmlFor={id} className="truncate">
           {t.rich('allocation.targets.form.fieldLabel', {
             type: t(`instrumentTypes.${type}`),
             hidden: srOnly
@@ -175,48 +175,68 @@ const TargetField: FC<TargetFieldProps> = ({
         )}
       </div>
 
-      <div className="relative w-24">
-        <NumberInput
-          id={id}
-          allowsDecimals
-          maxLength={MAX_PERCENT_LENGTH}
-          aria-invalid={error?.message !== undefined}
-          aria-describedby={describedBy === '' ? undefined : describedBy}
-          className="pr-7 text-right tabular-nums"
-          {...field}
-        />
+      <div className="grid grid-cols-2 gap-2 sm:contents">
+        <div className="space-y-1 sm:space-y-0">
+          <span
+            aria-hidden="true"
+            className="block text-xs font-medium text-muted-foreground sm:hidden"
+          >
+            {t('allocation.targets.form.targetColumn')}
+          </span>
 
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground"
-        >
-          {t('allocation.targets.form.percentSign')}
-        </span>
-      </div>
+          <div className="relative">
+            <NumberInput
+              id={id}
+              allowsDecimals
+              maxLength={MAX_PERCENT_LENGTH}
+              aria-invalid={error?.message !== undefined}
+              aria-describedby={describedBy === '' ? undefined : describedBy}
+              className="pr-7 text-right tabular-nums"
+              {...field}
+            />
 
-      <div className="relative w-20">
-        <NumberInput
-          allowsDecimals
-          maxLength={MAX_PERCENT_LENGTH}
-          aria-label={t('allocation.targets.form.toleranceAria', {
-            type: t(`instrumentTypes.${type}`)
-          })}
-          placeholder={t('allocation.targets.form.tolerancePlaceholder')}
-          aria-invalid={toleranceError?.message !== undefined}
-          className="pr-6 text-right tabular-nums"
-          {...toleranceField}
-        />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground"
+            >
+              {t('allocation.targets.form.percentSign')}
+            </span>
+          </div>
+        </div>
 
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground"
-        >
-          {t('allocation.targets.form.percentSign')}
-        </span>
+        <div className="space-y-1 sm:space-y-0">
+          <span
+            aria-hidden="true"
+            className="block text-xs font-medium text-muted-foreground sm:hidden"
+          >
+            {t('allocation.targets.form.toleranceColumn')}
+          </span>
+
+          <div className="relative">
+            <NumberInput
+              allowsDecimals
+              maxLength={MAX_PERCENT_LENGTH}
+              aria-label={t('allocation.targets.form.toleranceAria', {
+                type: t(`instrumentTypes.${type}`)
+              })}
+              placeholder={t('allocation.targets.form.tolerancePlaceholder')}
+              aria-invalid={toleranceError?.message !== undefined}
+              className="pr-6 text-right tabular-nums"
+              {...toleranceField}
+            />
+
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground"
+            >
+              {t('allocation.targets.form.percentSign')}
+            </span>
+          </div>
+        </div>
       </div>
 
       {hasError && (
-        <p id={errorId} className="col-span-3 text-sm text-negative">
+        <p id={errorId} className="text-sm text-negative sm:col-span-3">
           {error?.message ?? toleranceError?.message}
         </p>
       )}
@@ -353,10 +373,10 @@ export const AllocationTargetsDialog: FC<AllocationTargetsDialogProps> = ({
           <form
             id={formId}
             noValidate
-            className="grid gap-3"
+            className="grid gap-1"
             onSubmit={handleSubmit(submitTargets)}
           >
-            <div className="grid grid-cols-[minmax(0,1fr)_6rem_5rem] items-center gap-2 border-b pb-1.5 text-xs font-medium text-muted-foreground">
+            <div className="sticky top-0 z-10 hidden grid-cols-[minmax(0,1fr)_6.5rem_5.5rem] items-center gap-2 border-b bg-surface-elevated py-1.5 text-xs font-medium text-muted-foreground sm:grid">
               <span>{t('classColumn')}</span>
 
               <span className="text-right">{t('targetColumn')}</span>
@@ -377,30 +397,32 @@ export const AllocationTargetsDialog: FC<AllocationTargetsDialogProps> = ({
                 />
               ))}
             </ul>
-
-            <p
-              role="status"
-              className={cn(
-                'rounded-md bg-muted/50 px-3 py-2 text-sm font-medium tabular-nums',
-                showsTotalIssue && 'text-negative'
-              )}
-            >
-              {status}
-            </p>
-
-            {showsTotalIssue && (
-              <p role="alert" className="text-sm text-negative">
-                {tValidation('targets.notWhole', { total, whole })}
-              </p>
-            )}
-
-            {errors.root?.server?.message !== undefined && (
-              <p role="alert" className="text-sm text-negative">
-                {errors.root.server.message}
-              </p>
-            )}
           </form>
         </DialogBody>
+
+        <div className="shrink-0 space-y-1.5 border-t bg-muted/30 px-5 py-2.5">
+          <p
+            role="status"
+            className={cn(
+              'text-sm font-medium tabular-nums',
+              showsTotalIssue && 'text-negative'
+            )}
+          >
+            {status}
+          </p>
+
+          {showsTotalIssue && (
+            <p role="alert" className="text-sm text-negative">
+              {tValidation('targets.notWhole', { total, whole })}
+            </p>
+          )}
+
+          {errors.root?.server?.message !== undefined && (
+            <p role="alert" className="text-sm text-negative">
+              {errors.root.server.message}
+            </p>
+          )}
+        </div>
 
         <DialogFooter>
           <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>

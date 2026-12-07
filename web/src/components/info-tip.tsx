@@ -10,14 +10,14 @@ export const InfoTip: FC<InfoTipProps> = ({ label, children }) => (
   <Popover>
     <PopoverTrigger
       aria-label={label}
-      className="-my-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground ring-offset-background transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 data-[state=open]:text-foreground"
+      className="relative -my-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground ring-offset-background transition-colors before:absolute before:-inset-2.5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 data-[state=open]:text-foreground sm:before:-inset-1 pointer-coarse:before:-inset-2.5"
     >
       <Info aria-hidden="true" className="size-3.5" />
     </PopoverTrigger>
 
     <PopoverContent
       aria-label={label}
-      className="w-72 max-w-(--radix-popover-content-available-width) text-sm font-normal text-pretty"
+      className="w-72 max-w-[min(18rem,calc(100vw-1rem))] text-sm font-normal text-pretty"
     >
       {children}
     </PopoverContent>

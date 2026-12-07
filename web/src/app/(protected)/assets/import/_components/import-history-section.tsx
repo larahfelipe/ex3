@@ -79,7 +79,9 @@ export const ImportHistorySection: FC<ImportHistorySectionProps> = ({
 
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('columns.date')}</TableHead>
+                    <TableHead className="max-sm:hidden">
+                      {t('columns.date')}
+                    </TableHead>
 
                     <TableHead>{t('columns.file')}</TableHead>
 
@@ -87,7 +89,9 @@ export const ImportHistorySection: FC<ImportHistorySectionProps> = ({
                       {t('columns.transactions')}
                     </TableHead>
 
-                    <TableHead>{t('columns.status')}</TableHead>
+                    <TableHead className="max-sm:hidden">
+                      {t('columns.status')}
+                    </TableHead>
 
                     <TableHead>
                       <span className="sr-only">{t('undoDialog.confirm')}</span>
@@ -98,13 +102,13 @@ export const ImportHistorySection: FC<ImportHistorySectionProps> = ({
                 <TableBody>
                   {items.map((transactionImport) => (
                     <TableRow key={transactionImport.id}>
-                      <TableRowHeader className="whitespace-nowrap">
+                      <TableCell className="max-sm:hidden md:whitespace-nowrap">
                         <time dateTime={transactionImport.createdAt}>
                           {formatQuoteTime(transactionImport.createdAt)}
                         </time>
-                      </TableRowHeader>
+                      </TableCell>
 
-                      <TableCell className="min-w-40">
+                      <TableRowHeader className="min-w-0 sm:min-w-40">
                         <span className="block font-medium wrap-anywhere">
                           {transactionImport.fileName}
                         </span>
@@ -116,7 +120,36 @@ export const ImportHistorySection: FC<ImportHistorySectionProps> = ({
                             )
                           )}
                         </span>
-                      </TableCell>
+
+                        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums sm:hidden">
+                          <time dateTime={transactionImport.createdAt}>
+                            {formatQuoteTime(transactionImport.createdAt)}
+                          </time>
+
+                          <span aria-hidden="true">·</span>
+
+                          <span>
+                            {t('transactions', {
+                              imported: transactionImport.importedCount,
+                              rows: transactionImport.rowCount
+                            })}
+                          </span>
+                        </span>
+
+                        <span className="mt-0.5 block text-xs sm:hidden">
+                          {transactionImport.undoneAt === null ? (
+                            <span className="text-positive">{t('active')}</span>
+                          ) : (
+                            <span className="text-muted-foreground">
+                              {t('undone', {
+                                date: formatQuoteTime(
+                                  transactionImport.undoneAt
+                                )
+                              })}
+                            </span>
+                          )}
+                        </span>
+                      </TableRowHeader>
 
                       <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                         {t('transactions', {
@@ -125,7 +158,7 @@ export const ImportHistorySection: FC<ImportHistorySectionProps> = ({
                         })}
                       </TableCell>
 
-                      <TableCell className="whitespace-nowrap">
+                      <TableCell className="max-sm:hidden md:whitespace-nowrap">
                         {transactionImport.undoneAt === null ? (
                           <span className="text-positive">{t('active')}</span>
                         ) : (

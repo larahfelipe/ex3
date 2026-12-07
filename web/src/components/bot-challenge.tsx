@@ -12,10 +12,11 @@ import {
 
 import { useLocale, useTranslations } from 'use-intl';
 
-import { APP_THEME, type BotChallengeAction } from '@/common/constants';
+import { type BotChallengeAction } from '@/common/constants';
 import { BotChallengeError } from '@/lib/bot-challenge';
 import { cn } from '@/lib/utils';
 import { useNonce } from '@/providers/nonce-provider';
+import { useTheme } from '@/providers/theme-provider';
 
 const TURNSTILE_SCRIPT_URL =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -30,7 +31,7 @@ type TurnstileOptions = {
   retry: 'never';
   'response-field': false;
   size: 'flexible' | 'compact';
-  theme: typeof APP_THEME;
+  theme: 'light' | 'dark';
   language: string;
   callback: (token: string) => void;
   'error-callback': () => boolean;
@@ -108,6 +109,7 @@ export const BotChallenge: FC<BotChallengeProps> = ({
   const t = useTranslations('auth.challenge');
   const locale = useLocale();
   const nonce = useNonce();
+  const { resolvedTheme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const pendingRef = useRef<PendingSolve | null>(null);
@@ -136,7 +138,7 @@ export const BotChallenge: FC<BotChallengeProps> = ({
             container.clientWidth < FLEXIBLE_WIDGET_MIN_WIDTH
               ? 'compact'
               : 'flexible',
-          theme: APP_THEME,
+          theme: resolvedTheme,
           language: locale,
           callback: (token) => settle(pendingRef, token),
           'error-callback': () => {
@@ -162,7 +164,7 @@ export const BotChallenge: FC<BotChallengeProps> = ({
       settle(pendingRef, new BotChallengeError('unavailable'));
       setIsInteractive(false);
     };
-  }, [siteKey, action, locale, nonce]);
+  }, [siteKey, action, locale, nonce, resolvedTheme]);
 
   useImperativeHandle(
     ref,
@@ -199,7 +201,7 @@ export const BotChallenge: FC<BotChallengeProps> = ({
         {isInteractive ? t('prompt') : null}
       </p>
 
-      <div ref={containerRef} />
+      <div ref={containerRef} className="max-w-full overflow-x-auto" />
     </div>
   );
 };

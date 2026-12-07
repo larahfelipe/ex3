@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FC } from 'react';
+import { useId, useState, type FC } from 'react';
 
 import Link from 'next/link';
 
@@ -30,6 +30,7 @@ import {
   Button,
   Card,
   CardContent,
+  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -51,6 +52,7 @@ import { cn } from '@/lib/utils';
 
 export const NetWorthView: FC = () => {
   const t = useTranslations('netWorth');
+  const currencyId = useId();
   const [requestedCurrency, setRequestedCurrency] = useState<string | null>(
     null
   );
@@ -65,19 +67,34 @@ export const NetWorthView: FC = () => {
         title={t('title')}
         description={t('description')}
         action={
-          <Select value={selectedCurrency} onValueChange={setRequestedCurrency}>
-            <SelectTrigger aria-label={t('currencyLabel')} className="h-9 w-24">
-              <SelectValue />
-            </SelectTrigger>
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor={currencyId}
+              className="text-sm font-normal text-muted-foreground"
+            >
+              {t('currencyLabel')}
+            </Label>
 
-            <SelectContent>
-              {OFFERED_CURRENCIES.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select
+              value={selectedCurrency}
+              onValueChange={setRequestedCurrency}
+            >
+              <SelectTrigger
+                id={currencyId}
+                className="h-(--control-height) w-28"
+              >
+                <SelectValue />
+              </SelectTrigger>
+
+              <SelectContent>
+                {OFFERED_CURRENCIES.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         }
       />
 
@@ -86,7 +103,7 @@ export const NetWorthView: FC = () => {
           <div className="space-y-4">
             <Skeleton aria-hidden="true" className="h-32 w-full rounded-2xl" />
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-6 xl:grid-cols-2">
               <Skeleton
                 aria-hidden="true"
                 className="h-64 w-full rounded-2xl"
@@ -111,11 +128,12 @@ export const NetWorthView: FC = () => {
       {snapshot && (
         <>
           <Card className="min-w-0">
-            <CardContent className="min-w-0 pt-5">
+            <CardContent className="min-w-0 pt-4 sm:pt-5">
               <dl className={METRIC_ROW_CLASS}>
                 <Metric
                   label={t('metrics.netWorth')}
                   info={t('metrics.netWorthInfo')}
+                  className="max-sm:basis-full"
                   valueClassName={cn(
                     HEADLINE_VALUE_CLASS,
                     snapshot.netWorth !== null &&
@@ -166,7 +184,7 @@ export const NetWorthView: FC = () => {
             </InfoNote>
           )}
 
-          <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+          <div className="grid min-w-0 gap-6 xl:grid-cols-2">
             <Card className="min-w-0">
               <SectionHeader
                 id="net-worth-assets"
@@ -180,7 +198,7 @@ export const NetWorthView: FC = () => {
                     asChild
                     variant="link"
                     size="sm"
-                    className="h-auto p-0"
+                    className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
                   >
                     <Link
                       href={
@@ -218,7 +236,7 @@ export const NetWorthView: FC = () => {
                       <TableRow>
                         <TableHead>{t('assets.columns.portfolio')}</TableHead>
 
-                        <TableHead className="text-right">
+                        <TableHead className="text-right max-sm:hidden">
                           {t('assets.columns.share')}
                         </TableHead>
 
@@ -226,7 +244,7 @@ export const NetWorthView: FC = () => {
                           {t('assets.columns.value')}
                         </TableHead>
 
-                        <TableHead className="text-right">
+                        <TableHead className="text-right max-sm:hidden">
                           {t('assets.columns.profitLoss')}
                         </TableHead>
                       </TableRow>
@@ -236,27 +254,45 @@ export const NetWorthView: FC = () => {
                       {snapshot.assets.byPortfolio.map((slice) => (
                         <TableRow key={slice.id}>
                           <TableRowHeader>
-                            <Link
-                              href={APP_ROUTES.Protected.Overview}
-                              onClick={() => selectActivePortfolio(slice.id)}
-                              className="font-medium underline-offset-4 hover:underline"
-                            >
-                              {slice.name}
-                            </Link>
+                            <div className="flex min-w-0 flex-col items-start gap-0.5">
+                              <Link
+                                href={APP_ROUTES.Protected.Overview}
+                                onClick={() => selectActivePortfolio(slice.id)}
+                                className="font-medium underline-offset-4 hover:underline"
+                              >
+                                {slice.name}
+                              </Link>
+
+                              <span className="text-sm tabular-nums sm:hidden">
+                                <ProfitLoss
+                                  value={slice.profitLoss}
+                                  percent={slice.profitLossPercent}
+                                  currency={snapshot.currency}
+                                />
+                              </span>
+                            </div>
                           </TableRowHeader>
 
-                          <TableCell className="text-right tabular-nums">
+                          <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                             <Percentage value={slice.allocation} />
                           </TableCell>
 
-                          <TableCell className="text-right font-medium tabular-nums">
-                            <Money
-                              value={slice.totalValue}
-                              currency={snapshot.currency}
-                            />
+                          <TableCell className="text-right tabular-nums">
+                            <div className="flex flex-col items-end gap-0.5">
+                              <span className="font-medium whitespace-nowrap">
+                                <Money
+                                  value={slice.totalValue}
+                                  currency={snapshot.currency}
+                                />
+                              </span>
+
+                              <span className="text-xs whitespace-nowrap text-muted-foreground sm:hidden">
+                                <Percentage value={slice.allocation} />
+                              </span>
+                            </div>
                           </TableCell>
 
-                          <TableCell className="text-right tabular-nums">
+                          <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                             <ProfitLoss
                               value={slice.profitLoss}
                               percent={slice.profitLossPercent}
@@ -283,7 +319,7 @@ export const NetWorthView: FC = () => {
                     asChild
                     variant="link"
                     size="sm"
-                    className="h-auto p-0"
+                    className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
                   >
                     <Link
                       href={billsRouteFor({ status: 'OPEN' })}
@@ -340,11 +376,11 @@ export const NetWorthView: FC = () => {
                               {t(`liabilities.kinds.${key}`)}
                             </TableRowHeader>
 
-                            <TableCell className="text-right tabular-nums">
+                            <TableCell className="text-right whitespace-nowrap tabular-nums">
                               {bucket.count}
                             </TableCell>
 
-                            <TableCell className="text-right font-medium tabular-nums">
+                            <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
                               <Money
                                 value={bucket.amount}
                                 currency={snapshot.currency}

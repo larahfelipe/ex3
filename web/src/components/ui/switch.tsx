@@ -32,7 +32,7 @@ export const Switch: FC<SwitchProps> = ({
       if (!event.defaultPrevented && !disabled) onCheckedChange(!checked);
     }}
     className={cn(
-      'inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50',
+      'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors before:absolute before:-inset-y-2.5 before:inset-x-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 sm:before:inset-0 pointer-coarse:before:-inset-y-2.5',
       checked ? 'bg-primary' : 'bg-input',
       className
     )}

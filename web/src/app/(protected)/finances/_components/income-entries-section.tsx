@@ -113,26 +113,28 @@ export const IncomeEntriesSection: FC<{
         id="income-entries"
         title={t('entries.title')}
         action={
-          <Select value={statusFilter} onValueChange={onStatusFilterChange}>
-            <SelectTrigger
-              aria-label={t('entries.filterStatus')}
-              className="h-9 w-auto min-w-36"
-            >
-              <SelectValue />
-            </SelectTrigger>
+          <div className="max-sm:w-full">
+            <Select value={statusFilter} onValueChange={onStatusFilterChange}>
+              <SelectTrigger
+                aria-label={t('entries.filterStatus')}
+                className="h-(--control-height) w-auto min-w-36 max-sm:w-full"
+              >
+                <SelectValue />
+              </SelectTrigger>
 
-            <SelectContent>
-              <SelectItem value={ALL_STATUSES_VALUE}>
-                {t('entries.allStatuses')}
-              </SelectItem>
-
-              {INCOME_STATUS_FILTERS.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {t(`statusFilters.${status}`)}
+              <SelectContent>
+                <SelectItem value={ALL_STATUSES_VALUE}>
+                  {t('entries.allStatuses')}
                 </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+
+                {INCOME_STATUS_FILTERS.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {t(`statusFilters.${status}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         }
       />
 
@@ -140,8 +142,8 @@ export const IncomeEntriesSection: FC<{
         aria-busy={isPending || isPlaceholderData}
         className="space-y-4"
       >
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
+          <div className="min-w-0 space-y-1 [&_button]:h-(--control-height)">
             <Label htmlFor={fromId} className="text-xs text-muted-foreground">
               {t('entries.expectedFrom')}
             </Label>
@@ -154,7 +156,7 @@ export const IncomeEntriesSection: FC<{
             />
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1 [&_button]:h-(--control-height)">
             <Label htmlFor={toId} className="text-xs text-muted-foreground">
               {t('entries.expectedTo')}
             </Label>
@@ -172,7 +174,7 @@ export const IncomeEntriesSection: FC<{
               type="button"
               variant="ghost"
               size="sm"
-              className="gap-1.5 text-muted-foreground"
+              className="gap-1.5 text-muted-foreground max-sm:col-span-2 max-sm:justify-self-start"
               onClick={period.onClear}
             >
               <X size={14} aria-hidden="true" />
@@ -248,7 +250,7 @@ export const IncomeEntriesSection: FC<{
         )}
 
         {data !== undefined && data.total > 0 && (
-          <div className="flex justify-end">
+          <div className="sm:flex sm:justify-end">
             <PageNavigation
               label={t('entries.pages')}
               page={data.page}

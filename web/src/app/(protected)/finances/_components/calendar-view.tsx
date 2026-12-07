@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FC } from 'react';
+import { useId, useRef, useState, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
@@ -9,7 +9,7 @@ import { useTranslations } from 'use-intl';
 
 import type { CalendarDayFigures, Expense } from '@/app/api/v1/finances';
 import { BILL_DETAIL_PARAM } from '@/common/constants';
-import { updateUrlQuery } from '@/common/utils';
+import { capitalizeFirst, updateUrlQuery } from '@/common/utils';
 import {
   EmptyState,
   ErrorState,
@@ -66,9 +66,11 @@ const DAY_PAGE_SIZE = 20;
 const DAYS_IN_WEEK = 7;
 
 const weekdaysOf = ({ weekdayNames }: Format) => {
+  const narrowNames = weekdayNames('narrow');
   const longNames = weekdayNames('long');
 
   return weekdayNames('short').map((short, weekday) => ({
+    narrow: narrowNames[weekday],
     short,
     long: longNames[weekday]
   }));
@@ -129,37 +131,39 @@ const DayMarkers: FC<Record<'figures', CalendarDayFigures>> = ({ figures }) => {
   return (
     <span
       aria-hidden="true"
-      className="flex flex-col gap-0.5 text-[0.6875rem] leading-tight tabular-nums"
+      className="flex flex-col gap-0.5 text-[0.625rem] leading-tight tabular-nums sm:text-[0.6875rem]"
     >
       {overdue > 0 && (
-        <span className="flex items-center gap-1 font-medium text-negative">
-          <CircleAlert className="size-3 shrink-0" />
+        <span className="flex items-center gap-0.5 font-medium text-negative sm:gap-1">
+          <CircleAlert className="size-2.5 shrink-0 sm:size-3" />
 
           {overdue}
 
-          <span className="max-md:hidden">
+          <span className="@max-[40rem]:hidden">
             {t('overdue', { count: overdue })}
           </span>
         </span>
       )}
 
       {due > 0 && (
-        <span className="flex items-center gap-1 text-foreground">
-          <span className="mx-0.5 size-2 shrink-0 rounded-full bg-info" />
+        <span className="flex items-center gap-0.5 text-foreground sm:gap-1">
+          <span className="mx-px size-1.5 shrink-0 rounded-full bg-info sm:mx-0.5 sm:size-2" />
 
           {due}
 
-          <span className="max-md:hidden">{t('due')}</span>
+          <span className="@max-[40rem]:hidden">{t('due')}</span>
         </span>
       )}
 
       {paid > 0 && (
-        <span className="flex items-center gap-1 text-muted-foreground">
-          <Check className="size-3 shrink-0 text-positive" />
+        <span className="flex items-center gap-0.5 text-muted-foreground sm:gap-1">
+          <Check className="size-2.5 shrink-0 text-positive sm:size-3" />
 
           {paid}
 
-          <span className="max-md:hidden">{t('paid', { count: paid })}</span>
+          <span className="@max-[40rem]:hidden">
+            {t('paid', { count: paid })}
+          </span>
         </span>
       )}
     </span>
@@ -188,14 +192,14 @@ const DayCell: FC<DayCellProps> = ({
           summary: daySummaryOf(figures, tSummary, format)
         })}
         className={cn(
-          'flex min-h-16 w-full flex-col items-start gap-1 rounded-md border p-1 text-left ring-offset-background transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-24 sm:p-1.5',
+          'flex min-h-16 w-full flex-col items-center gap-1 rounded-md border p-0.5 text-center ring-offset-background transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-24 sm:items-start sm:p-1.5 sm:text-left',
           isSelected ? 'border-primary bg-primary/10' : 'border-transparent'
         )}
         onClick={onSelect}
       >
         <span
           className={cn(
-            'flex size-6 items-center justify-center rounded-full text-xs tabular-nums',
+            'flex size-5 items-center justify-center rounded-full text-[0.6875rem] tabular-nums sm:size-6 sm:text-xs',
             isToday && 'bg-primary font-semibold text-primary-foreground'
           )}
         >
@@ -288,13 +292,13 @@ const DayBillRow: FC<Record<'expense', Expense> & Record<'href', string>> = ({
         </span>
       </div>
 
-      <div className="flex shrink-0 flex-col items-end gap-1 whitespace-nowrap">
-        <span className="font-medium tabular-nums">
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <span className="font-medium whitespace-nowrap tabular-nums">
           <Money value={amount} currency={currency} />
         </span>
 
         {isPartlySettled && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-right text-xs text-muted-foreground">
             {t('outstanding', {
               amount: formatMoney(outstandingAmount, currency)
             })}
@@ -408,13 +412,15 @@ const DayBills: FC<
           )}
 
           {data !== undefined && data.totalPages > 1 && (
-            <PageNavigation
-              label={t('pages')}
-              page={data.page}
-              totalPages={data.totalPages}
-              detail={t('count', { count: data.total })}
-              onPageChange={setPage}
-            />
+            <div className="sm:flex sm:justify-end">
+              <PageNavigation
+                label={t('pages')}
+                page={data.page}
+                totalPages={data.totalPages}
+                detail={t('count', { count: data.total })}
+                onPageChange={setPage}
+              />
+            </div>
           )}
         </CardContent>
       </Card>
@@ -429,6 +435,7 @@ export const CalendarView: FC = () => {
   const searchParams = useSearchParams();
   const today = useReferenceDay();
   const headingId = useId();
+  const dayBillsRef = useRef<HTMLDivElement>(null);
 
   const currentMonth = calendarMonthOfDay(today) ?? today.slice(0, 7);
   const requestedMonth = searchParams.get(CALENDAR_PARAMS.Month);
@@ -479,6 +486,17 @@ export const CalendarView: FC = () => {
 
     params.set(CALENDAR_PARAMS.Day, day);
     updateUrlQuery(params);
+
+    if (
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(min-width: 80rem)').matches
+    )
+      requestAnimationFrame(() => {
+        dayBillsRef.current?.scrollIntoView?.({
+          behavior: 'smooth',
+          block: 'nearest'
+        });
+      });
   };
 
   const billHref = (expenseId: string) => {
@@ -496,10 +514,17 @@ export const CalendarView: FC = () => {
     updateUrlQuery(params);
   };
 
-  const monthLabel = format.formatLongCalendarMonth(month) ?? month;
+  const rawMonthLabel = format.formatLongCalendarMonth(month) ?? month;
+  const monthLabel = capitalizeFirst(rawMonthLabel);
 
   const monthNavigation = (
-    <nav aria-label={t('months')} className="flex items-center gap-1">
+    <nav
+      aria-label={t('months')}
+      className={cn(
+        'flex items-center gap-1',
+        month !== currentMonth && 'max-sm:w-full max-sm:justify-end'
+      )}
+    >
       {month !== currentMonth && (
         <Button
           variant="outline"
@@ -532,9 +557,9 @@ export const CalendarView: FC = () => {
     <div className="space-y-6">
       <PageHeader title={t('title')} description={t('description')} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <section aria-labelledby={headingId} className="min-w-0">
-          <Card>
+          <Card className="@container">
             <SectionHeader
               id={headingId}
               title={monthLabel}
@@ -543,7 +568,7 @@ export const CalendarView: FC = () => {
 
             <CardContent
               aria-busy={isLoading || isPlaceholderData}
-              className="space-y-4"
+              className="space-y-4 max-sm:px-2"
             >
               {isLoading && <MonthGridSkeleton />}
 
@@ -569,14 +594,20 @@ export const CalendarView: FC = () => {
 
                     <thead>
                       <tr>
-                        {weekdays.map(({ short, long }) => (
+                        {weekdays.map(({ narrow, short, long }) => (
                           <th
                             key={short}
                             scope="col"
                             abbr={long}
-                            className="px-1 pb-2 text-left text-xs font-medium text-muted-foreground sm:px-2"
+                            className="px-0.5 pb-2 text-center text-xs font-medium text-muted-foreground sm:px-2 sm:text-left"
                           >
-                            {short}
+                            <span aria-hidden="true" className="sm:hidden">
+                              {narrow}
+                            </span>
+
+                            <span className="sr-only sm:not-sr-only">
+                              {short}
+                            </span>
                           </th>
                         ))}
                       </tr>
@@ -608,7 +639,7 @@ export const CalendarView: FC = () => {
 
                   {data.days.length === 0 && (
                     <p className="text-sm text-muted-foreground">
-                      {t('nothingDueInMonth', { month: monthLabel })}
+                      {t('nothingDueInMonth', { month: rawMonthLabel })}
                     </p>
                   )}
                 </>
@@ -617,20 +648,24 @@ export const CalendarView: FC = () => {
           </Card>
         </section>
 
-        {selectedDay === null ? (
-          <Card>
-            <CardContent className="pt-4 sm:pt-5">
-              <p className="text-sm text-muted-foreground">{t('chooseDay')}</p>
-            </CardContent>
-          </Card>
-        ) : (
-          <DayBills
-            key={selectedDay}
-            day={selectedDay}
-            figures={figuresByDay.get(selectedDay)}
-            billHref={billHref}
-          />
-        )}
+        <div ref={dayBillsRef} className="min-w-0">
+          {selectedDay === null ? (
+            <Card>
+              <CardContent className="pt-4 sm:pt-5">
+                <p className="text-sm text-muted-foreground">
+                  {t('chooseDay')}
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <DayBills
+              key={selectedDay}
+              day={selectedDay}
+              figures={figuresByDay.get(selectedDay)}
+              billHref={billHref}
+            />
+          )}
+        </div>
       </div>
 
       <DialogPresence>

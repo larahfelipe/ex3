@@ -15,7 +15,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({
 
 export default function Layout({ children }: Children) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <FinanceNavigation />
 
       {children}

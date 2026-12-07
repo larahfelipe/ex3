@@ -65,7 +65,7 @@ const MarketDataNotice: FC<MarketDataNoticeProps> = ({
         className="mt-0.5 size-4 shrink-0 text-warning"
       />
 
-      <div className="space-y-2">
+      <div className="min-w-0 flex-1 space-y-2">
         {isIncomplete && (
           <p className="font-medium">
             {valuedPositionCount < heldPositionCount
@@ -179,6 +179,7 @@ export const PortfolioValueCard: FC<PortfolioValueCardProps> = ({
               info={t('overview.value.definitions.totalValue', {
                 currency: baseCurrency
               })}
+              className="max-sm:basis-full"
               valueClassName={HEADLINE_VALUE_CLASS}
             >
               <Money value={totalValue} currency={baseCurrency} />
@@ -226,7 +227,7 @@ export const PortfolioValueCard: FC<PortfolioValueCardProps> = ({
           />
 
           {quotedAt && (
-            <p className="flex items-center gap-0.5 text-sm text-muted-foreground">
+            <p className="flex items-start gap-0.5 text-sm text-muted-foreground">
               <span>
                 {t.rich('metrics.pricesAsOf', {
                   time: formatQuoteTime(quotedAt),

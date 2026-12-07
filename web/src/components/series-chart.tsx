@@ -235,7 +235,9 @@ export const SeriesChart: FC<SeriesChartProps> = ({
       )}
       onPointerDown={trackPointer}
       onPointerMove={trackPointer}
-      onPointerLeave={() => onActiveIndexChange(null)}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== 'touch') onActiveIndexChange(null);
+      }}
       onKeyDown={moveWithKeys}
       onBlur={() => onActiveIndexChange(null)}
     >
@@ -313,7 +315,7 @@ export const SeriesChart: FC<SeriesChartProps> = ({
           <div
             aria-hidden="true"
             className={cn(
-              'pointer-events-none absolute top-0 space-y-0.5 rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-elevated',
+              'pointer-events-none absolute top-0 max-w-[calc(100%-0.5rem)] space-y-0.5 rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-elevated sm:px-3 sm:py-2',
               activePoint.x > CHART_WIDTH / 2 ? 'left-0' : 'right-0'
             )}
           >

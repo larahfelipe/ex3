@@ -664,11 +664,12 @@ const TransactionForm: FC<TransactionFormProps> = ({
               error={errors.type?.message}
               className="sm:col-span-2"
             >
-              <SegmentedControl className="grid min-h-(--field-height) auto-rows-[minmax(2.25rem,auto)] grid-cols-3 sm:flex sm:flex-wrap sm:w-fit">
+              <SegmentedControl className="grid min-h-(--field-height) auto-rows-[minmax(2.5rem,auto)] grid-cols-2 sm:flex sm:w-fit sm:flex-wrap">
                 {TRANSACTION_TYPES.map((type) => (
                   <SegmentedControlItem
                     key={type}
                     value={type}
+                    className="[&>span]:px-2 [&>span]:text-xs [&>span]:leading-tight sm:[&>span]:px-3 sm:[&>span]:text-sm"
                     {...register('type', { onChange: followSelectedType })}
                   >
                     {t(`types.${type}`)}

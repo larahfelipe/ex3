@@ -116,7 +116,7 @@ export const IncomeView: FC = () => {
         title={t('title')}
         description={t('description')}
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <Select
               value={currency}
               onValueChange={(next) => {
@@ -127,7 +127,7 @@ export const IncomeView: FC = () => {
             >
               <SelectTrigger
                 aria-label={t('currencyLabel')}
-                className="h-9 w-24"
+                className="h-(--control-height) w-24"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -154,7 +154,7 @@ export const IncomeView: FC = () => {
 
             <Button
               size="sm"
-              className="gap-1.5"
+              className="gap-1.5 max-sm:col-span-2"
               onClick={() => setDialog({ kind: 'add-income' })}
             >
               <Plus size={16} aria-hidden="true" />

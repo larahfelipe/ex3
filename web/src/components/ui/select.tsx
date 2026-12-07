@@ -18,11 +18,11 @@ const UnstyledSelectTrigger = SelectPrimitive.Trigger;
 
 const SELECT_TRIGGER_CLASS = cn(
   FIELD_CLASS,
-  'flex h-(--field-height) w-full items-center justify-between px-3 py-2 text-base data-placeholder:text-muted-foreground md:text-sm [&>span]:line-clamp-1'
+  'flex h-(--field-height) w-full items-center justify-between px-3 py-1.5 text-sm data-placeholder:text-muted-foreground [&>span]:line-clamp-1'
 );
 
 const SELECT_ITEM_CLASS =
-  'relative flex w-full cursor-default select-none items-center rounded-sm py-2.5 pl-2 pr-8 text-sm outline-hidden sm:py-1.5 focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50';
+  'relative flex min-h-11 w-full cursor-default select-none items-center rounded-sm py-2 pl-2 pr-8 text-sm outline-hidden sm:min-h-8 sm:py-1.5 focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50';
 
 const SelectTrigger = ({
   className,
@@ -45,6 +45,7 @@ const SelectContent = ({
   className,
   children,
   position = 'popper',
+  collisionPadding = 8,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) => {
   const nonce = useNonce();
@@ -52,8 +53,9 @@ const SelectContent = ({
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
+        collisionPadding={collisionPadding}
         className={cn(
-          'relative z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-32 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-elevated data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
+          'relative z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-32 max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-elevated data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
           position === 'popper' &&
             'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
           className

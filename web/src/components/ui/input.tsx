@@ -43,7 +43,7 @@ const Input = ({
     ));
 
   return (
-    <div className="flex items-center relative">
+    <div className="relative flex w-full min-w-0 items-center">
       {leadingElement && (
         <div className="pointer-events-none absolute left-2.5 flex">
           {leadingElement}
@@ -54,7 +54,7 @@ const Input = ({
         type={isPasswordType ? passwordState : type}
         className={cn(
           FIELD_CLASS,
-          'flex h-(--field-height) w-full px-3 py-1 text-base md:text-sm',
+          'flex h-(--field-height) w-full min-w-0 px-3 py-1 text-base sm:text-sm',
           leadingElement && 'pl-8',
           isPasswordType && 'pr-11 sm:pr-10',
           className
@@ -69,7 +69,7 @@ const Input = ({
           variant="ghost"
           size="icon"
           aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-          className="absolute right-1 size-9 text-muted-foreground sm:size-8"
+          className="absolute right-0.5 size-10 text-muted-foreground sm:right-1 sm:size-8"
           disabled={disabled}
           onClick={togglePasswordVisibility}
         >

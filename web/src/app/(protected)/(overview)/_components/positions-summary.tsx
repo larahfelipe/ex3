@@ -70,7 +70,12 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
         />
       }
       action={
-        <Button asChild variant="link" size="sm" className="h-auto p-0">
+        <Button
+          asChild
+          variant="link"
+          size="sm"
+          className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
+        >
           <Link href={APP_ROUTES.Protected.Assets}>
             {t('overview.positions.manage')}
           </Link>
@@ -111,7 +116,7 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                     {t('metrics.allocation')}
                   </TableHead>
 
-                  <TableHead className="text-right">
+                  <TableHead className="text-right max-sm:hidden">
                     {t('metrics.profitLoss')}
                   </TableHead>
                 </TableRow>
@@ -143,6 +148,14 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                             )
                           })}
                         </span>
+
+                        <span className="text-sm tabular-nums sm:hidden">
+                          <ProfitLoss
+                            value={position.profitLoss}
+                            percent={position.profitLossPercent}
+                            currency={position.baseCurrency}
+                          />
+                        </span>
                       </div>
                     </TableRowHeader>
 
@@ -173,7 +186,7 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                       <Percentage value={position.allocation} />
                     </TableCell>
 
-                    <TableCell className="text-right whitespace-nowrap tabular-nums">
+                    <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                       <ProfitLoss
                         value={position.profitLoss}
                         percent={position.profitLossPercent}

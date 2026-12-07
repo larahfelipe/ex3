@@ -50,7 +50,7 @@ export const RefreshPortfolioButton: FC<RefreshPortfolioButtonProps> = ({
     >
       <RefreshCw
         aria-hidden="true"
-        className={cn('size-4', isRefreshing && 'animate-spin')}
+        className={cn('size-4 shrink-0', isRefreshing && 'animate-spin')}
       />
 
       {t('refresh')}

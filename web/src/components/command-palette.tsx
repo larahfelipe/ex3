@@ -506,40 +506,45 @@ export const CommandPaletteBody: FC<CommandPaletteBodyProps> = ({
   const activeItem = filteredItems[clampedIndex];
 
   return (
-    <div className="flex flex-col">
-      <div className="flex items-center gap-2 border-b px-3 py-2.5">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 items-center gap-2 border-b py-2.5 pr-12 pl-3 sm:py-1.5 sm:pr-10">
         <Search
           aria-hidden="true"
           size={16}
           className="shrink-0 text-muted-foreground"
         />
 
-        <Input
-          ref={inputRef}
-          role="combobox"
-          aria-expanded
-          aria-autocomplete="list"
-          aria-controls={listboxId}
-          aria-activedescendant={
-            activeItem ? optionIdOf(listboxId, activeItem.id) : undefined
-          }
-          aria-label={t('placeholder')}
-          placeholder={t('placeholder')}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActiveIndex(0);
-          }}
-          onKeyDown={handleKeyDown}
-          className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
-        />
+        <div className="min-w-0 flex-1">
+          <Input
+            ref={inputRef}
+            role="combobox"
+            aria-expanded
+            aria-autocomplete="list"
+            aria-controls={listboxId}
+            aria-activedescendant={
+              activeItem ? optionIdOf(listboxId, activeItem.id) : undefined
+            }
+            aria-label={t('placeholder')}
+            placeholder={t('placeholder')}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActiveIndex(0);
+            }}
+            onKeyDown={handleKeyDown}
+            className="h-11 border-0 bg-transparent px-0 text-ellipsis shadow-none placeholder:text-xs focus-visible:ring-0 min-[360px]:placeholder:text-sm sm:h-9"
+          />
+        </div>
       </div>
 
       <div
         id={listboxId}
         role="listbox"
         aria-label={t('title')}
-        className={cn('max-h-80 overflow-y-auto', grouped.length > 0 && 'p-2')}
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto sm:max-h-80',
+          grouped.length > 0 && 'p-2'
+        )}
       >
         {grouped.map(({ group, items, startIndex }) => {
           const groupHeadingId = `${listboxId}-group-${group}`;
@@ -575,7 +580,7 @@ export const CommandPaletteBody: FC<CommandPaletteBodyProps> = ({
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={item.onSelect}
                     className={cn(
-                      'flex w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
+                      'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm transition-colors sm:min-h-9',
                       isSelected
                         ? 'bg-accent text-foreground'
                         : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
@@ -590,7 +595,7 @@ export const CommandPaletteBody: FC<CommandPaletteBodyProps> = ({
                     </span>
 
                     {item.detail !== undefined && (
-                      <span className="max-w-44 shrink-0 truncate text-xs text-muted-foreground">
+                      <span className="max-w-28 shrink-0 truncate text-xs text-muted-foreground sm:max-w-44">
                         {item.detail}
                       </span>
                     )}
@@ -650,7 +655,7 @@ export const CommandPalette: FC = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent
-        className="gap-0 overflow-hidden p-0 sm:max-w-lg"
+        className="gap-0 overflow-hidden p-0 max-sm:inset-x-3 max-sm:top-[max(1rem,env(safe-area-inset-top,0px))] max-sm:bottom-auto max-sm:max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top,0px)))] max-sm:w-auto max-sm:rounded-2xl max-sm:border-b sm:max-w-lg"
         onOpenAutoFocus={(event) =>
           getFocusController().handleOpenAutoFocus(event, inputRef.current)
         }

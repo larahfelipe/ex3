@@ -73,16 +73,19 @@ const CardTile: FC<{
   return (
     <Card
       className={cn(
-        'h-full transition-colors',
-        isSelected && 'border-primary ring-1 ring-primary/30'
+        'relative h-full min-w-0 overflow-hidden transition-colors',
+        isSelected
+          ? 'border-primary ring-1 ring-primary/30'
+          : 'hover:border-primary/40'
       )}
     >
-      <CardContent className="flex h-full flex-col justify-between gap-4 pt-5">
-        <div className="flex items-start justify-between gap-2">
+      <CardContent className="flex h-full min-w-0 flex-col justify-between gap-4 pt-4 sm:pt-5">
+        <div className="flex min-w-0 items-start justify-between gap-2">
           <button
             type="button"
+            aria-pressed={isSelected}
             onClick={onSelect}
-            className="min-w-0 flex-1 cursor-pointer text-left focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+            className="min-w-0 flex-1 cursor-pointer overflow-hidden text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
           >
             <CardLabel card={card} className="font-semibold" />
 
@@ -94,7 +97,7 @@ const CardTile: FC<{
             </p>
           </button>
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="relative z-10 -mt-1 -mr-2 flex shrink-0 items-center gap-0.5">
             <IconButton
               icon={Pencil}
               label={tCards('manage.editNamed', { name: card.name })}
@@ -112,7 +115,7 @@ const CardTile: FC<{
 
         {card.creditLimit ? (
           <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
               <span className="text-muted-foreground">
                 {t('committedLimit')}
               </span>
@@ -148,7 +151,7 @@ const CardTile: FC<{
               />
             </div>
 
-            <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
               <span>
                 {t.rich('availableLimitOf', {
                   amount: () => (
@@ -237,7 +240,7 @@ export const CardsView: FC = () => {
         action={
           <Button
             size="sm"
-            className="gap-1.5"
+            className="gap-1.5 max-sm:w-full"
             onClick={() => setDialog({ kind: 'add' })}
           >
             <Plus size={16} aria-hidden="true" />
@@ -273,9 +276,9 @@ export const CardsView: FC = () => {
 
       {cards.length > 0 && (
         <>
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {cards.map((card) => (
-              <li key={card.id}>
+              <li key={card.id} className="min-w-0">
                 <CardTile
                   card={card}
                   isSelected={activeCard?.id === card.id}

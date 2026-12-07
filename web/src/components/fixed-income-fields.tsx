@@ -18,7 +18,6 @@ import { NumberInput } from '@/components/number-input';
 import {
   Button,
   Input,
-  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -144,7 +143,11 @@ export const FixedIncomeFields = ({
         </FormField>
       )}
 
-      <FormField label={t('type')} error={errors.type?.message}>
+      <FormField
+        label={t('type')}
+        error={errors.type?.message}
+        className={!showSymbol ? 'sm:col-span-2' : undefined}
+      >
         {(control) => (
           <Select value={typeField.value} onValueChange={typeField.onChange}>
             <SelectTrigger {...control}>
@@ -259,9 +262,14 @@ export const FixedIncomeFields = ({
         )}
       </FormField>
 
-      <div className="flex items-center justify-between gap-3 rounded-lg border p-3 sm:col-span-2">
-        <div className="space-y-0.5">
-          <Label htmlFor={taxExemptId}>{t('taxExempt')}</Label>
+      <label
+        htmlFor={taxExemptId}
+        className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/30 sm:col-span-2"
+      >
+        <div className="min-w-0 space-y-0.5">
+          <span className="text-sm leading-none font-medium">
+            {t('taxExempt')}
+          </span>
 
           <p className="text-xs text-muted-foreground">{t('taxExemptHint')}</p>
         </div>
@@ -271,7 +279,7 @@ export const FixedIncomeFields = ({
           checked={taxExemptField.value}
           onCheckedChange={taxExemptField.onChange}
         />
-      </div>
+      </label>
 
       {showUnitHint && (
         <p className="text-xs text-muted-foreground sm:col-span-2">

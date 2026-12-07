@@ -159,9 +159,9 @@ export default function Portfolios() {
                     return (
                       <li
                         key={portfolio.id}
-                        className="flex flex-wrap items-center gap-3 px-3 py-3 sm:col-span-3 sm:grid sm:grid-cols-subgrid"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 px-3 py-3 sm:col-span-3 sm:grid-cols-subgrid sm:items-center sm:gap-3"
                       >
-                        <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="min-w-0 space-y-0.5 sm:col-start-1">
                           <p className="flex flex-wrap items-center gap-2 font-medium wrap-anywhere">
                             {portfolio.name}
 
@@ -184,14 +184,17 @@ export default function Portfolios() {
                           </p>
                         </div>
 
-                        <PortfolioTotalValue portfolio={portfolio} />
+                        <PortfolioTotalValue
+                          portfolio={portfolio}
+                          className="col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-1"
+                        />
 
-                        <div className="flex items-center justify-end gap-1 max-sm:w-full">
+                        <div className="contents sm:col-start-3 sm:row-start-1 sm:flex sm:items-center sm:justify-end sm:gap-1">
                           {!isActive && (
                             <Button
                               variant="secondary"
                               size="sm"
-                              className="mr-1 max-sm:flex-1"
+                              className="col-span-2 w-full sm:mr-1 sm:w-auto"
                               aria-label={t('useNamed', {
                                 name: portfolio.name
                               })}
@@ -201,33 +204,35 @@ export default function Portfolios() {
                             </Button>
                           )}
 
-                          <IconButton
-                            icon={Pencil}
-                            label={tActions('edit')}
-                            aria-label={t('editNamed', {
-                              name: portfolio.name
-                            })}
-                            onClick={() =>
-                              setDialog({ kind: 'edit', portfolio })
-                            }
-                          />
+                          <div className="col-start-2 row-start-1 flex shrink-0 items-center justify-end gap-1 sm:contents">
+                            <IconButton
+                              icon={Pencil}
+                              label={tActions('edit')}
+                              aria-label={t('editNamed', {
+                                name: portfolio.name
+                              })}
+                              onClick={() =>
+                                setDialog({ kind: 'edit', portfolio })
+                              }
+                            />
 
-                          <IconButton
-                            icon={Trash2}
-                            variant="ghost-destructive"
-                            label={tActions('delete')}
-                            aria-disabled={total === 1}
-                            aria-describedby={
-                              total === 1 ? solePortfolioNoteId : undefined
-                            }
-                            aria-label={t('deleteNamed', {
-                              name: portfolio.name
-                            })}
-                            onClick={() => {
-                              if (total > 1)
-                                setDialog({ kind: 'delete', portfolio });
-                            }}
-                          />
+                            <IconButton
+                              icon={Trash2}
+                              variant="ghost-destructive"
+                              label={tActions('delete')}
+                              aria-disabled={total === 1}
+                              aria-describedby={
+                                total === 1 ? solePortfolioNoteId : undefined
+                              }
+                              aria-label={t('deleteNamed', {
+                                name: portfolio.name
+                              })}
+                              onClick={() => {
+                                if (total > 1)
+                                  setDialog({ kind: 'delete', portfolio });
+                              }}
+                            />
+                          </div>
                         </div>
                       </li>
                     );

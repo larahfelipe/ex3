@@ -74,7 +74,7 @@ const CalendarDropdown = ({
     >
       <SelectTrigger
         aria-label={label}
-        className="h-8 w-auto gap-1 border-transparent bg-transparent px-2 text-sm font-medium hover:border-transparent hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground [&>svg]:transition-opacity hover:[&>svg]:opacity-100 data-[state=open]:[&>svg]:opacity-100 disabled:border-transparent"
+        className="h-10 w-auto gap-1 border-transparent bg-transparent px-2 text-sm font-medium hover:border-transparent hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground sm:h-8 [&>svg]:transition-opacity hover:[&>svg]:opacity-100 data-[state=open]:[&>svg]:opacity-100 disabled:border-transparent"
       >
         <SelectValue />
       </SelectTrigger>
@@ -155,14 +155,14 @@ const Calendar = ({
           'flex h-8 items-center gap-1 rounded-md px-2 font-medium',
         dropdowns: 'flex items-center gap-1',
         month_grid: 'w-full border-collapse',
-        weekdays: 'flex',
+        weekdays: 'grid grid-cols-7',
         weekday:
-          'w-10 text-center text-[0.8rem] font-normal text-muted-foreground sm:w-9',
-        week: 'mt-1 flex w-full',
-        day: 'size-10 p-0 text-center sm:size-9',
+          'w-9 text-center text-[0.8rem] font-normal text-muted-foreground min-[360px]:w-10 sm:w-9',
+        week: 'mt-1 grid w-full grid-cols-7',
+        day: 'p-0 text-center',
         day_button: cn(
           buttonVariants({ variant: 'ghost', size: 'icon' }),
-          'size-10 font-normal tabular-nums sm:size-9'
+          'size-9 font-normal tabular-nums min-[360px]:size-10 sm:size-9'
         ),
         selected:
           '[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary [&>button]:hover:text-primary-foreground',

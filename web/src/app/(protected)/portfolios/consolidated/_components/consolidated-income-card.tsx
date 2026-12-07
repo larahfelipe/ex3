@@ -26,7 +26,7 @@ export const ConsolidatedIncomeCard: FC<Record<'income', PortfolioIncome>> = ({
         {income.byCurrency.length === 0 ? (
           <EmptyState message={t('consolidated.incomeEmpty')} />
         ) : (
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {income.byCurrency.map((group) => (
               <div
                 key={group.currency}
@@ -34,7 +34,7 @@ export const ConsolidatedIncomeCard: FC<Record<'income', PortfolioIncome>> = ({
               >
                 <p className="text-sm font-medium">{group.currency}</p>
 
-                <dl className="grid grid-cols-2 gap-3">
+                <dl className="flex flex-wrap gap-x-6 gap-y-2">
                   <Metric label={t('overview.income.trailingTotal')}>
                     <Money
                       value={group.trailingTotal}

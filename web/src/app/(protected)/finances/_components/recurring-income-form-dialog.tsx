@@ -218,7 +218,7 @@ export const RecurringIncomeFormFields: FC<Record<'isEditing', boolean>> = ({
       />
 
       <div className="flex items-center justify-between gap-3 rounded-lg border p-3 sm:col-span-2">
-        <div className="space-y-0.5">
+        <div className="min-w-0 space-y-0.5">
           <Label htmlFor={variableId}>{t('isVariable')}</Label>
 
           <p className="text-xs text-muted-foreground">{t('isVariableHint')}</p>
@@ -235,6 +235,7 @@ export const RecurringIncomeFormFields: FC<Record<'isEditing', boolean>> = ({
         isOptional
         label={t('account')}
         error={errors.account?.message}
+        className="sm:col-span-2"
       >
         {(fieldControl) => (
           <Input
@@ -247,7 +248,12 @@ export const RecurringIncomeFormFields: FC<Record<'isEditing', boolean>> = ({
         )}
       </FormField>
 
-      <FormField isOptional label={t('notes')} error={errors.notes?.message}>
+      <FormField
+        isOptional
+        label={t('notes')}
+        error={errors.notes?.message}
+        className="sm:col-span-2"
+      >
         {(fieldControl) => (
           <Input
             {...fieldControl}

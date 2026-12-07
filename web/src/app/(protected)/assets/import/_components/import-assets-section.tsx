@@ -126,7 +126,7 @@ export const ImportAssetsSection: FC<ImportAssetsSectionProps> = ({
               <TableRow>
                 <TableHead>{t('columns.asset')}</TableHead>
 
-                <TableHead className="text-right">
+                <TableHead className="text-right max-sm:hidden">
                   {t('columns.rows')}
                 </TableHead>
 
@@ -159,7 +159,7 @@ export const ImportAssetsSection: FC<ImportAssetsSectionProps> = ({
                 return (
                   <Fragment key={asset.symbol}>
                     <TableRow className={cn(refusal !== null && 'border-b-0')}>
-                      <TableRowHeader className="min-w-40">
+                      <TableRowHeader className="min-w-28 sm:min-w-40">
                         <span className="block font-medium">
                           {asset.symbol}
                         </span>
@@ -171,9 +171,20 @@ export const ImportAssetsSection: FC<ImportAssetsSectionProps> = ({
                             {t(`resolutions.${asset.resolution}`)}
                           </span>
                         </span>
+
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground tabular-nums sm:hidden">
+                          <span>{t('columns.rows')}</span>
+
+                          <span>
+                            {t('rows', {
+                              selected: asset.selectedCount,
+                              total: asset.rowCount
+                            })}
+                          </span>
+                        </span>
                       </TableRowHeader>
 
-                      <TableCell className="text-right whitespace-nowrap tabular-nums">
+                      <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                         {t('rows', {
                           selected: asset.selectedCount,
                           total: asset.rowCount

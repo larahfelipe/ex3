@@ -560,7 +560,7 @@ const FilterSelect: FC<
   );
 
   return (
-    <div className={cn('min-w-0 space-y-1.5', className)}>
+    <div className={cn('min-w-0', !isLabelHidden && 'space-y-1.5', className)}>
       <Label
         htmlFor={triggerId}
         className={isLabelHidden ? 'sr-only' : 'text-xs text-muted-foreground'}
@@ -628,11 +628,13 @@ const BillSort: FC<
           id={sortId}
           className="h-(--control-height) w-auto gap-1.5 max-sm:flex-1"
         >
-          <span aria-hidden="true" className="text-muted-foreground">
-            {t('by')}
-          </span>
+          <span className="min-w-0 text-left">
+            <span aria-hidden="true" className="mr-1.5 text-muted-foreground">
+              {t('by')}
+            </span>
 
-          <SelectValue />
+            <SelectValue />
+          </span>
         </SelectTrigger>
 
         <SelectContent>
@@ -692,51 +694,55 @@ const BillFilters: FC<
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 basis-full lg:basis-0 lg:flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 basis-full xl:min-w-52 xl:basis-0 xl:flex-1">
           {searchField}
         </div>
 
-        <FilterSelect
-          isLabelHidden
-          label={t('status')}
-          allLabel={t('allStatuses')}
-          value={listing.status ?? ALL_OPTION}
-          options={statusOptions}
-          isActive={listing.status !== undefined}
-          className="min-w-36 flex-1 lg:w-44 lg:flex-none"
-          onValueChange={(value) =>
-            refine({
-              status: EXPENSE_STATUS_FILTERS.find((status) => status === value)
-            })
-          }
-        />
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:min-w-0 sm:flex-1 xl:flex-none">
+          <FilterSelect
+            isLabelHidden
+            label={t('status')}
+            allLabel={t('allStatuses')}
+            value={listing.status ?? ALL_OPTION}
+            options={statusOptions}
+            isActive={listing.status !== undefined}
+            className="min-w-0 flex-1 sm:max-w-44 xl:w-44 xl:flex-none"
+            onValueChange={(value) =>
+              refine({
+                status: EXPENSE_STATUS_FILTERS.find(
+                  (status) => status === value
+                )
+              })
+            }
+          />
 
-        <Button
-          ref={toggleRef}
-          variant="outline"
-          size="sm"
-          aria-expanded={isPanelOpen}
-          aria-controls={panelId}
-          className={cn(
-            'gap-1.5',
-            panelFilterCount > 0 && !isPanelOpen && ACTIVE_FILTER_CLASS
-          )}
-          onClick={() => setIsPanelOpen((isOpen) => !isOpen)}
-        >
-          <SlidersHorizontal aria-hidden="true" className="size-4" />
+          <Button
+            ref={toggleRef}
+            variant="outline"
+            size="sm"
+            aria-expanded={isPanelOpen}
+            aria-controls={panelId}
+            className={cn(
+              'shrink-0 gap-1.5',
+              panelFilterCount > 0 && !isPanelOpen && ACTIVE_FILTER_CLASS
+            )}
+            onClick={() => setIsPanelOpen((isOpen) => !isOpen)}
+          >
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
 
-          <span>{t('more')}</span>
+            <span>{t('more')}</span>
 
-          {panelFilterCount > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground tabular-nums">
-              {t.rich('activeCount', {
-                count: panelFilterCount,
-                hidden: srOnly
-              })}
-            </span>
-          )}
-        </Button>
+            {panelFilterCount > 0 && (
+              <span className="rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground tabular-nums">
+                {t.rich('activeCount', {
+                  count: panelFilterCount,
+                  hidden: srOnly
+                })}
+              </span>
+            )}
+          </Button>
+        </div>
 
         <BillSort listing={listing} refine={refine} />
       </div>
@@ -744,7 +750,7 @@ const BillFilters: FC<
       <div
         id={panelId}
         hidden={!isPanelOpen}
-        className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 xl:grid-cols-3"
       >
         <FilterSelect
           label={t('kind')}
@@ -764,7 +770,7 @@ const BillFilters: FC<
           options={categoryOptions}
           isActive={listing.category !== undefined}
           isSearchable
-          className="lg:col-span-2"
+          className="xl:col-span-2"
           onValueChange={(value) =>
             refine({
               category: EXPENSE_CATEGORIES.find(
@@ -788,7 +794,7 @@ const BillFilters: FC<
           onChange={(dueTo) => refine({ dueTo })}
         />
 
-        <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:col-span-2 xl:col-span-1">
           <AmountFilter
             label={t('minAmount')}
             value={listing.minAmount}
@@ -864,10 +870,10 @@ const BillAmount: FC<Record<'expense', Expense>> = ({ expense }) => {
     isOpenExpense(expense) && isNonzeroDecimal(settledAmount);
 
   return (
-    <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
+    <div className="flex flex-col items-end gap-0.5">
       <span
         className={cn(
-          'font-medium',
+          'font-medium whitespace-nowrap',
           expense.status === 'CANCELLED' && 'line-through'
         )}
       >
@@ -875,7 +881,7 @@ const BillAmount: FC<Record<'expense', Expense>> = ({ expense }) => {
       </span>
 
       {isPartlySettled && (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-right text-xs text-muted-foreground">
           {t('outstanding', {
             amount: formatMoney(outstandingAmount, currency)
           })}
@@ -933,6 +939,20 @@ const BillRow: FC<
 
           <span className="text-xs text-muted-foreground md:hidden">
             {t.rich('dueOn', { day: () => <CalendarDayText day={dueDate} /> })}
+
+            {dueDistance !== null && (
+              <span
+                className={cn(
+                  status === 'OVERDUE'
+                    ? 'text-negative'
+                    : 'text-muted-foreground'
+                )}
+              >
+                {' · '}
+
+                {dueDistance}
+              </span>
+            )}
           </span>
 
           <ExpenseStatusBadge status={status} className="mt-1 sm:hidden" />
@@ -986,7 +1006,12 @@ const AlertsStrip: FC = () => {
   if (overdue.count === 0 && dueSoon.count === 0) return null;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div
+      className={cn(
+        'grid gap-3',
+        overdue.count > 0 && dueSoon.count > 0 && 'sm:grid-cols-2'
+      )}
+    >
       {overdue.count > 0 && (
         <AlertTotals
           tone="negative"
@@ -1311,7 +1336,7 @@ export const BillsView: FC = () => {
               )}
 
               {data !== undefined && data.total > 0 && (
-                <div className="flex justify-end">
+                <div className="sm:flex sm:justify-end">
                   <PageNavigation
                     label={t('pages')}
                     page={data.page}

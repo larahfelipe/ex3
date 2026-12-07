@@ -22,12 +22,14 @@ export default async function NotFound() {
         </p>
 
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold">{t('title')}</h1>
+          <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+            {t('title')}
+          </h1>
 
           <p className="text-sm text-muted-foreground">{t('description')}</p>
         </div>
 
-        <Button asChild>
+        <Button asChild className="max-sm:w-full">
           <Link href={APP_ROUTES.Protected.Overview}>{t('action')}</Link>
         </Button>
       </div>

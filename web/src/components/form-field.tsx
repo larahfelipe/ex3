@@ -117,7 +117,7 @@ export const FormField: FC<FormFieldProps> = ({
       {action === undefined ? (
         fieldLabel
       ) : (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           {fieldLabel}
 
           {action}
@@ -187,7 +187,7 @@ export const FormSection: FC<FormSectionProps> = ({
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h3
           id={titleId}
-          className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+          className="min-w-0 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
         >
           {isOptional
             ? t.rich('optionalSectionTitle', {

@@ -44,7 +44,7 @@ const BenchmarkOptionItem: FC<BenchmarkOptionItemProps> = ({
     aria-selected={isSelected}
     data-active={isActive || undefined}
     className={cn(
-      'flex w-full cursor-default items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left select-none data-active:bg-accent data-active:text-accent-foreground',
+      'flex min-h-11 w-full cursor-default items-center justify-between gap-2 rounded-sm px-2 py-2 text-left select-none data-active:bg-accent data-active:text-accent-foreground sm:min-h-8 sm:py-1.5',
       option.emphasized && 'font-medium'
     )}
     onPointerMove={onActivate}
@@ -194,7 +194,7 @@ export const BenchmarkPickerPanel: FC<BenchmarkPickerPanelProps> = ({
           maxLength={INSTRUMENT_LIMITS.FixedIncomeSymbolMaxLength}
           placeholder={t('benchmarkSearch')}
           value={queryInput}
-          className="h-(--control-height) w-full min-w-0 bg-transparent text-base outline-hidden placeholder:text-muted-foreground md:text-sm"
+          className="h-(--control-height) w-full min-w-0 bg-transparent text-base outline-hidden placeholder:text-muted-foreground sm:text-sm"
           onChange={({ target }) => {
             setQueryInput(target.value);
             setActiveIndex(0);
@@ -218,7 +218,7 @@ export const BenchmarkPickerPanel: FC<BenchmarkPickerPanelProps> = ({
         role="listbox"
         aria-label={t('compareWith')}
         className={cn(
-          'max-h-72 space-y-1 overflow-y-auto text-sm',
+          'popover-list max-h-[max(6rem,min(18rem,calc(var(--radix-popover-content-available-height)-3rem)))] space-y-1 overflow-y-auto text-sm',
           sections.flatOptions.length > 0 && 'p-1'
         )}
       >
