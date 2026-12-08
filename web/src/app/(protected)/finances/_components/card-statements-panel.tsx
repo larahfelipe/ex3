@@ -52,26 +52,23 @@ const COLUMN_VISIBILITY = {
   status: 'max-sm:hidden'
 } as const;
 
+const byMonth =
+  (direction: 1 | -1) => (left: StatementSummary, right: StatementSummary) =>
+    direction * left.month.localeCompare(right.month) ||
+    left.currency.localeCompare(right.currency);
+
 export const sortStatementsForDisplay = (
   statements: ReadonlyArray<StatementSummary>,
   currentMonth: string
 ): Array<StatementSummary> => {
-  const currentAndUpcoming = statements
-    .filter((statement) => statement.month >= currentMonth)
-    .toSorted(
-      (left, right) =>
-        left.month.localeCompare(right.month) ||
-        left.currency.localeCompare(right.currency)
-    );
-  const past = statements
-    .filter((statement) => statement.month < currentMonth)
-    .toSorted(
-      (left, right) =>
-        right.month.localeCompare(left.month) ||
-        left.currency.localeCompare(right.currency)
-    );
+  const isSettledPast = (statement: StatementSummary) =>
+    statement.month < currentMonth && statement.status === 'PAID';
+  const owedAndUpcoming = statements
+    .filter((statement) => !isSettledPast(statement))
+    .toSorted(byMonth(1));
+  const settledPast = statements.filter(isSettledPast).toSorted(byMonth(-1));
 
-  return [...currentAndUpcoming, ...past];
+  return [...owedAndUpcoming, ...settledPast];
 };
 
 export const CardLimitHeader: FC<Record<'card', CreditCard>> = ({ card }) => {
