@@ -17,16 +17,16 @@ export const PageHeader: FC<PageHeaderProps> = ({
   <header className="space-y-3">
     {navigation}
 
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0 space-y-1.5">
-        <h1 className="font-display text-2xl font-bold tracking-tight lining-nums wrap-anywhere">
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="min-w-0 space-y-1 sm:flex-1 sm:basis-56">
+        <h1 className="font-display text-xl leading-tight font-bold tracking-tight lining-nums wrap-anywhere sm:text-2xl">
           {title}
         </h1>
 
         {isPending && <Skeleton className="h-5 w-48 max-w-full" />}
 
         {description !== undefined && (
-          <p className="text-sm text-muted-foreground wrap-anywhere">
+          <p className="text-sm text-pretty text-muted-foreground wrap-anywhere">
             {description}
           </p>
         )}

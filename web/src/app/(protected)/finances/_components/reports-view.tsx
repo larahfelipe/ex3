@@ -94,7 +94,10 @@ const PAYMENTS_SECTION_ID = 'report-payments';
 
 const [SCHEDULED_COLOR, PAID_COLOR] = FINANCE_SERIES_COLORS;
 
-const COLUMN_VISIBILITY = { method: 'max-md:hidden' } as const;
+const COLUMN_VISIBILITY = {
+  paidOn: 'max-sm:hidden',
+  method: 'max-md:hidden'
+} as const;
 
 const monthText = (month: string, { formatCalendarMonth }: Format) =>
   formatCalendarMonth(month) ?? month;
@@ -188,7 +191,7 @@ const MonthPicker: FC<
   const pickerId = useId();
 
   return (
-    <div className="flex items-center gap-2 max-sm:flex-1">
+    <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
       <Label
         htmlFor={pickerId}
         className="text-sm font-normal text-muted-foreground"
@@ -199,7 +202,7 @@ const MonthPicker: FC<
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger
           id={pickerId}
-          className="h-(--control-height) w-32 max-sm:flex-1"
+          className="h-(--control-height) w-full sm:w-36"
         >
           <SelectValue />
         </SelectTrigger>
@@ -268,11 +271,25 @@ const PaymentRow: FC<Record<'payment', ListedPayment>> = ({ payment }) => {
 
           <span className="text-xs text-muted-foreground">
             {tFinances(`categories.${category}`)}
+
+            <span className="sm:hidden">
+              {' · '}
+
+              <CalendarDayText day={paidOn} />
+            </span>
+
+            {method !== null && (
+              <span className="md:hidden">
+                {' · '}
+
+                {tFinances(`paymentMethods.${method}`)}
+              </span>
+            )}
           </span>
         </div>
       </TableRowHeader>
 
-      <TableCell className="whitespace-nowrap">
+      <TableCell className={cn('whitespace-nowrap', COLUMN_VISIBILITY.paidOn)}>
         <CalendarDayText day={paidOn} />
       </TableCell>
 
@@ -285,13 +302,16 @@ const PaymentRow: FC<Record<'payment', ListedPayment>> = ({ payment }) => {
       </TableCell>
 
       <TableCell className="text-right tabular-nums">
-        <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
-          <span className="font-medium">
+        <div className="flex flex-col items-end gap-0.5">
+          <span className="font-medium whitespace-nowrap">
             <Money value={amount} currency={currency} />
           </span>
 
           {adjustments.map((adjustment) => (
-            <span key={adjustment} className="text-xs text-muted-foreground">
+            <span
+              key={adjustment}
+              className="text-right text-xs text-muted-foreground"
+            >
               {adjustment}
             </span>
           ))}
@@ -359,7 +379,9 @@ const PaymentHistory: FC<
             <TableRow className="hover:bg-transparent">
               <TableHead>{t('columns.bill')}</TableHead>
 
-              <TableHead>{t('columns.paidOn')}</TableHead>
+              <TableHead className={COLUMN_VISIBILITY.paidOn}>
+                {t('columns.paidOn')}
+              </TableHead>
 
               <TableHead className={COLUMN_VISIBILITY.method}>
                 {t('columns.method')}
@@ -380,7 +402,7 @@ const PaymentHistory: FC<
       )}
 
       {data !== undefined && data.totalPages > 1 && (
-        <div className="flex justify-end">
+        <div className="sm:flex sm:justify-end">
           <PageNavigation
             label={t('pages')}
             page={data.page}
@@ -630,7 +652,7 @@ export const ReportsView: FC = () => {
       <div
         role="group"
         aria-label={t('periodGroup')}
-        className="flex flex-wrap items-center gap-3"
+        className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-end"
       >
         <MonthPicker
           label={t('from')}
@@ -650,6 +672,7 @@ export const ReportsView: FC = () => {
           <CurrencyPicker
             value={report.currency}
             currencies={report.currencies}
+            className="col-span-2 sm:col-span-1"
             onChange={setCurrency}
           />
         )}

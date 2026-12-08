@@ -42,6 +42,7 @@ type BenchmarkPickerProps = {
   id: string;
   value: string | undefined;
   resolvedName?: string;
+  className?: string;
   onChange: (nextValue: string) => void;
 };
 
@@ -49,6 +50,7 @@ export const BenchmarkPicker: FC<BenchmarkPickerProps> = ({
   id,
   value,
   resolvedName,
+  className,
   onChange
 }) => {
   const t = useTranslations('investments.performance');
@@ -73,7 +75,7 @@ export const BenchmarkPicker: FC<BenchmarkPickerProps> = ({
   const activeLabel = benchmarkLabelOf(value, t, resolvedName);
 
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div className={cn('flex min-w-0 items-center gap-1', className)}>
       <Popover modal open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <button
@@ -85,11 +87,11 @@ export const BenchmarkPicker: FC<BenchmarkPickerProps> = ({
             aria-controls={isOpen ? listId : undefined}
             className={cn(
               SELECT_TRIGGER_CLASS,
-              'h-(--control-height) w-auto max-w-60 min-w-0 gap-2 text-left'
+              'h-(--control-height) w-auto min-w-0 gap-2 text-left max-sm:flex-1 sm:max-w-60'
             )}
             onKeyDown={openFromKey}
           >
-            <span className="truncate">{activeLabel}</span>
+            <span className="min-w-0 truncate">{activeLabel}</span>
 
             <ChevronsUpDown
               aria-hidden="true"
@@ -101,10 +103,11 @@ export const BenchmarkPicker: FC<BenchmarkPickerProps> = ({
         <PopoverContent
           align="start"
           aria-label={t('compareWith')}
-          className="w-72 max-w-[calc(100vw-2rem)] p-0"
+          className="w-72 max-w-[calc(100vw-1rem)] p-0"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            searchInputRef.current?.focus();
+            if (!window.matchMedia('(pointer: coarse)').matches)
+              searchInputRef.current?.focus();
           }}
         >
           <BenchmarkPickerPanel

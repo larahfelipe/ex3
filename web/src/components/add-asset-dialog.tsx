@@ -400,8 +400,8 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex gap-2 max-sm:justify-center">
-            <ArrowDownUp aria-hidden="true" />
+          <DialogTitle className="flex items-center gap-2">
+            <ArrowDownUp aria-hidden="true" className="size-5 shrink-0" />
 
             <span>{t('title')}</span>
           </DialogTitle>
@@ -539,8 +539,8 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
                               />
 
                               <span className="min-w-0 flex-1">
-                                <span className="flex items-center gap-2">
-                                  <span className="font-semibold">
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <span className="min-w-0 truncate font-semibold">
                                     {choice.symbol}
                                   </span>
 

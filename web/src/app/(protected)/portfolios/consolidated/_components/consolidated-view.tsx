@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import { useId, type FC } from 'react';
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -14,7 +14,12 @@ import {
   OFFERED_CURRENCIES
 } from '@/common/constants';
 import { updateUrlQuery } from '@/common/utils';
-import { EmptyState, LoadingState } from '@/components/data-state';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StaleState
+} from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
@@ -26,12 +31,12 @@ import {
 } from '@/components/financial';
 import { InfoNote } from '@/components/info-note';
 import { PageHeader } from '@/components/page-header';
-import { QuerySection } from '@/components/query-section';
 import { SectionHeader } from '@/components/section-header';
 import {
   Button,
   Card,
   CardContent,
+  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -63,6 +68,8 @@ export const ConsolidatedView: FC = () => {
   const tConsolidated = useTranslations('investments.consolidated');
   const tNav = useTranslations('navigation.pages');
   const searchParams = useSearchParams();
+  const currencyId = useId();
+  const summaryHeadingId = useId();
 
   const requestedCurrency =
     OFFERED_CURRENCIES.find(
@@ -70,8 +77,11 @@ export const ConsolidatedView: FC = () => {
     ) ?? null;
 
   const query = useConsolidatedPortfolio(requestedCurrency);
+  const consolidated = query.data;
   const selectedCurrency =
-    requestedCurrency ?? query.data?.overview.baseCurrency ?? DEFAULT_CURRENCY;
+    requestedCurrency ??
+    consolidated?.overview.baseCurrency ??
+    DEFAULT_CURRENCY;
 
   const changeCurrency = (nextCurrency: string) => {
     const params = new URLSearchParams(searchParams);
@@ -89,7 +99,7 @@ export const ConsolidatedView: FC = () => {
             asChild
             variant="link"
             size="sm"
-            className="h-auto gap-1.5 p-0 text-muted-foreground"
+            className="-my-2 h-auto gap-1.5 px-0 py-2 text-muted-foreground sm:my-0 sm:py-0"
           >
             <Link href={APP_ROUTES.Protected.Portfolios}>
               <ArrowLeft aria-hidden="true" className="size-4" />
@@ -99,36 +109,72 @@ export const ConsolidatedView: FC = () => {
           </Button>
         }
         action={
-          <Select value={selectedCurrency} onValueChange={changeCurrency}>
-            <SelectTrigger
-              aria-label={tConsolidated('currencyLabel')}
-              className="w-28"
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor={currencyId}
+              className="text-sm font-normal text-muted-foreground"
             >
-              <SelectValue />
-            </SelectTrigger>
+              {tConsolidated('currencyLabel')}
+            </Label>
 
-            <SelectContent>
-              {OFFERED_CURRENCIES.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select value={selectedCurrency} onValueChange={changeCurrency}>
+              <SelectTrigger
+                id={currencyId}
+                className="h-(--control-height) w-28"
+              >
+                <SelectValue />
+              </SelectTrigger>
+
+              <SelectContent>
+                {OFFERED_CURRENCIES.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         }
       />
 
-      <QuerySection
-        title={tConsolidated('summaryTitle')}
-        query={query}
-        errorMessage={tConsolidated('loadFailed')}
-        loading={
-          <LoadingState label={tConsolidated('loading')}>
-            <Skeleton aria-hidden="true" className="h-32 w-full" />
-          </LoadingState>
-        }
-        isEmpty={({ overview }) => overview.portfolioCount === 0}
-        empty={
+      {query.isPending && !consolidated && (
+        <LoadingState label={tConsolidated('loading')}>
+          <div className="space-y-6">
+            <Skeleton aria-hidden="true" className="h-36 w-full rounded-2xl" />
+
+            <Skeleton aria-hidden="true" className="h-32 w-full rounded-2xl" />
+
+            <div className="grid gap-6 xl:grid-cols-2">
+              <Skeleton
+                aria-hidden="true"
+                className="h-64 w-full rounded-2xl"
+              />
+
+              <Skeleton
+                aria-hidden="true"
+                className="h-64 w-full rounded-2xl"
+              />
+            </div>
+          </div>
+        </LoadingState>
+      )}
+
+      {query.isError && !consolidated && (
+        <ErrorState
+          message={tConsolidated('loadFailed')}
+          onRetry={() => void query.refetch()}
+        />
+      )}
+
+      {query.isRefetchError && (
+        <StaleState
+          isRetrying={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
+      )}
+
+      {consolidated !== undefined &&
+        consolidated.overview.portfolioCount === 0 && (
           <EmptyState
             icon={Wallet}
             title={t('overview.noPortfolioTitle')}
@@ -138,75 +184,81 @@ export const ConsolidatedView: FC = () => {
               href: APP_ROUTES.Protected.Portfolios
             }}
           />
-        }
-      >
-        {({
-          overview,
-          marketData,
-          allocation,
-          concentration,
-          byPortfolio,
-          income
-        }) => (
-          <div className="min-w-0 space-y-6">
-            <dl className={METRIC_ROW_CLASS}>
-              <Metric
-                label={t('metrics.totalValue')}
-                valueClassName={HEADLINE_VALUE_CLASS}
-              >
-                <Money
-                  value={overview.totalValue}
-                  currency={overview.baseCurrency}
+        )}
+
+      {consolidated !== undefined &&
+        consolidated.overview.portfolioCount > 0 && (
+          <>
+            <section aria-labelledby={summaryHeadingId} className="min-w-0">
+              <Card className="min-w-0">
+                <SectionHeader
+                  id={summaryHeadingId}
+                  title={tConsolidated('summaryTitle')}
                 />
-              </Metric>
 
-              <Metric
-                label={t('metrics.invested')}
-                valueClassName={PROMINENT_VALUE_CLASS}
-              >
-                <Money
-                  value={overview.investedValue}
-                  currency={overview.baseCurrency}
-                />
-              </Metric>
+                <CardContent className="min-w-0 space-y-5">
+                  <dl className={METRIC_ROW_CLASS}>
+                    <Metric
+                      label={t('metrics.totalValue')}
+                      className="max-sm:basis-full"
+                      valueClassName={HEADLINE_VALUE_CLASS}
+                    >
+                      <Money
+                        value={consolidated.overview.totalValue}
+                        currency={consolidated.overview.baseCurrency}
+                      />
+                    </Metric>
 
-              <Metric
-                label={t('metrics.profitLoss')}
-                valueClassName={PROMINENT_VALUE_CLASS}
-              >
-                <ProfitLoss
-                  value={overview.profitLoss}
-                  percent={overview.profitLossPercent}
-                  currency={overview.baseCurrency}
-                />
-              </Metric>
+                    <Metric
+                      label={t('metrics.invested')}
+                      valueClassName={PROMINENT_VALUE_CLASS}
+                    >
+                      <Money
+                        value={consolidated.overview.investedValue}
+                        currency={consolidated.overview.baseCurrency}
+                      />
+                    </Metric>
 
-              <Metric
-                label={t('metrics.dayChange')}
-                valueClassName={PROMINENT_VALUE_CLASS}
-              >
-                <ProfitLoss
-                  value={overview.dayChange}
-                  percent={overview.dayChangePercent}
-                  currency={overview.baseCurrency}
-                />
-              </Metric>
-            </dl>
+                    <Metric
+                      label={t('metrics.profitLoss')}
+                      valueClassName={PROMINENT_VALUE_CLASS}
+                    >
+                      <ProfitLoss
+                        value={consolidated.overview.profitLoss}
+                        percent={consolidated.overview.profitLossPercent}
+                        currency={consolidated.overview.baseCurrency}
+                      />
+                    </Metric>
 
-            {(marketData.missingQuotes.length > 0 ||
-              marketData.missingRates.length > 0) && (
-              <InfoNote>
-                {tConsolidated('incompleteQuotes', {
-                  valued: marketData.valuedPositionCount,
-                  held: overview.heldPositionCount,
-                  currency: overview.baseCurrency
-                })}
-              </InfoNote>
-            )}
+                    <Metric
+                      label={t('metrics.dayChange')}
+                      valueClassName={PROMINENT_VALUE_CLASS}
+                    >
+                      <ProfitLoss
+                        value={consolidated.overview.dayChange}
+                        percent={consolidated.overview.dayChangePercent}
+                        currency={consolidated.overview.baseCurrency}
+                      />
+                    </Metric>
+                  </dl>
 
-            <ConcentrationCard concentration={concentration} />
+                  {(consolidated.marketData.missingQuotes.length > 0 ||
+                    consolidated.marketData.missingRates.length > 0) && (
+                    <InfoNote>
+                      {tConsolidated('incompleteQuotes', {
+                        valued: consolidated.marketData.valuedPositionCount,
+                        held: consolidated.overview.heldPositionCount,
+                        currency: consolidated.overview.baseCurrency
+                      })}
+                    </InfoNote>
+                  )}
+                </CardContent>
+              </Card>
+            </section>
 
-            <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+            <ConcentrationCard concentration={consolidated.concentration} />
+
+            <div className="grid min-w-0 gap-6 xl:grid-cols-2">
               <Card className="min-w-0">
                 <SectionHeader
                   id="consolidated-by-portfolio"
@@ -223,7 +275,7 @@ export const ConsolidatedView: FC = () => {
                       <TableRow>
                         <TableHead>{tConsolidated('portfolioCol')}</TableHead>
 
-                        <TableHead className="text-right">
+                        <TableHead className="text-right max-sm:hidden">
                           {t('metrics.share')}
                         </TableHead>
 
@@ -231,17 +283,17 @@ export const ConsolidatedView: FC = () => {
                           {t('metrics.totalValue')}
                         </TableHead>
 
-                        <TableHead className="text-right">
+                        <TableHead className="text-right max-sm:hidden">
                           {t('metrics.profitLoss')}
                         </TableHead>
                       </TableRow>
                     </TableHeader>
 
                     <TableBody>
-                      {byPortfolio.map((slice) => (
+                      {consolidated.byPortfolio.map((slice) => (
                         <TableRow key={slice.id}>
                           <TableRowHeader>
-                            <div className="flex min-w-0 flex-col">
+                            <div className="flex min-w-0 flex-col items-start gap-0.5">
                               <Link
                                 href={APP_ROUTES.Protected.Overview}
                                 onClick={() => selectActivePortfolio(slice.id)}
@@ -256,25 +308,41 @@ export const ConsolidatedView: FC = () => {
                                   count: slice.heldPositionCount
                                 })}
                               </span>
+
+                              <span className="text-sm tabular-nums sm:hidden">
+                                <ProfitLoss
+                                  value={slice.profitLoss}
+                                  percent={slice.profitLossPercent}
+                                  currency={consolidated.overview.baseCurrency}
+                                />
+                              </span>
                             </div>
                           </TableRowHeader>
 
-                          <TableCell className="text-right whitespace-nowrap tabular-nums">
+                          <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                             <Percentage value={slice.allocation} />
                           </TableCell>
 
-                          <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                            <Money
-                              value={slice.totalValue}
-                              currency={overview.baseCurrency}
-                            />
+                          <TableCell className="text-right tabular-nums">
+                            <div className="flex flex-col items-end gap-0.5">
+                              <span className="font-medium whitespace-nowrap">
+                                <Money
+                                  value={slice.totalValue}
+                                  currency={consolidated.overview.baseCurrency}
+                                />
+                              </span>
+
+                              <span className="text-xs whitespace-nowrap text-muted-foreground sm:hidden">
+                                <Percentage value={slice.allocation} />
+                              </span>
+                            </div>
                           </TableCell>
 
-                          <TableCell className="text-right whitespace-nowrap tabular-nums">
+                          <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                             <ProfitLoss
                               value={slice.profitLoss}
                               percent={slice.profitLossPercent}
-                              currency={overview.baseCurrency}
+                              currency={consolidated.overview.baseCurrency}
                             />
                           </TableCell>
                         </TableRow>
@@ -291,7 +359,7 @@ export const ConsolidatedView: FC = () => {
                 />
 
                 <CardContent className="min-w-0">
-                  {allocation.byType.length === 0 ? (
+                  {consolidated.allocation.byType.length === 0 ? (
                     <EmptyState icon={Layers} message={t('allocation.empty')} />
                   ) : (
                     <Table label={tConsolidated('byTypeTitle')}>
@@ -314,7 +382,7 @@ export const ConsolidatedView: FC = () => {
                       </TableHeader>
 
                       <TableBody>
-                        {allocation.byType.map((row) => (
+                        {consolidated.allocation.byType.map((row) => (
                           <TableRow key={row.type}>
                             <TableRowHeader>
                               {t(`instrumentTypes.${row.type}`)}
@@ -327,7 +395,7 @@ export const ConsolidatedView: FC = () => {
                             <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
                               <Money
                                 value={row.marketValue}
-                                currency={overview.baseCurrency}
+                                currency={consolidated.overview.baseCurrency}
                               />
                             </TableCell>
                           </TableRow>
@@ -340,14 +408,13 @@ export const ConsolidatedView: FC = () => {
             </div>
 
             <MergedAssetsCard
-              assets={allocation.byAsset}
-              baseCurrency={overview.baseCurrency}
+              assets={consolidated.allocation.byAsset}
+              baseCurrency={consolidated.overview.baseCurrency}
             />
 
-            <ConsolidatedIncomeCard income={income} />
-          </div>
+            <ConsolidatedIncomeCard income={consolidated.income} />
+          </>
         )}
-      </QuerySection>
     </div>
   );
 };

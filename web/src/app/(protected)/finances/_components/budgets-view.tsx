@@ -15,7 +15,6 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
-  METRIC_ROW_CLASS,
   Money,
   PROMINENT_VALUE_CLASS
 } from '@/components/financial';
@@ -92,11 +91,11 @@ export const BudgetsView: FC = () => {
         title={t('title')}
         description={t('description')}
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <Select value={currency} onValueChange={setCurrency}>
               <SelectTrigger
                 aria-label={t('currencyLabel')}
-                className="h-9 w-24"
+                className="h-(--control-height) w-24"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -132,7 +131,7 @@ export const BudgetsView: FC = () => {
 
             <Button
               size="sm"
-              className="gap-1.5"
+              className="gap-1.5 max-sm:col-span-2"
               onClick={() => setDialog({ kind: 'upsert' })}
             >
               <Plus size={16} aria-hidden="true" />
@@ -143,7 +142,7 @@ export const BudgetsView: FC = () => {
         }
       />
 
-      <div className="flex items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2">
+      <div className="flex items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 sm:w-fit sm:gap-3">
         <IconButton
           icon={ChevronLeft}
           label={t('previousMonth')}
@@ -190,10 +189,11 @@ export const BudgetsView: FC = () => {
       {data && data.budgets.length > 0 && (
         <>
           <Card>
-            <CardContent className="pt-5">
-              <dl className={METRIC_ROW_CLASS}>
+            <CardContent className="pt-4 sm:pt-5">
+              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 <Metric
                   label={t('totals.limit')}
+                  className="col-span-2 sm:col-span-1"
                   valueClassName={HEADLINE_VALUE_CLASS}
                 >
                   <Money value={data.totals.limit} currency={currency} />
@@ -216,7 +216,7 @@ export const BudgetsView: FC = () => {
             </CardContent>
           </Card>
 
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.budgets.map((budget) => (
               <li key={budget.id}>
                 <BudgetCard

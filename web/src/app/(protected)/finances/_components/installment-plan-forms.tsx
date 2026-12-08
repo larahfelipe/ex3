@@ -757,14 +757,15 @@ export const CreatePlanDialog: FC<
               <FormSection
                 title={t('scheduleSection')}
                 action={
-                  <fieldset>
+                  <fieldset className="max-sm:w-full">
                     <legend className="sr-only">{t('amountMode')}</legend>
 
-                    <SegmentedControl>
+                    <SegmentedControl isFullWidthBelowSm>
                       {AMOUNT_MODES.map((mode) => (
                         <SegmentedControlItem
                           key={mode}
                           value={mode}
+                          className="[&>span]:px-1.5 sm:[&>span]:px-3"
                           {...register('amountMode', {
                             onChange: revalidateAmount
                           })}
@@ -806,11 +807,15 @@ export const CreatePlanDialog: FC<
                     legend={t('frequency')}
                     error={errors.frequency?.message}
                   >
-                    <SegmentedControl className="grid min-h-(--field-height) grid-cols-3">
+                    <SegmentedControl
+                      isFullWidthBelowSm
+                      className="grid min-h-(--field-height) grid-cols-3"
+                    >
                       {RECURRENCE_FREQUENCIES.map((option) => (
                         <SegmentedControlItem
                           key={option}
                           value={option}
+                          className="[&>span]:px-1.5 sm:[&>span]:px-3"
                           {...register('frequency')}
                         >
                           {tFinances(`frequencies.${option}`)}

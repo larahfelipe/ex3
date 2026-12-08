@@ -143,7 +143,6 @@ describe('GetEconomicSeriesService', () => {
       outcome: 'quoted',
       points: []
     }));
-    // On Nov 16, October IPCA is considered potentially publishable, while November is not.
     let currentTime = new Date('2026-11-16T12:00:00.000Z');
     const service = GetEconomicSeriesService.create(
       store,
@@ -166,7 +165,6 @@ describe('GetEconomicSeriesService', () => {
     assert.equal(second.length, 2);
     assert.equal(provider.calls.length, 1);
 
-    // Before the 15th (e.g. Nov 10), expected latest is September (M-2), so 0 calls when Sep is stored.
     const freshProvider = new CountingProvider(() => ({
       outcome: 'quoted',
       points: []
@@ -187,7 +185,6 @@ describe('GetEconomicSeriesService', () => {
     });
     assert.equal(freshProvider.calls.length, 0);
 
-    // After negative cache TTL expires (7 hours later), it re-checks once.
     currentTime = new Date('2026-11-16T19:00:00.000Z');
     await service.execute({
       series: 'IPCA',
@@ -220,7 +217,6 @@ describe('GetEconomicSeriesService', () => {
       () => new Date('2025-03-06T12:00:00.000Z')
     );
 
-    // Request starts on a Saturday (Feb 22), spans Carnaval (Mar 3-4), and Mar 5 is not yet published.
     const first = await service.execute({
       series: 'CDI',
       from: day('2025-02-22'),
@@ -236,7 +232,6 @@ describe('GetEconomicSeriesService', () => {
     assert.equal(second.length, 5);
     assert.equal(provider.calls.length, 1);
 
-    // When all Brazilian business days in the range already exist, even starting on Saturday & ending over a weekend makes 0 calls.
     const prefilledStore = new FakeEconomicSeriesStore([
       { series: 'CDI', date: day('2026-01-12'), value: '0.05' },
       { series: 'CDI', date: day('2026-01-13'), value: '0.05' },

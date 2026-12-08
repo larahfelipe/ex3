@@ -38,7 +38,7 @@ export default function Account() {
         action={
           <Button
             variant="outline"
-            className="gap-2 sm:hidden"
+            className="gap-2 max-sm:w-full sm:hidden"
             aria-disabled={isSigningOut}
             onClick={() => {
               if (!isSigningOut) signOut();
@@ -97,7 +97,7 @@ export default function Account() {
             description={t('preferences.description')}
           />
 
-          <CardContent className="space-y-5">
+          <CardContent className="grid gap-5 sm:grid-cols-2">
             <FormField
               label={tLanguage('label')}
               hint={t('preferences.languageHint')}

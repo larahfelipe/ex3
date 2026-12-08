@@ -127,9 +127,12 @@ const OccurrenceRow: FC<
     <TableRow>
       <TableRowHeader className="py-2.5">
         <div className="flex flex-col items-start gap-0.5">
-          <span className="font-medium whitespace-nowrap">
+          <Link
+            href={billDetailRoute(id)}
+            className="rounded-sm font-medium whitespace-nowrap underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+          >
             <CalendarDayText day={dueDate} />
-          </span>
+          </Link>
 
           {dueDistance !== null && (
             <span
@@ -178,7 +181,7 @@ const OccurrenceRow: FC<
             </Button>
           )}
 
-          <Button variant="ghost" size="xs" asChild>
+          <Button variant="ghost" size="xs" asChild className="max-sm:hidden">
             <Link href={billDetailRoute(id)}>
               {t.rich('bill', { day, hidden: srOnly })}
             </Link>
@@ -297,7 +300,7 @@ const SeriesOccurrences: FC<
         )}
 
         {data !== undefined && data.totalPages > 1 && (
-          <div className="flex justify-end">
+          <div className="sm:flex sm:justify-end">
             <PageNavigation
               label={t('pages', { view })}
               page={data.page}

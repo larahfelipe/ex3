@@ -62,8 +62,8 @@ const MONTH_LABEL_CLASSES = {
   narrow: '@min-[1.75rem]:hidden'
 };
 const DENSE_MONTH_LABEL_CLASSES = {
-  short: '@max-[0.875rem]:hidden',
-  narrow: '@min-[0.875rem]:hidden'
+  short: '@max-[1.25rem]:hidden',
+  narrow: '@min-[1.25rem]:hidden'
 };
 
 const columnCentreOf = (index: number, count: number) =>
@@ -231,7 +231,7 @@ const ChartTable = <Key extends string>({
           <TableHead>{t('month')}</TableHead>
 
           {series.map(({ key, label }) => (
-            <TableHead key={key} className="text-right">
+            <TableHead key={key} className="text-right whitespace-nowrap">
               {label}
             </TableHead>
           ))}
@@ -255,7 +255,10 @@ const ChartTable = <Key extends string>({
             </TableRowHeader>
 
             {series.map(({ key }) => (
-              <TableCell key={key} className="text-right tabular-nums">
+              <TableCell
+                key={key}
+                className="text-right whitespace-nowrap tabular-nums"
+              >
                 <Money value={column.values[key]} currency={currency} />
               </TableCell>
             ))}
@@ -333,11 +336,16 @@ export const MonthColumnChart = <Key extends string>({
       <div className="grid flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] @md:gap-x-2">
         <div
           aria-hidden="true"
-          className="col-start-1 row-start-2 flex flex-col justify-between text-right text-[0.6875rem] text-muted-foreground tabular-nums @max-md:hidden"
+          className={cn(
+            'col-start-1 row-start-2 flex flex-col text-right text-[0.6875rem] text-muted-foreground tabular-nums @max-md:hidden',
+            highest > 0 ? 'justify-between' : 'justify-end'
+          )}
         >
-          <span className="-translate-y-1/2">
-            {formatCompactMoney(highest, currency)}
-          </span>
+          {highest > 0 && (
+            <span className="-translate-y-1/2">
+              {formatCompactMoney(highest, currency)}
+            </span>
+          )}
 
           <span className="translate-y-1/2">
             {formatCompactMoney(0, currency)}

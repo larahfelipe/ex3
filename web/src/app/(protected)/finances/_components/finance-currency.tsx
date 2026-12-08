@@ -13,11 +13,14 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui';
+import { cn } from '@/lib/utils';
 import type { Maybe } from '@/types';
 
 type CurrencyPickerProps = Record<'value', string> &
   Record<'currencies', ReadonlyArray<string>> &
-  Record<'onChange', (currency: string) => void>;
+  Record<'onChange', (currency: string) => void> &
+  Partial<Record<'className', string>> &
+  Partial<Record<'hideLabel', boolean>>;
 
 const CURRENCY_PARAM = 'currency';
 
@@ -73,7 +76,9 @@ export const useAdoptedCurrency = (
 export const CurrencyPicker: FC<CurrencyPickerProps> = ({
   value,
   currencies,
-  onChange
+  onChange,
+  className,
+  hideLabel = false
 }) => {
   const t = useTranslations('common.form');
   const pickerId = useId();
@@ -84,10 +89,12 @@ export const CurrencyPicker: FC<CurrencyPickerProps> = ({
   if (offered.length < 2) return null;
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn('flex items-center gap-2', className)}>
       <Label
         htmlFor={pickerId}
-        className="text-sm font-normal text-muted-foreground"
+        className={
+          hideLabel ? 'sr-only' : 'text-sm font-normal text-muted-foreground'
+        }
       >
         {t('currency')}
       </Label>

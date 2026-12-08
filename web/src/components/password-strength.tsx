@@ -218,7 +218,7 @@ export const PasswordStrength: FC<PasswordStrengthProps> = ({
 
       <div
         aria-hidden="true"
-        className="mt-2 flex items-center justify-between gap-3 text-xs font-medium"
+        className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-medium"
       >
         <span className="inline-grid">
           {STRENGTH_LEVELS.map((candidate) => (
@@ -249,10 +249,10 @@ export const PasswordStrength: FC<PasswordStrengthProps> = ({
 
       <ul className="mt-3 space-y-1.5">
         {requirements.map(({ key, isMet }) => (
-          <li key={key} className="flex items-center gap-2">
+          <li key={key} className="flex items-start gap-2">
             <span
               aria-hidden="true"
-              className="relative grid size-3.5 shrink-0 place-items-center rounded-[4px] border border-input text-positive-foreground"
+              className="relative mt-0.5 grid size-3.5 shrink-0 place-items-center rounded-[4px] border border-input text-positive-foreground"
             >
               <span
                 className={cn(

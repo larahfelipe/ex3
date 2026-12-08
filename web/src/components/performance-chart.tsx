@@ -244,7 +244,7 @@ export const PerformanceSeries: FC<PerformanceSeriesProps> = ({
     <figure className="space-y-3">
       <div className="space-y-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <p className="flex items-center gap-1 text-2xl font-semibold">
+          <p className="flex items-center gap-1 text-xl font-semibold tabular-nums sm:text-2xl">
             {metric === 'value' ? (
               <Money value={readPoint.value} currency={baseCurrency} />
             ) : (
@@ -551,11 +551,11 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
               isPlaceholderData && 'opacity-60'
             )}
           >
-            <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-              <fieldset>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+              <fieldset className="min-w-0 max-sm:w-full">
                 <legend className="sr-only">{t('metric')}</legend>
 
-                <SegmentedControl>
+                <SegmentedControl isFullWidthBelowSm>
                   {PERFORMANCE_METRICS.map((metric) => (
                     <SegmentedControlItem
                       key={metric}
@@ -574,10 +574,10 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
 
               {selectedMetric === 'return' && (
                 <>
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2 max-sm:w-full">
                     <Label
                       htmlFor={benchmarkSelectId}
-                      className="text-sm font-normal text-muted-foreground"
+                      className="shrink-0 text-sm font-normal text-muted-foreground"
                     >
                       {t('compareWith')}
                     </Label>
@@ -586,13 +586,14 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
                       id={benchmarkSelectId}
                       value={selectedBenchmark}
                       resolvedName={benchmark?.name}
+                      className="min-w-0 max-sm:flex-1"
                       onChange={(value) =>
                         updateParam(BENCHMARK_PARAM, value, NO_BENCHMARK)
                       }
                     />
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-h-11 items-center gap-2 sm:min-h-0">
                     <Switch
                       id={realReturnSwitchId}
                       checked={isRealReturn}
@@ -657,7 +658,7 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
                 setIsTableOpen(currentTarget.open)
               }
             >
-              <summary className="cursor-pointer rounded-sm text-sm font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-0">
                 {t('showTable')}
               </summary>
 
@@ -665,28 +666,30 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
                 <Table label={t('table')} regionClassName="mt-3 max-h-72">
                   <TableCaption className="sr-only">{caption}</TableCaption>
 
-                  <TableHeader>
+                  <TableHeader className="sticky top-0 z-10 bg-surface">
                     <TableRow>
-                      <TableHead>{t('columns.day')}</TableHead>
+                      <TableHead className="whitespace-nowrap">
+                        {t('columns.day')}
+                      </TableHead>
 
-                      <TableHead className="text-right">
+                      <TableHead className="text-right whitespace-nowrap">
                         {t('columns.value')}
                       </TableHead>
 
-                      <TableHead className="text-right">
+                      <TableHead className="text-right whitespace-nowrap">
                         {t('columns.invested')}
                       </TableHead>
 
-                      <TableHead className="text-right">
+                      <TableHead className="text-right whitespace-nowrap">
                         {t('columns.netContribution')}
                       </TableHead>
 
-                      <TableHead className="text-right">
+                      <TableHead className="text-right whitespace-nowrap">
                         {t('columns.return')}
                       </TableHead>
 
                       {comparedBenchmark !== undefined && (
-                        <TableHead className="text-right">
+                        <TableHead className="text-right whitespace-nowrap">
                           {t('columns.benchmark', {
                             symbol: comparedBenchmark.symbol
                           })}
@@ -705,22 +708,22 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
                         twr
                       }) => (
                         <TableRow key={date}>
-                          <TableRowHeader>
+                          <TableRowHeader className="whitespace-nowrap">
                             {formatSeriesDay(date)}
                           </TableRowHeader>
 
-                          <TableCell className="text-right font-medium">
+                          <TableCell className="text-right font-medium whitespace-nowrap">
                             <Money value={value} currency={baseCurrency} />
                           </TableCell>
 
-                          <TableCell className="text-right">
+                          <TableCell className="text-right whitespace-nowrap">
                             <Money
                               value={investedValue}
                               currency={baseCurrency}
                             />
                           </TableCell>
 
-                          <TableCell className="text-right">
+                          <TableCell className="text-right whitespace-nowrap">
                             <Money
                               signed
                               value={netContribution}
@@ -728,12 +731,12 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
                             />
                           </TableCell>
 
-                          <TableCell className="text-right">
+                          <TableCell className="text-right whitespace-nowrap">
                             <Trend value={twr} />
                           </TableCell>
 
                           {comparedBenchmark !== undefined && (
-                            <TableCell className="text-right">
+                            <TableCell className="text-right whitespace-nowrap">
                               <Trend value={benchmarkReturnsByDate.get(date)} />
                             </TableCell>
                           )}

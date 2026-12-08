@@ -272,7 +272,6 @@ describe('FixedIncomeCurve', () => {
   });
 
   it('computes FIFO multi-lot tax and uses acquisition date rather than ancient bond issueDate', () => {
-    // Bond issued >720 days ago, single lot bought 30 days ago -> 22.5% and 30 holdingDays.
     const singleLot = buildFifoOpenLots([
       {
         type: 'BUY',
@@ -298,7 +297,6 @@ describe('FixedIncomeCurve', () => {
     assert.equal(singleLotTax.estimatedTax, '22.5');
     assert.equal(singleLotTax.netMarketValue, '1077.5');
 
-    // Multi-lot with partial FIFO redemption consuming the oldest lot.
     const multiLots = buildFifoOpenLots([
       {
         type: 'BUY',
@@ -343,9 +341,7 @@ describe('FixedIncomeCurve', () => {
     ]);
 
     assert.equal(multiLots.length, 2);
-    // Remaining lots at 2026-10-01:
-    // Lot 1 (2025-08-27, 400d -> 17.5%): qty 1000, cost 1000, market 1200, gain 200 -> tax 35
-    // Lot 2 (2026-06-23, 100d -> 22.5%): qty 1000, cost 1100, market 1200, gain 100 -> tax 22.5
+
     const multiTax = estimateFixedIncomeTaxByLots({
       lots: multiLots,
       marketValue: '2400',

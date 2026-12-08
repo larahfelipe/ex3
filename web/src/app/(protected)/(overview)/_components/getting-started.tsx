@@ -343,7 +343,11 @@ const GettingStartedSteps: FC<GettingStartedStepsProps> = ({
         action={
           isSettled &&
           !hasAsset && (
-            <Button size="sm" className="gap-1.5" onClick={onAddAsset}>
+            <Button
+              size="sm"
+              className="h-auto min-h-(--control-height) max-w-full gap-1.5 py-2 text-left whitespace-normal"
+              onClick={onAddAsset}
+            >
               <Plus size={16} aria-hidden="true" />
 
               {t('addAsset.action')}
@@ -369,6 +373,7 @@ const GettingStartedSteps: FC<GettingStartedStepsProps> = ({
                 <Button
                   ref={recordButtonRef}
                   size="sm"
+                  className="h-auto min-h-(--control-height) max-w-full py-2 text-left whitespace-normal"
                   onClick={() => onRecordTransaction(firstAsset.symbol)}
                 >
                   {t('recordTransaction.action', {

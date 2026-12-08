@@ -471,11 +471,11 @@ export const EditSeriesDialog: FC<
               <FormSection title={t('recurrenceSection')}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <AmountKindChoice />
-                </div>
 
-                <EndChoice
-                  earliestEnd={earliestEndOf(today, series.startDate)}
-                />
+                  <EndChoice
+                    earliestEnd={earliestEndOf(today, series.startDate)}
+                  />
+                </div>
               </FormSection>
 
               <MoreDetailsFields

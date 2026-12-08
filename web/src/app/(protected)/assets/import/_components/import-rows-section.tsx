@@ -59,6 +59,9 @@ const COLUMN_COUNT = 9;
 const CHECKBOX_CLASS =
   'size-4 shrink-0 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40';
 
+const CHECKBOX_LABEL_CLASS =
+  '-m-2 inline-flex size-10 cursor-pointer items-center justify-center has-disabled:cursor-not-allowed sm:m-0 sm:size-auto';
+
 const SelectAllCheckbox: FC<
   Record<'label', string> &
     Record<'checked' | 'indeterminate' | 'disabled', boolean> &
@@ -71,15 +74,17 @@ const SelectAllCheckbox: FC<
   }, [indeterminate]);
 
   return (
-    <input
-      ref={ref}
-      type="checkbox"
-      aria-label={label}
-      checked={checked}
-      disabled={disabled}
-      className={CHECKBOX_CLASS}
-      onChange={onChange}
-    />
+    <label className={CHECKBOX_LABEL_CLASS}>
+      <input
+        ref={ref}
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        className={CHECKBOX_CLASS}
+        onChange={onChange}
+      />
+    </label>
   );
 };
 
@@ -248,11 +253,17 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                       />
                     </TableHead>
 
-                    <TableHead>{t('columns.row')}</TableHead>
+                    <TableHead className="max-sm:hidden">
+                      {t('columns.row')}
+                    </TableHead>
 
-                    <TableHead>{t('columns.date')}</TableHead>
+                    <TableHead className="max-md:hidden">
+                      {t('columns.date')}
+                    </TableHead>
 
-                    <TableHead>{t('columns.type')}</TableHead>
+                    <TableHead className="max-sm:hidden">
+                      {t('columns.type')}
+                    </TableHead>
 
                     <TableHead>{t('columns.asset')}</TableHead>
 
@@ -290,23 +301,27 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                         >
                           <TableCell className="align-top">
                             {isSelectableRow(row) && (
-                              <input
-                                type="checkbox"
-                                aria-label={t('selectRow', { row: reference })}
-                                checked={isChecked}
-                                disabled={isLocked}
-                                className={CHECKBOX_CLASS}
-                                onChange={(event) =>
-                                  changeSelection(
-                                    [row.key],
-                                    event.target.checked
-                                  )
-                                }
-                              />
+                              <label className={CHECKBOX_LABEL_CLASS}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={t('selectRow', {
+                                    row: reference
+                                  })}
+                                  checked={isChecked}
+                                  disabled={isLocked}
+                                  className={CHECKBOX_CLASS}
+                                  onChange={(event) =>
+                                    changeSelection(
+                                      [row.key],
+                                      event.target.checked
+                                    )
+                                  }
+                                />
+                              </label>
                             )}
                           </TableCell>
 
-                          <TableRowHeader className="align-top whitespace-nowrap">
+                          <TableCell className="align-top whitespace-nowrap max-sm:hidden">
                             <Button
                               variant="ghost"
                               size="xxs"
@@ -331,9 +346,9 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
 
                               {reference}
                             </Button>
-                          </TableRowHeader>
+                          </TableCell>
 
-                          <TableCell className="align-top whitespace-nowrap">
+                          <TableCell className="align-top whitespace-nowrap max-md:hidden">
                             {entry === null ? (
                               <UnavailableValue />
                             ) : (
@@ -346,7 +361,7 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
 
                           <TableCell
                             className={cn(
-                              'align-top whitespace-nowrap',
+                              'align-top whitespace-nowrap max-sm:hidden',
                               entry !== null &&
                                 TRANSACTION_TYPE_TONES[entry.type]
                             )}
@@ -358,9 +373,75 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                             )}
                           </TableCell>
 
-                          <TableCell className="align-top font-medium">
-                            {entry?.symbol ?? <UnavailableValue />}
-                          </TableCell>
+                          <TableRowHeader className="align-top">
+                            <div className="flex min-w-0 flex-col items-start gap-0.5">
+                              <span className="font-medium">
+                                {entry?.symbol ?? <UnavailableValue />}
+                              </span>
+
+                              {entry !== null && (
+                                <>
+                                  <span className="flex flex-wrap items-center gap-x-1.5 text-xs sm:hidden">
+                                    <span
+                                      className={
+                                        TRANSACTION_TYPE_TONES[entry.type]
+                                      }
+                                    >
+                                      {tTypes(entry.type)}
+                                    </span>
+
+                                    <span
+                                      aria-hidden="true"
+                                      className="text-muted-foreground"
+                                    >
+                                      ·
+                                    </span>
+
+                                    <time
+                                      dateTime={entry.tradeDate}
+                                      className="text-muted-foreground"
+                                    >
+                                      {formatCalendarDay(entry.tradeDate) ??
+                                        entry.tradeDate}
+                                    </time>
+                                  </span>
+
+                                  <time
+                                    dateTime={entry.tradeDate}
+                                    className="text-xs text-muted-foreground max-sm:hidden md:hidden"
+                                  >
+                                    {formatCalendarDay(entry.tradeDate) ??
+                                      entry.tradeDate}
+                                  </time>
+                                </>
+                              )}
+
+                              <Button
+                                variant="ghost"
+                                size="xxs"
+                                className="-ml-2 mt-0.5 gap-1 font-normal text-muted-foreground sm:hidden"
+                                aria-expanded={isExpanded}
+                                aria-label={
+                                  isExpanded
+                                    ? t('hideOriginal', { row: reference })
+                                    : t('showOriginal', { row: reference })
+                                }
+                                onClick={() =>
+                                  setExpandedRowId(isExpanded ? null : rowId)
+                                }
+                              >
+                                <ChevronDown
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'size-3.5 transition-transform',
+                                    isExpanded && 'rotate-180'
+                                  )}
+                                />
+
+                                {reference}
+                              </Button>
+                            </div>
+                          </TableRowHeader>
 
                           <TableCell className="text-right align-top max-sm:hidden">
                             <Quantity value={entry?.quantity} />
@@ -395,7 +476,7 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                             )}
                           </TableCell>
 
-                          <TableCell className="min-w-56 align-top">
+                          <TableCell className="min-w-36 align-top lg:min-w-52">
                             <div className="space-y-1">
                               <ImportStatusBadge status={row.status} />
 

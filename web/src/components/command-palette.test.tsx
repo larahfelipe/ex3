@@ -169,6 +169,21 @@ describe('CommandPaletteBody ARIA structure and formatting', () => {
     assert.doesNotMatch(listbox, /<button\b/);
   });
 
+  it('expands the search input across the header so the placeholder is not clipped by intrinsic input width', () => {
+    const markup = renderPaletteBody();
+    const headerInput =
+      /<div class="min-w-0 flex-1"><div class="relative flex w-full min-w-0 items-center">(<input[^>]+>)/.exec(
+        markup
+      )?.[1];
+
+    assert.ok(headerInput, 'expected full-width flex container around input');
+    assert.match(headerInput, /role="combobox"/);
+    assert.match(
+      headerInput,
+      /class="[^"]*\bw-full\b[^"]*\bmin-w-0\b[^"]*\btext-ellipsis\b[^"]*"/
+    );
+  });
+
   it('renders localized bill due dates while keeping raw ISO dates searchable', () => {
     const ptMarkup = renderPaletteBody({
       locale: 'pt-BR',

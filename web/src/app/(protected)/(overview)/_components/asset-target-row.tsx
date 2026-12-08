@@ -40,9 +40,11 @@ export const AssetTargetRow: FC<AssetTargetRowProps> = ({
   ].join(' ');
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 py-2.5">
+    <li className="grid grid-cols-1 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem] sm:items-center sm:gap-x-2 sm:gap-y-1 sm:py-2.5">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <Label htmlFor={id}>{symbol}</Label>
+        <Label htmlFor={id} className="truncate">
+          {symbol}
+        </Label>
 
         {current !== null && (
           <span id={currentId} className="text-xs text-muted-foreground">
@@ -51,48 +53,68 @@ export const AssetTargetRow: FC<AssetTargetRowProps> = ({
         )}
       </div>
 
-      <div className="relative w-24">
-        <NumberInput
-          id={id}
-          allowsDecimals
-          maxLength={MAX_PERCENT_LENGTH}
-          aria-label={t('targetAria', { symbol })}
-          aria-invalid={error?.message !== undefined}
-          aria-describedby={describedBy === '' ? undefined : describedBy}
-          className="pr-7 text-right tabular-nums"
-          {...field}
-        />
+      <div className="grid grid-cols-2 gap-2 sm:contents">
+        <div className="space-y-1 sm:space-y-0">
+          <span
+            aria-hidden="true"
+            className="block text-xs font-medium text-muted-foreground sm:hidden"
+          >
+            {t('targetColumn')}
+          </span>
 
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground"
-        >
-          {tForm('percentSign')}
-        </span>
-      </div>
+          <div className="relative">
+            <NumberInput
+              id={id}
+              allowsDecimals
+              maxLength={MAX_PERCENT_LENGTH}
+              aria-label={t('targetAria', { symbol })}
+              aria-invalid={error?.message !== undefined}
+              aria-describedby={describedBy === '' ? undefined : describedBy}
+              className="pr-7 text-right tabular-nums"
+              {...field}
+            />
 
-      <div className="relative w-20">
-        <NumberInput
-          allowsDecimals
-          maxLength={MAX_PERCENT_LENGTH}
-          aria-label={t('toleranceAria', { symbol })}
-          placeholder={t('tolerancePlaceholder')}
-          aria-invalid={toleranceError?.message !== undefined}
-          aria-describedby={hasError ? errorId : undefined}
-          className="pr-6 text-right tabular-nums"
-          {...toleranceField}
-        />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground"
+            >
+              {tForm('percentSign')}
+            </span>
+          </div>
+        </div>
 
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground"
-        >
-          {tForm('percentSign')}
-        </span>
+        <div className="space-y-1 sm:space-y-0">
+          <span
+            aria-hidden="true"
+            className="block text-xs font-medium text-muted-foreground sm:hidden"
+          >
+            {t('toleranceColumn')}
+          </span>
+
+          <div className="relative">
+            <NumberInput
+              allowsDecimals
+              maxLength={MAX_PERCENT_LENGTH}
+              aria-label={t('toleranceAria', { symbol })}
+              placeholder={t('tolerancePlaceholder')}
+              aria-invalid={toleranceError?.message !== undefined}
+              aria-describedby={hasError ? errorId : undefined}
+              className="pr-6 text-right tabular-nums"
+              {...toleranceField}
+            />
+
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground"
+            >
+              {tForm('percentSign')}
+            </span>
+          </div>
+        </div>
       </div>
 
       {hasError && (
-        <p id={errorId} className="col-span-3 text-sm text-negative">
+        <p id={errorId} className="text-sm text-negative sm:col-span-3">
           {error?.message ?? toleranceError?.message}
         </p>
       )}

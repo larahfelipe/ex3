@@ -93,7 +93,7 @@ export const EmptyState: FC<EmptyStateProps> = ({
   ) : (
     <div
       className={cn(
-        'flex flex-col items-center gap-4 rounded-xl border border-dashed bg-muted/20 px-6 py-8 text-center sm:py-10',
+        'flex flex-col items-center gap-4 rounded-xl border border-dashed bg-muted/20 px-4 py-6 text-center sm:px-6 sm:py-10',
         APPEAR_CLASS
       )}
     >
@@ -155,8 +155,8 @@ export const StaleState: FC<StaleStateProps> = ({
       role="alert"
       className="flex flex-col items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3 sm:flex-row sm:items-center sm:justify-between"
     >
-      <p className="flex items-center gap-2 text-sm text-warning">
-        <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+      <p className="flex items-start gap-2 text-sm text-warning">
+        <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
 
         {message ?? t('states.stale')}
       </p>

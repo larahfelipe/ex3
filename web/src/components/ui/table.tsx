@@ -42,7 +42,7 @@ const Table = ({ className, label, regionClassName, ...props }: TableProps) => {
       )}
     >
       <table
-        className={cn('w-full caption-bottom text-sm', className)}
+        className={cn('w-full caption-bottom text-sm tabular-nums', className)}
         {...props}
       />
     </section>
@@ -97,7 +97,7 @@ const TableHead = ({ className, ...props }: React.ComponentProps<'th'>) => (
 const TableCell = ({ className, ...props }: React.ComponentProps<'td'>) => (
   <td
     className={cn(
-      'p-2 align-middle has-[[role=checkbox]]:pr-0 *:[[role=checkbox]]:translate-y-[2px]',
+      'px-2 py-2.5 align-middle has-[[role=checkbox]]:pr-0 sm:p-2 *:[[role=checkbox]]:translate-y-[2px]',
       className
     )}
     {...props}
@@ -110,7 +110,10 @@ const TableRowHeader = ({
 }: React.ComponentProps<'th'>) => (
   <th
     scope="row"
-    className={cn('p-2 text-left align-middle font-normal', className)}
+    className={cn(
+      'px-2 py-2.5 text-left align-middle font-normal sm:p-2',
+      className
+    )}
     {...props}
   />
 );

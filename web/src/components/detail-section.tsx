@@ -6,12 +6,12 @@ export const SUMMARY_PANEL_CLASS =
   'grid gap-x-6 gap-y-4 rounded-xl border bg-muted/30 p-4 sm:p-5';
 
 export const SUMMARY_VALUE_CLASS =
-  'text-2xl font-semibold tracking-tight tabular-nums';
+  'text-xl font-semibold tracking-tight tabular-nums sm:text-2xl';
 
 export const SUMMARY_DETAIL_CLASS =
   'mt-0.5 block text-sm font-normal tracking-normal text-muted-foreground';
 
-export const FACT_LIST_CLASS = 'grid gap-x-6 gap-y-4 sm:grid-cols-2';
+export const FACT_LIST_CLASS = 'grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-6';
 
 export const FACT_VALUE_CLASS = 'text-sm';
 

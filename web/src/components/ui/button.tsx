@@ -28,11 +28,11 @@ const buttonVariants = cva(
       size: {
         default: 'h-(--control-height) px-4 py-2',
         sm: 'h-(--control-height) rounded-md px-3',
-        xs: 'h-10 rounded-md px-2.5 sm:h-8',
-        xxs: 'h-8 rounded-md px-2 sm:h-6',
+        xs: 'h-11 rounded-md px-2.5 sm:h-8',
+        xxs: 'relative h-8 rounded-md px-2 before:absolute before:-inset-x-1 before:-inset-y-1.5 sm:h-6 sm:before:inset-0',
         lg: 'h-(--field-height) rounded-md px-6',
         icon: 'size-(--control-height)',
-        'icon-sm': 'size-11 rounded-md sm:size-8'
+        'icon-sm': 'size-11 rounded-md sm:size-8 pointer-coarse:size-11'
       }
     },
     defaultVariants: {

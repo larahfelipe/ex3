@@ -190,7 +190,6 @@ describe('GetPortfolioPerformanceService', () => {
       () => now
     );
 
-    // 1. Bare 'CDI' resolves homonymous catalog instrument when one exists.
     const withHomonym = await service.execute({
       userId: USER_ID,
       portfolioId: PORTFOLIO_ID,
@@ -201,7 +200,6 @@ describe('GetPortfolioPerformanceService', () => {
     assert.equal(withHomonym.benchmark?.name, 'Catalog CDI ETF');
     assert.equal(withHomonym.benchmark?.series[0].close, '50');
 
-    // 2. Explicit 'series:CDI' always resolves the economic series, even with a homonym in catalog.
     const explicitSeries = await service.execute({
       userId: USER_ID,
       portfolioId: PORTFOLIO_ID,
@@ -212,7 +210,6 @@ describe('GetPortfolioPerformanceService', () => {
     assert.equal(explicitSeries.benchmark?.name, 'CDI');
     assert.equal(explicitSeries.benchmark?.series[0].close, '100');
 
-    // 3. Bare 'CDI' falls back to economic series when no homonymous instrument exists.
     catalogHasCdi = false;
     const fallbackSeries = await service.execute({
       userId: USER_ID,
@@ -223,7 +220,6 @@ describe('GetPortfolioPerformanceService', () => {
 
     assert.equal(fallbackSeries.benchmark?.name, 'CDI');
 
-    // 4. Chart final point on today matches mark-to-curve quote price from FixedIncomeCurve.
     const expectedQuote = fixedIncomeQuoteWithStatusOf(
       bondSpec,
       'BRL',

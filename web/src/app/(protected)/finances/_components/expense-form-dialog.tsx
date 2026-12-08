@@ -408,7 +408,7 @@ export const ExpenseFormDialog: FC<ExpenseFormDialogProps> = ({
                     <div
                       role="group"
                       aria-labelledby={repeatsTitleId}
-                      className="grid gap-4 border-t p-3 sm:p-4"
+                      className="grid gap-4 border-t p-2.5 sm:p-4"
                     >
                       <RecurrenceFields startName="dueDate" />
                     </div>

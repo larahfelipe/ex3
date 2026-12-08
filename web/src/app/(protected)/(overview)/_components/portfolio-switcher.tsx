@@ -57,7 +57,7 @@ export const PortfolioSwitcher: FC<PortfolioSwitcherProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-2 max-sm:w-full">
+    <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
       <Label
         htmlFor={selectId}
         className="text-sm font-normal text-muted-foreground"
@@ -69,7 +69,7 @@ export const PortfolioSwitcher: FC<PortfolioSwitcherProps> = ({
         id={selectId}
         value={portfolio.id}
         options={options}
-        className="h-(--control-height) w-auto max-w-64 min-w-0 gap-2 max-sm:flex-1"
+        className="h-(--control-height) w-auto min-w-0 gap-2 max-sm:flex-1 sm:max-w-64"
         onValueChange={switchTo}
       />
 

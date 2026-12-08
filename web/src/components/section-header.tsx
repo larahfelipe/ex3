@@ -1,6 +1,7 @@
 import type { FC, ReactNode, Ref } from 'react';
 
 import { CardHeader } from '@/components/ui';
+import { cn } from '@/lib/utils';
 
 type SectionHeaderProps = Record<'id' | 'title', string> &
   Partial<Record<'description', string>> &
@@ -14,19 +15,26 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
   action,
   ref
 }) => (
-  <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-    <div className="min-w-0 space-y-1.5">
+  <CardHeader
+    className={cn(
+      'flex-row flex-wrap justify-between gap-3 space-y-0',
+      description !== undefined ? 'items-start' : 'items-center'
+    )}
+  >
+    <div className="min-w-0 flex-1 space-y-1.5 sm:basis-44">
       <h2
         ref={ref}
         id={id}
         tabIndex={-1}
-        className="rounded-sm text-base font-semibold leading-none tracking-tight ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+        className="rounded-sm text-base leading-snug font-semibold tracking-tight wrap-anywhere ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
       >
         {title}
       </h2>
 
       {description !== undefined && (
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-pretty text-muted-foreground">
+          {description}
+        </p>
       )}
     </div>
 

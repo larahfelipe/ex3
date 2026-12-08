@@ -20,7 +20,6 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
-  METRIC_ROW_CLASS,
   Money,
   Percentage,
   PROMINENT_VALUE_CLASS,
@@ -46,6 +45,12 @@ import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 
 import { CalendarDayText, ExpenseStatusBadge } from './finance-display';
+
+const COLUMN_VISIBILITY = {
+  category: 'max-lg:hidden',
+  dueDate: 'max-md:hidden',
+  status: 'max-sm:hidden'
+} as const;
 
 export const sortStatementsForDisplay = (
   statements: ReadonlyArray<StatementSummary>,
@@ -77,7 +82,7 @@ export const CardLimitHeader: FC<Record<'card', CreditCard>> = ({ card }) => {
   const cardCurrency = card.currency ?? DEFAULT_CURRENCY;
 
   return (
-    <dl className={cn(METRIC_ROW_CLASS, 'border-b pb-4')}>
+    <dl className="grid grid-cols-2 gap-4 border-b pb-4 sm:grid-cols-4">
       <Metric label={t('creditLimit')}>
         <Money value={card.creditLimit} currency={cardCurrency} />
       </Metric>
@@ -123,8 +128,12 @@ export const StatementDetails: FC<Record<'statement', StatementSummary>> = ({
         </span>
       </div>
 
-      <dl className={METRIC_ROW_CLASS}>
-        <Metric label={t('total')} valueClassName={HEADLINE_VALUE_CLASS}>
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <Metric
+          label={t('total')}
+          className="col-span-2 sm:col-span-1"
+          valueClassName={HEADLINE_VALUE_CLASS}
+        >
           <Money value={statement.totalAmount} currency={statement.currency} />
         </Metric>
 
@@ -181,7 +190,7 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
           activeStatement.openItemCount > 0 && (
             <Button
               size="sm"
-              className="gap-1.5"
+              className="gap-1.5 max-sm:w-full"
               onClick={() => onPayStatement(activeStatement)}
             >
               <CheckCircle2 size={16} aria-hidden="true" />
@@ -211,7 +220,7 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
 
         {overview && orderedStatements.length > 0 && (
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               {orderedStatements.map((statement) => {
                 const isCurrent =
                   statement.month ===
@@ -227,18 +236,20 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
                     onClick={() => onSelectMonth(statement.month)}
                     aria-pressed={isCurrent}
                     className={cn(
-                      'flex cursor-pointer flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus',
+                      'flex shrink-0 cursor-pointer flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus',
                       isCurrent
                         ? 'border-primary bg-primary/10'
                         : 'bg-background hover:bg-muted/50'
                     )}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold">{chipMonth}</span>
+                      <span className="font-semibold whitespace-nowrap">
+                        {chipMonth}
+                      </span>
 
                       <span
                         className={cn(
-                          'rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-medium',
+                          'rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap',
                           CARD_STATEMENT_STATUS_TONES[statement.status]
                         )}
                       >
@@ -246,7 +257,7 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
                       </span>
                     </div>
 
-                    <span className="font-medium tabular-nums">
+                    <span className="font-medium whitespace-nowrap tabular-nums">
                       <Money
                         value={statement.totalAmount}
                         currency={statement.currency}
@@ -268,11 +279,17 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
                 <TableRow>
                   <TableHead>{t('columns.description')}</TableHead>
 
-                  <TableHead>{t('columns.category')}</TableHead>
+                  <TableHead className={COLUMN_VISIBILITY.category}>
+                    {t('columns.category')}
+                  </TableHead>
 
-                  <TableHead>{t('columns.dueDate')}</TableHead>
+                  <TableHead className={COLUMN_VISIBILITY.dueDate}>
+                    {t('columns.dueDate')}
+                  </TableHead>
 
-                  <TableHead>{t('columns.status')}</TableHead>
+                  <TableHead className={COLUMN_VISIBILITY.status}>
+                    {t('columns.status')}
+                  </TableHead>
 
                   <TableHead className="text-right">
                     {t('columns.amount')}
@@ -283,28 +300,52 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
               <TableBody>
                 {overview.items.map((item) => (
                   <TableRow key={item.id}>
-                    <TableRowHeader>
-                      <Link
-                        href={billDetailRoute(item.id)}
-                        className="font-medium underline-offset-4 hover:underline"
-                      >
-                        <TruncatedText className="max-w-72 truncate">
-                          {item.description}
-                        </TruncatedText>
-                      </Link>
+                    <TableRowHeader className="py-3">
+                      <div className="flex min-w-0 flex-col items-start gap-0.5">
+                        <Link
+                          href={billDetailRoute(item.id)}
+                          className="max-w-full font-medium underline-offset-4 hover:underline"
+                        >
+                          <TruncatedText className="max-sm:line-clamp-2 max-sm:wrap-anywhere sm:max-w-72 sm:truncate">
+                            {item.description}
+                          </TruncatedText>
+                        </Link>
+
+                        <span className="text-xs text-muted-foreground lg:hidden">
+                          {tCategories(item.category)}
+
+                          <span className="md:hidden">
+                            {' · '}
+
+                            <CalendarDayText day={item.dueDate} />
+                          </span>
+                        </span>
+
+                        <ExpenseStatusBadge
+                          status={item.status}
+                          className="mt-1 sm:hidden"
+                        />
+                      </div>
                     </TableRowHeader>
 
-                    <TableCell>{tCategories(item.category)}</TableCell>
+                    <TableCell className={COLUMN_VISIBILITY.category}>
+                      {tCategories(item.category)}
+                    </TableCell>
 
-                    <TableCell>
+                    <TableCell
+                      className={cn(
+                        'whitespace-nowrap',
+                        COLUMN_VISIBILITY.dueDate
+                      )}
+                    >
                       <CalendarDayText day={item.dueDate} />
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell className={COLUMN_VISIBILITY.status}>
                       <ExpenseStatusBadge status={item.status} />
                     </TableCell>
 
-                    <TableCell className="text-right font-medium tabular-nums">
+                    <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
                       <Money value={item.amount} currency={item.currency} />
                     </TableCell>
                   </TableRow>

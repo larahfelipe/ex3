@@ -90,10 +90,10 @@ const TransactionDetails: FC<
       </DialogHeader>
 
       <DialogBody className="gap-5">
-        <dl className={cn(SUMMARY_PANEL_CLASS, 'sm:grid-cols-2')}>
+        <dl className={cn(SUMMARY_PANEL_CLASS, 'grid-cols-2')}>
           <Metric
             label={t(`form.effect.${type}`)}
-            className="sm:col-span-2"
+            className="col-span-2"
             valueClassName={SUMMARY_VALUE_CLASS}
           >
             {effect === null ? (
@@ -157,7 +157,7 @@ const TransactionDetails: FC<
             {notes !== null && (
               <Metric
                 label={t('fields.notes')}
-                className="sm:col-span-2"
+                className="col-span-2"
                 valueClassName="text-sm font-normal whitespace-pre-line"
               >
                 {notes}

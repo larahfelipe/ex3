@@ -136,7 +136,12 @@ const InstallmentRow: FC<
     <TableRow>
       <TableRowHeader className="py-2.5">
         <div className="flex flex-col items-start gap-0.5">
-          <span className="font-medium whitespace-nowrap">{position}</span>
+          <Link
+            href={billDetailRoute(id)}
+            className="rounded-sm font-medium whitespace-nowrap underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            {position}
+          </Link>
 
           <span className="text-xs text-muted-foreground sm:hidden">
             <CalendarDayText day={dueDate} />
@@ -189,7 +194,7 @@ const InstallmentRow: FC<
             </Button>
           )}
 
-          <Button variant="ghost" size="xs" asChild>
+          <Button variant="ghost" size="xs" asChild className="max-sm:hidden">
             <Link href={billDetailRoute(id)}>
               {t.rich('bill', { position, hidden: srOnly })}
             </Link>

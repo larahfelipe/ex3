@@ -20,7 +20,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input
+  Input,
+  TruncatedText
 } from '@/components/ui';
 import { useReferenceDay } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
@@ -127,9 +128,9 @@ export const IncomeReceiptList: FC<{
             </div>
 
             {receipt.notes && (
-              <p className="truncate text-xs text-muted-foreground">
+              <TruncatedText className="truncate text-xs text-muted-foreground">
                 {receipt.notes}
-              </p>
+              </TruncatedText>
             )}
           </div>
 
@@ -293,7 +294,7 @@ export const IncomeReceiptDialog: FC<{
     <Dialog open onOpenChange={() => !isBusy && onCancel()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="wrap-anywhere">
             {t(canRecord ? 'title' : 'viewTitle', { name: income.description })}
           </DialogTitle>
 
@@ -303,8 +304,8 @@ export const IncomeReceiptDialog: FC<{
         </DialogHeader>
 
         <DialogBody className="space-y-4">
-          <dl className="grid grid-cols-3 gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
-            <Metric label={t('expected')}>
+          <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-3">
+            <Metric label={t('expected')} className="col-span-2 sm:col-span-1">
               <Money value={income.amount} currency={income.currency} />
             </Metric>
 

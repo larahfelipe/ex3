@@ -121,14 +121,14 @@ export const LinkedMetric: FC<LinkedMetricProps> = ({
     )}
   >
     <Card className="h-full transition-colors group-hover:border-primary/40">
-      <CardContent className="space-y-1 p-5">
+      <CardContent className="space-y-1 p-4 sm:p-5">
         <p className="text-sm text-muted-foreground group-hover:text-foreground">
           {label}
         </p>
 
         <p
           className={cn(
-            'text-2xl font-semibold wrap-anywhere',
+            'text-xl font-semibold tabular-nums wrap-break-word sm:text-2xl',
             tone === 'negative' && 'text-negative'
           )}
         >

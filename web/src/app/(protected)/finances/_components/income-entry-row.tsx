@@ -1,12 +1,25 @@
 import type { FC } from 'react';
 
-import { Ban, CheckCircle2, Pencil, ReceiptText, Trash2 } from 'lucide-react';
+import {
+  Ban,
+  CheckCircle2,
+  MoreHorizontal,
+  Pencil,
+  ReceiptText,
+  Trash2
+} from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { IncomeEntry } from '@/app/api/v1/finances';
 import { INCOME_STATUS_TONES } from '@/common/constants';
 import { Money } from '@/components/financial';
 import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   IconButton,
   TableCell,
   TableRow,
@@ -86,8 +99,8 @@ export const IncomeEntryRow: FC<{
     </span>
   );
 
-  const renderActions = (className?: string) => (
-    <div className={cn('flex justify-end gap-0.5', className)}>
+  const renderDesktopActions = () => (
+    <div className="flex justify-end gap-0.5">
       {actions.canReceive && (
         <IconButton
           icon={CheckCircle2}
@@ -129,11 +142,79 @@ export const IncomeEntryRow: FC<{
     </div>
   );
 
+  const renderMobileActions = () => (
+    <div className="mt-1.5 flex items-center justify-end gap-0.5 sm:hidden">
+      {actions.canReceive && (
+        <IconButton
+          icon={CheckCircle2}
+          label={t('entries.receive')}
+          onClick={() => onAction('receive-income', income)}
+        />
+      )}
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('entries.columns.actions')}
+          >
+            <MoreHorizontal size={16} aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent align="end">
+          {actions.canViewReceipts && (
+            <DropdownMenuItem
+              onSelect={() => onAction('receive-income', income)}
+            >
+              <ReceiptText size={16} aria-hidden="true" className="mr-2" />
+
+              {t('entries.receipts')}
+            </DropdownMenuItem>
+          )}
+
+          <DropdownMenuItem onSelect={() => onAction('edit-income', income)}>
+            <Pencil size={16} aria-hidden="true" className="mr-2" />
+
+            {tActions('edit')}
+          </DropdownMenuItem>
+
+          {actions.canCancelOccurrence && (
+            <DropdownMenuItem
+              onSelect={() => onAction('cancel-income', income)}
+            >
+              <Ban size={16} aria-hidden="true" className="mr-2" />
+
+              {t('entries.cancelOccurrence')}
+            </DropdownMenuItem>
+          )}
+
+          {actions.canDelete && (
+            <>
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onSelect={() => onAction('delete-income', income)}
+              >
+                <Trash2 size={16} aria-hidden="true" className="mr-2" />
+
+                {tActions('delete')}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
   return (
     <TableRow>
       <TableRowHeader className="py-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <TruncatedText className="font-medium wrap-anywhere sm:max-w-64 sm:truncate">
+          <TruncatedText className="font-medium wrap-anywhere sm:max-w-44 sm:truncate md:max-w-64">
             {income.description}
           </TruncatedText>
 
@@ -198,11 +279,11 @@ export const IncomeEntryRow: FC<{
           <Money value={income.amount} currency={income.currency} />
         </span>
 
-        {renderActions('mt-1.5 sm:hidden')}
+        {renderMobileActions()}
       </TableCell>
 
       <TableCell className={cn('text-right', INCOME_COLUMN_VISIBILITY.actions)}>
-        {renderActions()}
+        {renderDesktopActions()}
       </TableCell>
     </TableRow>
   );

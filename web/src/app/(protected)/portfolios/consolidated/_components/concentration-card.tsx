@@ -60,7 +60,7 @@ export const ConcentrationCard: FC<
         {!hasMetrics ? (
           <EmptyState message={t('concentrationEmpty')} />
         ) : (
-          <dl className="grid min-w-0 gap-4 sm:grid-cols-3">
+          <dl className="grid min-w-0 gap-4 md:grid-cols-3">
             <Metric
               label={t('largestPosition')}
               valueClassName={PROMINENT_VALUE_CLASS}

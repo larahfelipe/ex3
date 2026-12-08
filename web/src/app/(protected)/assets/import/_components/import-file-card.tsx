@@ -102,7 +102,7 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
           <label
             htmlFor={inputId}
             className={cn(
-              'flex min-h-40 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 px-6 py-8 text-center transition-colors hover:border-primary/50 hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background',
+              'flex min-h-40 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 px-4 py-6 text-center transition-colors hover:border-primary/50 hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background sm:px-6 sm:py-8',
               isDragging && 'border-primary bg-primary/10',
               isReading && 'cursor-progress'
             )}

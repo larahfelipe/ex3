@@ -268,6 +268,17 @@
       --field-height: 2.5rem;
       --control-height: 2.25rem;
     }
+
+    @media (pointer: coarse) {
+      --field-height: 2.75rem;
+      --control-height: 2.75rem;
+    }
+  }
+}
+
+@media (pointer: coarse) and (width < 40rem) and (max-height: 28rem) {
+  [data-mobile-nav] {
+    display: none;
   }
 }
 

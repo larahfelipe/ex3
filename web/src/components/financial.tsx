@@ -33,11 +33,13 @@ type MetricProps = Children &
 
 const NO_VALUE = '-';
 
-export const HEADLINE_VALUE_CLASS = 'text-3xl font-bold';
+export const HEADLINE_VALUE_CLASS =
+  'text-2xl font-bold tracking-tight tabular-nums sm:text-3xl';
 
-export const PROMINENT_VALUE_CLASS = 'text-lg font-semibold';
+export const PROMINENT_VALUE_CLASS = 'text-lg font-semibold tabular-nums';
 
-export const METRIC_ROW_CLASS = 'flex flex-wrap items-start gap-x-10 gap-y-4';
+export const METRIC_ROW_CLASS =
+  'flex flex-wrap items-baseline gap-x-6 gap-y-4 sm:gap-x-10';
 
 export const SIGNED_FORMAT: Intl.NumberFormatOptions = {
   signDisplay: 'exceptZero'
@@ -208,7 +210,12 @@ export const Metric: FC<MetricProps> = ({
         )}
       </LabelTag>
 
-      <ValueTag className={cn('font-medium wrap-anywhere', valueClassName)}>
+      <ValueTag
+        className={cn(
+          'font-medium tabular-nums wrap-break-word',
+          valueClassName
+        )}
+      >
         {children}
       </ValueTag>
     </div>

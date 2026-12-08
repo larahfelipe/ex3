@@ -301,17 +301,17 @@ const PriceMovement: FC<PriceIndicatorsProps> = ({ prices }) => {
 
   return (
     <div className={cn('space-y-4 border-t pt-5', APPEAR_CLASS)}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <fieldset className="min-w-0 lg:col-start-1 lg:row-start-1">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <fieldset className="min-w-0 xl:col-start-1 xl:row-start-1">
           <legend className="mb-3 text-sm text-muted-foreground">
             {t('asset.market.priceChange')}
           </legend>
 
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <div className="flex flex-wrap gap-2">
             {changes.map(({ range, change }) => (
               <label
                 key={range}
-                className="block cursor-pointer space-y-1 rounded-lg border border-transparent bg-muted px-3 py-2 ring-offset-background transition-colors hover:border-input has-checked:border-primary/40 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-disabled:hover:border-transparent"
+                className="block min-w-[5.25rem] flex-1 cursor-pointer space-y-1 rounded-lg border border-transparent bg-muted px-2 py-2 ring-offset-background transition-colors hover:border-input has-checked:border-primary/40 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-disabled:hover:border-transparent sm:px-2.5"
               >
                 <input
                   type="radio"
@@ -327,7 +327,7 @@ const PriceMovement: FC<PriceIndicatorsProps> = ({ prices }) => {
                   {t(`performance.ranges.${range}`)}
                 </span>
 
-                <span className="block font-semibold">
+                <span className="block text-sm font-semibold tabular-nums sm:text-base">
                   <Trend value={change} hasArrow={false} />
                 </span>
               </label>
@@ -345,11 +345,11 @@ const PriceMovement: FC<PriceIndicatorsProps> = ({ prices }) => {
                 ? 'primary'
                 : CHANGE_TONES[signOf(selected.change)]
             }
-            className="lg:col-span-2 lg:row-start-2"
+            className="xl:col-span-2 xl:row-start-2"
           />
         )}
 
-        <div className="lg:col-start-2 lg:row-start-1">
+        <div className="xl:col-start-2 xl:row-start-1">
           <YearRange prices={prices} />
         </div>
       </div>
@@ -453,7 +453,7 @@ const MarketSection: FC<MarketSectionProps> = ({
 
       <PriceHistory query={query} />
 
-      <dl className="grid grid-cols-2 gap-4 border-t pt-5 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 border-t pt-5 md:grid-cols-4">
         <Metric label={t('asset.market.type')}>
           {t(`instrumentTypes.${type}`)}
         </Metric>
@@ -685,7 +685,7 @@ const FixedIncomeSection: FC<
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
         <Metric label={t('remuneration')}>{rateLabel}</Metric>
 
         <Metric label={t('issueDate')}>
@@ -909,7 +909,7 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
             asChild
             variant="link"
             size="sm"
-            className="h-auto gap-1.5 p-0 text-muted-foreground"
+            className="-my-2 h-auto gap-1.5 px-0 py-2 text-muted-foreground sm:my-0 sm:py-0"
           >
             <Link href={APP_ROUTES.Protected.Assets}>
               <ArrowLeft aria-hidden="true" className="size-4" />

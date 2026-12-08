@@ -107,7 +107,7 @@ const ACCOUNT_SECTION: NavigationSection = {
 };
 
 const NAVIGATION_ITEM_CLASS =
-  'group/item relative flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-0.5 rounded-md px-0 py-1 text-[0.6875rem] font-medium text-muted-foreground outline-hidden ring-offset-background transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-safe:active:scale-95 aria-[current=page]:text-foreground sm:py-2 navigation-expanded:flex-row navigation-expanded:justify-start navigation-expanded:gap-3 navigation-expanded:px-3 navigation-expanded:text-sm navigation-expanded:hover:bg-accent navigation-expanded:aria-[current=page]:bg-accent';
+  'group/item relative flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 py-1 text-[0.625rem] tracking-tight font-medium text-muted-foreground outline-hidden ring-offset-background transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-safe:active:scale-95 aria-[current=page]:text-foreground min-[360px]:text-[0.6875rem] min-[360px]:tracking-normal sm:min-w-11 sm:px-0 sm:py-2 navigation-expanded:flex-row navigation-expanded:justify-start navigation-expanded:gap-3 navigation-expanded:px-3 navigation-expanded:text-sm navigation-expanded:hover:bg-accent navigation-expanded:aria-[current=page]:bg-accent';
 
 const NAVIGATION_ICON_CLASS =
   'flex h-7 w-12 shrink-0 items-center justify-center rounded-full transition-colors group-hover/item:bg-accent group-aria-[current=page]/item:bg-primary/15 group-aria-[current=page]/item:text-primary navigation-expanded:h-auto navigation-expanded:w-auto navigation-expanded:bg-transparent navigation-expanded:group-hover/item:bg-transparent navigation-expanded:group-aria-[current=page]/item:bg-transparent';
@@ -142,8 +142,9 @@ const CountBadge: FC<CountBadgeProps> = ({ count, tone, className }) =>
     </span>
   );
 
-const NAVIGATION_BADGE_CLASS =
-  '-top-1 right-1.5 navigation-expanded:-top-2 navigation-expanded:-right-2.5';
+const NAVIGATION_BADGE_CLASS = '-top-1 right-1.5 navigation-expanded:hidden';
+
+const EXPANDED_BADGE_CLASS = 'static ml-auto hidden navigation-expanded:flex';
 
 const NavigationLink: FC<NavigationLinkProps> = ({
   name,
@@ -181,7 +182,7 @@ const NavigationLink: FC<NavigationLinkProps> = ({
         />
       </span>
 
-      <span className="flex max-w-full min-w-0 flex-col items-center navigation-expanded:items-start">
+      <span className="flex max-w-full min-w-0 flex-col items-center navigation-expanded:flex-1 navigation-expanded:items-start">
         <TruncatedText className="max-w-full truncate">
           {t(name)}
 
@@ -198,6 +199,12 @@ const NavigationLink: FC<NavigationLinkProps> = ({
           </TruncatedText>
         )}
       </span>
+
+      <CountBadge
+        count={alertCount ?? 0}
+        tone="negative"
+        className={EXPANDED_BADGE_CLASS}
+      />
     </Link>
   );
 };
@@ -233,8 +240,9 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
   return (
     <nav
       aria-label={t('main')}
+      data-mobile-nav=""
       data-navigation-state={navigationState}
-      className="fixed inset-x-0 bottom-0 z-40 flex h-(--navigation-bar) border-t bg-surface px-1 sm:sticky sm:inset-auto sm:top-0 sm:h-dvh sm:w-(--navigation-rail) sm:shrink-0 sm:self-start sm:border-t-0 sm:border-r sm:px-0 sm:transition-colors lg:has-[>button:hover]:border-input navigation-expanded:w-(--navigation-sidebar)"
+      className="fixed inset-x-0 bottom-0 z-40 flex min-h-(--navigation-bar) border-t bg-surface/95 px-1 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md supports-backdrop-filter:bg-surface/85 sm:sticky sm:inset-auto sm:top-0 sm:h-dvh sm:w-(--navigation-rail) sm:shrink-0 sm:self-start sm:border-t-0 sm:border-r sm:bg-surface sm:px-0 sm:pb-0 sm:backdrop-blur-none sm:transition-colors lg:has-[>button:hover]:border-input navigation-expanded:w-(--navigation-sidebar)"
     >
       <Tooltip>
         <TooltipTrigger asChild>
@@ -275,9 +283,9 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
           </Tooltip>
         </div>
 
-        <ul className="flex flex-3 sm:mt-6 sm:flex-none sm:flex-col sm:gap-1">
+        <ul className="flex min-w-0 flex-3 sm:mt-6 sm:flex-none sm:flex-col sm:gap-1">
           {PORTFOLIO_SECTIONS.map((section) => (
-            <li key={section.path} className="flex flex-1">
+            <li key={section.path} className="flex min-w-0 flex-1">
               <NavigationLink
                 {...section}
                 isActive={isCurrentPath(pathname, section.path)}
@@ -286,8 +294,8 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
           ))}
         </ul>
 
-        <ul className="flex flex-1 sm:mt-3 sm:flex-none sm:flex-col sm:gap-1 sm:border-t sm:pt-3">
-          <li className="flex flex-1">
+        <ul className="flex min-w-0 flex-2 sm:mt-3 sm:flex-none sm:flex-col sm:gap-1 sm:border-t sm:pt-3">
+          <li className="flex min-w-0 flex-1">
             <NavigationLink
               {...FINANCE_SECTION}
               alertCount={financeAlerts?.overdue.count}
@@ -295,7 +303,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
             />
           </li>
 
-          <li className="flex flex-1 max-sm:hidden">
+          <li className="flex min-w-0 flex-1">
             <NavigationLink
               {...NET_WORTH_SECTION}
               isActive={isCurrentPath(pathname, NET_WORTH_SECTION.path)}
@@ -303,8 +311,8 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
           </li>
         </ul>
 
-        <ul className="flex flex-1 sm:mt-auto sm:flex-none sm:flex-col sm:gap-1 sm:border-t sm:pt-3">
-          <li className="flex flex-1 max-sm:hidden">
+        <ul className="hidden sm:mt-auto sm:flex sm:flex-none sm:flex-col sm:gap-1 sm:border-t sm:pt-3">
+          <li className="flex min-w-0 flex-1">
             <button
               type="button"
               onClick={openCommandPalette}
@@ -314,7 +322,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
                 <Search size={18} />
               </span>
 
-              <span className="flex max-w-full min-w-0 flex-1 items-center justify-between gap-2">
+              <span className="flex max-w-full min-w-0 items-center justify-between gap-2 navigation-expanded:flex-1">
                 <TruncatedText className="max-w-full truncate">
                   {tPalette('trigger')}
                 </TruncatedText>
@@ -326,7 +334,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
             </button>
           </li>
 
-          <li className="flex flex-1 max-sm:hidden">
+          <li className="flex min-w-0 flex-1">
             <button
               type="button"
               aria-pressed={isPrivate}
@@ -343,7 +351,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
             </button>
           </li>
 
-          <li className="flex flex-1 max-sm:hidden">
+          <li className="flex min-w-0 flex-1">
             <NotificationsPopover
               side="right"
               align="end"
@@ -371,19 +379,25 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
                     />
                   </span>
 
-                  <TruncatedText className="max-w-full truncate">
+                  <TruncatedText className="max-w-full truncate navigation-expanded:flex-1 navigation-expanded:text-left">
                     {tNotifications('label')}
 
                     <span className="sr-only">
                       {tNotifications('unreadCount', { count: unreadCount })}
                     </span>
                   </TruncatedText>
+
+                  <CountBadge
+                    count={unreadCount}
+                    tone="primary"
+                    className={EXPANDED_BADGE_CLASS}
+                  />
                 </button>
               )}
             />
           </li>
 
-          <li className="flex flex-1">
+          <li className="flex min-w-0 flex-1">
             <NavigationLink
               {...ACCOUNT_SECTION}
               detail={user?.name ?? undefined}
@@ -391,7 +405,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
             />
           </li>
 
-          <li className="flex flex-1 max-sm:hidden">
+          <li className="flex min-w-0 flex-1">
             <ThemeSelect
               side="right"
               align="end"
@@ -422,9 +436,12 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
                     </span>
 
                     <span className="flex max-w-full min-w-0 flex-col items-center navigation-expanded:items-start">
-                      <span aria-hidden="true" className="max-w-full truncate">
+                      <TruncatedText
+                        aria-hidden="true"
+                        className="max-w-full truncate"
+                      >
                         {tTheme('label')}
-                      </span>
+                      </TruncatedText>
 
                       <span className="sr-only max-w-full text-xs font-normal text-muted-foreground navigation-expanded:not-sr-only">
                         <span className="block truncate">
@@ -438,7 +455,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
             />
           </li>
 
-          <li className="flex flex-1 max-sm:hidden">
+          <li className="flex min-w-0 flex-1">
             <LanguageSelect
               side="right"
               align="end"
@@ -466,9 +483,12 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
                   </span>
 
                   <span className="flex max-w-full min-w-0 flex-col items-center navigation-expanded:items-start">
-                    <span aria-hidden="true" className="max-w-full truncate">
+                    <TruncatedText
+                      aria-hidden="true"
+                      className="max-w-full truncate"
+                    >
                       {tLanguage('label')}
-                    </span>
+                    </TruncatedText>
 
                     <span
                       lang={locale}
@@ -484,7 +504,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
             />
           </li>
 
-          <li className="flex flex-1 max-sm:hidden">
+          <li className="flex min-w-0 flex-1">
             <button
               type="button"
               aria-disabled={isSigningOut}
@@ -522,6 +542,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
 };
 
 export const NavigationHeader: FC = () => {
+  const pathname = usePathname() ?? '';
   const t = useTranslations('navigation');
   const tNotifications = useTranslations('notifications');
   const tPrivacy = useTranslations('common.privacy');
@@ -529,9 +550,10 @@ export const NavigationHeader: FC = () => {
 
   const { isPrivate, togglePrivacy } = usePrivacy();
   const { mutate: signOut, isPending: isSigningOut } = useSignOut();
+  const isAccountActive = isCurrentPath(pathname, ACCOUNT_SECTION.path);
 
   return (
-    <header className="flex h-(--navigation-header) items-center justify-between gap-2 border-b bg-background px-2 sm:hidden">
+    <header className="sticky top-0 z-30 flex min-h-(--navigation-header) items-center justify-between gap-2 border-b bg-background/95 px-2 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md supports-backdrop-filter:bg-background/80 sm:hidden">
       <Link
         href={APP_ROUTES.Protected.Overview}
         aria-label={t('brand', { title: APP_TITLE })}
@@ -540,7 +562,7 @@ export const NavigationHeader: FC = () => {
         <Wordmark />
       </Link>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5">
         <button
           type="button"
           className={HEADER_ACTION_CLASS}
@@ -567,6 +589,19 @@ export const NavigationHeader: FC = () => {
             {isPrivate ? tPrivacy('show') : tPrivacy('hide')}
           </span>
         </button>
+
+        <Link
+          href={ACCOUNT_SECTION.path}
+          aria-current={isAccountActive ? 'page' : undefined}
+          className={cn(
+            HEADER_ACTION_CLASS,
+            isAccountActive && 'bg-primary/15 text-primary'
+          )}
+        >
+          <CircleUserRound aria-hidden="true" size={20} />
+
+          <span className="sr-only">{t('account')}</span>
+        </Link>
 
         <NotificationsPopover
           side="bottom"

@@ -195,11 +195,15 @@ export const AmountKindChoice: FC = () => {
       legend={t('amountKind')}
       hint={t(`amountKindHints.${amountKind}`)}
     >
-      <SegmentedControl className="grid min-h-(--field-height) grid-cols-2">
+      <SegmentedControl
+        isFullWidthBelowSm
+        className="grid min-h-(--field-height) grid-cols-2"
+      >
         {AMOUNT_KINDS.map((kind) => (
           <SegmentedControlItem
             key={kind}
             value={kind}
+            className="[&>span]:px-1.5 sm:[&>span]:px-3"
             {...register('amountKind')}
           >
             {t(`amountKinds.${kind}`)}
@@ -218,13 +222,17 @@ export const EndChoice: FC<Record<'earliestEnd', string>> = ({
   const endMode = useWatch({ control, name: 'endMode' });
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <>
       <ChoiceField legend={t('ends')}>
-        <SegmentedControl className="grid min-h-(--field-height) grid-cols-2">
+        <SegmentedControl
+          isFullWidthBelowSm
+          className="grid min-h-(--field-height) grid-cols-2"
+        >
           {END_MODES.map((mode) => (
             <SegmentedControlItem
               key={mode}
               value={mode}
+              className="[&>span]:px-1.5 sm:[&>span]:px-3"
               {...register('endMode')}
             >
               {t(`endModes.${mode}`)}
@@ -241,7 +249,7 @@ export const EndChoice: FC<Record<'earliestEnd', string>> = ({
           min={earliestEnd}
         />
       )}
-    </div>
+    </>
   );
 };
 
@@ -252,11 +260,15 @@ const FrequencyChoice: FC = () => {
 
   return (
     <ChoiceField legend={t('frequency')} hint={t('frequencyHint')}>
-      <SegmentedControl className="grid min-h-(--field-height) grid-cols-3">
+      <SegmentedControl
+        isFullWidthBelowSm
+        className="grid min-h-(--field-height) grid-cols-3"
+      >
         {RECURRENCE_FREQUENCIES.map((frequency) => (
           <SegmentedControlItem
             key={frequency}
             value={frequency}
+            className="[&>span]:px-1.5 sm:[&>span]:px-3"
             {...register('frequency')}
           >
             {tFinances(`frequencies.${frequency}`)}
@@ -272,7 +284,11 @@ const StartedEndChoice: FC<StartFieldProps> = ({ startName }) => {
   const startDate = useWatch({ control, name: startName });
   const today = useReferenceDay();
 
-  return <EndChoice earliestEnd={earliestEndOf(today, startDate)} />;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <EndChoice earliestEnd={earliestEndOf(today, startDate)} />
+    </div>
+  );
 };
 
 export const RecurrenceFields: FC<StartFieldProps> = ({ startName }) => (

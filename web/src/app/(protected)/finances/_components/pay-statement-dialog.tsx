@@ -219,7 +219,9 @@ export const PayStatementDialog: FC<{
     <Dialog open onOpenChange={() => !isSaving && onCancel()}>
       <DialogContent hasUnsavedChanges={formState.isDirty}>
         <DialogHeader>
-          <DialogTitle>{t('title', { card: card.name })}</DialogTitle>
+          <DialogTitle className="wrap-anywhere">
+            {t('title', { card: card.name })}
+          </DialogTitle>
 
           <DialogDescription>
             {t('description', {

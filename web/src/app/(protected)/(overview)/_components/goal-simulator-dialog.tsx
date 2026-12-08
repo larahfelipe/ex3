@@ -136,7 +136,9 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('title', { name: goal.name })}</DialogTitle>
+          <DialogTitle className="wrap-anywhere">
+            {t('title', { name: goal.name })}
+          </DialogTitle>
 
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
@@ -218,8 +220,11 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
                   </p>
 
                   {result.achievable && (
-                    <dl className="grid gap-3 border-t pt-3 sm:grid-cols-3">
-                      <Metric label={t('projectedAmount')}>
+                    <dl className="grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-3">
+                      <Metric
+                        label={t('projectedAmount')}
+                        className="col-span-2 sm:col-span-1"
+                      >
                         <Money
                           value={result.projectedAmount}
                           currency={goal.currency}

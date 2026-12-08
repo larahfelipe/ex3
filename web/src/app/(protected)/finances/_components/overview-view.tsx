@@ -41,6 +41,7 @@ import {
 import { useFormat } from '@/i18n/format';
 import { daySpanOfCalendarMonth, shiftCalendarDay } from '@/lib/dates';
 import { isNonzeroDecimal } from '@/lib/decimal';
+import { cn } from '@/lib/utils';
 
 import { CreditCardsDialog } from './credit-card-dialogs';
 import { CardLabel } from './credit-card-display';
@@ -68,6 +69,9 @@ import { ReminderSettingsDialog } from './reminder-settings-dialog';
 type Summary = GetFinanceSummaryResponseData;
 
 const [SCHEDULED_COLOR, PAID_COLOR, RECURRING_COLOR] = FINANCE_SERIES_COLORS;
+
+const SECTION_LINK_CLASS =
+  '-my-2.5 min-h-11 px-1 sm:my-0 sm:h-auto sm:min-h-0 sm:p-0';
 
 const remindsUpcoming = (reminders: FinanceSettings) =>
   reminders.remindUpcomingBills || reminders.remindUpcomingInstallments;
@@ -123,11 +127,11 @@ const MonthMetrics: FC<Record<'summary', Summary>> = ({ summary }) => {
   const filters = { currency };
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       <LinkedMetric
         label={t('outstanding')}
         href={billsRouteFor({ ...filters, status: 'OPEN' })}
-        className="sm:col-span-2 xl:col-span-1"
+        className="sm:col-span-2 2xl:col-span-1"
         detail={
           outstanding.count === 0
             ? t('nothingOwed')
@@ -247,7 +251,12 @@ const UpcomingBills: FC<Record<'summary', Summary>> = ({ summary }) => {
           id="finance-upcoming"
           title={t('title')}
           action={
-            <Button asChild variant="link" size="sm" className="h-auto p-0">
+            <Button
+              asChild
+              variant="link"
+              size="sm"
+              className={SECTION_LINK_CLASS}
+            >
               <Link
                 href={billsRouteFor({
                   currency: summary.currency,
@@ -314,7 +323,7 @@ const CreditCardsSummary: FC<Record<'onManage', VoidFunction>> = ({
           <Button
             variant="link"
             size="sm"
-            className="h-auto p-0"
+            className={SECTION_LINK_CLASS}
             onClick={onManage}
           >
             {cards?.length === 0 ? t('add') : t('manage')}
@@ -383,7 +392,12 @@ const CommitmentSummaries: FC<
           id="finance-installments"
           title={t('installments.title')}
           action={
-            <Button asChild variant="link" size="sm" className="h-auto p-0">
+            <Button
+              asChild
+              variant="link"
+              size="sm"
+              className={SECTION_LINK_CLASS}
+            >
               <Link href={APP_ROUTES.Protected.FinanceInstallments}>
                 {t('installments.link')}
               </Link>
@@ -412,7 +426,12 @@ const CommitmentSummaries: FC<
           id="finance-recurring"
           title={t('recurring.title')}
           action={
-            <Button asChild variant="link" size="sm" className="h-auto p-0">
+            <Button
+              asChild
+              variant="link"
+              size="sm"
+              className={SECTION_LINK_CLASS}
+            >
               <Link href={APP_ROUTES.Protected.FinanceRecurring}>
                 {t('recurring.link')}
               </Link>
@@ -468,7 +487,7 @@ const CommitmentSummaries: FC<
             <Button
               variant="link"
               size="sm"
-              className="h-auto p-0"
+              className={SECTION_LINK_CLASS}
               onClick={onEditReminders}
             >
               {t('reminders.change')}
@@ -530,7 +549,12 @@ const CashFlowAndBudgetsHighlights: FC<
   if (!hasCashFlow && !hasBudgets) return null;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div
+      className={cn(
+        'grid gap-4',
+        hasCashFlow && hasBudgets && 'sm:grid-cols-2'
+      )}
+    >
       {hasCashFlow && currentCashFlow && (
         <LinkedMetric
           label={t('monthlyBalance')}
@@ -626,7 +650,12 @@ const SummaryContent: FC<
   return (
     <div className="space-y-6">
       {(showsOverdue || dueSoon.count > 0) && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div
+          className={cn(
+            'grid gap-3',
+            showsOverdue && dueSoon.count > 0 && 'sm:grid-cols-2'
+          )}
+        >
           {showsOverdue && (
             <AlertTotals
               tone="negative"
@@ -791,11 +820,12 @@ export const OverviewView: FC = () => {
         }
         isPending={summary === undefined && !summaryQuery.isError}
         action={
-          <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          <div className="flex items-center gap-2 max-sm:w-full">
             {summary !== undefined && (
               <CurrencyPicker
                 value={summary.currency}
                 currencies={summary.currencies}
+                hideLabel
                 onChange={setCurrency}
               />
             )}

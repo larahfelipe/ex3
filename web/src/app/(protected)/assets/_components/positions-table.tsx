@@ -435,7 +435,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
           );
         })}
 
-        <TableHead className="w-10">
+        <TableHead className="w-10 pr-0 pl-1 sm:px-2">
           <span className="sr-only">{t('positions.actions')}</span>
         </TableHead>
       </TableRow>
@@ -448,20 +448,15 @@ export const PositionsTable: FC<PositionsTableProps> = ({
         <SectionHeader
           id={headingId}
           title={t('positions.title')}
-          action={
-            <RefreshPortfolioButton
-              portfolio={portfolio}
-              className="max-sm:w-full"
-            />
-          }
+          action={<RefreshPortfolioButton portfolio={portfolio} />}
         />
 
         <CardContent className="space-y-4">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
             <div
               role="search"
               aria-label={t('positions.filter')}
-              className="flex flex-col gap-2 sm:flex-row sm:items-center"
+              className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
             >
               <Label htmlFor={searchId} className="sr-only">
                 {t('positions.search')}
@@ -475,7 +470,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                 maxLength={SEARCH_MAX_LENGTH}
                 value={searchInput}
                 onChange={({ target }) => setSearchInput(target.value)}
-                className="h-(--control-height) sm:w-64"
+                className="h-(--control-height) sm:w-56 xl:w-64"
                 leftElement={
                   <Search
                     aria-hidden="true"
@@ -485,7 +480,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                 }
               />
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-1 min-[420px]:max-sm:grid-cols-2">
                 <Label htmlFor={typeId} className="sr-only">
                   {t('positions.type')}
                 </Label>
@@ -501,7 +496,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                   <SelectTrigger
                     id={typeId}
                     className={cn(
-                      'h-(--control-height) w-auto gap-2',
+                      'h-(--control-height) w-auto min-w-0 gap-2 max-sm:w-full',
                       listing.type !== undefined && ACTIVE_FILTER_CLASS
                     )}
                   >
@@ -538,7 +533,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                   <SelectTrigger
                     id={statusId}
                     className={cn(
-                      'h-(--control-height) w-auto gap-2',
+                      'h-(--control-height) w-auto min-w-0 gap-2 max-sm:w-full',
                       listing.status !== undefined && ACTIVE_FILTER_CLASS
                     )}
                   >
@@ -562,7 +557,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="gap-1.5 text-muted-foreground"
+                    className="gap-1.5 text-muted-foreground max-sm:col-span-2 max-sm:w-full"
                     onClick={clearRefinements}
                   >
                     <X aria-hidden="true" className="size-4" />
@@ -595,13 +590,18 @@ export const PositionsTable: FC<PositionsTableProps> = ({
               >
                 <SelectTrigger
                   id={sortId}
-                  className="h-(--control-height) w-auto gap-1.5 max-sm:flex-1"
+                  className="h-(--control-height) w-auto min-w-0 gap-2 max-sm:flex-1"
                 >
-                  <span aria-hidden="true" className="text-muted-foreground">
-                    {t('positions.sortBy')}
-                  </span>
+                  <span className="min-w-0 text-left">
+                    <span
+                      aria-hidden="true"
+                      className="mr-1.5 text-muted-foreground"
+                    >
+                      {t('positions.sortBy')}
+                    </span>
 
-                  <SelectValue />
+                    <SelectValue />
+                  </span>
                 </SelectTrigger>
 
                 <SelectContent>
@@ -856,7 +856,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                         />
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell className="pr-0 pl-1 text-right sm:px-2">
                         <DropdownMenu>
                           <Tooltip>
                             <TooltipTrigger asChild>

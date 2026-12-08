@@ -144,7 +144,7 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
                         <div className="flex min-w-0 flex-col">
                           <span className="font-medium">{symbol}</span>
 
-                          <span className="text-xs text-muted-foreground">
+                          <span className="line-clamp-1 text-xs text-muted-foreground">
                             {name}
                           </span>
 
@@ -156,11 +156,11 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
                         </div>
                       </TableRowHeader>
 
-                      <TableCell className="text-right font-medium">
+                      <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
                         <Money value={contribution} currency={baseCurrency} />
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell className="text-right whitespace-nowrap tabular-nums">
                         <Percentage value={allocationAfter} />
                       </TableCell>
                     </TableRow>
@@ -184,11 +184,11 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
                       </div>
                     </TableRowHeader>
 
-                    <TableCell className="text-right font-medium">
+                    <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
                       <Money value={contribution} currency={baseCurrency} />
                     </TableCell>
 
-                    <TableCell className="text-right">
+                    <TableCell className="text-right whitespace-nowrap tabular-nums">
                       <Percentage value={allocationAfter} />
                     </TableCell>
                   </TableRow>
@@ -283,7 +283,7 @@ export const ContributionSplitDialog: FC<ContributionSplitDialogProps> = ({
 
         <DialogBody>
           {hasClassTargets && hasAssetTargets && (
-            <fieldset className="mb-4">
+            <fieldset>
               <legend className="sr-only">{t('scopeLabel')}</legend>
 
               <SegmentedControl className="grid w-full grid-cols-2">

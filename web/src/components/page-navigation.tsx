@@ -44,14 +44,20 @@ export const PageNavigation: FC<PageNavigationProps> = ({
   const t = useTranslations('common.pagination');
 
   return (
-    <nav aria-label={label} className="flex items-center justify-between gap-3">
-      <span aria-live="polite" className="text-sm text-muted-foreground">
+    <nav
+      aria-label={label}
+      className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:w-auto"
+    >
+      <span
+        aria-live="polite"
+        className="min-w-0 text-sm text-muted-foreground tabular-nums"
+      >
         {detail === undefined
           ? t('position', { page, totalPages })
           : t('positionWithDetail', { page, totalPages, detail })}
       </span>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         <PageStepButton
           icon={ChevronLeft}
           label={t('previous')}

@@ -178,7 +178,9 @@ export const SearchableSelect = ({
           className={cn(SELECT_TRIGGER_CLASS, 'text-left', className)}
           onKeyDown={openFromKey}
         >
-          <span>{selected?.label ?? placeholder}</span>
+          <span className="min-w-0 truncate">
+            {selected?.label ?? placeholder}
+          </span>
 
           <ChevronsUpDown aria-hidden className="size-4 shrink-0 opacity-50" />
         </button>
@@ -188,11 +190,16 @@ export const SearchableSelect = ({
 
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) min-w-56 p-0"
+        className="w-(--radix-popover-trigger-width) min-w-56 max-w-[calc(100vw-1rem)] p-0"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          searchRef.current?.focus();
-          searchRef.current?.setSelectionRange(query.length, query.length);
+          if (
+            query.length > 0 ||
+            !window.matchMedia('(pointer: coarse)').matches
+          ) {
+            searchRef.current?.focus();
+            searchRef.current?.setSelectionRange(query.length, query.length);
+          }
           moveTo(activeIndex);
         }}
       >
@@ -217,7 +224,7 @@ export const SearchableSelect = ({
             spellCheck={false}
             placeholder={t('search')}
             value={query}
-            className="h-(--control-height) w-full min-w-0 bg-transparent text-base outline-hidden placeholder:text-muted-foreground md:text-sm"
+            className="h-(--control-height) w-full min-w-0 bg-transparent text-base outline-hidden placeholder:text-muted-foreground sm:text-sm"
             onChange={({ target }) => search(target.value)}
             onKeyDown={navigate}
           />
@@ -226,7 +233,7 @@ export const SearchableSelect = ({
         <div
           id={listId}
           role="listbox"
-          className="popover-list max-h-[min(16rem,calc(var(--radix-popover-content-available-height)-3rem))] overflow-y-auto p-1"
+          className="popover-list max-h-[max(6rem,min(16rem,calc(var(--radix-popover-content-available-height)-3rem)))] overflow-y-auto p-1"
         >
           {matches.map((option, index) => (
             // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- focus stays in the search box, which takes the keys and names the active option through aria-activedescendant, as the APG combobox does

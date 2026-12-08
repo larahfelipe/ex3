@@ -167,7 +167,7 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
     <div className="space-y-6">
       {result === null ? (
         <>
-          <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+          <div className="grid min-w-0 gap-6 xl:grid-cols-[3fr_2fr]">
             <ImportFileCard
               isReading={isPlanning && preview === null}
               file={file}

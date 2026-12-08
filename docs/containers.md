@@ -104,8 +104,7 @@ docker compose up --build
 
 The root `.env` is read by Compose only. In the container, the backend receives
 `NODE_ENV`, `PORT`, `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`,
-`API_PROXY_SECRET`, `YAHOO_FINANCE_API_KEY`, `BRAPI_API_KEY` and
-`TURNSTILE_SECRET_KEY` from
+`API_PROXY_SECRET`, `YAHOO_FINANCE_API_KEY` and `TURNSTILE_SECRET_KEY` from
 `compose.yaml`, and the web receives `API_URL`, the same `API_PROXY_SECRET` and
 `TURNSTILE_SITE_KEY`. Because `dotenv` does not
 overwrite an already defined variable, these values win over a `backend/.env`

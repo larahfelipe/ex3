@@ -138,7 +138,7 @@ const PlanRow: FC<
   } = plan;
 
   return (
-    <li className="relative grid gap-x-6 gap-y-3 py-3 sm:col-span-3 sm:grid-cols-subgrid sm:items-center">
+    <li className="relative grid gap-x-6 gap-y-3 py-3 md:col-span-3 md:grid-cols-subgrid md:items-center">
       <div className="flex min-w-0 flex-col items-start gap-0.5">
         <RowLink href={href} scroll={false}>
           {description}
@@ -162,9 +162,9 @@ const PlanRow: FC<
 
       <InstallmentProgress paid={paidInstallments} count={installmentCount} />
 
-      <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
-        <div className="flex flex-col whitespace-nowrap sm:items-end">
-          <span className="font-medium tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-end md:gap-1">
+        <div className="flex flex-col md:items-end">
+          <span className="font-medium whitespace-nowrap tabular-nums">
             <Money value={outstandingAmount} currency={currency} />
           </span>
 
@@ -316,7 +316,7 @@ export const InstallmentsView: FC = () => {
                   {SKELETON_ROWS.map((row) => (
                     <div
                       key={row}
-                      className="grid gap-x-6 gap-y-3 py-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-center"
+                      className="grid gap-x-6 gap-y-3 py-3 md:grid-cols-[minmax(0,1fr)_10rem_auto] md:items-center"
                     >
                       <div className="space-y-2">
                         <Skeleton className="h-4 w-44" />
@@ -376,7 +376,7 @@ export const InstallmentsView: FC = () => {
               <ul
                 aria-label={t('list')}
                 className={cn(
-                  'divide-y transition-opacity sm:grid sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:gap-x-6',
+                  'divide-y transition-opacity md:grid md:grid-cols-[minmax(0,1fr)_10rem_auto] md:gap-x-6',
                   isPlaceholderData && 'opacity-60'
                 )}
               >
@@ -392,7 +392,7 @@ export const InstallmentsView: FC = () => {
             )}
 
             {data !== undefined && data.total > 0 && (
-              <div className="flex justify-end">
+              <div className="sm:flex sm:justify-end">
                 <PageNavigation
                   label={t('pages')}
                   page={data.page}

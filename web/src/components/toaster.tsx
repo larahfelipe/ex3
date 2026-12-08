@@ -18,14 +18,16 @@ const FOCUS_RING_CLASSES =
   'focus-visible:outline-hidden! focus-visible:ring-2! focus-visible:ring-focus!';
 
 const ACTION_BUTTON_CLASSES =
-  'col-start-2! m-0! h-8! justify-self-start! rounded-md! bg-secondary! px-2.5! text-sm! font-medium! text-secondary-foreground! hover:bg-secondary/80!';
+  'col-start-2! m-0! h-10! sm:h-8! justify-self-start! rounded-md! bg-secondary! px-3! sm:px-2.5! text-sm! font-medium! text-secondary-foreground! hover:bg-secondary/80!';
 
-const CLOSE_BUTTON_CLASSES = 'size-6!';
+const CLOSE_BUTTON_CLASSES = 'size-8! sm:size-6!';
 
 const PHONE_LAYOUT_QUERY = '(width < 40rem)';
 
-const TOP_OFFSET = {
-  top: 'calc(env(safe-area-inset-top) + var(--navigation-header) + 0.5rem)'
+const DESKTOP_OFFSET = { bottom: '1rem', right: '1rem' };
+
+const MOBILE_OFFSET = {
+  top: 'calc(env(safe-area-inset-top, 0px) + var(--navigation-header) + 0.5rem)'
 };
 
 const subscribeToPhoneLayout = (onChange: VoidFunction) => {
@@ -74,8 +76,8 @@ export function Toaster() {
     <Sonner
       ref={toasterRef}
       position={isPhone ? 'top-center' : 'bottom-right'}
-      offset={TOP_OFFSET}
-      mobileOffset={TOP_OFFSET}
+      offset={DESKTOP_OFFSET}
+      mobileOffset={MOBILE_OFFSET}
       theme={resolvedTheme}
       closeButton
       containerAriaLabel={t('region')}

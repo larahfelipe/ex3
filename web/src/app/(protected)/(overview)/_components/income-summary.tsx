@@ -52,7 +52,7 @@ const CurrencyIncomeSummary: FC<CurrencyIncomeSummaryProps> = ({
       )}
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <dl className="grid grid-cols-2 content-start gap-4 md:grid-cols-1">
+        <dl className="grid grid-cols-1 content-start gap-4 min-[380px]:grid-cols-2 md:grid-cols-1">
           <Metric
             label={t('trailingTotal')}
             info={t('trailingExplanation', { since })}
@@ -75,9 +75,17 @@ const CurrencyIncomeSummary: FC<CurrencyIncomeSummaryProps> = ({
             <TableRow>
               <TableHead>{t('type')}</TableHead>
 
-              <TableHead className="text-right">{t('trailingTotal')}</TableHead>
+              <TableHead className="text-right">
+                <span>{t('trailingTotal')}</span>
 
-              <TableHead className="text-right">{t('total')}</TableHead>
+                <span className="block text-xs font-normal sm:hidden">
+                  {t('total')}
+                </span>
+              </TableHead>
+
+              <TableHead className="text-right max-sm:hidden">
+                {t('total')}
+              </TableHead>
             </TableRow>
           </TableHeader>
 
@@ -87,10 +95,21 @@ const CurrencyIncomeSummary: FC<CurrencyIncomeSummaryProps> = ({
                 <TableRowHeader>{tTypes(typeIncome.type)}</TableRowHeader>
 
                 <TableCell className="text-right whitespace-nowrap tabular-nums">
-                  <Money value={typeIncome.trailingTotal} currency={currency} />
+                  <div className="flex flex-col items-end gap-0.5">
+                    <span>
+                      <Money
+                        value={typeIncome.trailingTotal}
+                        currency={currency}
+                      />
+                    </span>
+
+                    <span className="text-xs text-muted-foreground sm:hidden">
+                      <Money value={typeIncome.total} currency={currency} />
+                    </span>
+                  </div>
                 </TableCell>
 
-                <TableCell className="text-right whitespace-nowrap tabular-nums">
+                <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                   <Money value={typeIncome.total} currency={currency} />
                 </TableCell>
               </TableRow>

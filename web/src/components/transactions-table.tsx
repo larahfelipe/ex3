@@ -96,9 +96,13 @@ export const TransactionsTable: FC<TransactionsTableProps> = ({
           <TableRow>
             <TableHead>{t('fields.date')}</TableHead>
 
-            <TableHead>{t('fields.type')}</TableHead>
+            <TableHead className="max-sm:hidden">{t('fields.type')}</TableHead>
 
-            {hasAssetColumn && <TableHead>{t('fields.asset')}</TableHead>}
+            {hasAssetColumn && (
+              <TableHead className="max-sm:hidden">
+                {t('fields.asset')}
+              </TableHead>
+            )}
 
             <TableHead className="text-right max-sm:hidden">
               {t('fields.quantity')}
@@ -108,7 +112,7 @@ export const TransactionsTable: FC<TransactionsTableProps> = ({
               {t('fields.unitPrice')}
             </TableHead>
 
-            <TableHead>
+            <TableHead className="text-right">
               <span className="sr-only">{t('table.details')}</span>
             </TableHead>
           </TableRow>
@@ -126,22 +130,75 @@ export const TransactionsTable: FC<TransactionsTableProps> = ({
             return (
               <TableRow key={transaction.id}>
                 <TableRowHeader className="sm:whitespace-nowrap">
-                  <time dateTime={transaction.executedAt}>
+                  <span className="sm:hidden">
+                    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      {hasAssetColumn && (
+                        <span className="font-semibold">
+                          {transaction.symbol}
+                        </span>
+                      )}
+
+                      <span
+                        className={
+                          hasAssetColumn
+                            ? `text-xs font-medium ${TRANSACTION_TYPE_TONES[transaction.type]}`
+                            : `font-medium ${TRANSACTION_TYPE_TONES[transaction.type]}`
+                        }
+                      >
+                        {typeLabel}
+                      </span>
+                    </span>
+
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                      <time
+                        dateTime={transaction.executedAt}
+                        className="whitespace-nowrap"
+                      >
+                        {formatExecutionDay(transaction.executedAt)}
+                      </time>
+
+                      {!isSplit && (
+                        <>
+                          <span aria-hidden="true">·</span>
+
+                          <span className="whitespace-nowrap">
+                            <Quantity value={transaction.quantity} />
+
+                            {' × '}
+
+                            <Price
+                              exact
+                              sensitive
+                              value={transaction.unitPrice}
+                              currency={transaction.currency}
+                            />
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </span>
+
+                  <time
+                    dateTime={transaction.executedAt}
+                    className="max-sm:hidden"
+                  >
                     {formatExecutionDay(transaction.executedAt)}
                   </time>
                 </TableRowHeader>
 
-                <TableCell className={TRANSACTION_TYPE_TONES[transaction.type]}>
+                <TableCell
+                  className={`max-sm:hidden ${TRANSACTION_TYPE_TONES[transaction.type]}`}
+                >
                   {typeLabel}
                 </TableCell>
 
                 {hasAssetColumn && (
-                  <TableCell className="font-medium">
+                  <TableCell className="font-medium max-sm:hidden">
                     {transaction.symbol}
                   </TableCell>
                 )}
 
-                <TableCell className="text-right max-sm:hidden">
+                <TableCell className="text-right whitespace-nowrap max-sm:hidden">
                   {isSplit ? (
                     <span className="text-muted-foreground">
                       <span aria-hidden="true">{SPLIT_QUANTITY_DASH}</span>
@@ -155,7 +212,7 @@ export const TransactionsTable: FC<TransactionsTableProps> = ({
                   )}
                 </TableCell>
 
-                <TableCell className="text-right max-sm:hidden">
+                <TableCell className="text-right whitespace-nowrap max-sm:hidden">
                   {isSplit && !isNonzeroDecimal(transaction.unitPrice) ? (
                     <UnavailableValue />
                   ) : (
@@ -173,7 +230,7 @@ export const TransactionsTable: FC<TransactionsTableProps> = ({
                     ref={index === 0 ? firstDetailsRef : null}
                     variant="link"
                     size="sm"
-                    className="h-auto p-0"
+                    className="-my-2 -mr-2 min-h-11 px-2 sm:my-0 sm:mr-0 sm:h-auto sm:min-h-0 sm:p-0"
                     onClick={() =>
                       setSelection({ transaction, action: 'details' })
                     }

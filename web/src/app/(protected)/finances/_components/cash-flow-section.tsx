@@ -8,7 +8,6 @@ import { ErrorState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
-  METRIC_ROW_CLASS,
   Money,
   Percentage,
   PROMINENT_VALUE_CLASS,
@@ -57,7 +56,7 @@ export const CashFlowContent: FC<
 
   return (
     <>
-      <dl className={METRIC_ROW_CLASS}>
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
         <Metric
           label={t('plannedIncome')}
           valueClassName={HEADLINE_VALUE_CLASS}
@@ -129,7 +128,9 @@ export const CashFlowContent: FC<
 
         <TableHeader>
           <TableRow>
-            <TableHead>{t('columns.month')}</TableHead>
+            <TableHead className="sticky left-0 z-10 bg-surface">
+              {t('columns.month')}
+            </TableHead>
 
             <TableHead className="text-right whitespace-nowrap">
               {t('columns.plannedIncome')}
@@ -168,7 +169,7 @@ export const CashFlowContent: FC<
         <TableBody>
           {hasOverdueCarryIn && (
             <TableRow className="bg-warning/5">
-              <TableRowHeader className="font-medium whitespace-nowrap text-warning">
+              <TableRowHeader className="sticky left-0 z-10 bg-[color-mix(in_srgb,var(--color-warning)_5%,var(--color-surface))] font-medium whitespace-nowrap text-warning">
                 {t('overdueRow')}
               </TableRowHeader>
 
@@ -235,7 +236,7 @@ export const CashFlowContent: FC<
 
             return (
               <TableRow key={row.month}>
-                <TableRowHeader className="whitespace-nowrap">
+                <TableRowHeader className="sticky left-0 z-10 bg-surface whitespace-nowrap">
                   {monthLabel}
                 </TableRowHeader>
 

@@ -136,12 +136,16 @@ const SeriesRow: FC<
         </span>
       </div>
 
-      <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
-        <div className="flex flex-col whitespace-nowrap sm:items-end">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
+        <div className="flex flex-col sm:items-end">
           <span className="font-medium tabular-nums">
             {t.rich(isVariable ? 'estimatedAmount' : 'amount', {
               period: tFinances(`perPeriod.${frequency}`),
-              money: () => <Money value={amount} currency={currency} />,
+              money: () => (
+                <span className="whitespace-nowrap">
+                  <Money value={amount} currency={currency} />
+                </span>
+              ),
               muted: mutedText
             })}
           </span>
@@ -370,7 +374,7 @@ export const RecurringView: FC = () => {
             )}
 
             {data !== undefined && data.total > 0 && (
-              <div className="flex justify-end">
+              <div className="sm:flex sm:justify-end">
                 <PageNavigation
                   label={t('pages')}
                   page={data.page}

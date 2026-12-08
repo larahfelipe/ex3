@@ -163,7 +163,7 @@ export const CardChoice: FC<CardChoiceProps> = ({
             type="button"
             variant="link"
             size="sm"
-            className="h-auto gap-1 p-0"
+            className="-my-2.5 min-h-11 gap-1 px-1 sm:my-0 sm:h-auto sm:min-h-0 sm:p-0"
             onClick={() => setIsAdding(true)}
           >
             <Plus size={14} aria-hidden="true" />
@@ -231,10 +231,10 @@ export const PlanCardNote: FC<Record<'card', CreditCardSummary>> = ({
   const t = useTranslations('finances.form');
 
   return (
-    <div className="space-y-1.5 sm:col-span-2">
+    <div className="min-w-0 space-y-1.5 sm:col-span-2">
       <p className="text-sm leading-none font-medium">{t('card')}</p>
 
-      <p className="flex h-(--field-height) items-center rounded-md border border-input bg-muted/40 px-3 text-sm">
+      <p className="flex h-(--field-height) min-w-0 items-center overflow-hidden rounded-md border border-input bg-muted/40 px-3 text-sm">
         <CardLabel card={card} />
       </p>
 

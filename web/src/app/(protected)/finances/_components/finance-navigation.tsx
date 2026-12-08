@@ -1,6 +1,6 @@
 'use client';
 
-import type { FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -25,32 +25,92 @@ const FINANCE_PAGES = [
 export const FinanceNavigation: FC = () => {
   const t = useTranslations('finances.navigation');
   const pathname = usePathname();
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const list = listRef.current;
+
+    if (scroller === null || list === null) return;
+
+    const updateEdges = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = scroller;
+
+      setCanScrollLeft(scrollLeft > 1);
+      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
+    };
+
+    updateEdges();
+    scroller.addEventListener('scroll', updateEdges, { passive: true });
+
+    const observer = new ResizeObserver(updateEdges);
+
+    observer.observe(scroller);
+    observer.observe(list);
+
+    return () => {
+      scroller.removeEventListener('scroll', updateEdges);
+      observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+
+    if (scroller === null) return;
+
+    scroller
+      .querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [pathname]);
 
   return (
-    <nav
-      aria-label={t('label')}
-      className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
-    >
-      <ul className="flex w-max min-w-full gap-1 border-b">
-        {FINANCE_PAGES.map(({ name, path }) => {
-          const isCurrent = pathname === path;
+    <nav aria-label={t('label')} className="relative -mx-4 sm:mx-0">
+      <div
+        ref={scrollerRef}
+        className="scroll-px-8 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <ul
+          ref={listRef}
+          className="flex w-max min-w-full gap-1 border-b max-sm:px-4"
+        >
+          {FINANCE_PAGES.map(({ name, path }) => {
+            const isCurrent = pathname === path;
 
-          return (
-            <li key={path}>
-              <Link
-                href={path}
-                aria-current={isCurrent ? 'page' : undefined}
-                className={cn(
-                  '-mb-px inline-flex h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors ring-offset-background hover:text-foreground focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:h-10',
-                  isCurrent && 'border-primary text-foreground'
-                )}
-              >
-                {t(name)}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+            return (
+              <li key={path}>
+                <Link
+                  href={path}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={cn(
+                    '-mb-px inline-flex h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset sm:h-10',
+                    isCurrent && 'border-primary text-foreground'
+                  )}
+                >
+                  {t(name)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {canScrollLeft && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 bottom-px left-0 w-8 bg-linear-to-r from-background to-transparent"
+        />
+      )}
+
+      {canScrollRight && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 bottom-px right-0 w-8 bg-linear-to-l from-background to-transparent"
+        />
+      )}
     </nav>
   );
 };
