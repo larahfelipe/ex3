@@ -88,6 +88,7 @@ export const SignInForm: FC<SignInFormProps> = ({
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={(event) => void handleSubmit(handleSignIn)(event)}
     >

@@ -71,7 +71,7 @@ export const ProfileForm: FC<ProfileFormProps> = ({ user }) => {
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(saveProfile)}>
+    <form method="post" noValidate onSubmit={handleSubmit(saveProfile)}>
       <CardContent className="space-y-5">
         <PersonNameFields
           firstName={{

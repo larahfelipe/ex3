@@ -108,7 +108,7 @@ export const PasswordForm: FC<PasswordFormProps> = ({ email }) => {
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(replacePassword)}>
+    <form method="post" noValidate onSubmit={handleSubmit(replacePassword)}>
       <CardContent className="space-y-5">
         <FormField
           label={t('currentPassword')}
