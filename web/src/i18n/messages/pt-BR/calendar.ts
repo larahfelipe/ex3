@@ -29,7 +29,6 @@ export default {
     paid: '{count, plural, one {# paga} other {# pagas}}'
   },
   day: {
-    nothingDue: 'Nada vence',
     allPaid: 'Tudo pago',
     leftToPay: '{amounts} a pagar',
     loading: 'Carregando as contas do dia',

@@ -31,7 +31,6 @@ export default {
     paid: '{count, plural, other {# paid}}'
   },
   day: {
-    nothingDue: 'Nothing due',
     allPaid: 'All paid',
     leftToPay: '{amounts} left to pay',
     loading: "Loading the day's bills",
