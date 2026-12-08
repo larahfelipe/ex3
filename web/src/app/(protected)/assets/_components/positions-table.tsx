@@ -1,12 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type FC
-} from 'react';
+import { useCallback, useId, useMemo, useRef, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
@@ -62,6 +54,7 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui';
+import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 import { usePositions } from '@/hooks/use-portfolio';
 import { FIRST_PAGE, pageNumberFrom } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
@@ -97,8 +90,6 @@ const LISTING_PARAMS = {
 } as const;
 
 const SEARCH_MAX_LENGTH = 120;
-
-const SEARCH_DEBOUNCE_MS = 300;
 
 const ALL_OPTION = 'all';
 
@@ -239,8 +230,6 @@ export const PositionsTable: FC<PositionsTableProps> = ({
   const searchParams = useSearchParams();
   const listing = useMemo(() => listingFrom(searchParams), [searchParams]);
 
-  const [searchInput, setSearchInput] = useState(() => listing.search ?? '');
-  const committedSearch = useRef(listing.search);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -259,7 +248,6 @@ export const PositionsTable: FC<PositionsTableProps> = ({
   const sortId = useId();
   const pageSizeId = useId();
 
-  const searchTerm = searchInput.trim();
   const isLoading = data === undefined && !isError;
   const hasRefinement =
     listing.search !== undefined ||
@@ -274,25 +262,14 @@ export const PositionsTable: FC<PositionsTableProps> = ({
     [listing, searchParams]
   );
 
-  useEffect(() => {
-    const search = searchTerm || undefined;
-
-    if (search === listing.search) return;
-
-    const timeout = setTimeout(() => {
-      committedSearch.current = search;
-      refine({ search });
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => clearTimeout(timeout);
-  }, [searchTerm, listing.search, refine]);
-
-  useEffect(() => {
-    if (listing.search === committedSearch.current) return;
-
-    committedSearch.current = listing.search;
-    setSearchInput(listing.search ?? '');
-  }, [listing.search]);
+  const searchFor = useCallback(
+    (search: string | undefined) => refine({ search }),
+    [refine]
+  );
+  const [searchInput, setSearchInput] = useDebouncedSearch(
+    listing.search,
+    searchFor
+  );
 
   const sortBy = (field: PositionSortField) =>
     refine({

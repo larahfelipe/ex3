@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type FC
-} from 'react';
+import { useCallback, useId, useMemo, useRef, useState, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
@@ -47,6 +39,7 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui';
+import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 import {
   useExpenses,
   useFinanceAlerts,
@@ -75,7 +68,6 @@ import { AlertTotals } from './finance-summary';
 import { PaymentFormDialog } from './payment-form-dialog';
 
 const PAGE_SIZE = 20;
-const SEARCH_DEBOUNCE_MS = 300;
 const SKELETON_ROWS = Array.from({ length: 8 }, (_, row) => row);
 
 const pageDetailOf = (
@@ -150,8 +142,6 @@ export const BillsView: FC = () => {
 
   const [isAdding, setIsAdding] = useState(false);
   const [payingExpense, setPayingExpense] = useState<Expense | null>(null);
-  const [searchInput, setSearchInput] = useState(() => listing.search ?? '');
-  const committedSearch = useRef(listing.search);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const headingId = useId();
   const searchId = useId();
@@ -192,7 +182,6 @@ export const BillsView: FC = () => {
     maxAmount: amountRange.to
   });
 
-  const searchTerm = searchInput.trim();
   const isLoading = data === undefined && !isError;
   const hasRefinement = hasRefinementIn(listing);
 
@@ -204,25 +193,14 @@ export const BillsView: FC = () => {
     [listing, searchParams]
   );
 
-  useEffect(() => {
-    const search = searchTerm || undefined;
-
-    if (search === listing.search) return;
-
-    const timeout = setTimeout(() => {
-      committedSearch.current = search;
-      refine({ search });
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => clearTimeout(timeout);
-  }, [searchTerm, listing.search, refine]);
-
-  useEffect(() => {
-    if (listing.search === committedSearch.current) return;
-
-    committedSearch.current = listing.search;
-    setSearchInput(listing.search ?? '');
-  }, [listing.search]);
+  const searchFor = useCallback(
+    (search: string | undefined) => refine({ search }),
+    [refine]
+  );
+  const [searchInput, setSearchInput] = useDebouncedSearch(
+    listing.search,
+    searchFor
+  );
 
   const clearRefinements = () => {
     setSearchInput('');
