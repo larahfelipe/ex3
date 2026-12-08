@@ -462,23 +462,25 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                 {t('positions.search')}
               </Label>
 
-              <Input
-                ref={searchInputRef}
-                id={searchId}
-                type="search"
-                placeholder={t('positions.searchPlaceholder')}
-                maxLength={SEARCH_MAX_LENGTH}
-                value={searchInput}
-                onChange={({ target }) => setSearchInput(target.value)}
-                className="h-(--control-height) sm:w-56 xl:w-64"
-                leftElement={
-                  <Search
-                    aria-hidden="true"
-                    size={16}
-                    className="text-muted-foreground"
-                  />
-                }
-              />
+              <div className="sm:w-56 xl:w-64">
+                <Input
+                  ref={searchInputRef}
+                  id={searchId}
+                  type="search"
+                  placeholder={t('positions.searchPlaceholder')}
+                  maxLength={SEARCH_MAX_LENGTH}
+                  value={searchInput}
+                  onChange={({ target }) => setSearchInput(target.value)}
+                  className="h-(--control-height)"
+                  leftElement={
+                    <Search
+                      aria-hidden="true"
+                      size={16}
+                      className="text-muted-foreground"
+                    />
+                  }
+                />
+              </div>
 
               <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-1 min-[420px]:max-sm:grid-cols-2">
                 <Label htmlFor={typeId} className="sr-only">

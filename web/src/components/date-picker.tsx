@@ -108,7 +108,9 @@ export const DatePicker: FC<DatePickerProps> = ({
             className="shrink-0 opacity-50"
           />
 
-          <span id={valueId}>{shownDay ?? t('form.datePlaceholder')}</span>
+          <span id={valueId} className="min-w-0 truncate">
+            {shownDay ?? t('form.datePlaceholder')}
+          </span>
         </Button>
       </PopoverTrigger>
 
