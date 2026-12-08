@@ -247,7 +247,9 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
                       <span
                         className={cn(
                           'rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap',
-                          CARD_STATEMENT_STATUS_TONES[statement.status]
+                          CARD_STATEMENT_STATUS_TONES[statement.status],
+                          // Opaque over the chip's own background, so the selected chip's tint doesn't add to the badge's and drop its text below AA contrast.
+                          'bg-[color-mix(in_srgb,currentColor_10%,var(--color-background))]'
                         )}
                       >
                         {t(`statuses.${statement.status}`)}
