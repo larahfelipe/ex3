@@ -64,7 +64,10 @@ import {
   originLabelOf,
   PlanStatusBadge
 } from './finance-display';
-import { EditPlanDialog, ReschedulePlanDialog } from './installment-plan-forms';
+import {
+  EditPlanDialog,
+  ReschedulePlanDialog
+} from './installment-plan-edit-forms';
 import { PaymentFormDialog } from './payment-form-dialog';
 
 type PlanDialogsProps = Record<'planId', string> &
