@@ -75,10 +75,23 @@ describe('currencies', () => {
     assert.equal(formatCompactMoney('2500000', 'USD'), nbsp('US$ 2,5 mi'));
   });
 
+  it('never writes a unit amount with fewer digits than its currency has', () => {
+    assert.equal(formatUnitAmount('30.2034', 'BRL'), nbsp('R$ 30,20'));
+    assert.equal(formatUnitAmount('0.5', 'USD'), nbsp('US$ 0,50'));
+    assert.equal(formatUnitAmount('1234.5678', 'JPY'), nbsp('JP¥ 1.235'));
+    assert.equal(
+      formatUnitChange('-0.5', 'BRL', { signDisplay: 'exceptZero' }),
+      nbsp('-R$ 0,50')
+    );
+  });
+
   it('keeps a price’s and a unit’s digits', () => {
     assert.equal(formatPrice('0.123456', 'USD'), nbsp('US$ 0,123456'));
     assert.equal(formatPrice('10', 'BRL'), nbsp('R$ 10,00'));
     assert.equal(formatUnitAmount('0.00001234', 'BRL'), nbsp('R$ 0,00001234'));
+    assert.equal(formatUnitAmount('5.12345', 'BRL'), nbsp('R$ 5,123'));
+    assert.equal(formatUnitAmount('0', 'BRL'), nbsp('R$ 0,00'));
+    assert.equal(formatUnitAmount('-1234.5', 'BRL'), nbsp('-R$ 1.234,50'));
     assert.equal(
       formatUnitChange('0.0004053', 'BRL', { signDisplay: 'exceptZero' }),
       nbsp('+R$ 0,00041')

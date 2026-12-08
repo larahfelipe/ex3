@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/config';
-import { decimalPlacesOf } from '@/lib/decimal';
+import { decimalPlacesOf, fractionDigitsForSignificant } from '@/lib/decimal';
 import type { DecimalString } from '@/types';
 
 const PERCENT_FRACTION_DIGITS = 2;
@@ -96,15 +96,36 @@ export const formatPrice = (
     )
   });
 
+const formatSignificantMoney = (
+  locale: Locale,
+  amount: DecimalString,
+  currency: string,
+  significantDigits: number,
+  options?: Intl.NumberFormatOptions
+) => {
+  const currencyDigits = currencyFractionDigits(currency);
+
+  return formatMoney(locale, amount, currency, {
+    minimumFractionDigits: currencyDigits,
+    maximumFractionDigits: Math.max(
+      currencyDigits,
+      fractionDigitsForSignificant(amount, significantDigits)
+    ),
+    ...options
+  });
+};
+
 export const formatUnitAmount = (
   locale: Locale,
   amount: DecimalString,
   currency: string
 ) =>
-  formatMoney(locale, amount, currency, {
-    maximumSignificantDigits: UNIT_AMOUNT_SIGNIFICANT_DIGITS,
-    roundingPriority: 'morePrecision'
-  });
+  formatSignificantMoney(
+    locale,
+    amount,
+    currency,
+    UNIT_AMOUNT_SIGNIFICANT_DIGITS
+  );
 
 export const formatUnitChange = (
   locale: Locale,
@@ -112,11 +133,13 @@ export const formatUnitChange = (
   currency: string,
   options?: Intl.NumberFormatOptions
 ) =>
-  formatMoney(locale, amount, currency, {
-    maximumSignificantDigits: UNIT_CHANGE_SIGNIFICANT_DIGITS,
-    roundingPriority: 'morePrecision',
-    ...options
-  });
+  formatSignificantMoney(
+    locale,
+    amount,
+    currency,
+    UNIT_CHANGE_SIGNIFICANT_DIGITS,
+    options
+  );
 
 export const formatDecimal = (
   locale: Locale,

@@ -137,6 +137,20 @@ export const isNonzeroDecimal = (value: string) => NONZERO_DIGIT.test(value);
 export const decimalPlacesOf = (value: string) =>
   value.split('.').at(1)?.length ?? 0;
 
+export const fractionDigitsForSignificant = (
+  value: string,
+  significantDigits: number
+) => {
+  const [whole = '', fraction = ''] = value.replace(/^-/, '').split('.');
+  const integerDigits = whole.replace(/^0+/, '').length;
+
+  if (integerDigits > 0) return Math.max(significantDigits - integerDigits, 0);
+
+  const leadingZeros = fraction.search(NONZERO_DIGIT);
+
+  return leadingZeros === -1 ? 0 : leadingZeros + significantDigits;
+};
+
 export const unitsOf = (value: string, scale: number) => {
   const [whole, fraction = ''] = value.split('.');
 

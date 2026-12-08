@@ -8,6 +8,7 @@ import { pastedAmountIssueOf, typedAmountIssueOf } from './amount-issues';
 import {
   compareDecimals,
   decimalOfUnits,
+  fractionDigitsForSignificant,
   isStorableDecimal,
   roundDecimal,
   shiftByWholeUnits,
@@ -168,6 +169,17 @@ describe('arithmetic', () => {
     assert.equal(shiftByWholeUnits('1.25', -1), '0.25');
     assert.equal(shiftByWholeUnits('1', -1), null);
     assert.equal(shiftByWholeUnits('9'.repeat(20), 1), null);
+  });
+
+  it('counts the fraction digits that show a number’s first significant digits', () => {
+    assert.equal(fractionDigitsForSignificant('30.2034', 4), 2);
+    assert.equal(fractionDigitsForSignificant('5.12345', 4), 3);
+    assert.equal(fractionDigitsForSignificant('1234.5', 4), 0);
+    assert.equal(fractionDigitsForSignificant('0.5', 4), 4);
+    assert.equal(fractionDigitsForSignificant('0.0004053', 2), 5);
+    assert.equal(fractionDigitsForSignificant('-0.00001234', 4), 8);
+    assert.equal(fractionDigitsForSignificant('0', 4), 0);
+    assert.equal(fractionDigitsForSignificant('0.000', 4), 0);
   });
 
   it('stores what the API’s DECIMAL(38,18) column holds unrounded', () => {
