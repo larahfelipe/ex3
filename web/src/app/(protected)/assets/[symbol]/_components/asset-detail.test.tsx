@@ -8,8 +8,8 @@ import type {
   GetPortfoliosResponseData,
   Portfolio
 } from '@/app/api/v1/portfolios';
+import { LISTED_PORTFOLIOS_PAGE } from '@/hooks/use-portfolio';
 import type { Locale } from '@/i18n/config';
-import { FIRST_PAGE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/react-query';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
@@ -27,7 +27,7 @@ const PORTFOLIO: Portfolio = {
 
 const PORTFOLIOS_PAGE: GetPortfoliosResponseData = {
   portfolios: [PORTFOLIO],
-  pagination: { page: 1, limit: 1, total: 1, totalPages: 1 }
+  pagination: { page: 1, limit: 100, total: 1, totalPages: 1 }
 };
 
 const FIXED_INCOME_POSITION: PositionDetail = {
@@ -93,10 +93,7 @@ const renderAsset = (position: PositionDetail, locale: Locale = 'pt-BR') =>
       <SearchParamsContext value={new URLSearchParams()}>
         {withQueryData(
           [
-            [
-              queryKeys.portfolioPage({ page: FIRST_PAGE, limit: 1 }),
-              PORTFOLIOS_PAGE
-            ],
+            [queryKeys.portfolioPage(LISTED_PORTFOLIOS_PAGE), PORTFOLIOS_PAGE],
             [queryKeys.position(PORTFOLIO.id, position.symbol), position]
           ],
           <AssetDetail symbol={position.symbol} />
