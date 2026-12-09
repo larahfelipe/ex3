@@ -15,11 +15,9 @@ import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import type { DecimalString } from '@/types';
 
-import {
-  AllocationChart,
-  concentrationOf,
-  ringArcsOf
-} from './allocation-chart';
+import { AllocationChart } from './allocation-chart';
+import { concentrationOf } from './allocation-groups';
+import { ringArcsOf } from './allocation-ring';
 import { GettingStarted, nextGettingStartedStage } from './getting-started';
 import { IncomeSummary } from './income-summary';
 import { PortfolioValueCard } from './portfolio-value-card';
