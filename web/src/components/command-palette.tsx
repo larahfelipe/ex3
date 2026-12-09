@@ -13,8 +13,6 @@ import {
   type RefObject
 } from 'react';
 
-import { useRouter } from 'next/navigation';
-
 import {
   CalendarDays,
   ChartBar,
@@ -59,6 +57,7 @@ import { useFormat } from '@/i18n/format';
 import { FIRST_PAGE } from '@/lib/pagination';
 import { THEMES, type ThemePreference } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { useNavigation } from '@/providers/navigation-provider';
 import { usePrivacy } from '@/providers/privacy-provider';
 import { useTheme } from '@/providers/theme-provider';
 
@@ -253,7 +252,7 @@ export const CommandPaletteBody: FC<CommandPaletteBodyProps> = ({
   initialQuery = '',
   initialActiveIndex = 0
 }) => {
-  const router = useRouter();
+  const { navigate } = useNavigation();
   const t = useTranslations('common.commandPalette');
   const tNav = useTranslations('navigation');
   const tTheme = useTranslations('common.theme');
@@ -282,9 +281,9 @@ export const CommandPaletteBody: FC<CommandPaletteBodyProps> = ({
   const navigateTo = useCallback(
     (path: string) => {
       (onNavigate ?? onClose)();
-      router.push(path);
+      navigate(path);
     },
-    [onClose, onNavigate, router]
+    [onClose, onNavigate, navigate]
   );
 
   const allItems = useMemo<Array<CommandItem>>(() => {

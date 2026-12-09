@@ -89,7 +89,7 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <Card className="h-full">
+      <Card className="flex h-full flex-col">
         <SectionHeader
           id={headingId}
           title={t('title')}
@@ -98,11 +98,11 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
           })}
         />
 
-        <CardContent className="space-y-4">
+        <CardContent className="flex flex-1 flex-col gap-4">
           <label
             htmlFor={inputId}
             className={cn(
-              'flex min-h-40 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 px-4 py-6 text-center transition-colors hover:border-primary/50 hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background sm:px-6 sm:py-8',
+              'flex min-h-40 flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 px-4 py-6 text-center transition-colors hover:border-primary/50 hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background sm:px-6 sm:py-8',
               isDragging && 'border-primary bg-primary/10',
               isReading && 'cursor-progress'
             )}

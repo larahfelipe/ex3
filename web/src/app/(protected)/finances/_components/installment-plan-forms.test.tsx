@@ -9,10 +9,9 @@ import { NO_CARD, PlanCardNote } from './credit-card-fields';
 import { EMPTY_DESCRIPTION_FORM } from './finance-form';
 import {
   planChangesOf,
-  planEditSchemaFor,
-  planFormSchemaFor,
-  planPayloadOf
-} from './installment-plan-forms';
+  planEditSchemaFor
+} from './installment-plan-edit-forms';
+import { planFormSchemaFor, planPayloadOf } from './installment-plan-forms';
 
 const t = translatorOf('pt-BR', 'validation');
 

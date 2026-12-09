@@ -114,19 +114,41 @@ describe('pay statement dialog', () => {
 });
 
 describe('card statements display', () => {
-  it('sorts statements with the current month first, upcoming ascending, then past descending', () => {
+  it('leads with the statements still owed, in month order, and trails the past paid ones newest first', () => {
     const statements = [
       makeStatement({ month: '2027-03' }),
-      makeStatement({ month: '2026-10' }),
+      makeStatement({ month: '2026-09', status: 'PAID' }),
+      makeStatement({ month: '2026-10', status: 'PAID' }),
       makeStatement({ month: '2027-01' }),
-      makeStatement({ month: '2026-12' }),
-      makeStatement({ month: '2026-11' }),
+      makeStatement({ month: '2026-12', status: 'CLOSED' }),
+      makeStatement({ month: '2026-11', status: 'OVERDUE' }),
       makeStatement({ month: '2027-02' })
     ];
 
     assert.deepEqual(
       sortStatementsForDisplay(statements, '2026-12').map(({ month }) => month),
-      ['2026-12', '2027-01', '2027-02', '2027-03', '2026-11', '2026-10']
+      [
+        '2026-11',
+        '2026-12',
+        '2027-01',
+        '2027-02',
+        '2027-03',
+        '2026-10',
+        '2026-09'
+      ]
+    );
+  });
+
+  it('keeps the current month first while no earlier statement is owed', () => {
+    const statements = [
+      makeStatement({ month: '2027-01' }),
+      makeStatement({ month: '2026-11', status: 'PAID' }),
+      makeStatement({ month: '2026-12', status: 'CLOSED' })
+    ];
+
+    assert.deepEqual(
+      sortStatementsForDisplay(statements, '2026-12').map(({ month }) => month),
+      ['2026-12', '2027-01', '2026-11']
     );
   });
 

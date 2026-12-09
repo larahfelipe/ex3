@@ -366,7 +366,7 @@ export default {
     },
     entries: {
       title: 'Lançamentos de receitas',
-      filterStatus: 'Filtrar por situação',
+      status: 'Situação',
       allStatuses: 'Todos',
       expectedFrom: 'De',
       expectedTo: 'Até',

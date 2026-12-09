@@ -1,0 +1,275 @@
+import type { FC } from 'react';
+
+import Link from 'next/link';
+
+import {
+  ArrowUpRight,
+  Ellipsis,
+  Plus,
+  Trash2,
+  TriangleAlert
+} from 'lucide-react';
+import { useTranslations } from 'use-intl';
+
+import type { FixedIncomeCurveStatus } from '@/app/api/v1/assets';
+import type { PortfolioPosition } from '@/app/api/v1/portfolio';
+import { assetDetailRoute, STATUS_TONES } from '@/common/constants';
+import {
+  Money,
+  Percentage,
+  Price,
+  ProfitLoss,
+  Quantity
+} from '@/components/financial';
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  TableCell,
+  TableRow,
+  TableRowHeader,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  TruncatedText
+} from '@/components/ui';
+import { useFormat } from '@/i18n/format';
+import { cn } from '@/lib/utils';
+
+type PositionRowProps = Record<'position', PortfolioPosition> &
+  Record<'onAddTransaction' | 'onDeleteAsset', (symbol: string) => void>;
+
+export const COLUMN_VISIBILITY = {
+  quantity: 'max-xl:hidden',
+  averageCost: 'max-xl:hidden',
+  price: 'max-lg:hidden',
+  allocation: 'max-md:hidden',
+  profitLoss: 'max-sm:hidden'
+} as const;
+
+const CurveStatusBadge: FC<Record<'status', FixedIncomeCurveStatus>> = ({
+  status
+}) => {
+  const t = useTranslations('investments.asset.fixedIncome.curveStatus');
+  const { formatCalendarDay, formatCalendarMonth } = useFormat();
+
+  if (!status.isPartial && !status.isEstimated) return null;
+
+  const badgeLabel = status.isPartial ? t('partialBadge') : t('estimatedBadge');
+  const detail = status.isPartial
+    ? status.lastIndexDate
+      ? t('partialWithDate', {
+          date: formatCalendarDay(status.lastIndexDate) ?? status.lastIndexDate
+        })
+      : t('partialUnavailable')
+    : status.lastIndexDate
+      ? t('estimatedWithMonth', {
+          month:
+            formatCalendarMonth(status.lastIndexDate.slice(0, 7)) ??
+            status.lastIndexDate.slice(0, 7)
+        })
+      : t('estimated');
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            'relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.6875rem] leading-none font-medium ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+            STATUS_TONES.warning
+          )}
+        >
+          <TriangleAlert aria-hidden="true" className="size-3" />
+
+          {badgeLabel}
+        </button>
+      </TooltipTrigger>
+
+      <TooltipContent>{detail}</TooltipContent>
+    </Tooltip>
+  );
+};
+
+export const PositionRow: FC<PositionRowProps> = ({
+  position,
+  onAddTransaction,
+  onDeleteAsset
+}) => {
+  const t = useTranslations('investments');
+
+  return (
+    <TableRow>
+      <TableRowHeader className="relative py-3">
+        <div className="flex min-w-0 flex-col items-start gap-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link
+              href={assetDetailRoute(position.symbol)}
+              className="rounded-sm font-semibold ring-offset-background after:absolute after:inset-0 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            >
+              {position.symbol}
+            </Link>
+
+            {position.fixedIncomeCurveStatus !== undefined && (
+              <CurveStatusBadge status={position.fixedIncomeCurveStatus} />
+            )}
+          </div>
+
+          <TruncatedText className="line-clamp-1 max-w-56 text-xs text-muted-foreground data-truncated:relative data-truncated:z-10">
+            {position.name}
+          </TruncatedText>
+
+          <span className="text-sm tabular-nums sm:hidden">
+            <ProfitLoss
+              value={position.profitLoss}
+              percent={position.profitLossPercent}
+              currency={position.baseCurrency}
+            />
+          </span>
+        </div>
+      </TableRowHeader>
+
+      <TableCell
+        className={cn(
+          'whitespace-nowrap text-right tabular-nums',
+          COLUMN_VISIBILITY.quantity
+        )}
+      >
+        <Quantity value={position.quantity} />
+      </TableCell>
+
+      <TableCell
+        className={cn(
+          'whitespace-nowrap text-right tabular-nums',
+          COLUMN_VISIBILITY.averageCost
+        )}
+      >
+        <Price
+          sensitive
+          value={position.averageCost}
+          currency={position.baseCurrency}
+        />
+      </TableCell>
+
+      <TableCell
+        className={cn('text-right tabular-nums', COLUMN_VISIBILITY.price)}
+      >
+        <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
+          <Price
+            value={position.marketPrice}
+            currency={position.baseCurrency}
+          />
+
+          <span className="text-xs text-muted-foreground xl:hidden">
+            {t.rich('positions.averageCostOf', {
+              price: () => (
+                <Price
+                  sensitive
+                  value={position.averageCost}
+                  currency={position.baseCurrency}
+                />
+              )
+            })}
+          </span>
+        </div>
+      </TableCell>
+
+      <TableCell className="text-right tabular-nums">
+        <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
+          <span className="font-medium">
+            <Money
+              value={position.marketValue}
+              currency={position.baseCurrency}
+            />
+          </span>
+
+          <span className="text-xs text-muted-foreground xl:hidden">
+            {t.rich('positions.held', {
+              quantity: () => <Quantity value={position.quantity} />
+            })}
+          </span>
+        </div>
+      </TableCell>
+
+      <TableCell
+        className={cn('text-right tabular-nums', COLUMN_VISIBILITY.allocation)}
+      >
+        <Percentage value={position.allocation} />
+      </TableCell>
+
+      <TableCell
+        className={cn(
+          'whitespace-nowrap text-right tabular-nums',
+          COLUMN_VISIBILITY.profitLoss
+        )}
+      >
+        <ProfitLoss
+          value={position.profitLoss}
+          percent={position.profitLossPercent}
+          currency={position.baseCurrency}
+        />
+      </TableCell>
+
+      <TableCell className="pr-0 pl-1 text-right sm:px-2">
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('positions.actionsFor', {
+                    symbol: position.symbol
+                  })}
+                >
+                  <Ellipsis aria-hidden="true" className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+
+            <TooltipContent>{t('positions.actions')}</TooltipContent>
+          </Tooltip>
+
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem asChild className="gap-2">
+              <Link href={assetDetailRoute(position.symbol)}>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
+
+                {t('positions.viewDetails')}
+              </Link>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              className="gap-2"
+              onSelect={() => onAddTransaction(position.symbol)}
+            >
+              <Plus
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+
+              {t('positions.newTransaction')}
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              className="gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+              onSelect={() => onDeleteAsset(position.symbol)}
+            >
+              <Trash2 aria-hidden="true" className="size-4" />
+
+              {t('positions.delete')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TableCell>
+    </TableRow>
+  );
+};

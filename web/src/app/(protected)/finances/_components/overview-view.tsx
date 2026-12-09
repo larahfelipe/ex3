@@ -234,7 +234,9 @@ const UpcomingBill: FC<
             />
           </span>
 
-          <ExpenseStatusBadge status={expense.status} />
+          {expense.status !== 'PENDING' && (
+            <ExpenseStatusBadge status={expense.status} />
+          )}
         </span>
       </Link>
     </li>

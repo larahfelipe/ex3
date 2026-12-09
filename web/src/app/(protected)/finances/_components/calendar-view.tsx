@@ -347,7 +347,7 @@ const DayBills: FC<
   );
   const description =
     owed === undefined
-      ? t('nothingDue')
+      ? undefined
       : owed.length === 0
         ? t('allPaid')
         : t('leftToPay', {

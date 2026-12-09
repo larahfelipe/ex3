@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 
 import { APP_ROUTES, APP_STORAGE_KEYS, CSRF_HEADER } from './common/constants';
-import { proxy, TOASTER_STYLESHEET_HASH } from './proxy';
+import { EMPTY_STYLESHEET_HASH, proxy, TOASTER_STYLESHEET_HASH } from './proxy';
 
 type ApiRequestOptions = {
   path?: string;
@@ -161,7 +161,23 @@ describe('the page policy', () => {
     assert.ok(directiveOf(pagePolicy(), 'style-src-elem').includes(hash));
   });
 
-  it('admits a style element only with the nonce, or as the toaster, and a style attribute anywhere', () => {
+  it('names the empty stylesheet the installed toaster appends before filling it', () => {
+    const source = readFileSync(
+      createRequire(import.meta.url).resolve('sonner'),
+      'utf8'
+    );
+    const hash = `'sha256-${createHash('sha256').update('').digest('base64')}'`;
+
+    assert.match(
+      source,
+      /head\.appendChild\(style\)[\s\S]{0,120}createTextNode\(code\)/,
+      'sonner no longer appends its style element before filling it'
+    );
+    assert.equal(EMPTY_STYLESHEET_HASH, hash);
+    assert.ok(directiveOf(pagePolicy(), 'style-src-elem').includes(hash));
+  });
+
+  it('admits a style element only with the nonce, as the toaster, or empty, and a style attribute anywhere', () => {
     const policy = pagePolicy();
     const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
 
@@ -169,7 +185,8 @@ describe('the page policy', () => {
     assert.deepEqual(directiveOf(policy, 'style-src-elem'), [
       "'self'",
       `'nonce-${nonce}'`,
-      TOASTER_STYLESHEET_HASH
+      TOASTER_STYLESHEET_HASH,
+      EMPTY_STYLESHEET_HASH
     ]);
     assert.deepEqual(directiveOf(policy, 'style-src-attr'), [
       "'unsafe-inline'"

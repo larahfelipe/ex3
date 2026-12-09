@@ -366,7 +366,7 @@ export default {
     },
     entries: {
       title: 'Income entries',
-      filterStatus: 'Filter by status',
+      status: 'Status',
       allStatuses: 'All',
       expectedFrom: 'From',
       expectedTo: 'To',

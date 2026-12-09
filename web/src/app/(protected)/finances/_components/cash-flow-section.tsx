@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
+  METRIC_ROW_CLASS,
   Money,
   Percentage,
   PROMINENT_VALUE_CLASS,
@@ -56,7 +57,7 @@ export const CashFlowContent: FC<
 
   return (
     <>
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+      <dl className={METRIC_ROW_CLASS}>
         <Metric
           label={t('plannedIncome')}
           valueClassName={HEADLINE_VALUE_CLASS}

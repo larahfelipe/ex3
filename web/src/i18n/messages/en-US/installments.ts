@@ -5,7 +5,7 @@ export default {
   description:
     'Installment purchases: what is left on each plan and when the next installment is due',
   add: 'Add installment plan',
-  plans: 'Installment plans',
+  plans: 'Your installment plans',
   status: 'Status',
   allStatuses: 'All statuses',
   loading: 'Loading installment plans',

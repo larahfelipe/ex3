@@ -5,22 +5,17 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
-import type {
-  GetPortfoliosRequestParams,
-  Portfolio
-} from '@/app/api/v1/portfolios';
+import type { Portfolio } from '@/app/api/v1/portfolios';
 import { APP_ROUTES } from '@/common/constants';
 import { Label, SearchableSelect } from '@/components/ui';
-import { selectActivePortfolio, usePortfolios } from '@/hooks/use-portfolio';
-import { FIRST_PAGE } from '@/lib/pagination';
+import {
+  LISTED_PORTFOLIOS_PAGE,
+  selectActivePortfolio,
+  usePortfolios
+} from '@/hooks/use-portfolio';
 
 type PortfolioSwitcherProps = Record<'portfolio', Portfolio> &
   Partial<Record<'onSwitch', VoidFunction>>;
-
-const SWITCHABLE_PORTFOLIOS: GetPortfoliosRequestParams = {
-  page: FIRST_PAGE,
-  limit: 100
-};
 
 export const PortfolioSwitcher: FC<PortfolioSwitcherProps> = ({
   portfolio,
@@ -29,7 +24,7 @@ export const PortfolioSwitcher: FC<PortfolioSwitcherProps> = ({
   const selectId = useId();
   const t = useTranslations('investments.overview');
   const tPortfolios = useTranslations('portfolios');
-  const { data } = usePortfolios(SWITCHABLE_PORTFOLIOS);
+  const { data } = usePortfolios(LISTED_PORTFOLIOS_PAGE);
 
   if (data === undefined || data.pagination.total < 2) return null;
 

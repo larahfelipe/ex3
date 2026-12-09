@@ -237,7 +237,12 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
   };
 
   return (
-    <form noValidate aria-labelledby={stepTitleId} onSubmit={submitStep}>
+    <form
+      method="post"
+      noValidate
+      aria-labelledby={stepTitleId}
+      onSubmit={submitStep}
+    >
       <div className="space-y-3">
         <div
           aria-live="polite"

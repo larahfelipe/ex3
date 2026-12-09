@@ -104,20 +104,28 @@ export const IncomeEntriesSection: FC<{
   onAction
 }) => {
   const t = useTranslations('finances.income');
+  const statusId = useId();
   const fromId = useId();
   const toId = useId();
 
   return (
     <Card>
-      <SectionHeader
-        id="income-entries"
-        title={t('entries.title')}
-        action={
-          <div className="max-sm:w-full">
+      <SectionHeader id="income-entries" title={t('entries.title')} />
+
+      <CardContent
+        aria-busy={isPending || isPlaceholderData}
+        className="space-y-4"
+      >
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
+          <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
+            <Label htmlFor={statusId} className="text-xs text-muted-foreground">
+              {t('entries.status')}
+            </Label>
+
             <Select value={statusFilter} onValueChange={onStatusFilterChange}>
               <SelectTrigger
-                aria-label={t('entries.filterStatus')}
-                className="h-(--control-height) w-auto min-w-36 max-sm:w-full"
+                id={statusId}
+                className="h-(--control-height) w-full min-w-36 sm:w-auto"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -135,14 +143,7 @@ export const IncomeEntriesSection: FC<{
               </SelectContent>
             </Select>
           </div>
-        }
-      />
 
-      <CardContent
-        aria-busy={isPending || isPlaceholderData}
-        className="space-y-4"
-      >
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
           <div className="min-w-0 space-y-1 [&_button]:h-(--control-height)">
             <Label htmlFor={fromId} className="text-xs text-muted-foreground">
               {t('entries.expectedFrom')}

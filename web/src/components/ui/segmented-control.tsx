@@ -90,10 +90,19 @@ const useIndicatorPlacement = (
 
     if (group === null) return;
 
-    const place = (cause: PlacementCause) =>
-      setPlacement((previous) =>
-        nextPlacement(previous, checkedValue, checkedOptionBoxOf(group), cause)
+    // Measures against the committed placement and dispatches only on change:
+    // React can replay queued updates from an older base state, so an updater
+    // run here after every commit would keep yielding a new object and loop.
+    const place = (cause: PlacementCause) => {
+      const next = nextPlacement(
+        placement,
+        checkedValue,
+        checkedOptionBoxOf(group),
+        cause
       );
+
+      if (next !== placement) setPlacement(next);
+    };
 
     place('selection');
 

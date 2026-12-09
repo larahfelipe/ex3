@@ -145,9 +145,10 @@ Responsive layout rules applied to the added routes and cards so document
   (`category` below `lg`, `expectedDate` below `md`, `status` and `actions`
   below `sm`) so 390 px displays only description + metadata/badge and amount +
   actions with no horizontal scrolling, mirroring the bills table; statement
-  month chips surface the current statement first and keep credit limit
-  utilization in the card header summary; cash-flow and receipt tables scroll
-  within their own regions.
+  month chips lead with any earlier statement still owed, then the current
+  one and the upcoming ones in month order, past paid ones last, and keep
+  credit limit utilization in the card header summary; cash-flow and receipt
+  tables scroll within their own regions.
 
 | ~~Below about 410 px the performance periods, and at 320 px the allocation views, wrap onto a second row, an oversized control with a gap under its first row's last option; the import filters scroll sideways~~ — solved: the controls span the row in one line on a phone, and the import filters are a select below `md` | R1, R3 | — |
 | ~~The bills table is 377 px wide on a 390 px phone (324 px of card), so *Pay* sits half outside it: a card's name held on one line sets the first column's minimum at 198 px~~ — solved: the name no longer sets that minimum, and below `sm` *Pay* moves under the amount | R2 | — |

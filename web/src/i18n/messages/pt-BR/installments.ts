@@ -3,7 +3,7 @@ export default {
   description:
     'Compras parceladas: quanto falta em cada parcelamento e quando vence a próxima parcela',
   add: 'Adicionar parcelamento',
-  plans: 'Parcelamentos',
+  plans: 'Seus parcelamentos',
   status: 'Situação',
   allStatuses: 'Todas as situações',
   loading: 'Carregando parcelamentos',

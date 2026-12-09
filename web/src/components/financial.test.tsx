@@ -180,7 +180,7 @@ describe('financial display with privacy mode', () => {
     );
     const quoteText = textOf(quoteMarkup);
 
-    assert.equal(quoteText, nbsp('R$ 42,1'));
+    assert.equal(quoteText, nbsp('R$ 42,10'));
     assert.doesNotMatch(quoteText, new RegExp(PRIVATE_MASK));
 
     const exactQuoteMarkup = renderWithIntl(

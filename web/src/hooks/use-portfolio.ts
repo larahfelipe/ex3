@@ -68,9 +68,11 @@ import { isReloadable, queryKeys } from '@/lib/react-query';
 import { toastLifetimeOf } from '@/lib/toast-lifetime';
 import type { DecimalString, Maybe } from '@/types';
 
-const PRIMARY_PORTFOLIO_PAGE: GetPortfoliosRequestParams = {
+// The oldest-portfolio fallback and the portfolio switcher read the same page,
+// so a screen showing both asks for the portfolios once.
+export const LISTED_PORTFOLIOS_PAGE: GetPortfoliosRequestParams = {
   page: FIRST_PAGE,
-  limit: 1
+  limit: 100
 };
 
 const activePortfolioSubscribers = new Set<VoidFunction>();
@@ -291,13 +293,13 @@ export const useActivePortfolio = () => {
     ApiProxyErrorData,
     Maybe<Portfolio>
   >({
-    queryKey: queryKeys.portfolioPage(PRIMARY_PORTFOLIO_PAGE),
+    queryKey: queryKeys.portfolioPage(LISTED_PORTFOLIOS_PAGE),
     queryFn:
       activePortfolioId === null || isChoiceLost
         ? () =>
             api
               .getInstance()
-              .get('/v1/portfolios', { params: PRIMARY_PORTFOLIO_PAGE })
+              .get('/v1/portfolios', { params: LISTED_PORTFOLIOS_PAGE })
         : skipToken,
     select: ({ data }) => data.portfolios.at(0)
   });

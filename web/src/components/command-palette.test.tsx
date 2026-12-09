@@ -7,6 +7,7 @@ import type {
   GetPortfoliosResponseData,
   Portfolio
 } from '@/app/api/v1/portfolios';
+import { LISTED_PORTFOLIOS_PAGE } from '@/hooks/use-portfolio';
 import type { Locale } from '@/i18n/config';
 import { calendarDayOf, currentInstant } from '@/lib/dates';
 import { FIRST_PAGE } from '@/lib/pagination';
@@ -36,7 +37,7 @@ const PORTFOLIO: Portfolio = {
 
 const PORTFOLIOS_PAGE: GetPortfoliosResponseData = {
   portfolios: [PORTFOLIO],
-  pagination: { page: 1, limit: 1, total: 1, totalPages: 1 }
+  pagination: { page: 1, limit: 100, total: 1, totalPages: 1 }
 };
 
 const POSITIONS_PAGE: GetPortfolioPositionsResponseData = {
@@ -86,10 +87,7 @@ const renderPaletteBody = ({
     withRouter(
       withQueryData(
         [
-          [
-            queryKeys.portfolioPage({ page: FIRST_PAGE, limit: 1 }),
-            PORTFOLIOS_PAGE
-          ],
+          [queryKeys.portfolioPage(LISTED_PORTFOLIOS_PAGE), PORTFOLIOS_PAGE],
           [
             queryKeys.positions(PORTFOLIO.id, {
               page: FIRST_PAGE,
