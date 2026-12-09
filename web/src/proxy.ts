@@ -22,6 +22,14 @@ const isDevelopment = process.env.NODE_ENV === 'development';
 export const TOASTER_STYLESHEET_HASH =
   "'sha256-StEaX+se6YS7pqjzrzMIA0KaX9zF/8zAhvQXZAe5epY='";
 
+/**
+ * Sonner appends that `<style>` empty and fills it afterwards. The browser
+ * checks the empty sheet too and reports it as a violation on every page, so
+ * the policy also names the empty sheet, which can carry no rule.
+ */
+export const EMPTY_STYLESHEET_HASH =
+  "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";
+
 const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
 const contentSecurityPolicyWith = (nonce: string) =>
@@ -31,7 +39,7 @@ const contentSecurityPolicyWith = (nonce: string) =>
     "style-src 'self' 'unsafe-inline'",
     isDevelopment
       ? "style-src-elem 'self' 'unsafe-inline'"
-      : `style-src-elem 'self' 'nonce-${nonce}' ${TOASTER_STYLESHEET_HASH}`,
+      : `style-src-elem 'self' 'nonce-${nonce}' ${TOASTER_STYLESHEET_HASH} ${EMPTY_STYLESHEET_HASH}`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
