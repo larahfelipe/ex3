@@ -2,9 +2,6 @@
 
 import { useState, type FC, type ReactNode } from 'react';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-
 import {
   Bell,
   ChartCandlestick,
@@ -45,6 +42,7 @@ import { useFinanceAlerts } from '@/hooks/use-finances';
 import { useCurrentUser, useSignOut } from '@/hooks/use-user';
 import { LOCALE_SHORT_NAMES } from '@/i18n/config';
 import { cn } from '@/lib/utils';
+import { OptimisticLink, useNavigation } from '@/providers/navigation-provider';
 import { usePrivacy } from '@/providers/privacy-provider';
 
 type NavigationState =
@@ -157,7 +155,7 @@ const NavigationLink: FC<NavigationLinkProps> = ({
   const t = useTranslations('navigation');
 
   return (
-    <Link
+    <OptimisticLink
       href={path}
       aria-current={isActive ? 'page' : undefined}
       className={NAVIGATION_ITEM_CLASS}
@@ -205,12 +203,12 @@ const NavigationLink: FC<NavigationLinkProps> = ({
         tone="negative"
         className={EXPANDED_BADGE_CLASS}
       />
-    </Link>
+    </OptimisticLink>
   );
 };
 
 export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
-  const pathname = usePathname();
+  const { pathname } = useNavigation();
   const t = useTranslations('navigation');
   const tLanguage = useTranslations('common.language');
   const tTheme = useTranslations('common.theme');
@@ -270,13 +268,13 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
         <div className="hidden sm:flex sm:justify-center navigation-expanded:justify-start navigation-expanded:pl-1">
           <Tooltip>
             <TooltipTrigger asChild>
-              <Link
+              <OptimisticLink
                 href={APP_ROUTES.Protected.Overview}
                 aria-label={t('brand', { title: APP_TITLE })}
                 className={BRAND_LINK_CLASS}
               >
                 <Wordmark />
-              </Link>
+              </OptimisticLink>
             </TooltipTrigger>
 
             <TooltipContent side="right">{t('overview')}</TooltipContent>
@@ -542,7 +540,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
 };
 
 export const NavigationHeader: FC = () => {
-  const pathname = usePathname() ?? '';
+  const { pathname } = useNavigation();
   const t = useTranslations('navigation');
   const tNotifications = useTranslations('notifications');
   const tPrivacy = useTranslations('common.privacy');
@@ -554,13 +552,13 @@ export const NavigationHeader: FC = () => {
 
   return (
     <header className="sticky top-0 z-30 flex min-h-(--navigation-header) items-center justify-between gap-2 border-b bg-background/95 px-2 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md supports-backdrop-filter:bg-background/80 sm:hidden">
-      <Link
+      <OptimisticLink
         href={APP_ROUTES.Protected.Overview}
         aria-label={t('brand', { title: APP_TITLE })}
         className={BRAND_LINK_CLASS}
       >
         <Wordmark />
-      </Link>
+      </OptimisticLink>
 
       <div className="flex items-center gap-0.5">
         <button
@@ -590,7 +588,7 @@ export const NavigationHeader: FC = () => {
           </span>
         </button>
 
-        <Link
+        <OptimisticLink
           href={ACCOUNT_SECTION.path}
           aria-current={isAccountActive ? 'page' : undefined}
           className={cn(
@@ -601,7 +599,7 @@ export const NavigationHeader: FC = () => {
           <CircleUserRound aria-hidden="true" size={20} />
 
           <span className="sr-only">{t('account')}</span>
-        </Link>
+        </OptimisticLink>
 
         <NotificationsPopover
           side="bottom"

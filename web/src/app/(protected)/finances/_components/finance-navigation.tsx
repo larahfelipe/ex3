@@ -2,13 +2,11 @@
 
 import { useEffect, useRef, useState, type FC } from 'react';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-
 import { useTranslations } from 'use-intl';
 
 import { APP_ROUTES } from '@/common/constants';
 import { cn } from '@/lib/utils';
+import { OptimisticLink, useNavigation } from '@/providers/navigation-provider';
 
 const FINANCE_PAGES = [
   { name: 'overview', path: APP_ROUTES.Protected.Finances },
@@ -24,7 +22,7 @@ const FINANCE_PAGES = [
 
 export const FinanceNavigation: FC = () => {
   const t = useTranslations('finances.navigation');
-  const pathname = usePathname();
+  const { pathname } = useNavigation();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -82,7 +80,7 @@ export const FinanceNavigation: FC = () => {
 
             return (
               <li key={path}>
-                <Link
+                <OptimisticLink
                   href={path}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={cn(
@@ -91,7 +89,7 @@ export const FinanceNavigation: FC = () => {
                   )}
                 >
                   {t(name)}
-                </Link>
+                </OptimisticLink>
               </li>
             );
           })}

@@ -5,6 +5,8 @@ import {
   type AppRouterInstance
 } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 
+import { NavigationProvider } from '@/providers/navigation-provider';
+
 const ROUTER: AppRouterInstance = {
   bfcacheId: 'test',
   back: () => undefined,
@@ -16,5 +18,7 @@ const ROUTER: AppRouterInstance = {
 };
 
 export const withRouter = (node: ReactNode) => (
-  <AppRouterContext value={ROUTER}>{node}</AppRouterContext>
+  <AppRouterContext value={ROUTER}>
+    <NavigationProvider>{node}</NavigationProvider>
+  </AppRouterContext>
 );
