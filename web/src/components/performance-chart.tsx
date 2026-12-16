@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
+import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type {
@@ -522,9 +523,11 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
             : t('assetCaption', { symbol, period });
         const comparedBenchmark =
           selectedMetric === 'return' ? benchmark : undefined;
-        const benchmarkReturnsByDate = new Map(
-          comparedBenchmark?.series.map(({ date, twr }) => [date, twr])
-        );
+        const benchmarkReturnsByDate = isTableOpen
+          ? new Map(
+              comparedBenchmark?.series.map(({ date, twr }) => [date, twr])
+            )
+          : undefined;
         const selectedBenchmarkKey = knownBenchmarkKeyOf(selectedBenchmark);
         const selectedBenchmarkLabel =
           selectedBenchmark === undefined
@@ -654,11 +657,17 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
 
             <details
               open={isTableOpen}
+              className="group"
               onToggle={({ currentTarget }) =>
                 setIsTableOpen(currentTarget.open)
               }
             >
-              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-0">
+              <summary className="inline-flex min-h-11 list-none cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-0 [&::-webkit-details-marker]:hidden">
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-150 group-open:rotate-180"
+                />
+
                 {t('showTable')}
               </summary>
 
@@ -737,7 +746,9 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
 
                           {comparedBenchmark !== undefined && (
                             <TableCell className="text-right whitespace-nowrap">
-                              <Trend value={benchmarkReturnsByDate.get(date)} />
+                              <Trend
+                                value={benchmarkReturnsByDate?.get(date)}
+                              />
                             </TableCell>
                           )}
                         </TableRow>

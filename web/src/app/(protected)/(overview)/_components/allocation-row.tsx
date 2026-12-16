@@ -12,7 +12,12 @@ import {
   SIGNED_FORMAT,
   UnavailableValue
 } from '@/components/financial';
-import { TableCell, TableRow, TableRowHeader } from '@/components/ui';
+import {
+  TableCell,
+  TableRow,
+  TableRowHeader,
+  TruncatedText
+} from '@/components/ui';
 import { useFormat } from '@/i18n/format';
 import { isNonzeroDecimal } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
@@ -21,7 +26,9 @@ import type { AllocationGroup } from './allocation-groups';
 
 type AllocationRowProps = Record<'group', AllocationGroup> &
   Pick<PortfolioAllocation, 'baseCurrency'> &
-  Record<'comparesTargets', boolean>;
+  Record<'comparesTargets', boolean> &
+  Partial<Record<'isDimmed', boolean>> &
+  Partial<Record<'onHighlight', (highlighted: boolean) => void>>;
 
 export const AllocationRow: FC<AllocationRowProps> = ({
   group: {
@@ -38,13 +45,24 @@ export const AllocationRow: FC<AllocationRowProps> = ({
     color
   },
   baseCurrency,
-  comparesTargets
+  comparesTargets,
+  isDimmed = false,
+  onHighlight
 }) => {
   const t = useTranslations('investments.allocation');
   const { formatPercentagePoints } = useFormat();
 
   return (
-    <TableRow>
+    <TableRow
+      className={cn(
+        'transition-opacity duration-150',
+        isDimmed && 'opacity-50'
+      )}
+      onMouseEnter={() => onHighlight?.(true)}
+      onMouseLeave={() => onHighlight?.(false)}
+      onFocus={() => onHighlight?.(true)}
+      onBlur={() => onHighlight?.(false)}
+    >
       <TableRowHeader>
         <div className="flex items-center gap-2">
           <span
@@ -71,6 +89,12 @@ export const AllocationRow: FC<AllocationRowProps> = ({
 
             {comparesTargets ? (
               <span className="flex flex-col text-xs text-muted-foreground tabular-nums">
+                {description !== undefined && (
+                  <TruncatedText className="line-clamp-1">
+                    {description}
+                  </TruncatedText>
+                )}
+
                 <span>
                   <Money value={marketValue} currency={baseCurrency} />
                 </span>
@@ -108,9 +132,9 @@ export const AllocationRow: FC<AllocationRowProps> = ({
               </span>
             ) : (
               description !== undefined && (
-                <span className="line-clamp-1 text-xs text-muted-foreground">
+                <TruncatedText className="line-clamp-1 text-xs text-muted-foreground">
                   {description}
-                </span>
+                </TruncatedText>
               )
             )}
           </div>

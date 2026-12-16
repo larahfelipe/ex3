@@ -28,6 +28,7 @@ import {
 } from '@/hooks/use-portfolio';
 import { FIRST_PAGE } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
+import { OptimisticLink } from '@/providers/navigation-provider';
 import type { Maybe } from '@/types';
 
 import { PortfolioFormDialog } from './_components/portfolio-form-dialog';
@@ -63,6 +64,10 @@ export default function Portfolios() {
   const { mutateAsync: deletePortfolio } = useDeletePortfolio();
 
   const listedPortfolios = portfoliosQuery.data?.portfolios;
+  const totalPortfolios = portfoliosQuery.data?.pagination.total ?? 0;
+  const hasMultiplePortfolios = totalPortfolios > 1;
+  const isEmptyList =
+    portfoliosQuery.data !== undefined && totalPortfolios === 0;
 
   useEffect(() => {
     const deletedId = deletedIdRef.current;
@@ -94,31 +99,35 @@ export default function Portfolios() {
         title={tNavigation('portfolios')}
         description={t('description')}
         action={
-          <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="gap-1.5 max-sm:flex-1"
-            >
-              <Link href={APP_ROUTES.Protected.Consolidated}>
-                <Layers size={16} aria-hidden="true" />
+          !isEmptyList ? (
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+              {hasMultiplePortfolios && (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 max-sm:flex-1"
+                >
+                  <Link href={APP_ROUTES.Protected.Consolidated}>
+                    <Layers size={16} aria-hidden="true" />
 
-                {t('consolidatedView')}
-              </Link>
-            </Button>
+                    {t('consolidatedView')}
+                  </Link>
+                </Button>
+              )}
 
-            <Button
-              ref={newPortfolioButtonRef}
-              size="sm"
-              className="gap-1.5 max-sm:flex-1"
-              onClick={openCreateDialog}
-            >
-              <Plus size={16} aria-hidden="true" />
+              <Button
+                ref={newPortfolioButtonRef}
+                size="sm"
+                className="gap-1.5 max-sm:flex-1"
+                onClick={openCreateDialog}
+              >
+                <Plus size={16} aria-hidden="true" />
 
-              {t('newPortfolio')}
-            </Button>
-          </div>
+                {t('newPortfolio')}
+              </Button>
+            </div>
+          ) : undefined
         }
       />
 
@@ -163,7 +172,19 @@ export default function Portfolios() {
                       >
                         <div className="min-w-0 space-y-0.5 sm:col-start-1">
                           <p className="flex flex-wrap items-center gap-2 font-medium wrap-anywhere">
-                            {portfolio.name}
+                            <OptimisticLink
+                              href={APP_ROUTES.Protected.Overview}
+                              onClick={() => {
+                                if (
+                                  !isActive &&
+                                  !selectActivePortfolio(portfolio.id)
+                                )
+                                  toast.error(t('storageBlocked'));
+                              }}
+                              className="rounded-sm underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                            >
+                              {portfolio.name}
+                            </OptimisticLink>
 
                             {isActive && (
                               <span

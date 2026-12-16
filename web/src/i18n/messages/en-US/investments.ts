@@ -40,6 +40,7 @@ export default {
         "Transaction recorded. The overview now shows the portfolio's value, performance and allocation.",
       done: 'done',
       dismiss: 'Hide guide',
+      loadFailed: "Couldn't check this portfolio's assets",
       portfolio: {
         title: 'Check the portfolio',
         description:
@@ -127,6 +128,7 @@ export default {
     },
     recentTransactions: {
       title: 'Recent transactions',
+      viewAll: 'View assets',
       loadFailed: "Couldn't load the recent transactions",
       loading: 'Loading the recent transactions',
       empty:
@@ -174,6 +176,7 @@ export default {
     clear: 'Clear',
     sort: 'Sort positions',
     sortBy: 'Sort by',
+    ascending: 'Ascending order',
     descending: 'Descending order',
     sortFields: {
       symbol: 'Ticker',
@@ -214,10 +217,12 @@ export default {
       title: 'Add asset',
       description:
         'Search by ticker to add any listed instrument, or by name among the ones you already track.',
+      fixedIncomeDescription:
+        'Register Brazilian fixed income securities (CDB, LCI, LCA, Treasury) marked to curve using official Central Bank series.',
       search: 'Ticker or name',
       searchPlaceholder: 'PETR4, AAPL, BTC…',
       searchPattern:
-        "The search accepts only letters, digits, spaces and . & ' -",
+        "The search accepts only letters, digits, spaces and . & ' - ^ /",
       searching: 'Searching…',
       found:
         '{count, plural, =0 {No instruments found} one {# instrument found} other {# instruments found}}',
@@ -244,6 +249,11 @@ export default {
         fixedIncome: 'Brazilian fixed income'
       },
       fixedIncome: {
+        sections: {
+          identification: 'Identification',
+          remuneration: 'Yield and taxation',
+          optionalDetails: 'Maturity, application and liquidity'
+        },
         symbol: 'Internal code',
         symbolHint: 'Up to 16 letters or digits (e.g. CDB01, TSEL2029)',
         symbolPlaceholder: 'CDB01',
@@ -365,6 +375,8 @@ export default {
       newSymbol: 'New ticker',
       placeholder: 'NEW3',
       confirm: 'Confirm migration',
+      required: 'Enter the new ticker',
+      sameAsCurrent: 'The new ticker must differ from {symbol}',
       invalid: 'Enter a valid new ticker different from the current one',
       failed: "Couldn't migrate the ticker"
     },
@@ -382,6 +394,7 @@ export default {
       historyLoading: 'Loading the price history',
       priceChange: 'Price change',
       yearRange: '52-week range',
+      yearRangePosition: 'Latest close at {percent} of the 52-week range',
       yearLow: 'Low',
       yearHigh: 'High',
       chartLabel: 'Daily closes',
@@ -518,6 +531,8 @@ export default {
       points: '{points} pp',
       gapNote:
         "Gap is the target minus the current share, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. A class you hold outside the plan has a target of 0%.",
+      gapNoteByAsset:
+        "Gap is the target minus the current share, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. An asset you hold outside the plan has a target of 0%.",
       set: 'Set targets',
       edit: 'Edit targets',
       setAsset: 'Set asset targets',
@@ -536,7 +551,8 @@ export default {
         percentSign: '%',
         classColumn: 'Class',
         targetColumn: 'Target (%)',
-        toleranceColumn: 'Band (±)',
+        toleranceColumn: 'Band (±, opt.)',
+        clearAll: 'Clear all',
         toleranceAria: 'Tolerance for {type} in percentage points',
         tolerancePlaceholder: '±',
         current: 'Now {share}',
@@ -556,8 +572,9 @@ export default {
           'Set the target share and optional tolerance band (± pp) for each asset in this portfolio. Targets must add up to 100%; clear all to remove them.',
         assetColumn: 'Asset',
         targetColumn: 'Target (%)',
-        toleranceColumn: 'Band (±)',
+        toleranceColumn: 'Band (±, opt.)',
         current: 'Now {share}',
+        notHeld: 'Not held',
         targetAria: 'Target for {symbol} in percent',
         toleranceAria: 'Tolerance for {symbol} in percentage points',
         tolerancePlaceholder: '±',
@@ -591,7 +608,9 @@ export default {
       unpriced:
         'The split appears once every position has a price; the portfolio value says which ones are missing.',
       basis:
-        'Worked out from the latest prices and rounded to the cent. It names an amount per class, not which assets to buy.'
+        'Worked out from the latest prices and rounded to the cent. It names an amount per class, not which assets to buy.',
+      basisByAsset:
+        'Worked out from the latest prices and rounded to the cent. It names an amount per asset, without accounting for board lots or tradable fractions.'
     }
   },
   refresh: {
@@ -735,8 +754,11 @@ export default {
     byTypeTitle: 'Consolidated allocation by class',
     mergedAssetsTitle: 'Unified assets',
     incomeTitle: 'Consolidated recorded income',
+    incomeNote:
+      'Net of fees and taxes as recorded in transactions, shown separately per currency without conversion.',
     incomeEmpty:
-      'No income recorded across your portfolios yet. Record dividends, JCP or interest to track them here.'
+      'No income recorded across your portfolios yet. Record dividends, JCP or interest to track them here.',
+    refresh: 'Refresh'
   },
   goals: {
     title: 'Portfolio goals',
@@ -747,10 +769,16 @@ export default {
       'Set net value or monthly income goals to track your progress and simulate required contributions.',
     targetDateLabel: 'by {date}',
     assumptionLabel: 'Assumption: {rate} p.a.',
+    progressLabel: 'Progress for {name}',
     simulate: 'Simulate contributions',
+    simulateNamed: 'Simulate contributions for {name}',
+    editNamed: 'Edit {name}',
+    deleteNamed: 'Remove {name}',
     achievedBadge: 'Goal reached',
     paceHint: 'Estimated pace: <amount></amount>/mo to reach by target date',
     remainingHint: '<amount></amount> remaining to reach this goal',
+    unpricedHint:
+      'Current progress will appear once every portfolio position has a price.',
     kinds: {
       NET_VALUE: 'Net value',
       MONTHLY_INCOME: 'Monthly income (12M)'
@@ -800,6 +828,7 @@ export default {
       failed: "Couldn't run the simulation",
       prompt:
         'Enter a monthly contribution and expected annual return to run the projection.',
+      goalSummary: 'Current <current></current> of <target></target>',
       assumption: 'Assumption used: {rate} p.a.',
       projectedAmount: 'Projected value',
       totalContributed: 'Total contributed',
@@ -807,6 +836,8 @@ export default {
       unreachable:
         "This goal couldn't be reached within the maximum horizon under the entered parameters.",
       achieved: 'You have already reached or exceeded this goal.',
+      horizonYearsOnly:
+        'Estimated timeline: {years, plural, =0 {under 1 year} one {# year} other {# years}}',
       horizon:
         'Estimated timeline: {years, plural, =0 {} one {# year and } other {# years and }}{months, plural, one {# month} other {# months}}'
     }

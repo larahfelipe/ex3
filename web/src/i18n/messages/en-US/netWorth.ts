@@ -3,12 +3,17 @@ import type { LocaleMessages, Messages } from '../catalog';
 export default {
   title: 'Net worth',
   description:
-    'Read-only view combining all investment portfolios minus open financial liabilities, keeping both domains independent.',
+    'Combine all of your investment portfolios minus open financial liabilities in a single currency.',
   currencyLabel: 'Display currency',
+  refresh: 'Refresh',
   loading: 'Loading net worth',
   loadFailed: "Couldn't load net worth",
   incompleteWarning:
     'Totals may be incomplete: {missingQuotes, plural, =0 {no missing quotes} one {# missing quote or exchange rate} other {# missing quotes or exchange rates}} and {unpricedLiabilities, plural, =0 {no unconverted liabilities} one {# liability without exchange rate} other {# liabilities without exchange rate}}.',
+  unpricedCurrenciesNote: 'Exchange rate unavailable for {currencies}.',
+  proportionLabel: 'Assets vs liabilities share',
+  assetsShare: 'Assets {share}',
+  liabilitiesShare: 'Liabilities {share}',
   metrics: {
     netWorth: 'Net worth',
     netWorthInfo:
@@ -41,7 +46,11 @@ export default {
     viewBills: 'View bills',
     empty: 'No open liabilities recorded in your personal finances.',
     overdue: 'Overdue',
+    overdueCount:
+      '{count, plural, =0 {None overdue} one {# overdue bill} other {# overdue bills}}',
     creditCards: 'On credit cards',
+    creditCardsCount:
+      '{count, plural, =0 {No open bills} one {# bill on cards} other {# bills on cards}}',
     columns: {
       kind: 'Kind',
       bills: 'Bills',

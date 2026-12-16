@@ -52,6 +52,7 @@ import {
   isNonzeroDecimal,
   isStorableDecimal
 } from '@/lib/decimal';
+import { cn } from '@/lib/utils';
 import type { DecimalString } from '@/types';
 
 type ContributionSplitDialogProps = Record<'portfolio', Portfolio> &
@@ -106,6 +107,28 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
     }
   );
 
+  const rows = isAssetScope
+    ? byAsset
+        .toSorted(byContributionDescending<AssetContributionShare>)
+        .map(({ symbol, name, target, contribution, allocationAfter }) => ({
+          key: symbol,
+          label: symbol,
+          subtitle: name,
+          target,
+          contribution,
+          allocationAfter
+        }))
+    : byType
+        .toSorted(byContributionDescending<ContributionShare>)
+        .map(({ type, target, contribution, allocationAfter }) => ({
+          key: type,
+          label: t(`instrumentTypes.${type}`),
+          subtitle: undefined,
+          target,
+          contribution,
+          allocationAfter
+        }));
+
   return (
     <div className="space-y-3">
       <Table label={caption}>
@@ -134,65 +157,44 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
         </TableHeader>
 
         <TableBody>
-          {isAssetScope
-            ? byAsset
-                .toSorted(byContributionDescending<AssetContributionShare>)
-                .map(
-                  ({ symbol, name, target, contribution, allocationAfter }) => (
-                    <TableRow key={symbol}>
-                      <TableRowHeader>
-                        <div className="flex min-w-0 flex-col">
-                          <span className="font-medium">{symbol}</span>
+          {rows.map(
+            ({
+              key,
+              label,
+              subtitle,
+              target,
+              contribution,
+              allocationAfter
+            }) => (
+              <TableRow key={key}>
+                <TableRowHeader>
+                  <div className="flex min-w-0 flex-col">
+                    <span className="font-medium">{label}</span>
 
-                          <span className="line-clamp-1 text-xs text-muted-foreground">
-                            {name}
-                          </span>
+                    {subtitle !== undefined && (
+                      <span className="line-clamp-1 text-xs text-muted-foreground">
+                        {subtitle}
+                      </span>
+                    )}
 
-                          <span className="text-xs text-muted-foreground">
-                            {t('allocation.contribution.targetOf', {
-                              share: formatPercent(target)
-                            })}
-                          </span>
-                        </div>
-                      </TableRowHeader>
+                    <span className="text-xs text-muted-foreground">
+                      {t('allocation.contribution.targetOf', {
+                        share: formatPercent(target)
+                      })}
+                    </span>
+                  </div>
+                </TableRowHeader>
 
-                      <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                        <Money value={contribution} currency={baseCurrency} />
-                      </TableCell>
+                <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
+                  <Money value={contribution} currency={baseCurrency} />
+                </TableCell>
 
-                      <TableCell className="text-right whitespace-nowrap tabular-nums">
-                        <Percentage value={allocationAfter} />
-                      </TableCell>
-                    </TableRow>
-                  )
-                )
-            : byType
-                .toSorted(byContributionDescending<ContributionShare>)
-                .map(({ type, target, contribution, allocationAfter }) => (
-                  <TableRow key={type}>
-                    <TableRowHeader>
-                      <div className="flex min-w-0 flex-col">
-                        <span className="font-medium">
-                          {t(`instrumentTypes.${type}`)}
-                        </span>
-
-                        <span className="text-xs text-muted-foreground">
-                          {t('allocation.contribution.targetOf', {
-                            share: formatPercent(target)
-                          })}
-                        </span>
-                      </div>
-                    </TableRowHeader>
-
-                    <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                      <Money value={contribution} currency={baseCurrency} />
-                    </TableCell>
-
-                    <TableCell className="text-right whitespace-nowrap tabular-nums">
-                      <Percentage value={allocationAfter} />
-                    </TableCell>
-                  </TableRow>
-                ))}
+                <TableCell className="text-right whitespace-nowrap tabular-nums">
+                  <Percentage value={allocationAfter} />
+                </TableCell>
+              </TableRow>
+            )
+          )}
         </TableBody>
       </Table>
 
@@ -202,7 +204,13 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
         })}
       </p>
 
-      <InfoNote>{t('allocation.contribution.basis')}</InfoNote>
+      <InfoNote>
+        {t(
+          isAssetScope
+            ? 'allocation.contribution.basisByAsset'
+            : 'allocation.contribution.basis'
+        )}
+      </InfoNote>
     </div>
   );
 };
@@ -249,6 +257,8 @@ export const ContributionSplitDialog: FC<ContributionSplitDialogProps> = ({
 
   useRevalidateOnLocaleChange(errors, trigger);
 
+  const isResultStale = amount !== null && value !== amount;
+
   const result = (() => {
     if (amount === null) return null;
     if (contributionQuery.isPending)
@@ -269,7 +279,11 @@ export const ContributionSplitDialog: FC<ContributionSplitDialogProps> = ({
         />
       );
 
-    return <ContributionResult split={contributionQuery.data} />;
+    return (
+      <div className={cn('transition-opacity', isResultStale && 'opacity-60')}>
+        <ContributionResult split={contributionQuery.data} />
+      </div>
+    );
   })();
 
   return (
@@ -341,7 +355,7 @@ export const ContributionSplitDialog: FC<ContributionSplitDialogProps> = ({
             </FormField>
           </form>
 
-          {result}
+          <div aria-live="polite">{result}</div>
         </DialogBody>
 
         <DialogFooter>

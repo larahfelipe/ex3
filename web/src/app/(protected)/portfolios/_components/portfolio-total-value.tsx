@@ -1,11 +1,22 @@
 import type { FC } from 'react';
 
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { Metric, Money } from '@/components/financial';
-import { Button, Skeleton } from '@/components/ui';
+import {
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui';
 import { usePortfolioOverview } from '@/hooks/use-portfolio';
+import { isMarketDataDegraded } from '@/lib/market-data';
 import { cn } from '@/lib/utils';
 
 type PortfolioTotalValueProps = Record<'portfolio', Portfolio> &
@@ -55,8 +66,36 @@ export const PortfolioTotalValue: FC<PortfolioTotalValueProps> = ({
     if (overview.totalValue === undefined)
       return <span className={STATUS_CLASS}>{t('marketDataUnavailable')}</span>;
 
+    const isDegraded = isMarketDataDegraded(overview.marketData);
+
     return (
-      <Money value={overview.totalValue} currency={overview.baseCurrency} />
+      <span className="inline-flex items-center gap-1.5">
+        <Money value={overview.totalValue} currency={overview.baseCurrency} />
+
+        {isDegraded && (
+          <Popover>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger
+                  aria-label={t('degraded')}
+                  className="relative -my-0.5 inline-flex size-5 items-center justify-center rounded-sm text-warning ring-offset-background before:absolute before:-inset-2.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus sm:before:-inset-1 pointer-coarse:before:-inset-2.5"
+                >
+                  <TriangleAlert aria-hidden="true" className="size-3.5" />
+                </PopoverTrigger>
+              </TooltipTrigger>
+
+              <TooltipContent>{t('degraded')}</TooltipContent>
+            </Tooltip>
+
+            <PopoverContent
+              aria-label={t('degraded')}
+              className="w-64 max-w-[min(16rem,calc(100vw-1rem))] text-sm font-normal text-pretty"
+            >
+              {t('degraded')}
+            </PopoverContent>
+          </Popover>
+        )}
+      </span>
     );
   };
 

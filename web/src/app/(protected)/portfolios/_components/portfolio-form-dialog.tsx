@@ -87,10 +87,19 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
     new Set()
   );
 
-  const takenNameKeys = new Set([
-    ...takenNames.map(portfolioNameKey),
-    ...rejectedNameKeys
-  ]);
+  const resolvedSchema = useMemo(() => {
+    const takenNameKeys = new Set([
+      ...takenNames.map(portfolioNameKey),
+      ...rejectedNameKeys
+    ]);
+
+    return portfolioFormSchema.refine(
+      ({ name }) => !takenNameKeys.has(portfolioNameKey(name)),
+      { message: tValidation('portfolio.nameTaken'), path: ['name'] }
+    );
+  }, [portfolioFormSchema, takenNames, rejectedNameKeys, tValidation]);
+
+  const resolver = useMemo(() => zodResolver(resolvedSchema), [resolvedSchema]);
 
   const isEditing = target.kind === 'edit';
 
@@ -113,12 +122,7 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
     formState: { errors, isDirty, isSubmitting }
   } = useForm<PortfolioFormInput, unknown, PortfolioDraft>({
     mode: 'onChange',
-    resolver: zodResolver(
-      portfolioFormSchema.refine(
-        ({ name }) => !takenNameKeys.has(portfolioNameKey(name)),
-        { message: tValidation('portfolio.nameTaken'), path: ['name'] }
-      )
-    ),
+    resolver,
     defaultValues
   });
 
@@ -176,7 +180,7 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
 
               <ChoiceField
                 legend={t('baseCurrency')}
-                hint={isEditing ? t('baseCurrencyLockedHint') : undefined}
+                hint={t('baseCurrencyLockedHint')}
                 error={errors.baseCurrency?.message}
               >
                 <SegmentedControl className="grid min-h-(--field-height) grid-cols-3 sm:flex sm:w-fit">

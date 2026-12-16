@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, type FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
+
+import dynamic from 'next/dynamic';
 
 import { Calculator, Pencil, Plus, Target, Trash2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
@@ -12,7 +14,13 @@ import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { Money, Percentage } from '@/components/financial';
 import { QuerySection } from '@/components/query-section';
-import { Button, DialogPresence, IconButton, Skeleton } from '@/components/ui';
+import {
+  Button,
+  DialogPresence,
+  IconButton,
+  Skeleton,
+  TruncatedText
+} from '@/components/ui';
 import {
   useCreatePortfolioGoal,
   useDeletePortfolioGoal,
@@ -24,7 +32,10 @@ import { cn } from '@/lib/utils';
 import type { Maybe } from '@/types';
 
 import { GoalFormDialog } from './goal-form-dialog';
-import { GoalSimulatorDialog } from './goal-simulator-dialog';
+
+const GoalSimulatorDialog = dynamic(() =>
+  import('./goal-simulator-dialog').then((module) => module.GoalSimulatorDialog)
+);
 
 type GoalDialogState =
   | { kind: 'create' }
@@ -46,10 +57,25 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
   const { formatCalendarDay, formatPercent } = useFormat();
 
   const [dialog, setDialog] = useState<Maybe<GoalDialogState>>(null);
+  const addGoalButtonRef = useRef<HTMLButtonElement>(null);
+  const deletedGoalIdRef = useRef<Maybe<string>>(null);
   const goalsQuery = usePortfolioGoals(portfolio);
   const { mutateAsync: createGoal } = useCreatePortfolioGoal(portfolio);
   const { mutateAsync: updateGoal } = useUpdatePortfolioGoal(portfolio);
   const { mutateAsync: deleteGoal } = useDeletePortfolioGoal(portfolio);
+
+  const listedGoals = goalsQuery.data?.goals;
+  const hasGoals = (listedGoals?.length ?? 0) > 0;
+
+  useEffect(() => {
+    const deletedId = deletedGoalIdRef.current;
+
+    if (!deletedId || dialog !== null || !listedGoals) return;
+    if (listedGoals.some(({ id }) => id === deletedId)) return;
+
+    deletedGoalIdRef.current = null;
+    addGoalButtonRef.current?.focus();
+  }, [dialog, listedGoals]);
 
   const closeDialog = () => setDialog(null);
 
@@ -60,16 +86,19 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
         query={goalsQuery}
         errorMessage={t('loadFailed')}
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => setDialog({ kind: 'create' })}
-          >
-            <Plus aria-hidden="true" size={16} />
+          hasGoals ? (
+            <Button
+              ref={addGoalButtonRef}
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setDialog({ kind: 'create' })}
+            >
+              <Plus aria-hidden="true" size={16} />
 
-            {t('add')}
-          </Button>
+              {t('add')}
+            </Button>
+          ) : undefined
         }
         loading={
           <LoadingState label={t('loading')}>
@@ -105,9 +134,11 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                   className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border p-4"
                 >
                   <div className="min-w-0 space-y-2">
-                    <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{goal.name}</p>
+                        <TruncatedText className="font-medium">
+                          {goal.name}
+                        </TruncatedText>
 
                         <p className="text-xs text-muted-foreground">
                           {t(`kinds.${goal.kind}`)}
@@ -124,11 +155,12 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                         </p>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1 max-sm:-mx-1.5 max-sm:justify-end">
+                      <div className="-mt-1 -mr-1.5 flex shrink-0 items-center gap-0.5">
                         {goal.kind === 'NET_VALUE' && (
                           <IconButton
                             icon={Calculator}
                             label={t('simulate')}
+                            aria-label={t('simulateNamed', { name: goal.name })}
                             onClick={() =>
                               setDialog({ kind: 'simulate', goal })
                             }
@@ -138,6 +170,7 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                         <IconButton
                           icon={Pencil}
                           label={tActions('edit')}
+                          aria-label={t('editNamed', { name: goal.name })}
                           onClick={() => setDialog({ kind: 'edit', goal })}
                         />
 
@@ -145,13 +178,18 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                           icon={Trash2}
                           variant="ghost-destructive"
                           label={tActions('delete')}
+                          aria-label={t('deleteNamed', { name: goal.name })}
                           onClick={() => setDialog({ kind: 'delete', goal })}
                         />
                       </div>
                     </div>
 
                     <div
-                      aria-hidden="true"
+                      role="progressbar"
+                      aria-label={t('progressLabel', { name: goal.name })}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(widthPercent)}
                       className="h-2 overflow-hidden rounded-full bg-muted"
                     >
                       <div
@@ -222,7 +260,7 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                           {t('assumptionLabel', { rate: assumptionRate })}
                         </span>
                       </div>
-                    ) : (
+                    ) : goal.remainingAmount !== undefined ? (
                       <span>
                         {t.rich('remainingHint', {
                           amount: () => (
@@ -235,6 +273,8 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
                           )
                         })}
                       </span>
+                    ) : (
+                      <span>{t('unpricedHint')}</span>
                     )}
                   </div>
                 </li>
@@ -288,6 +328,7 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
             onCancel={closeDialog}
             onConfirm={async () => {
               await deleteGoal({ id: dialog.goal.id });
+              deletedGoalIdRef.current = dialog.goal.id;
               closeDialog();
             }}
           />

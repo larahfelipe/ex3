@@ -48,7 +48,8 @@ export default {
     loadFailed: 'Não foi possível carregar',
     retry: 'Tentar carregar novamente o valor de {name}',
     noHoldings: 'Sem posições',
-    marketDataUnavailable: 'Cotações indisponíveis'
+    marketDataUnavailable: 'Cotações indisponíveis',
+    degraded: 'Cotações desatualizadas ou em fallback'
   },
   notifications: {
     created: 'Carteira criada',

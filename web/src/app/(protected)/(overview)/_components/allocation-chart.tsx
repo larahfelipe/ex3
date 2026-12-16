@@ -1,4 +1,6 @@
-import { useId, useState, type FC } from 'react';
+import { useId, useMemo, useState, type FC } from 'react';
+
+import dynamic from 'next/dynamic';
 
 import { Split, Target } from 'lucide-react';
 import { useTranslations } from 'use-intl';
@@ -42,9 +44,21 @@ import {
 } from './allocation-groups';
 import { AllocationRing, RING_SIZE_CLASS_NAME } from './allocation-ring';
 import { AllocationRow } from './allocation-row';
-import { AllocationTargetsDialog } from './allocation-targets-dialog';
-import { AssetAllocationTargetsDialog } from './asset-allocation-targets-dialog';
-import { ContributionSplitDialog } from './contribution-split-dialog';
+const AllocationTargetsDialog = dynamic(() =>
+  import('./allocation-targets-dialog').then(
+    (module) => module.AllocationTargetsDialog
+  )
+);
+const AssetAllocationTargetsDialog = dynamic(() =>
+  import('./asset-allocation-targets-dialog').then(
+    (module) => module.AssetAllocationTargetsDialog
+  )
+);
+const ContributionSplitDialog = dynamic(() =>
+  import('./contribution-split-dialog').then(
+    (module) => module.ContributionSplitDialog
+  )
+);
 
 type AllocationChartProps = Record<'portfolio', Portfolio> &
   Partial<Record<'className', string>>;
@@ -121,15 +135,37 @@ export const AllocationChart: FC<AllocationChartProps> = ({
     direction: 1
   });
   const [dialog, setDialog] = useState<AllocationDialog | null>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const closeDialog = () => setDialog(null);
   const viewInputName = useId();
   const allocation = allocationQuery.data;
   const hasGroups = allocation !== undefined && allocation.byType.length > 0;
-  const availableViews =
-    allocation === undefined ? ALLOCATION_VIEWS : availableViewsOf(allocation);
+  const availableViews = useMemo(
+    () =>
+      allocation === undefined
+        ? ALLOCATION_VIEWS
+        : availableViewsOf(allocation),
+    [allocation]
+  );
   const selectedView = availableViews.includes(viewSelection.view)
     ? viewSelection.view
     : 'asset';
+  const groups = useMemo(
+    () =>
+      allocation === undefined
+        ? []
+        : selectAllocationGroups(allocation, selectedView, {
+            typeOf: (type) => t(`instrumentTypes.${type}`),
+            currencyNameOf,
+            noSector: t('allocation.noSector'),
+            noCurrency: t('allocation.noCurrency')
+          }),
+    [allocation, selectedView, t, currencyNameOf]
+  );
+  const concentration = useMemo(
+    () => (selectedView === 'asset' ? concentrationOf(groups) : null),
+    [selectedView, groups]
+  );
 
   return (
     <>
@@ -150,7 +186,8 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                     name={viewInputName}
                     value={view}
                     checked={view === selectedView}
-                    onChange={() =>
+                    onChange={() => {
+                      setActiveKey(null);
                       setViewSelection({
                         view,
                         direction:
@@ -158,8 +195,8 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                           ALLOCATION_VIEWS.indexOf(selectedView)
                             ? 1
                             : -1
-                      })
-                    }
+                      });
+                    }}
                   >
                     {t(`allocation.views.${view}`)}
                   </SegmentedControlItem>
@@ -186,23 +223,11 @@ export const AllocationChart: FC<AllocationChartProps> = ({
         isEmpty={({ byType }) => byType.length === 0}
       >
         {(portfolioAllocation) => {
-          const groups = selectAllocationGroups(
-            portfolioAllocation,
-            selectedView,
-            {
-              typeOf: (type) => t(`instrumentTypes.${type}`),
-              currencyNameOf,
-              noSector: t('allocation.noSector'),
-              noCurrency: t('allocation.noCurrency')
-            }
-          );
           const caption = t(`allocation.captions.${selectedView}`);
           const isUnpriced = portfolioAllocation.totalValue === undefined;
           const hasUnknownSector =
             selectedView === 'sector' &&
             portfolioAllocation.bySector.some(({ sector }) => sector === null);
-          const concentration =
-            selectedView === 'asset' ? concentrationOf(groups) : null;
           const hasTargets = {
             type: portfolioAllocation.targets !== undefined,
             asset: hasAssetTargetsIn(portfolioAllocation)
@@ -221,12 +246,13 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                     groups={groups}
                     totalValue={portfolioAllocation.totalValue}
                     baseCurrency={portfolioAllocation.baseCurrency}
+                    activeKey={activeKey}
                   />
 
                   <Table label={caption} regionClassName="lg:max-h-96">
                     <TableCaption className="sr-only">{caption}</TableCaption>
 
-                    <TableHeader>
+                    <TableHeader className="sticky top-0 z-10 bg-surface">
                       <TableRow>
                         <TableHead>
                           {t(`allocation.views.${selectedView}`)}
@@ -257,6 +283,12 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                           group={group}
                           baseCurrency={portfolioAllocation.baseCurrency}
                           comparesTargets={comparesTargets}
+                          isDimmed={
+                            activeKey !== null && activeKey !== group.key
+                          }
+                          onHighlight={(highlighted) =>
+                            setActiveKey(highlighted ? group.key : null)
+                          }
                         />
                       ))}
                     </TableBody>
@@ -286,7 +318,13 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                 )}
 
                 {comparesTargets && (
-                  <InfoNote>{t('allocation.targets.gapNote')}</InfoNote>
+                  <InfoNote>
+                    {t(
+                      selectedView === 'asset'
+                        ? 'allocation.targets.gapNoteByAsset'
+                        : 'allocation.targets.gapNote'
+                    )}
+                  </InfoNote>
                 )}
 
                 {isTargetScope(selectedView) && (

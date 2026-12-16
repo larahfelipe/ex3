@@ -38,6 +38,7 @@ export default {
         'Transação registrada. A visão geral agora mostra o valor, o desempenho e a alocação da carteira.',
       done: 'concluído',
       dismiss: 'Ocultar guia',
+      loadFailed: 'Não foi possível verificar os ativos desta carteira',
       portfolio: {
         title: 'Confira a carteira',
         description:
@@ -125,6 +126,7 @@ export default {
     },
     recentTransactions: {
       title: 'Transações recentes',
+      viewAll: 'Ver ativos',
       loadFailed: 'Não foi possível carregar as transações recentes',
       loading: 'Carregando as transações recentes',
       empty:
@@ -172,6 +174,7 @@ export default {
     clear: 'Limpar',
     sort: 'Ordenar posições',
     sortBy: 'Ordenar por',
+    ascending: 'Ordem crescente',
     descending: 'Ordem decrescente',
     sortFields: {
       symbol: 'Ticker',
@@ -212,10 +215,12 @@ export default {
       title: 'Adicionar ativo',
       description:
         'Busque pelo ticker para adicionar qualquer instrumento listado, ou pelo nome entre os que você já acompanha.',
+      fixedIncomeDescription:
+        'Cadastre títulos brasileiros de renda fixa (CDB, LCI, LCA, Tesouro) valorizados na curva por séries oficiais do Banco Central.',
       search: 'Ticker ou nome',
       searchPlaceholder: 'PETR4, AAPL, BTC…',
       searchPattern:
-        "A busca aceita apenas letras, algarismos, espaços e . & ' -",
+        "A busca aceita apenas letras, algarismos, espaços e . & ' - ^ /",
       searching: 'Buscando…',
       found:
         '{count, plural, =0 {Nenhum instrumento encontrado} one {# instrumento encontrado} other {# instrumentos encontrados}}',
@@ -242,6 +247,11 @@ export default {
         fixedIncome: 'Renda fixa nacional'
       },
       fixedIncome: {
+        sections: {
+          identification: 'Identificação',
+          remuneration: 'Remuneração e tributação',
+          optionalDetails: 'Vencimento, aplicação e liquidez'
+        },
         symbol: 'Código interno',
         symbolHint: 'Até 16 letras ou números (ex.: CDB01, TSEL2029)',
         symbolPlaceholder: 'CDB01',
@@ -363,6 +373,8 @@ export default {
       newSymbol: 'Novo ticker',
       placeholder: 'NOVO3',
       confirm: 'Confirmar migração',
+      required: 'Informe o novo ticker',
+      sameAsCurrent: 'O novo ticker deve ser diferente de {symbol}',
       invalid: 'Informe um novo ticker válido e diferente do atual',
       failed: 'Não foi possível migrar o ticker'
     },
@@ -380,6 +392,8 @@ export default {
       historyLoading: 'Carregando o histórico de preços',
       priceChange: 'Variação do preço',
       yearRange: 'Intervalo de 52 semanas',
+      yearRangePosition:
+        'Fechamento atual em {percent} do intervalo de 52 semanas',
       yearLow: 'Mínima',
       yearHigh: 'Máxima',
       chartLabel: 'Fechamentos diários',
@@ -517,6 +531,8 @@ export default {
       points: '{points} p.p.',
       gapNote:
         'A diferença é a meta menos a participação atual, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Uma classe que você tem fora do plano tem meta de 0%.',
+      gapNoteByAsset:
+        'A diferença é a meta menos a participação atual, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Um ativo que você tem fora do plano tem meta de 0%.',
       set: 'Definir metas',
       edit: 'Editar metas',
       setAsset: 'Definir metas por ativo',
@@ -536,7 +552,8 @@ export default {
         percentSign: '%',
         classColumn: 'Classe',
         targetColumn: 'Meta (%)',
-        toleranceColumn: 'Banda (±)',
+        toleranceColumn: 'Banda (±, opc.)',
+        clearAll: 'Limpar tudo',
         toleranceAria: 'Tolerância de {type} em pontos percentuais',
         tolerancePlaceholder: '±',
         current: 'Hoje {share}',
@@ -556,8 +573,9 @@ export default {
           'Defina a participação-alvo e a banda de tolerância opcional (± p.p.) para cada ativo da carteira. As metas devem somar 100%; limpe todos para remover.',
         assetColumn: 'Ativo',
         targetColumn: 'Meta (%)',
-        toleranceColumn: 'Banda (±)',
+        toleranceColumn: 'Banda (±, opc.)',
         current: 'Hoje {share}',
+        notHeld: 'Sem posição',
         targetAria: 'Meta de {symbol} em porcentagem',
         toleranceAria: 'Tolerância de {symbol} em pontos percentuais',
         tolerancePlaceholder: '±',
@@ -591,7 +609,9 @@ export default {
       unpriced:
         'A divisão aparece quando todas as posições têm preço; o valor da carteira mostra quais estão faltando.',
       basis:
-        'Calculado com os preços mais recentes e arredondado ao centavo. Indica um valor por classe, não quais ativos comprar.'
+        'Calculado com os preços mais recentes e arredondado ao centavo. Indica um valor por classe, não quais ativos comprar.',
+      basisByAsset:
+        'Calculado com os preços mais recentes e arredondado ao centavo. Indica um valor por ativo, sem considerar lotes mínimos ou frações negociáveis.'
     }
   },
   refresh: {
@@ -736,8 +756,11 @@ export default {
     byTypeTitle: 'Alocação consolidada por classe',
     mergedAssetsTitle: 'Ativos unificados',
     incomeTitle: 'Proventos registrados consolidados',
+    incomeNote:
+      'Valores líquidos de taxas e impostos registrados nas transações, separados por moeda, sem conversão.',
     incomeEmpty:
-      'Ainda não há proventos registrados nas suas carteiras. Registre dividendos, JCP ou juros para acompanhá-los aqui.'
+      'Ainda não há proventos registrados nas suas carteiras. Registre dividendos, JCP ou juros para acompanhá-los aqui.',
+    refresh: 'Atualizar'
   },
   goals: {
     title: 'Metas da carteira',
@@ -748,10 +771,16 @@ export default {
       'Defina metas de patrimônio ou renda mensal para acompanhar o progresso e simular aportes necessários.',
     targetDateLabel: 'até {date}',
     assumptionLabel: 'Premissa: {rate} a.a.',
+    progressLabel: 'Progresso de {name}',
     simulate: 'Simular aportes',
+    simulateNamed: 'Simular aportes para {name}',
+    editNamed: 'Editar {name}',
+    deleteNamed: 'Remover {name}',
     achievedBadge: 'Meta atingida',
     paceHint: 'Ritmo estimado: <amount></amount>/mês para alcançar no prazo',
     remainingHint: 'Faltam <amount></amount> para alcançar a meta',
+    unpricedHint:
+      'O progresso aparecerá quando todas as posições da carteira tiverem cotação.',
     kinds: {
       NET_VALUE: 'Patrimônio',
       MONTHLY_INCOME: 'Renda mensal (12M)'
@@ -802,6 +831,7 @@ export default {
       failed: 'Não foi possível simular esta meta',
       prompt:
         'Informe o aporte mensal e a premissa de retorno anual para calcular a projeção.',
+      goalSummary: 'Atual <current></current> de <target></target>',
       assumption: 'Premissa utilizada: {rate} a.a.',
       projectedAmount: 'Valor projetado',
       totalContributed: 'Total aportado',
@@ -809,6 +839,8 @@ export default {
       unreachable:
         'Não foi possível atingir a meta no horizonte máximo com os parâmetros informados.',
       achieved: 'Você já atingiu ou superou esta meta.',
+      horizonYearsOnly:
+        'Prazo estimado: {years, plural, =0 {menos de 1 ano} one {# ano} other {# anos}}',
       horizon:
         'Prazo estimado: {years, plural, =0 {} one {# ano e } other {# anos e }}{months, plural, one {# mês} other {# meses}}'
     }

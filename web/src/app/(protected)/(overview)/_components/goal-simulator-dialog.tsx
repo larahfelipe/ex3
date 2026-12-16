@@ -30,6 +30,7 @@ import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-ch
 import { useFormat, type Format } from '@/i18n/format';
 import { roundDecimal } from '@/lib/decimal';
 import { presentSubmitError } from '@/lib/submit-error';
+import { cn } from '@/lib/utils';
 
 import {
   annualFractionToPercent,
@@ -72,6 +73,7 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
   onClose
 }) => {
   const t = useTranslations('investments.goals.simulator');
+  const tTargets = useTranslations('investments.allocation.targets.form');
   const tActions = useTranslations('common.actions');
   const tErrors = useTranslations('errors');
   const format = useFormat();
@@ -79,6 +81,7 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
   const { mutateAsync: simulateGoal } = useSimulatePortfolioGoal();
   const [result, setResult] =
     useState<SimulatePortfolioGoalResponseData | null>(null);
+  const [submittedKey, setSubmittedKey] = useState<string | null>(null);
 
   const schema = useMemo(() => simulatorSchemaFor(t, format), [t, format]);
 
@@ -105,6 +108,12 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
     control: formControl
   });
 
+  const currentInputKey = `${monthlyField.value}|${annualReturnField.value}`;
+  const isResultStale =
+    result !== null &&
+    submittedKey !== null &&
+    currentInputKey !== submittedKey;
+
   const submitSimulation = async (values: SimulatorOutput) => {
     try {
       const { data } = await simulateGoal({
@@ -113,6 +122,7 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
         expectedAnnualReturn: values.expectedAnnualReturn
       });
       setResult(data);
+      setSubmittedKey(`${monthlyField.value}|${annualReturnField.value}`);
     } catch (error) {
       presentSubmitError(error, {
         setError,
@@ -145,10 +155,28 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
 
         <DialogBody>
           <div className="space-y-4">
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {t.rich('goalSummary', {
+                current: () => (
+                  <strong className="font-medium text-foreground">
+                    <Money
+                      value={goal.currentAmount}
+                      currency={goal.currency}
+                    />
+                  </strong>
+                ),
+                target: () => (
+                  <strong className="font-medium text-foreground">
+                    <Money value={goal.targetAmount} currency={goal.currency} />
+                  </strong>
+                )
+              })}
+            </p>
+
             <form
               id={formId}
               noValidate
-              className="grid gap-4"
+              className="grid gap-4 sm:grid-cols-2"
               onSubmit={handleSubmit(submitSimulation)}
             >
               <FormField
@@ -156,17 +184,27 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
                 error={errors.monthlyContribution?.message}
               >
                 {(control) => (
-                  <NumberInput
-                    {...control}
-                    allowsDecimals
-                    ref={monthlyField.ref}
-                    name={monthlyField.name}
-                    value={monthlyField.value}
-                    onChange={({ target }) =>
-                      monthlyField.onChange(target.value)
-                    }
-                    onBlur={monthlyField.onBlur}
-                  />
+                  <div className="flex">
+                    <span
+                      aria-hidden="true"
+                      className="-mr-px inline-flex h-(--field-height) min-w-11 shrink-0 items-center justify-center rounded-l-md border border-input bg-muted/50 px-2.5 text-sm font-medium text-muted-foreground"
+                    >
+                      {format.currencySymbolOf(goal.currency)}
+                    </span>
+
+                    <NumberInput
+                      {...control}
+                      allowsDecimals
+                      ref={monthlyField.ref}
+                      name={monthlyField.name}
+                      value={monthlyField.value}
+                      className="rounded-l-none tabular-nums focus-visible:z-10"
+                      onChange={({ target }) =>
+                        monthlyField.onChange(target.value)
+                      }
+                      onBlur={monthlyField.onBlur}
+                    />
+                  </div>
                 )}
               </FormField>
 
@@ -177,28 +215,44 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
                 error={errors.expectedAnnualReturn?.message}
               >
                 {(control) => (
-                  <NumberInput
-                    {...control}
-                    allowsDecimals
-                    ref={annualReturnField.ref}
-                    name={annualReturnField.name}
-                    value={annualReturnField.value}
-                    onChange={({ target }) =>
-                      annualReturnField.onChange(target.value)
-                    }
-                    onBlur={annualReturnField.onBlur}
-                  />
+                  <div className="relative">
+                    <NumberInput
+                      {...control}
+                      allowsDecimals
+                      ref={annualReturnField.ref}
+                      name={annualReturnField.name}
+                      value={annualReturnField.value}
+                      className="pr-7 tabular-nums"
+                      onChange={({ target }) =>
+                        annualReturnField.onChange(target.value)
+                      }
+                      onBlur={annualReturnField.onBlur}
+                    />
+
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground"
+                    >
+                      {tTargets('percentSign')}
+                    </span>
+                  </div>
                 )}
               </FormField>
 
               {errors.root?.server?.message !== undefined && (
-                <p role="alert" className="text-sm text-negative">
+                <p role="alert" className="text-sm text-negative sm:col-span-2">
                   {errors.root.server.message}
                 </p>
               )}
             </form>
 
-            <div className="space-y-3 rounded-lg border bg-muted/30 p-4 text-sm">
+            <div
+              aria-live="polite"
+              className={cn(
+                'space-y-3 rounded-lg border bg-muted/30 p-4 text-sm transition-opacity',
+                isResultStale && 'opacity-60'
+              )}
+            >
               {result === null ? (
                 <p className="text-muted-foreground">{t('prompt')}</p>
               ) : (
@@ -207,6 +261,10 @@ export const GoalSimulatorDialog: FC<GoalSimulatorDialogProps> = ({
                     <p className="text-muted-foreground">{t('unreachable')}</p>
                   ) : estimatedMonths === 0 ? (
                     <p className="font-medium text-positive">{t('achieved')}</p>
+                  ) : months === 0 ? (
+                    <p className="font-medium">
+                      {t('horizonYearsOnly', { years })}
+                    </p>
                   ) : (
                     <p className="font-medium">
                       {t('horizon', { years, months })}

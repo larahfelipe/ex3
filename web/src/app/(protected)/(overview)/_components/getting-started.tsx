@@ -19,6 +19,7 @@ import { useTranslations } from 'use-intl';
 import type { GetPortfolioPositionsResponseData } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { APP_ROUTES, APP_STORAGE_KEYS, STATUS_TONES } from '@/common/constants';
+import { ErrorState } from '@/components/data-state';
 import { SectionHeader } from '@/components/section-header';
 import { Button, Card, CardContent } from '@/components/ui';
 import { usePositions } from '@/hooks/use-portfolio';
@@ -414,7 +415,12 @@ export const GettingStarted: FC<GettingStartedProps> = ({
 }) => {
   const headingId = useId();
   const t = useTranslations('investments.overview.gettingStarted');
-  const { data: assets, isPending } = usePositions(portfolio, FIRST_ASSETS);
+  const {
+    data: assets,
+    isPending,
+    isError,
+    refetch
+  } = usePositions(portfolio, FIRST_ASSETS);
 
   return (
     <Card
@@ -445,15 +451,22 @@ export const GettingStarted: FC<GettingStartedProps> = ({
           {isComplete && t('complete')}
         </p>
 
-        <GettingStartedSteps
-          key={isPending ? 'pending' : 'settled'}
-          portfolio={portfolio}
-          assets={assets}
-          isComplete={isComplete}
-          isSettled={!isPending}
-          onAddAsset={onAddAsset}
-          onRecordTransaction={onRecordTransaction}
-        />
+        {isError && assets === undefined ? (
+          <ErrorState
+            message={t('loadFailed')}
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <GettingStartedSteps
+            key={isPending ? 'pending' : 'settled'}
+            portfolio={portfolio}
+            assets={assets}
+            isComplete={isComplete}
+            isSettled={!isPending}
+            onAddAsset={onAddAsset}
+            onRecordTransaction={onRecordTransaction}
+          />
+        )}
       </CardContent>
     </Card>
   );

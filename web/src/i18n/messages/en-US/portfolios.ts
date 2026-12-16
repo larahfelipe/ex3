@@ -51,7 +51,8 @@ export default {
     loadFailed: "Couldn't load",
     retry: 'Try loading the value of {name} again',
     noHoldings: 'No positions',
-    marketDataUnavailable: 'Quotes unavailable'
+    marketDataUnavailable: 'Quotes unavailable',
+    degraded: 'Stale or fallback prices'
   },
   notifications: {
     created: 'Portfolio created',

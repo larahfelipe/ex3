@@ -7,9 +7,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
 
 import type { PortfolioGoal } from '@/app/api/v1/portfolio';
-import { OFFERED_CURRENCIES } from '@/common/constants';
+import { currencyFractionDigits } from '@/common/utils';
 import { DatePicker } from '@/components/date-picker';
 import { FormField } from '@/components/form-field';
+import { CurrencyAmountInput, CurrencySelect } from '@/components/money-input';
 import { NumberInput } from '@/components/number-input';
 import { SubmitButton } from '@/components/submit-button';
 import {
@@ -30,6 +31,7 @@ import {
 } from '@/components/ui';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { useFormat } from '@/i18n/format';
+import { pastedAmountIssueOf } from '@/lib/amount-issues';
 import { presentSubmitError } from '@/lib/submit-error';
 
 import {
@@ -58,12 +60,14 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
 }) => {
   const t = useTranslations('investments.goals.form');
   const tKinds = useTranslations('investments.goals.kinds');
+  const tTargets = useTranslations('investments.allocation.targets.form');
   const tValidation = useTranslations('validation');
   const tActions = useTranslations('common.actions');
   const tClear = useTranslations('investments.positions');
   const tErrors = useTranslations('errors');
   const format = useFormat();
   const formId = useId();
+  const isEditing = goal !== undefined;
 
   const schema = useMemo(
     () => goalFormSchemaFor(t, tValidation, format),
@@ -106,9 +110,15 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
     control: formControl
   });
 
+  const isNetValueGoal = kindField.value === 'NET_VALUE';
+
   const submitForm = async (values: GoalFormOutput) => {
     try {
-      await onSubmit(values);
+      await onSubmit({
+        ...values,
+        expectedAnnualReturn:
+          values.kind === 'NET_VALUE' ? values.expectedAnnualReturn : null
+      });
     } catch (error) {
       presentSubmitError(error, {
         setError,
@@ -128,7 +138,9 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
     >
       <DialogContent hasUnsavedChanges={isDirty}>
         <DialogHeader>
-          <DialogTitle>{goal ? t('editTitle') : t('newTitle')}</DialogTitle>
+          <DialogTitle>
+            {isEditing ? t('editTitle') : t('newTitle')}
+          </DialogTitle>
 
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
@@ -137,7 +149,7 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
           <form
             id={formId}
             noValidate
-            className="grid gap-3 sm:grid-cols-2"
+            className="grid gap-4 sm:grid-cols-2"
             onSubmit={handleSubmit(submitForm)}
           >
             <FormField
@@ -155,13 +167,24 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
               )}
             </FormField>
 
-            <FormField label={t('kind')} error={errors.kind?.message}>
+            <FormField
+              label={t('kind')}
+              error={errors.kind?.message}
+              className="sm:col-span-2"
+            >
               {(control) => (
                 <Select
+                  name={kindField.name}
                   value={kindField.value}
                   onValueChange={kindField.onChange}
                 >
-                  <SelectTrigger {...control}>
+                  <SelectTrigger
+                    id={control.id}
+                    ref={kindField.ref}
+                    aria-invalid={control['aria-invalid']}
+                    aria-describedby={control['aria-describedby']}
+                    onBlur={kindField.onBlur}
+                  >
                     <SelectValue />
                   </SelectTrigger>
 
@@ -176,43 +199,36 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
               )}
             </FormField>
 
-            <FormField label={t('currency')} error={errors.currency?.message}>
-              {(control) => (
-                <Select
-                  value={currencyField.value}
-                  onValueChange={currencyField.onChange}
-                >
-                  <SelectTrigger {...control}>
-                    <SelectValue />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {OFFERED_CURRENCIES.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {code}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </FormField>
-
             <FormField
               label={t('targetAmount')}
-              error={errors.targetAmount?.message}
+              error={errors.targetAmount?.message ?? errors.currency?.message}
               className="sm:col-span-2"
             >
               {(control) => (
-                <NumberInput
+                <CurrencyAmountInput
                   {...control}
-                  allowsDecimals
                   ref={targetAmountField.ref}
                   name={targetAmountField.name}
                   value={targetAmountField.value}
-                  onChange={({ target }) =>
-                    targetAmountField.onChange(target.value)
-                  }
+                  currency={currencyField.value}
+                  decimals={currencyFractionDigits(currencyField.value)}
+                  onValueChange={targetAmountField.onChange}
                   onBlur={targetAmountField.onBlur}
+                  onRejectedPaste={(reading) =>
+                    setError('targetAmount', {
+                      message: pastedAmountIssueOf(reading, tValidation, format)
+                    })
+                  }
+                  currencyControl={
+                    <CurrencySelect
+                      name={currencyField.name}
+                      ref={currencyField.ref}
+                      value={currencyField.value}
+                      aria-invalid={errors.currency !== undefined}
+                      onValueChange={currencyField.onChange}
+                      onBlur={currencyField.onBlur}
+                    />
+                  }
                 />
               )}
             </FormField>
@@ -221,7 +237,7 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
               isOptional
               label={t('targetDate')}
               error={errors.targetDate?.message}
-              className="sm:col-span-2"
+              className={isNetValueGoal ? undefined : 'sm:col-span-2'}
               action={
                 targetDateField.value !== '' ? (
                   <Button
@@ -250,25 +266,38 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
               )}
             </FormField>
 
-            <FormField
-              isOptional
-              label={t('expectedAnnualReturn')}
-              hint={t('expectedAnnualReturnHint')}
-              error={errors.expectedAnnualReturn?.message}
-              className="sm:col-span-2"
-            >
-              {(control) => (
-                <NumberInput
-                  {...control}
-                  allowsDecimals
-                  ref={returnField.ref}
-                  name={returnField.name}
-                  value={returnField.value}
-                  onChange={({ target }) => returnField.onChange(target.value)}
-                  onBlur={returnField.onBlur}
-                />
-              )}
-            </FormField>
+            {isNetValueGoal && (
+              <FormField
+                isOptional
+                label={t('expectedAnnualReturn')}
+                hint={t('expectedAnnualReturnHint')}
+                error={errors.expectedAnnualReturn?.message}
+              >
+                {(control) => (
+                  <div className="relative">
+                    <NumberInput
+                      {...control}
+                      allowsDecimals
+                      ref={returnField.ref}
+                      name={returnField.name}
+                      value={returnField.value}
+                      className="pr-7 tabular-nums"
+                      onChange={({ target }) =>
+                        returnField.onChange(target.value)
+                      }
+                      onBlur={returnField.onBlur}
+                    />
+
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground"
+                    >
+                      {tTargets('percentSign')}
+                    </span>
+                  </div>
+                )}
+              </FormField>
+            )}
 
             {errors.root?.server?.message !== undefined && (
               <p role="alert" className="text-sm text-negative sm:col-span-2">
@@ -283,8 +312,12 @@ export const GoalFormDialog: FC<GoalFormDialogProps> = ({
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={isSubmitting}>
-            {tActions('save')}
+          <SubmitButton
+            form={formId}
+            isPending={isSubmitting}
+            disabled={isEditing && !isDirty}
+          >
+            {isEditing ? tActions('saveChanges') : tActions('save')}
           </SubmitButton>
         </DialogFooter>
       </DialogContent>

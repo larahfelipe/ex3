@@ -9,6 +9,7 @@ import {
   decimalOfUnits,
   decimalPlacesOf,
   isNonzeroDecimal,
+  isStorableDecimal,
   unitsOf
 } from '@/lib/decimal';
 import type { DecimalString, Maybe } from '@/types';
@@ -80,6 +81,24 @@ export type GoalFormPayload = {
   expectedAnnualReturn: Maybe<DecimalString>;
 };
 
+const parsePositiveAmount = (
+  text: string,
+  format: Format
+): DecimalString | null => {
+  if (isStorableDecimal(text)) return isNonzeroDecimal(text) ? text : null;
+
+  const reading = format.readDecimal(text);
+
+  if (
+    reading.outcome !== 'read' ||
+    !isStorableDecimal(reading.value) ||
+    !isNonzeroDecimal(reading.value)
+  )
+    return null;
+
+  return reading.value;
+};
+
 export const goalFormSchemaFor = (
   t: Translator<'investments.goals.form'>,
   tValidation: Translator<'validation'>,
@@ -100,15 +119,15 @@ export const goalFormSchemaFor = (
       .string()
       .trim()
       .transform((text, ctx) => {
-        const reading = format.readDecimal(text);
+        const amount = parsePositiveAmount(text, format);
 
-        if (reading.outcome !== 'read' || !isNonzeroDecimal(reading.value)) {
+        if (amount === null) {
           ctx.addIssue({ code: 'custom', message: t('amountRequired') });
 
           return z.NEVER;
         }
 
-        return reading.value;
+        return amount;
       }),
     targetDate: z
       .string()
@@ -155,10 +174,7 @@ export const goalDefaultValuesOf = (
   name: goal?.name ?? '',
   kind: goal?.kind ?? 'NET_VALUE',
   currency: goal?.currency ?? defaultCurrency,
-  targetAmount:
-    goal?.targetAmount !== undefined
-      ? format.decimalInputTextOf(goal.targetAmount)
-      : '',
+  targetAmount: goal?.targetAmount ?? '',
   targetDate: goal?.targetDate ?? '',
   expectedAnnualReturn:
     goal?.expectedAnnualReturn !== undefined &&
@@ -178,15 +194,15 @@ export const simulatorSchemaFor = (
       .string()
       .trim()
       .transform((text, ctx) => {
-        const reading = format.readDecimal(text);
+        const amount = parsePositiveAmount(text, format);
 
-        if (reading.outcome !== 'read' || !isNonzeroDecimal(reading.value)) {
+        if (amount === null) {
           ctx.addIssue({ code: 'custom', message: t('monthlyRequired') });
 
           return z.NEVER;
         }
 
-        return reading.value;
+        return amount;
       }),
     expectedAnnualReturn: z
       .string()

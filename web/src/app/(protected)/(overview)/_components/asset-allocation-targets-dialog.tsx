@@ -1,7 +1,7 @@
 'use client';
 
-import { useId, useMemo, useState, type FC } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useId, useMemo, type FC } from 'react';
+import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
@@ -23,23 +23,22 @@ import {
 } from '@/components/ui';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { useFormat } from '@/i18n/format';
-import {
-  percentUnitsOf,
-  shareOfPercent,
-  shareOfPercentUnits,
-  WHOLE_PERCENT_UNITS
-} from '@/lib/allocation-targets';
+import { shareOfPercent, WHOLE_PERCENT_UNITS } from '@/lib/allocation-targets';
 import { presentSubmitError } from '@/lib/submit-error';
 import { cn } from '@/lib/utils';
 
 import {
   assetTargetsSchemaFor,
   initialValuesOf,
-  targetPercentOf,
   type AssetTargetsFormInput,
   type AssetTargetsFormOutput
 } from './asset-allocation-targets-schema';
-import { AssetTargetRow } from './asset-target-row';
+import {
+  TARGET_COLUMNS_GRID_CLASS,
+  TargetPercentRow,
+  TargetTotalStatusBar,
+  totalUnitsForKeys
+} from './targets-dialog-shared';
 
 type AssetAllocationTargetsDialogProps = {
   allocation: PortfolioAllocation;
@@ -51,13 +50,11 @@ export const AssetAllocationTargetsDialog: FC<
   AssetAllocationTargetsDialogProps
 > = ({ allocation, onCancel, onSubmit }) => {
   const t = useTranslations('investments.allocation.targets.assetForm');
-  const tStatus = useTranslations('investments.allocation.targets.form.status');
   const tValidation = useTranslations('validation');
   const tActions = useTranslations('common.actions');
   const tErrors = useTranslations('errors');
   const format = useFormat();
   const formId = useId();
-  const [isSaving, setIsSaving] = useState(false);
 
   const symbols = useMemo(
     () =>
@@ -68,6 +65,19 @@ export const AssetAllocationTargetsDialog: FC<
         ])
       ),
     [allocation.byAsset, allocation.assetTargets]
+  );
+
+  const assetBySymbol = useMemo(
+    () => new Map(allocation.byAsset.map((item) => [item.symbol, item])),
+    [allocation.byAsset]
+  );
+
+  const targetMetaBySymbol = useMemo(
+    () =>
+      new Map(
+        (allocation.assetTargets ?? []).map((item) => [item.symbol, item])
+      ),
+    [allocation.assetTargets]
   );
 
   const schema = useMemo(
@@ -81,6 +91,8 @@ export const AssetAllocationTargetsDialog: FC<
   const {
     register,
     control,
+    getValues,
+    reset,
     handleSubmit,
     setError,
     trigger,
@@ -93,46 +105,28 @@ export const AssetAllocationTargetsDialog: FC<
 
   useRevalidateOnLocaleChange(errors, trigger);
 
-  const percents = useWatch({ control, name: 'percents' });
-  const totalUnits = symbols.reduce((sum, symbol) => {
-    const parsed = targetPercentOf(percents[symbol] ?? '', format);
+  const clearAll = () => {
+    const cleared = Object.fromEntries(symbols.map((symbol) => [symbol, '']));
 
-    return parsed === null ? sum : sum + percentUnitsOf(parsed);
-  }, 0n);
-
-  const isWhole = totalUnits === WHOLE_PERCENT_UNITS;
-  const canSave = isWhole || (totalUnits === 0n && hasPlan);
-  const showsTotalIssue = submitCount > 0 && !canSave;
-  const whole = format.formatPercent(shareOfPercentUnits(WHOLE_PERCENT_UNITS));
-  const total = format.formatPercent(shareOfPercentUnits(totalUnits));
-
-  const statusText = (() => {
-    if (isWhole) return tStatus('whole', { whole });
-    if (totalUnits === 0n && hasPlan) return tStatus('cleared');
-    if (totalUnits < WHOLE_PERCENT_UNITS)
-      return tStatus('short', {
-        total,
-        remaining: format.formatPercent(
-          shareOfPercentUnits(WHOLE_PERCENT_UNITS - totalUnits)
-        )
-      });
-
-    return tStatus('over', {
-      total,
-      whole,
-      over: format.formatPercent(
-        shareOfPercentUnits(totalUnits - WHOLE_PERCENT_UNITS)
-      )
-    });
-  })();
+    reset(
+      { percents: cleared, tolerances: cleared },
+      { keepDefaultValues: true }
+    );
+  };
 
   const submitTargets = async ({
     percents: typed,
     tolerances: typedTolerances
   }: AssetTargetsFormOutput) => {
-    if (!canSave) return;
+    const totalUnits = totalUnitsForKeys(
+      symbols,
+      getValues('percents'),
+      format
+    );
+    const canSave =
+      totalUnits === WHOLE_PERCENT_UNITS || (totalUnits === 0n && hasPlan);
 
-    setIsSaving(true);
+    if (!canSave) return;
 
     try {
       await onSubmit(
@@ -161,8 +155,6 @@ export const AssetAllocationTargetsDialog: FC<
         t: tErrors,
         fallbackMessage: t('failed')
       });
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -170,7 +162,7 @@ export const AssetAllocationTargetsDialog: FC<
     <Dialog
       open
       onOpenChange={() => {
-        if (!isSaving) onCancel();
+        if (!isSubmitting) onCancel();
       }}
     >
       <DialogContent hasUnsavedChanges={isDirty}>
@@ -187,7 +179,12 @@ export const AssetAllocationTargetsDialog: FC<
             className="grid gap-1"
             onSubmit={handleSubmit(submitTargets)}
           >
-            <div className="sticky top-0 z-10 hidden grid-cols-[minmax(0,1fr)_6.5rem_5.5rem] items-center gap-2 border-b bg-surface-elevated py-1.5 text-xs font-medium text-muted-foreground sm:grid">
+            <div
+              className={cn(
+                'sticky top-0 z-10 hidden items-center gap-2 border-b bg-surface-elevated py-1.5 text-xs font-medium text-muted-foreground sm:grid',
+                TARGET_COLUMNS_GRID_CLASS
+              )}
+            >
               <span>{t('assetColumn')}</span>
 
               <span className="text-right">{t('targetColumn')}</span>
@@ -197,21 +194,29 @@ export const AssetAllocationTargetsDialog: FC<
 
             <ul className="divide-y">
               {symbols.map((symbol) => {
-                const current = allocation.byAsset.find(
-                  (item) => item.symbol === symbol
-                );
+                const held = assetBySymbol.get(symbol);
+                const fullName =
+                  held?.name ?? targetMetaBySymbol.get(symbol)?.name;
+                const current =
+                  held === undefined
+                    ? t('notHeld')
+                    : held.allocation === undefined
+                      ? null
+                      : t('current', {
+                          share: format.formatPercent(held.allocation)
+                        });
 
                 return (
-                  <AssetTargetRow
+                  <TargetPercentRow
                     key={symbol}
-                    symbol={symbol}
-                    current={
-                      current?.allocation === undefined
-                        ? null
-                        : t('current', {
-                            share: format.formatPercent(current.allocation)
-                          })
-                    }
+                    label={symbol}
+                    secondaryLabel={fullName}
+                    current={current}
+                    targetColumnLabel={t('targetColumn')}
+                    toleranceColumnLabel={t('toleranceColumn')}
+                    targetAriaLabel={t('targetAria', { symbol })}
+                    toleranceAriaLabel={t('toleranceAria', { symbol })}
+                    tolerancePlaceholder={t('tolerancePlaceholder')}
                     error={errors.percents?.[symbol]}
                     toleranceError={errors.tolerances?.[symbol]}
                     field={register(`percents.${symbol}`)}
@@ -223,29 +228,14 @@ export const AssetAllocationTargetsDialog: FC<
           </form>
         </DialogBody>
 
-        <div className="shrink-0 space-y-1.5 border-t bg-muted/30 px-5 py-2.5">
-          <p
-            role="status"
-            className={cn(
-              'text-sm font-medium tabular-nums',
-              showsTotalIssue && 'text-negative'
-            )}
-          >
-            {statusText}
-          </p>
-
-          {showsTotalIssue && (
-            <p role="alert" className="text-sm text-negative">
-              {tValidation('targets.notWhole', { total, whole })}
-            </p>
-          )}
-
-          {errors.root?.server?.message !== undefined && (
-            <p role="alert" className="text-sm text-negative">
-              {errors.root.server.message}
-            </p>
-          )}
-        </div>
+        <TargetTotalStatusBar
+          control={control}
+          keys={symbols}
+          hasPlan={hasPlan}
+          submitCount={submitCount}
+          serverError={errors.root?.server?.message}
+          onClearAll={clearAll}
+        />
 
         <DialogFooter>
           <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>

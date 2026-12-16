@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type FC } from 'react';
+import { useId, useMemo, type CSSProperties, type FC } from 'react';
 
 import { useTranslations } from 'use-intl';
 
@@ -52,18 +52,20 @@ export const ringArcsOf = (
   }, []);
 
 type AllocationRingProps = Record<'groups', AllocationGroup[]> &
-  Pick<PortfolioAllocation, 'totalValue' | 'baseCurrency'>;
+  Pick<PortfolioAllocation, 'totalValue' | 'baseCurrency'> &
+  Partial<Record<'activeKey', string | null>>;
 
 export const AllocationRing: FC<AllocationRingProps> = ({
   groups,
   totalValue,
-  baseCurrency
+  baseCurrency,
+  activeKey = null
 }) => {
   const t = useTranslations('investments.metrics');
   const { formatCompactMoney } = useFormat();
   const { isPrivate } = usePrivacy();
   const maskId = useId();
-  const arcs = ringArcsOf(groups);
+  const arcs = useMemo(() => ringArcsOf(groups), [groups]);
   const [firstArc] = arcs;
   const leadLength =
     firstArc === undefined
@@ -126,7 +128,15 @@ export const AllocationRing: FC<AllocationRingProps> = ({
               r={RING_RADIUS}
               strokeDasharray={`${length} ${RING_CIRCUMFERENCE - length}`}
               strokeDashoffset={-(start + RING_CAP)}
-              className={className}
+              className={
+                activeKey === null
+                  ? className
+                  : cn(
+                      className,
+                      'transition-opacity duration-150',
+                      activeKey !== key && 'opacity-30'
+                    )
+              }
             />
           ))}
 
@@ -137,7 +147,15 @@ export const AllocationRing: FC<AllocationRingProps> = ({
               r={RING_RADIUS}
               strokeDasharray={`${leadLength} ${RING_CIRCUMFERENCE - leadLength}`}
               strokeDashoffset={-RING_CAP}
-              className={firstArc.className}
+              className={
+                activeKey === null
+                  ? firstArc.className
+                  : cn(
+                      firstArc.className,
+                      'transition-opacity duration-150',
+                      activeKey !== firstArc.key && 'opacity-30'
+                    )
+              }
             />
           )}
         </g>
