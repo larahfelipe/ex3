@@ -31,6 +31,8 @@ export const usePrivacy = () => use(PrivacyContext);
 
 const privacyListeners = new Set<VoidFunction>();
 
+let memoryPrivacy: boolean | null = null;
+
 const notifyPrivacyListeners = () => {
   privacyListeners.forEach((listener) => listener());
 };
@@ -60,15 +62,16 @@ export const readStoredPrivacy = (fallback: boolean) => {
 
     return fallback;
   } catch {
-    return fallback;
+    return memoryPrivacy ?? fallback;
   }
 };
 
 export const writeStoredPrivacy = (next: boolean) => {
   try {
     window.localStorage.setItem(APP_STORAGE_KEYS.PrivacyMode, next ? '1' : '0');
+    memoryPrivacy = null;
   } catch {
-    return;
+    memoryPrivacy = next;
   }
 
   notifyPrivacyListeners();

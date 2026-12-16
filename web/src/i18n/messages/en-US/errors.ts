@@ -38,6 +38,11 @@ export default {
     lastPortfolio: "The account's last portfolio can't be deleted.",
     baseCurrencyLocked:
       "The base currency can't change once the portfolio has transactions.",
+    targetsRequired:
+      'Set a target allocation by class before splitting a contribution.',
+    assetTargetsRequired:
+      'Set asset target allocations before splitting a contribution.',
+    goalNotFound: 'Portfolio goal not found.',
     transactionNotFound: 'Transaction not found for this asset.',
     saleExceedsHolding:
       'The sale would exceed the quantity held on the transaction date.',
@@ -94,6 +99,24 @@ export default {
       "An installment is charged to its plan's card. Change the card on the plan.",
     cardSameDays: 'The closing day and the due day must be different.',
     cardNameHasNumber: "Don't include a card number in the name.",
+    statementNothingToPay: 'There are no open bills on this statement to pay.',
+    incomeNotFound: 'Income entry not found.',
+    incomeReceiptNotFound: 'Receipt not found for this income entry.',
+    incomeAlreadyReceived: 'This income entry is already received in full.',
+    incomeCancelled: 'This income entry is cancelled.',
+    incomeHasReceipts:
+      "An income entry with receipts can't be cancelled or deleted. Void its receipts first.",
+    incomeManagedByOrigin:
+      'Recurring income occurrences are deleted through their series. Cancel this entry instead of deleting it.',
+    incomeReceiptExceedsAmount:
+      'The received amount exceeds what is still expected.',
+    incomeAmountBelowReceived:
+      "The amount can't be less than what was already received.",
+    recurringIncomeNotFound: 'Recurring income not found.',
+    recurringIncomeCancelled: 'This recurring income was stopped.',
+    recurringIncomeHasReceipts:
+      "A recurring income with receipts can't be deleted. Stop it to keep the history.",
+    budgetNotFound: 'Category budget not found.',
     referenceDayOutOfRange:
       "This device's date differs too much from the server's. Check the device's date and time.",
     rangeReversed: "The end date can't be before the start date.",

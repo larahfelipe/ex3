@@ -1,9 +1,7 @@
-import {
-  APP_STORAGE_KEYS,
-  PREFERENCE_MAX_AGE_SECONDS
-} from '@/common/constants';
+import { APP_STORAGE_KEYS } from '@/common/constants';
+import { preferenceCookieOf } from '@/lib/preference-cookie';
 
 import type { Locale } from './config';
 
 export const localeCookieOf = (locale: Locale) =>
-  `${APP_STORAGE_KEYS.Locale}=${locale}; path=/; max-age=${PREFERENCE_MAX_AGE_SECONDS}; samesite=lax`;
+  preferenceCookieOf(APP_STORAGE_KEYS.Locale, locale);

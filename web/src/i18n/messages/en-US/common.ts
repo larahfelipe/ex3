@@ -6,6 +6,7 @@ export default {
     cancel: 'Cancel',
     clearAll: 'Clear all',
     clearRefinements: 'Clear search and filters',
+    clearSearch: 'Clear search',
     close: 'Close',
     delete: 'Delete',
     edit: 'Edit',
@@ -73,10 +74,12 @@ export default {
   },
   language: {
     label: 'Language',
+    withSelection: '{label}, current: {option}',
     failed: "Couldn't change the language. Try again."
   },
   theme: {
     label: 'Theme',
+    withSelection: '{label}, current: {option}',
     failed: "Couldn't save your theme preference. Try again.",
     options: {
       dark: 'Dark',
@@ -99,7 +102,17 @@ export default {
     shortcut: 'Ctrl+K',
     placeholder: 'Jump to page, asset, bill or action...',
     empty: 'No results for “{query}”',
+    results:
+      '{count, plural, =0 {No results} one {# result} other {# results}}',
+    loadingMore: 'Loading positions and bills...',
+    current: 'Current',
     switchTheme: 'Switch to {theme} theme',
+    switchLanguage: 'Switch language to {language}',
+    hints: {
+      navigate: 'navigate',
+      open: 'open',
+      close: 'close'
+    },
     groups: {
       navigation: 'Navigation',
       positions: 'Open positions',

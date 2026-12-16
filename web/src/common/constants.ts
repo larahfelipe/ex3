@@ -86,10 +86,6 @@ export const NAVIGATION_STATES = {
 
 export const APP_TITLE = 'EX3';
 
-export const APP_THEME = 'dark';
-
-export const APP_THEME_COLOR = '#0a0a0a';
-
 export const APP_TITLE_TEMPLATE = `${APP_TITLE} | %s`;
 
 export const OFFERED_CURRENCIES = ['BRL', 'USD', 'EUR'] as const;

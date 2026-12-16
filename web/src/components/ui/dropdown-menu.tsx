@@ -36,7 +36,7 @@ const DropdownMenuItem = ({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) => (
   <DropdownMenuPrimitive.Item
     className={cn(
-      'relative flex min-h-11 cursor-default select-none items-center rounded-sm px-2 py-2 text-sm outline-hidden transition-colors sm:min-h-8 sm:py-1.5 focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
+      'relative flex min-h-11 cursor-default select-none items-center rounded-sm px-2 py-2 text-sm outline-hidden transition-colors sm:min-h-8 sm:py-1.5 pointer-coarse:min-h-11 focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
       className
     )}
     {...props}

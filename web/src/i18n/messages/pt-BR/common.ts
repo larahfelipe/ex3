@@ -4,6 +4,7 @@ export default {
     cancel: 'Cancelar',
     clearAll: 'Limpar tudo',
     clearRefinements: 'Limpar busca e filtros',
+    clearSearch: 'Limpar busca',
     close: 'Fechar',
     delete: 'Excluir',
     edit: 'Editar',
@@ -74,10 +75,12 @@ export default {
   },
   language: {
     label: 'Idioma',
+    withSelection: '{label}, atual: {option}',
     failed: 'Não foi possível mudar o idioma. Tente novamente.'
   },
   theme: {
     label: 'Tema',
+    withSelection: '{label}, atual: {option}',
     failed: 'Não foi possível salvar o tema. Tente novamente.',
     options: {
       dark: 'Escuro',
@@ -100,7 +103,17 @@ export default {
     shortcut: 'Ctrl+K',
     placeholder: 'Ir para página, ativo, conta ou ação...',
     empty: 'Nenhum resultado para “{query}”',
+    results:
+      '{count, plural, =0 {Nenhum resultado} one {# resultado} other {# resultados}}',
+    loadingMore: 'Carregando ativos e contas...',
+    current: 'Atual',
     switchTheme: 'Usar tema {theme}',
+    switchLanguage: 'Usar idioma {language}',
+    hints: {
+      navigate: 'navegar',
+      open: 'abrir',
+      close: 'fechar'
+    },
     groups: {
       navigation: 'Navegação',
       positions: 'Ativos em carteira',

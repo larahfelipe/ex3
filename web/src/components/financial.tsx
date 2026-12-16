@@ -23,7 +23,7 @@ type TrendProps = ValueProps & Partial<Record<'hasArrow', boolean>>;
 
 type ProfitLossProps = CurrencyValueProps &
   Partial<Record<'percent', DecimalString>> &
-  Partial<Record<'unit', boolean>>;
+  Partial<Record<'unit' | 'stacked', boolean>>;
 
 type MetricProps = Children &
   Record<'label', string> &
@@ -149,7 +149,8 @@ export const ProfitLoss: FC<ProfitLossProps> = ({
   value,
   percent,
   currency,
-  unit
+  unit,
+  stacked = false
 }) => {
   const { formatMoney, formatPercent, formatUnitChange } = useFormat();
   const { isPrivate } = usePrivacy();
@@ -160,7 +161,9 @@ export const ProfitLoss: FC<ProfitLossProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex flex-wrap items-baseline gap-x-2 in-[.text-right]:justify-end',
+        stacked
+          ? 'inline-flex flex-col items-end gap-y-0.5'
+          : 'inline-flex flex-wrap items-baseline gap-x-2 in-[.text-right]:justify-end',
         signedValueTone(value)
       )}
     >

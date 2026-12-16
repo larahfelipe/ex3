@@ -86,7 +86,7 @@ const DialogContent = ({
           <TooltipTrigger asChild>
             <DialogPrimitive.Close
               aria-label={t('close')}
-              className="absolute right-1 top-2.5 inline-flex size-11 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:pointer-events-none sm:right-2 sm:top-2 sm:size-8"
+              className="absolute right-1 top-2.5 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground ring-offset-background transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:pointer-events-none sm:right-2 sm:top-2 sm:size-8 pointer-coarse:size-11"
             >
               <X aria-hidden="true" className="size-4" />
             </DialogPrimitive.Close>
@@ -102,7 +102,7 @@ const DialogContent = ({
 const DialogHeader = ({ className, ...props }: React.ComponentProps<'div'>) => (
   <div
     className={cn(
-      'flex shrink-0 flex-col space-y-1.5 border-b border-transparent px-5 pt-5 pb-3 text-left transition-colors group-has-[[data-scrolled]]/dialog:border-border',
+      'flex shrink-0 flex-col space-y-1.5 border-b border-transparent px-5 pt-5 pb-3 text-left transition-colors group-has-data-scrolled/dialog:border-border',
       className
     )}
     {...props}

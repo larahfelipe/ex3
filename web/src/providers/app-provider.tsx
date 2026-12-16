@@ -45,7 +45,7 @@ const FallbackContent: FC<FallbackContentProps> = ({
 
   if (!error)
     return (
-      <main className="h-lvh flex">
+      <main className="flex min-h-dvh">
         <output className="m-auto">
           <span className="sr-only">{t('states.loading')}</span>
 
@@ -55,19 +55,21 @@ const FallbackContent: FC<FallbackContentProps> = ({
     );
 
   return (
-    <main className="h-screen flex">
-      <div className="flex flex-col justify-center gap-4 m-auto">
+    <main className="flex min-h-dvh">
+      <div className="m-auto flex flex-col justify-center gap-4">
         <h1 className="text-lg font-semibold">{t('fallback.title')}</h1>
 
-        <Button
-          variant="secondary"
-          className="gap-2"
-          onClick={() => resetErrorBoundary!()}
-        >
-          <RefreshCw size={16} aria-hidden="true" />
+        {resetErrorBoundary !== undefined && (
+          <Button
+            variant="secondary"
+            className="gap-2"
+            onClick={() => resetErrorBoundary()}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
 
-          <span>{t('fallback.retry')}</span>
-        </Button>
+            <span>{t('fallback.retry')}</span>
+          </Button>
+        )}
       </div>
     </main>
   );

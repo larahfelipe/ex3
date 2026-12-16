@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue
 } from './select';
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
 type CalendarProps = React.ComponentProps<typeof DayPicker> &
   Partial<Record<'numberOfMonths', 1>>;
@@ -50,6 +51,22 @@ const CHEVRONS = {
   up: ChevronUp,
   down: ChevronDown
 } as const;
+
+const CalendarNavButton = ({
+  'aria-label': label,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) =>
+  label ? (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button aria-label={label} {...props} />
+      </TooltipTrigger>
+
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  ) : (
+    <button {...props} />
+  );
 
 const CalendarChevron = ({ orientation = 'left', className }: ChevronProps) => {
   const Icon = CHEVRONS[orientation];
@@ -143,11 +160,11 @@ const Calendar = ({
         nav: 'pointer-events-none absolute inset-x-0 top-0 flex h-10 items-center justify-between sm:h-9',
         button_previous: cn(
           buttonVariants({ variant: 'ghost', size: 'icon' }),
-          'pointer-events-auto size-10 aria-disabled:opacity-50 sm:size-9'
+          'pointer-events-auto size-10 aria-disabled:opacity-50 sm:size-9 pointer-coarse:size-11'
         ),
         button_next: cn(
           buttonVariants({ variant: 'ghost', size: 'icon' }),
-          'pointer-events-auto size-10 aria-disabled:opacity-50 sm:size-9'
+          'pointer-events-auto size-10 aria-disabled:opacity-50 sm:size-9 pointer-coarse:size-11'
         ),
         month_caption:
           'flex h-10 items-center justify-center px-11 sm:h-9 sm:px-10',
@@ -176,6 +193,8 @@ const Calendar = ({
       components={{
         Chevron: CalendarChevron,
         MonthsDropdown: CalendarMonthsDropdown,
+        NextMonthButton: CalendarNavButton,
+        PreviousMonthButton: CalendarNavButton,
         YearsDropdown: CalendarYearsDropdown
       }}
       {...props}

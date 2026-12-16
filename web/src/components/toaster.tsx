@@ -20,7 +20,8 @@ const FOCUS_RING_CLASSES =
 const ACTION_BUTTON_CLASSES =
   'col-start-2! m-0! h-10! sm:h-8! justify-self-start! rounded-md! bg-secondary! px-3! sm:px-2.5! text-sm! font-medium! text-secondary-foreground! hover:bg-secondary/80!';
 
-const CLOSE_BUTTON_CLASSES = 'size-8! sm:size-6!';
+const CLOSE_BUTTON_CLASSES =
+  'size-8! sm:size-6! before:absolute before:-inset-1.5 sm:before:inset-0 pointer-coarse:before:-inset-2';
 
 const PHONE_LAYOUT_QUERY = '(width < 40rem)';
 
