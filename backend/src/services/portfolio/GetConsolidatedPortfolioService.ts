@@ -1,9 +1,15 @@
+import { IncomeTransactionTypes } from '@/config/Constants';
 import {
   consolidatePortfolios,
+  consolidatePortfoliosSummary,
   resolveDefaultBaseCurrency,
-  type ConsolidatedPortfolioResult
+  type ConsolidatedPortfolioResult,
+  type ConsolidatedPortfolioSummary
 } from '@/domain/ConsolidatedPortfolio';
-import type { MarketDataProvider } from '@/domain/MarketDataProvider';
+import type {
+  MarketDataProvider,
+  QuoteLookup
+} from '@/domain/MarketDataProvider';
 import {
   summarizeIncome,
   type PortfolioIncome
@@ -16,6 +22,8 @@ import type {
 import type { GetEconomicSeriesService } from '@/services/market-data';
 
 import { quoteHoldings } from './QuotedHoldings';
+
+const INCOME_TYPES = Object.values(IncomeTransactionTypes);
 
 export class GetConsolidatedPortfolioService {
   private static INSTANCE: GetConsolidatedPortfolioService;
@@ -64,6 +72,65 @@ export class GetConsolidatedPortfolioService {
     return GetConsolidatedPortfolioService.INSTANCE;
   }
 
+  private async loadQuotedPortfolios({
+    userId,
+    currency
+  }: GetConsolidatedPortfolioService.DTO) {
+    const now = this.now();
+    const portfolios = await this.portfolioRepository.getAllByUser(userId);
+    const targetCurrency = currency ?? resolveDefaultBaseCurrency(portfolios);
+    const portfolioIds = portfolios.map(({ id }) => id);
+    const allPositions =
+      await this.assetRepository.getPricedPositionsForPortfolios(portfolioIds);
+    const quoted = await quoteHoldings(
+      this.marketDataProvider,
+      {
+        baseCurrency: targetCurrency,
+        positions: allPositions
+      },
+      {
+        economicSeriesService: this.getEconomicSeriesService,
+        now
+      }
+    );
+    const positionsByPortfolio = Map.groupBy(
+      allPositions,
+      ({ portfolioId }) => portfolioId
+    );
+
+    return {
+      now,
+      targetCurrency,
+      portfolioIds,
+      quoted,
+      groups: portfolios.map(({ id, name, baseCurrency }) => ({
+        id,
+        name,
+        baseCurrency,
+        positions: positionsByPortfolio.get(id) ?? []
+      }))
+    };
+  }
+
+  async executeSummary(dto: GetConsolidatedPortfolioService.DTO): Promise<{
+    consolidated: ConsolidatedPortfolioSummary;
+    exchangeRates: ReadonlyMap<string, QuoteLookup>;
+  }> {
+    const { now, targetCurrency, quoted, groups } =
+      await this.loadQuotedPortfolios(dto);
+
+    return {
+      consolidated: consolidatePortfoliosSummary({
+        currency: targetCurrency,
+        portfolios: groups,
+        quotes: quoted.quotes,
+        exchangeRates: quoted.exchangeRates,
+        now
+      }),
+      exchangeRates: quoted.exchangeRates
+    };
+  }
+
   async execute({
     userId,
     currency
@@ -77,6 +144,7 @@ export class GetConsolidatedPortfolioService {
       this.assetRepository.getPricedPositionsForPortfolios(portfolioIds),
       this.transactionRepository.getLedgerForPortfoliosUpTo({
         portfolioIds,
+        types: INCOME_TYPES,
         to: now
       })
     ]);

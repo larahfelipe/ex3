@@ -43,6 +43,11 @@ export type PortfolioConcentration = {
   positionCount: number;
 };
 
+export type ConsolidatedPortfolioSummary = Pick<
+  ConsolidatedPortfolioResult,
+  'overview' | 'marketData' | 'byPortfolio'
+>;
+
 export type ConsolidatedPortfolioResult = {
   overview: PortfolioOverview & Record<'portfolioCount', number>;
   marketData: MarketDataStatus;
@@ -143,13 +148,13 @@ const mergeByAsset = (
     });
 };
 
-export const consolidatePortfolios = (params: {
+export const consolidatePortfoliosSummary = (params: {
   currency: string;
   portfolios: ReadonlyArray<PortfolioHoldingGroup>;
   quotes: ReadonlyMap<string, QuoteLookup>;
   exchangeRates: ReadonlyMap<string, QuoteLookup>;
   now: Date;
-}): ConsolidatedPortfolioResult => {
+}): ConsolidatedPortfolioSummary => {
   const { currency, portfolios, quotes, exchangeRates, now } = params;
   const allPositions = portfolios.flatMap(({ positions }) => positions);
   const holdings = {
@@ -161,11 +166,6 @@ export const consolidatePortfolios = (params: {
 
   const overview = summarizePortfolio(holdings);
   const marketData = describeMarketData(holdings, overview.quotedAt, now);
-  const rawAllocation = allocatePortfolio(holdings);
-  const allocation: PortfolioAllocation = {
-    ...rawAllocation,
-    byAsset: mergeByAsset(rawAllocation.byAsset)
-  };
   const totalValue =
     overview.totalValue === undefined
       ? null
@@ -206,16 +206,40 @@ export const consolidatePortfolios = (params: {
     }
   );
 
-  const concentration = computeConcentration(allocation.byAsset);
-
   return {
     overview: {
       ...overview,
       portfolioCount: portfolios.length
     },
     marketData,
-    allocation,
-    concentration,
     byPortfolio
+  };
+};
+
+export const consolidatePortfolios = (params: {
+  currency: string;
+  portfolios: ReadonlyArray<PortfolioHoldingGroup>;
+  quotes: ReadonlyMap<string, QuoteLookup>;
+  exchangeRates: ReadonlyMap<string, QuoteLookup>;
+  now: Date;
+}): ConsolidatedPortfolioResult => {
+  const summary = consolidatePortfoliosSummary(params);
+  const allPositions = params.portfolios.flatMap(({ positions }) => positions);
+  const rawAllocation = allocatePortfolio({
+    baseCurrency: params.currency,
+    positions: allPositions,
+    quotes: params.quotes,
+    exchangeRates: params.exchangeRates
+  });
+  const allocation: PortfolioAllocation = {
+    ...rawAllocation,
+    byAsset: mergeByAsset(rawAllocation.byAsset)
+  };
+  const concentration = computeConcentration(allocation.byAsset);
+
+  return {
+    ...summary,
+    allocation,
+    concentration
   };
 };

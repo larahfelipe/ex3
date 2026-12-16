@@ -14,22 +14,48 @@ import type { Page } from '@/interfaces';
 
 import { PrismaClient } from './PrismaClient';
 
+const TRANSACTION_OMITTED_COLUMNS = {
+  sequence: true,
+  importKey: true,
+  importedRow: true,
+  importId: true
+} as const;
+
+type SelectedTransactionRow = Omit<
+  TransactionRow,
+  keyof typeof TRANSACTION_OMITTED_COLUMNS
+>;
+
 const toTransaction = ({
-  sequence,
+  id,
+  type,
   quantity,
   unitPrice,
   fees,
   taxes,
-  importKey,
-  importedRow,
-  importId,
-  ...row
-}: TransactionRow): Transaction => ({
-  ...row,
+  currency,
+  executedAt,
+  broker,
+  notes,
+  portfolioId,
+  instrumentId,
+  createdAt,
+  updatedAt
+}: SelectedTransactionRow): Transaction => ({
+  id,
+  type,
   quantity: quantity.toFixed(),
   unitPrice: unitPrice.toFixed(),
   fees: fees.toFixed(),
-  taxes: taxes.toFixed()
+  taxes: taxes.toFixed(),
+  currency,
+  executedAt,
+  broker,
+  notes,
+  portfolioId,
+  instrumentId,
+  createdAt,
+  updatedAt
 });
 
 const ledgerOf = (
@@ -128,6 +154,7 @@ export class TransactionRepository {
       this.prismaClient.transaction.count({ where }),
       this.prismaClient.transaction.findMany({
         where,
+        omit: TRANSACTION_OMITTED_COLUMNS,
         include: { instrument: { select: { symbol: true } } },
         orderBy: [{ executedAt: 'desc' }, { sequence: 'desc' }],
         skip: (page - 1) * pageSize,
@@ -150,14 +177,16 @@ export class TransactionRepository {
   async getLedgerUpTo(
     params: Pick<Transaction, 'portfolioId'> &
       Partial<Pick<Transaction, 'instrumentId'>> &
+      Partial<Record<'types', ReadonlyArray<Transaction['type']>>> &
       Record<'to', Date>
   ) {
-    const { portfolioId, instrumentId, to } = params;
+    const { portfolioId, instrumentId, types, to } = params;
 
     return this.prismaClient.transaction.findMany({
       where: {
         portfolioId,
         ...(instrumentId !== undefined && { instrumentId }),
+        ...(types !== undefined && { type: { in: [...types] } }),
         executedAt: { lt: to }
       },
       orderBy: [{ executedAt: 'asc' }, { sequence: 'asc' }],
@@ -177,15 +206,17 @@ export class TransactionRepository {
 
   async getLedgerForPortfoliosUpTo(params: {
     portfolioIds: ReadonlyArray<string>;
+    types?: ReadonlyArray<Transaction['type']>;
     to: Date;
   }) {
-    const { portfolioIds, to } = params;
+    const { portfolioIds, types, to } = params;
 
     if (portfolioIds.length === 0) return [];
 
     return this.prismaClient.transaction.findMany({
       where: {
         portfolioId: { in: [...portfolioIds] },
+        ...(types !== undefined && { type: { in: [...types] } }),
         executedAt: { lt: to }
       },
       orderBy: [{ executedAt: 'asc' }, { sequence: 'asc' }],
@@ -208,7 +239,8 @@ export class TransactionRepository {
     const { id, userId } = params;
 
     const transaction = await this.prismaClient.transaction.findFirst({
-      where: { id, portfolio: { userId } }
+      where: { id, portfolio: { userId } },
+      omit: TRANSACTION_OMITTED_COLUMNS
     });
 
     return transaction && toTransaction(transaction);
@@ -233,7 +265,8 @@ export class TransactionRepository {
         if (rebuild.outcome !== 'rebuilt') return rebuild;
 
         const transaction = await transactionClient.transaction.create({
-          data: { ...entry, portfolioId, instrumentId: position.instrumentId }
+          data: { ...entry, portfolioId, instrumentId: position.instrumentId },
+          omit: TRANSACTION_OMITTED_COLUMNS
         });
         await storePosition(transactionClient, position, rebuild.position);
 

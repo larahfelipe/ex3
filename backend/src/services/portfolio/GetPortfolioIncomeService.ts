@@ -1,3 +1,4 @@
+import { IncomeTransactionTypes } from '@/config/Constants';
 import type { Portfolio } from '@/domain/models';
 import {
   summarizeIncome,
@@ -9,6 +10,8 @@ import type {
 } from '@/infra/database';
 
 import { requireOwnedPortfolio } from '../PortfolioAccess';
+
+const INCOME_TYPES = Object.values(IncomeTransactionTypes);
 
 export class GetPortfolioIncomeService {
   private static INSTANCE: GetPortfolioIncomeService;
@@ -52,6 +55,7 @@ export class GetPortfolioIncomeService {
     const now = this.now();
     const ledger = await this.transactionRepository.getLedgerUpTo({
       portfolioId,
+      types: INCOME_TYPES,
       to: now
     });
 

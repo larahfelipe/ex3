@@ -208,15 +208,17 @@ export class ExpenseRepository {
     if (!row) return null;
 
     const { payments, ...expense } = row;
-    const counts = await installmentCountsOf(
-      this.prismaClient,
-      expense.installmentPlanId === null ? [] : [expense.installmentPlanId]
-    );
-    const history = await historyOf(this.prismaClient, {
-      userId,
-      recordType: 'EXPENSE',
-      recordId: id
-    });
+    const [counts, history] = await Promise.all([
+      installmentCountsOf(
+        this.prismaClient,
+        expense.installmentPlanId === null ? [] : [expense.installmentPlanId]
+      ),
+      historyOf(this.prismaClient, {
+        userId,
+        recordType: 'EXPENSE',
+        recordId: id
+      })
+    ]);
 
     return {
       ...toExpense(

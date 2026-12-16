@@ -2150,6 +2150,7 @@ describe('finances', () => {
         notifications: [],
         unreadCount: 0,
         total: 0,
+        overdueCount: 1,
         budgetAlerts: [],
         statementSummaries: []
       });
@@ -2206,6 +2207,7 @@ describe('finances', () => {
         notifications: [],
         unreadCount: 0,
         total: 0,
+        overdueCount: 0,
         budgetAlerts: [],
         statementSummaries: []
       });

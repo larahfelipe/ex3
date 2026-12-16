@@ -159,19 +159,30 @@ export class GetPortfolioPerformanceService {
         ? 'BRL'
         : resolvedBenchmark?.instrument.currency;
 
-    const [instruments, ratesByCurrency, quotedBenchmark] = await Promise.all([
-      this.quotedInstruments(traded, window),
-      this.ratesOf(
-        [
-          ...ledger.map(({ currency }) => currency),
-          ...traded.flatMap(({ currency }) => currency ?? []),
-          ...(benchmarkCurrency ? [benchmarkCurrency] : [])
-        ],
-        baseCurrency,
-        ratesWindow
-      ),
-      this.quotedBenchmarkOf(resolvedBenchmark, ratesWindow)
-    ]);
+    const [instruments, ratesByCurrency, quotedBenchmark, ipcaPoints] =
+      await Promise.all([
+        this.quotedInstruments(traded, window),
+        this.ratesOf(
+          [
+            ...ledger.map(({ currency }) => currency),
+            ...traded.flatMap(({ currency }) => currency ?? []),
+            ...(benchmarkCurrency ? [benchmarkCurrency] : [])
+          ],
+          baseCurrency,
+          ratesWindow
+        ),
+        this.quotedBenchmarkOf(resolvedBenchmark, ratesWindow),
+        realReturn
+          ? this.getEconomicSeriesService.execute({
+              series: 'IPCA',
+              from: addMonths(
+                startOfMonth(window.from),
+                -IPCA_FALLBACK_LOOKBACK_MONTHS
+              ),
+              to: addDays(startOfDayInUtc(window.to), 1)
+            })
+          : Promise.resolve(null)
+      ]);
 
     const performance = trackPortfolioPerformance({
       baseCurrency,
@@ -182,20 +193,7 @@ export class GetPortfolioPerformanceService {
       ...(quotedBenchmark && { benchmark: quotedBenchmark })
     });
 
-    if (!realReturn) return performance;
-
-    const firstDay =
-      performance.series.length > 0 ? performance.series[0].date : window.from;
-    const lastDay =
-      performance.series.length > 0
-        ? performance.series[performance.series.length - 1].date
-        : window.to;
-
-    const ipcaPoints = await this.getEconomicSeriesService.execute({
-      series: 'IPCA',
-      from: addMonths(startOfMonth(firstDay), -IPCA_FALLBACK_LOOKBACK_MONTHS),
-      to: addDays(startOfDayInUtc(lastDay), 1)
-    });
+    if (!realReturn || ipcaPoints === null) return performance;
 
     return applyRealReturnDeflation(performance, ipcaPoints);
   }

@@ -30,7 +30,24 @@ import type {
 const calendarDayOrNull = (day: Date | null) =>
   day === null ? null : formatCalendarDay(day);
 
-export const toCreditCardSummary = (row: CreditCardRow): CreditCardSummary => ({
+const CREDIT_CARD_SUMMARY_SELECT = {
+  id: true,
+  name: true,
+  lastFourDigits: true,
+  brand: true,
+  closingDay: true,
+  dueDay: true,
+  deletedAt: true
+} as const;
+
+type CreditCardSummaryRow = Pick<
+  CreditCardRow,
+  keyof typeof CREDIT_CARD_SUMMARY_SELECT
+>;
+
+export const toCreditCardSummary = (
+  row: CreditCardSummaryRow
+): CreditCardSummary => ({
   id: row.id,
   name: row.name,
   lastFourDigits: row.lastFourDigits,
@@ -41,10 +58,10 @@ export const toCreditCardSummary = (row: CreditCardRow): CreditCardSummary => ({
 });
 
 export const WITH_CREDIT_CARD = {
-  creditCard: true
+  creditCard: { select: CREDIT_CARD_SUMMARY_SELECT }
 } as const satisfies Prisma.ExpenseInclude & Prisma.RecurringExpenseInclude;
 
-export type WithCreditCard = Record<'creditCard', CreditCardRow | null>;
+export type WithCreditCard = Record<'creditCard', CreditCardSummaryRow | null>;
 
 export const toExpense = (
   row: ExpenseRow & WithCreditCard,
@@ -136,16 +153,17 @@ export const chargedCardOf = async (
   params: {
     userId: string;
     creditCardId: string | null;
-    current: CreditCardRow | null;
+    current: CreditCardSummaryRow | null;
   }
-): Promise<CreditCardRow | null | 'card-not-found'> => {
+): Promise<CreditCardSummaryRow | null | 'card-not-found'> => {
   const { userId, creditCardId, current } = params;
 
   if (creditCardId === null) return null;
   if (creditCardId === current?.id) return current;
 
   const card = await client.creditCard.findFirst({
-    where: { id: creditCardId, userId, deletedAt: null }
+    where: { id: creditCardId, userId, deletedAt: null },
+    select: CREDIT_CARD_SUMMARY_SELECT
   });
 
   return card ?? 'card-not-found';
@@ -167,7 +185,7 @@ export const billDatesOf = (
         originalDueDate: billDueDate
       };
 
-export const recordedCardOf = (card: CreditCardRow | null) =>
+export const recordedCardOf = (card: CreditCardSummaryRow | null) =>
   card === null
     ? null
     : {

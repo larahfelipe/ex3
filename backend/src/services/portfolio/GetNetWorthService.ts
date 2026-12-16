@@ -53,38 +53,46 @@ export class GetNetWorthService {
     currency,
     today
   }: GetNetWorthService.DTO): Promise<NetWorthSnapshot> {
-    await generateDueOccurrences(this.recurringExpenseRepository, {
-      userId,
-      today
-    });
-
-    const [consolidated, openLiabilities] = await Promise.all([
-      this.getConsolidatedPortfolioService.execute({
-        userId,
-        ...(currency !== undefined && { currency })
-      }),
-      this.financeReportRepository.getOpenLiabilities({
-        userId,
-        recurringThrough: endOfMonth(today)
-      })
-    ]);
+    const [{ consolidated, exchangeRates: portfolioRates }, openLiabilities] =
+      await Promise.all([
+        this.getConsolidatedPortfolioService.executeSummary({
+          userId,
+          ...(currency !== undefined && { currency })
+        }),
+        generateDueOccurrences(this.recurringExpenseRepository, {
+          userId,
+          today
+        }).then(() =>
+          this.financeReportRepository.getOpenLiabilities({
+            userId,
+            recurringThrough: endOfMonth(today)
+          })
+        )
+      ]);
 
     const targetCurrency = consolidated.overview.baseCurrency;
-    const liabilityCurrencies = [
+    const exchangeRates = new Map<string, QuoteLookup>(portfolioRates);
+    const missingLiabilityCurrencies = [
       ...new Set(
         openLiabilities
           .map(({ currency: liabilityCurrency }) => liabilityCurrency)
-          .filter((liabilityCurrency) => liabilityCurrency !== targetCurrency)
+          .filter(
+            (liabilityCurrency) =>
+              liabilityCurrency !== targetCurrency &&
+              !exchangeRates.has(liabilityCurrency)
+          )
       )
     ];
 
-    const exchangeRates =
-      liabilityCurrencies.length > 0
-        ? await this.marketDataProvider.getExchangeRates(
-            liabilityCurrencies,
-            targetCurrency
-          )
-        : new Map<string, QuoteLookup>();
+    if (missingLiabilityCurrencies.length > 0) {
+      const fetchedRates = await this.marketDataProvider.getExchangeRates(
+        missingLiabilityCurrencies,
+        targetCurrency
+      );
+
+      for (const [code, lookup] of fetchedRates)
+        exchangeRates.set(code, lookup);
+    }
 
     return calculateNetWorth({
       currency: targetCurrency,
