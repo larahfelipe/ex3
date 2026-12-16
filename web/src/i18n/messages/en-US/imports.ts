@@ -11,6 +11,7 @@ export default {
       'Statements from the B3 Investor Area or the EX3 template, as XLSX or CSV, up to {size}.',
     choose: 'Choose file',
     change: 'Choose another file',
+    startOver: 'Start over',
     drop: 'Drop the file here',
     reading: 'Reading {name}',
     chosen: '{name} · {size}',
@@ -129,6 +130,7 @@ export default {
     showOriginal: 'Show row {row} as it is in the file',
     hideOriginal: 'Hide row {row} as it is in the file',
     original: 'Original row',
+    costsInline: '+ {costs} costs',
     emptyCell: 'empty',
     statuses: {
       ready: 'Ready',
@@ -215,6 +217,7 @@ export default {
     submit:
       '{count, plural, =0 {No rows selected} one {Import # transaction} other {Import # transactions}}',
     pending: 'Updating the preview',
+    retryPreview: 'Retry preview',
     importing: 'Importing',
     failed: "Couldn't import the transactions",
     note: 'The import is recorded at once: either every selected row goes in, or none does.'

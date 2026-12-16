@@ -9,6 +9,7 @@ export default {
       'Extratos da Área do Investidor da B3 ou o modelo do EX3, em XLSX ou CSV, até {size}.',
     choose: 'Escolher arquivo',
     change: 'Escolher outro arquivo',
+    startOver: 'Recomeçar',
     drop: 'Solte o arquivo aqui',
     reading: 'Lendo {name}',
     chosen: '{name} · {size}',
@@ -127,6 +128,7 @@ export default {
     showOriginal: 'Ver a linha {row} como está no arquivo',
     hideOriginal: 'Ocultar a linha {row} como está no arquivo',
     original: 'Linha original',
+    costsInline: '+ {costs} custos',
     emptyCell: 'vazio',
     statuses: {
       ready: 'Pronta',
@@ -212,6 +214,7 @@ export default {
     submit:
       '{count, plural, =0 {Nenhuma linha selecionada} one {Importar # transação} other {Importar # transações}}',
     pending: 'Atualizando a prévia',
+    retryPreview: 'Atualizar prévia',
     importing: 'Importando',
     failed: 'Não foi possível importar as transações',
     note: 'A importação é registrada de uma vez: ou todas as linhas selecionadas entram, ou nenhuma.'

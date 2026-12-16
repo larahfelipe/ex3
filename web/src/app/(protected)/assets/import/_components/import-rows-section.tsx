@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useId, useRef, useState, type FC } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FC
+} from 'react';
 
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'use-intl';
@@ -127,30 +135,51 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
   const t = useTranslations('imports.rows');
   const tAssets = useTranslations('imports.assets');
   const tTypes = useTranslations('transactions.types');
-  const { formatCalendarDay } = useFormat();
+  const { formatCalendarDay, formatPrice, formatQuantity } = useFormat();
   const headingId = useId();
   const filterSelectId = useId();
   const [filter, setFilter] = useState<ImportRowFilter>('all');
   const [requestedPage, setRequestedPage] = useState(FIRST_PAGE);
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
-  const filteredRows = rowsMatching(rows, filter, selection);
+  const filterCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        IMPORT_ROW_FILTERS.map((option) => [
+          option,
+          rowsMatching(rows, option, selection).length
+        ])
+      ) as Record<ImportRowFilter, number>,
+    [rows, selection]
+  );
+
+  const filteredRows = useMemo(
+    () => rowsMatching(rows, filter, selection),
+    [rows, filter, selection]
+  );
   const totalPages = Math.max(
     FIRST_PAGE,
     Math.ceil(filteredRows.length / TRANSACTION_IMPORT.RowsPageSize)
   );
   const page = Math.min(requestedPage, totalPages);
-  const pageRows = filteredRows.slice(
-    (page - 1) * TRANSACTION_IMPORT.RowsPageSize,
-    page * TRANSACTION_IMPORT.RowsPageSize
+  const pageRows = useMemo(
+    () =>
+      filteredRows.slice(
+        (page - 1) * TRANSACTION_IMPORT.RowsPageSize,
+        page * TRANSACTION_IMPORT.RowsPageSize
+      ),
+    [filteredRows, page]
   );
 
-  const selectableKeys = filteredRows.flatMap((row) =>
-    isSelectableRow(row) ? [row.key] : []
+  const selectableKeys = useMemo(
+    () =>
+      filteredRows.flatMap((row) => (isSelectableRow(row) ? [row.key] : [])),
+    [filteredRows]
   );
-  const checkedCount = selectableKeys.filter((key) =>
-    selection.has(key)
-  ).length;
+  const checkedCount = useMemo(
+    () => selectableKeys.filter((key) => selection.has(key)).length,
+    [selectableKeys, selection]
+  );
   const isEveryChecked =
     selectableKeys.length > 0 && checkedCount === selectableKeys.length;
 
@@ -191,7 +220,11 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                   checked={filter === option}
                   onChange={() => chooseFilter(option)}
                 >
-                  {t(`filters.${option}`)}
+                  <span>{t(`filters.${option}`)}</span>
+
+                  <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
+                    {filterCounts[option]}
+                  </span>
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
@@ -225,7 +258,11 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
               <SelectContent>
                 {IMPORT_ROW_FILTERS.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {t(`filters.${option}`)}
+                    <span>{t(`filters.${option}`)}</span>
+
+                    <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
+                      ({filterCounts[option]})
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -286,10 +323,14 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                 <TableBody>
                   {pageRows.map((row) => {
                     const rowId = rowIdOf(row);
+                    const originalPanelId = `${headingId}-row-${rowId}`;
                     const reference = rowReferenceOf(row, tAssets);
                     const isExpanded = expandedRowId === rowId;
                     const notes = rowNotesOf(row, t);
                     const { entry } = row;
+                    const entryCosts = entry !== null ? costsOf(entry) : null;
+                    const hasEntryCosts =
+                      entryCosts !== null && isNonzeroDecimal(entryCosts);
                     const isChecked =
                       row.key !== null && selection.has(row.key);
 
@@ -327,6 +368,7 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                               size="xxs"
                               className="-ml-2 gap-1 font-normal text-muted-foreground"
                               aria-expanded={isExpanded}
+                              aria-controls={originalPanelId}
                               aria-label={
                                 isExpanded
                                   ? t('hideOriginal', { row: reference })
@@ -406,6 +448,37 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                                     </time>
                                   </span>
 
+                                  <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums sm:hidden">
+                                    <span className="whitespace-nowrap">
+                                      <Quantity value={entry.quantity} />
+
+                                      {' × '}
+
+                                      {entry.currency ? (
+                                        <Price
+                                          exact
+                                          value={entry.unitPrice}
+                                          currency={entry.currency}
+                                        />
+                                      ) : (
+                                        <Quantity value={entry.unitPrice} />
+                                      )}
+                                    </span>
+
+                                    {hasEntryCosts && entryCosts !== null && (
+                                      <span className="whitespace-nowrap">
+                                        {t('costsInline', {
+                                          costs: entry.currency
+                                            ? formatPrice(
+                                                entryCosts,
+                                                entry.currency
+                                              )
+                                            : formatQuantity(entryCosts)
+                                        })}
+                                      </span>
+                                    )}
+                                  </span>
+
                                   <time
                                     dateTime={entry.tradeDate}
                                     className="text-xs text-muted-foreground max-sm:hidden md:hidden"
@@ -421,6 +494,7 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                                 size="xxs"
                                 className="-ml-2 mt-0.5 gap-1 font-normal text-muted-foreground sm:hidden"
                                 aria-expanded={isExpanded}
+                                aria-controls={originalPanelId}
                                 aria-label={
                                   isExpanded
                                     ? t('hideOriginal', { row: reference })
@@ -461,15 +535,16 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
 
                           <TableCell className="text-right align-top whitespace-nowrap max-lg:hidden">
                             {entry !== null &&
-                            isNonzeroDecimal(costsOf(entry)) ? (
+                            hasEntryCosts &&
+                            entryCosts !== null ? (
                               entry.currency ? (
                                 <Price
                                   exact
-                                  value={costsOf(entry)}
+                                  value={entryCosts}
                                   currency={entry.currency}
                                 />
                               ) : (
-                                <Quantity value={costsOf(entry)} />
+                                <Quantity value={entryCosts} />
                               )
                             ) : (
                               <UnavailableValue />
@@ -492,7 +567,10 @@ export const ImportRowsSection: FC<ImportRowsSectionProps> = ({
                         </TableRow>
 
                         {isExpanded && (
-                          <TableRow className="hover:bg-transparent">
+                          <TableRow
+                            id={originalPanelId}
+                            className="hover:bg-transparent"
+                          >
                             <TableCell colSpan={COLUMN_COUNT} className="pt-0">
                               <OriginalRow row={row} />
                             </TableCell>

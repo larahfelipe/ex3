@@ -7,7 +7,10 @@ import type { ListedTransaction } from '@/app/api/v1/transactions';
 import { TRANSACTION_TYPE_TONES } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { Price, Quantity, UnavailableValue } from '@/components/financial';
-import { TransactionDetailsDialog } from '@/components/transaction-details-dialog';
+import {
+  TransactionDetailsDialog,
+  transactionTypeLabelOf
+} from '@/components/transaction-details-dialog';
 import { TransactionFormDialog } from '@/components/transaction-form-dialog';
 import {
   Button,
@@ -26,10 +29,9 @@ import {
   useUpdateTransaction
 } from '@/hooks/use-transactions';
 import { useFormat } from '@/i18n/format';
-import type { Translator } from '@/i18n/translator';
 import { isNonzeroDecimal } from '@/lib/decimal';
-import { splitRatioOf } from '@/lib/transaction-effect';
-import type { DecimalString } from '@/types';
+
+export { transactionTypeLabelOf };
 
 type TransactionsTableProps = Record<'portfolio', Portfolio> &
   Record<'transactions', ReadonlyArray<ListedTransaction>> &
@@ -41,27 +43,6 @@ type TransactionSelection = {
 };
 
 const SPLIT_QUANTITY_DASH = '—';
-
-export const transactionTypeLabelOf = (
-  transaction: Pick<ListedTransaction, 'type' | 'quantity'>,
-  t: Translator<'transactions'>,
-  formatQuantity: (value: DecimalString) => string
-) => {
-  if (transaction.type !== 'SPLIT') return t(`types.${transaction.type}`);
-
-  const split = splitRatioOf(transaction.quantity);
-
-  if (split.kind === 'reverse-split')
-    return split.ratio !== null
-      ? t('splitKinds.reverseSplitWithRatio', split.ratio)
-      : t('splitKinds.reverseSplitWithFactor', {
-          factor: formatQuantity(split.factor)
-        });
-
-  return split.ratio !== null
-    ? t('splitKinds.splitWithRatio', split.ratio)
-    : t('splitKinds.splitWithFactor', { factor: formatQuantity(split.factor) });
-};
 
 export const TransactionsTable: FC<TransactionsTableProps> = ({
   portfolio,
@@ -287,16 +268,28 @@ export const TransactionsTable: FC<TransactionsTableProps> = ({
           <ConfirmDeletionDialog
             key="delete"
             title={t('deletion.title')}
-            description={t('deletion.description', {
-              type: transactionTypeLabelOf(
-                selection.transaction,
-                t,
-                formatQuantity
-              ),
-              quantity: formatQuantity(selection.transaction.quantity),
-              symbol: selection.transaction.symbol,
-              date: formatExecutionDay(selection.transaction.executedAt)
-            })}
+            description={
+              selection.transaction.type === 'SPLIT'
+                ? t('deletion.splitDescription', {
+                    type: transactionTypeLabelOf(
+                      selection.transaction,
+                      t,
+                      formatQuantity
+                    ),
+                    symbol: selection.transaction.symbol,
+                    date: formatExecutionDay(selection.transaction.executedAt)
+                  })
+                : t('deletion.description', {
+                    type: transactionTypeLabelOf(
+                      selection.transaction,
+                      t,
+                      formatQuantity
+                    ),
+                    quantity: formatQuantity(selection.transaction.quantity),
+                    symbol: selection.transaction.symbol,
+                    date: formatExecutionDay(selection.transaction.executedAt)
+                  })
+            }
             confirmLabel={t('deletion.confirm')}
             failureMessage={t('deletion.failed')}
             onCancel={() => setSelection({ ...selection, action: 'details' })}

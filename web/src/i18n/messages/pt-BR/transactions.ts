@@ -60,6 +60,8 @@ export default {
     title: 'Excluir esta transação?',
     description:
       '{type} de {quantity} {symbol} em {date}. A posição é recalculada sem ela, e isso não pode ser desfeito.',
+    splitDescription:
+      '{type} de {symbol} em {date}. A posição é recalculada sem ele, e isso não pode ser desfeito.',
     confirm: 'Excluir transação',
     failed: 'Não foi possível excluir a transação'
   },
@@ -94,6 +96,8 @@ export default {
     splitEffectDetail: 'Fator {factor} · sem fluxo de caixa',
     reverseSplitProceedsDetail: 'Valor do leilão de frações',
     reverseSplitSubmit: 'Registrar grupamento',
+    transferOutHint:
+      'Transferências de saída removem unidades pelo custo médio atual, sem preço unitário.',
     marketPrice: 'Preço de mercado',
     marketPriceAsOf: 'Preço de mercado de {time}',
     useHeld: 'Usar {quantity} em carteira',

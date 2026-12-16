@@ -227,6 +227,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
   onDeleteAsset
 }) => {
   const t = useTranslations('investments');
+  const tCommon = useTranslations('common');
   const searchParams = useSearchParams();
   const listing = useMemo(() => listingFrom(searchParams), [searchParams]);
 
@@ -293,7 +294,9 @@ export const PositionsTable: FC<PositionsTableProps> = ({
     <TableHeader>
       <TableRow className="hover:bg-transparent">
         {POSITION_COLUMNS.map(({ field, className }) => {
-          const isSorted = field === listing.sortBy;
+          const isSorted =
+            field === listing.sortBy ||
+            (field === 'profitLoss' && listing.sortBy === 'profitLossPercent');
           const SortIcon = isSorted
             ? SORT_ICONS[listing.sortOrder]
             : ArrowUpDown;
@@ -376,6 +379,19 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                       className="text-muted-foreground"
                     />
                   }
+                  rightElement={
+                    searchInput !== '' ? (
+                      <IconButton
+                        icon={X}
+                        label={tCommon('actions.clearSearch')}
+                        className="size-7 text-muted-foreground hover:text-foreground"
+                        onClick={() => {
+                          setSearchInput('');
+                          searchInputRef.current?.focus();
+                        }}
+                      />
+                    ) : undefined
+                  }
                 />
               </div>
 
@@ -456,7 +472,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="gap-1.5 text-muted-foreground max-sm:col-span-2 max-sm:w-full"
+                    className="gap-1.5 text-muted-foreground max-sm:w-full min-[420px]:max-sm:col-span-2"
                     onClick={clearRefinements}
                   >
                     <X aria-hidden="true" className="size-4" />
@@ -516,7 +532,11 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                 icon={SortOrderIcon}
                 variant="outline"
                 size="icon"
-                label={t('positions.descending')}
+                label={
+                  listing.sortOrder === 'desc'
+                    ? t('positions.descending')
+                    : t('positions.ascending')
+                }
                 aria-pressed={listing.sortOrder === 'desc'}
                 onClick={() =>
                   refine({ sortOrder: REVERSED_ORDER[listing.sortOrder] })

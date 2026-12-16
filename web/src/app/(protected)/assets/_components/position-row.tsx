@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { memo, type FC } from 'react';
 
 import Link from 'next/link';
 
@@ -28,6 +28,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   TableCell,
   TableRow,
   TableRowHeader,
@@ -37,6 +40,7 @@ import {
   TruncatedText
 } from '@/components/ui';
 import { useFormat } from '@/i18n/format';
+import { curveStatusNoticesOf } from '@/lib/fixed-income-curve';
 import { cn } from '@/lib/utils';
 
 type PositionRowProps = Record<'position', PortfolioPosition> &
@@ -54,32 +58,20 @@ const CurveStatusBadge: FC<Record<'status', FixedIncomeCurveStatus>> = ({
   status
 }) => {
   const t = useTranslations('investments.asset.fixedIncome.curveStatus');
-  const { formatCalendarDay, formatCalendarMonth } = useFormat();
+  const format = useFormat();
+  const notices = curveStatusNoticesOf(status, t, format);
 
-  if (!status.isPartial && !status.isEstimated) return null;
+  if (notices.length === 0) return null;
 
   const badgeLabel = status.isPartial ? t('partialBadge') : t('estimatedBadge');
-  const detail = status.isPartial
-    ? status.lastIndexDate
-      ? t('partialWithDate', {
-          date: formatCalendarDay(status.lastIndexDate) ?? status.lastIndexDate
-        })
-      : t('partialUnavailable')
-    : status.lastIndexDate
-      ? t('estimatedWithMonth', {
-          month:
-            formatCalendarMonth(status.lastIndexDate.slice(0, 7)) ??
-            status.lastIndexDate.slice(0, 7)
-        })
-      : t('estimated');
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button
           type="button"
           className={cn(
-            'relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.6875rem] leading-none font-medium ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+            'relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.6875rem] leading-none font-medium ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
             STATUS_TONES.warning
           )}
         >
@@ -87,14 +79,18 @@ const CurveStatusBadge: FC<Record<'status', FixedIncomeCurveStatus>> = ({
 
           {badgeLabel}
         </button>
-      </TooltipTrigger>
+      </PopoverTrigger>
 
-      <TooltipContent>{detail}</TooltipContent>
-    </Tooltip>
+      <PopoverContent align="start" className="max-w-72 space-y-1 p-3 text-xs">
+        {notices.map((notice) => (
+          <p key={notice}>{notice}</p>
+        ))}
+      </PopoverContent>
+    </Popover>
   );
 };
 
-export const PositionRow: FC<PositionRowProps> = ({
+const PositionRowBase: FC<PositionRowProps> = ({
   position,
   onAddTransaction,
   onDeleteAsset
@@ -190,6 +186,14 @@ export const PositionRow: FC<PositionRowProps> = ({
             {t.rich('positions.held', {
               quantity: () => <Quantity value={position.quantity} />
             })}
+
+            {position.allocation !== undefined && (
+              <span className="md:hidden">
+                {' · '}
+
+                <Percentage value={position.allocation} />
+              </span>
+            )}
           </span>
         </div>
       </TableCell>
@@ -273,3 +277,5 @@ export const PositionRow: FC<PositionRowProps> = ({
     </TableRow>
   );
 };
+
+export const PositionRow = memo(PositionRowBase);

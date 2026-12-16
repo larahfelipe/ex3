@@ -84,6 +84,7 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
 
       setPreview(data.preview);
       setSelection(new Set(data.preview.selectedKeys));
+      setImportError(null);
     } catch (error) {
       if (!isLatest()) return;
 
@@ -170,9 +171,11 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
           <div className="grid min-w-0 gap-6 xl:grid-cols-[3fr_2fr]">
             <ImportFileCard
               isReading={isPlanning && preview === null}
+              isLocked={isImporting}
               file={file}
               error={fileError}
               onFileChosen={chooseFile}
+              onReset={file !== null ? reset : undefined}
             />
 
             <ImportSourcesCard />
@@ -197,6 +200,7 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
                 selectedCount={selection.size}
                 isReplanning={isReplanning}
                 isImporting={isImporting}
+                hasPlanError={planError !== null}
                 error={planError ?? importError}
                 onConfirm={() => void confirmImport()}
               />

@@ -57,19 +57,29 @@ const closePlacementOf = ({ close, yearLow, yearHigh }: PriceIndicators) => {
   const low = Number(yearLow);
   const span = Number(yearHigh) - low;
 
-  return span === 0 ? FLAT_YEAR_PLACEMENT : (Number(close) - low) / span;
+  if (span <= 0) return FLAT_YEAR_PLACEMENT;
+
+  return Math.max(0, Math.min(1, (Number(close) - low) / span));
 };
 
 const YearRange: FC<PriceIndicatorsProps> = ({ prices }) => {
   const t = useTranslations('investments.asset.market');
+  const { formatPercent } = useFormat();
   const { currency, yearLow, yearHigh } = prices;
-  const closeOffset = `${closePlacementOf(prices) * WHOLE_BAR_PERCENT}%`;
+  const placement = closePlacementOf(prices);
+  const closeOffset = `${placement * WHOLE_BAR_PERCENT}%`;
 
   return (
     <div className="space-y-3">
       <h3 className="text-sm text-muted-foreground">{t('yearRange')}</h3>
 
-      <div aria-hidden="true" className="relative h-1.5 rounded-full bg-muted">
+      <div
+        role="img"
+        aria-label={t('yearRangePosition', {
+          percent: formatPercent(placement)
+        })}
+        className="relative h-1.5 rounded-full bg-muted"
+      >
         <span
           className="absolute inset-y-0 left-0 rounded-full bg-primary/30"
           style={{ width: closeOffset }}
@@ -254,7 +264,8 @@ const PriceMovement: FC<PriceIndicatorsProps> = ({ prices }) => {
   );
 };
 
-const PriceHistory: FC<IndicatorsQueryProps> = ({
+const PriceHistory: FC<IndicatorsQueryProps & Record<'symbol', string>> = ({
+  symbol,
   query: { data, isError, refetch }
 }) => {
   const t = useTranslations('investments.asset.market');
@@ -277,12 +288,12 @@ const PriceHistory: FC<IndicatorsQueryProps> = ({
     );
 
   return data.prices === undefined ? null : (
-    <PriceMovement prices={data.prices} />
+    <PriceMovement key={symbol} prices={data.prices} />
   );
 };
 
 export const MarketSection: FC<MarketSectionProps> = ({
-  position: { type, market, currency, sector, quote, fixedIncome },
+  position: { symbol, type, market, currency, sector, quote, fixedIncome },
   query
 }) => {
   const t = useTranslations('investments');
@@ -340,7 +351,7 @@ export const MarketSection: FC<MarketSectionProps> = ({
         )}
       </div>
 
-      <PriceHistory query={query} />
+      <PriceHistory symbol={symbol} query={query} />
 
       <dl className="grid grid-cols-2 gap-4 border-t pt-5 md:grid-cols-4">
         <Metric label={t('asset.market.type')}>

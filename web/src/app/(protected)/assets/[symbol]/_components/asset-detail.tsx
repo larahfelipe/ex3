@@ -5,7 +5,7 @@ import { useState, type FC } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { ArrowLeft, ArrowRightLeft, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Plus, Wallet } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type {
@@ -29,6 +29,7 @@ import {
 import { PageHeader } from '@/components/page-header';
 import { PerformanceChart } from '@/components/performance-chart';
 import { QuerySection } from '@/components/query-section';
+import { RefreshPortfolioButton } from '@/components/refresh-portfolio-button';
 import { TransactionFormDialog } from '@/components/transaction-form-dialog';
 import { Button, DialogPresence, Skeleton } from '@/components/ui';
 import { useMigrateAsset, useUpdateFixedIncomeAsset } from '@/hooks/use-assets';
@@ -210,6 +211,13 @@ const ReturnsSection: FC<ReturnsSectionProps> = ({ type, query }) => {
   );
 };
 
+const NON_FUNDAMENTAL_TYPES = new Set<InstrumentType>([
+  'BOND',
+  'TREASURY',
+  'CRYPTO',
+  'CASH'
+]);
+
 export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
   const router = useRouter();
   const t = useTranslations('investments');
@@ -237,6 +245,12 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
   const isAssetMissing =
     positionError !== null && isNotFoundError(positionError);
   const heldPosition = isAssetMissing ? undefined : position;
+  const resolvedSymbol = heldPosition?.symbol ?? symbol.toUpperCase();
+  const canLoadAssetHistory =
+    portfolio !== undefined &&
+    portfolio !== null &&
+    !isAssetMissing &&
+    !(positionError !== null && position === undefined);
 
   const aliasesSummary =
     heldPosition?.aliases && heldPosition.aliases.length > 0
@@ -263,6 +277,8 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
           portfolio &&
           heldPosition && (
             <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+              <RefreshPortfolioButton portfolio={portfolio} />
+
               {heldPosition.fixedIncome === undefined && (
                 <Button
                   variant="outline"
@@ -314,6 +330,8 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
 
       {isSuccess && !portfolio && (
         <EmptyState
+          icon={Wallet}
+          title={t('overview.noPortfolioTitle')}
           message={t('overview.noPortfolio')}
           action={{
             label: t('overview.createPortfolio'),
@@ -374,17 +392,10 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
             <ReturnsSection type={heldPosition.type} query={indicatorsQuery} />
           </div>
 
-          <FundamentalsSection query={fundamentalsQuery} />
-
-          <PerformanceChart
-            portfolio={portfolio}
-            symbol={heldPosition.symbol}
-          />
-
-          <AssetTransactions
-            portfolio={portfolio}
-            symbol={heldPosition.symbol}
-          />
+          {heldPosition.fixedIncome === undefined &&
+            !NON_FUNDAMENTAL_TYPES.has(heldPosition.type) && (
+              <FundamentalsSection query={fundamentalsQuery} />
+            )}
 
           <DialogPresence>
             {isAddingTransaction && (
@@ -439,6 +450,20 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
               />
             )}
           </DialogPresence>
+        </>
+      )}
+
+      {canLoadAssetHistory && portfolio && (
+        <>
+          <PerformanceChart portfolio={portfolio} symbol={resolvedSymbol} />
+
+          <AssetTransactions
+            portfolio={portfolio}
+            symbol={resolvedSymbol}
+            onAddTransaction={
+              heldPosition ? () => setIsAddingTransaction(true) : undefined
+            }
+          />
         </>
       )}
     </div>

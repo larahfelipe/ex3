@@ -10,7 +10,7 @@ import {
 import { useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowDownUp, Search } from 'lucide-react';
+import { ArrowDownUp, Search, X } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { CreateAssetRequestPayload } from '@/app/api/v1/assets';
@@ -36,6 +36,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  IconButton,
   Input,
   Label,
   SegmentedControl,
@@ -50,6 +51,7 @@ import { apiErrorMessageOf } from '@/lib/api-error-message';
 import { ApiProxyError, isConflictError } from '@/lib/axios';
 import { calendarDayOf, currentInstant } from '@/lib/dates';
 import { presentSubmitError } from '@/lib/submit-error';
+import { cn } from '@/lib/utils';
 import type { Maybe } from '@/types';
 
 type AssetAddition = Omit<CreateAssetRequestPayload, 'portfolioId'>;
@@ -69,22 +71,7 @@ type AddAssetTranslator = Translator<'investments.assets.add'>;
 
 const SEARCH_MAX_LENGTH = 120;
 const SEARCH_DEBOUNCE_MS = 500;
-const CATALOG_SEARCH_PATTERN = /^[\p{L}\p{N} .&'-]+$/u;
-
-const upperCaseInPlace = (input: HTMLInputElement) => {
-  const { value, selectionStart, selectionEnd } = input;
-  const upperCased = value.toUpperCase();
-
-  if (upperCased !== value) {
-    input.value = upperCased;
-    input.setSelectionRange(selectionStart, selectionEnd);
-  }
-
-  return upperCased;
-};
-
-const isComposing = (event: Event) =>
-  event instanceof InputEvent && event.isComposing;
+const CATALOG_SEARCH_PATTERN = /^[\p{L}\p{N} .&'^/-]+$/u;
 
 const venueOf = ({
   market,
@@ -145,6 +132,7 @@ type FixedIncomeAddSectionProps = {
   formId: string;
   onConfirm: (payload: AssetAddition) => Promise<unknown>;
   onSubmittingChange: (submitting: boolean) => void;
+  onDirtyChange: (isDirty: boolean) => void;
   onSymbolChange: (symbol: string) => void;
 };
 
@@ -152,6 +140,7 @@ const FixedIncomeAddSection: FC<FixedIncomeAddSectionProps> = ({
   formId,
   onConfirm,
   onSubmittingChange,
+  onDirtyChange,
   onSymbolChange
 }) => {
   const t = useTranslations('investments.assets.add');
@@ -170,7 +159,7 @@ const FixedIncomeAddSection: FC<FixedIncomeAddSectionProps> = ({
     handleSubmit,
     setError,
     trigger,
-    formState: { errors, isSubmitting }
+    formState: { errors, isDirty, isSubmitting }
   } = useForm<FixedIncomeFormValues, unknown, FixedIncomeFormOutput>({
     mode: 'onChange',
     resolver: zodResolver(schema),
@@ -199,6 +188,10 @@ const FixedIncomeAddSection: FC<FixedIncomeAddSectionProps> = ({
   useEffect(() => {
     onSubmittingChange(isSubmitting);
   }, [isSubmitting, onSubmittingChange]);
+
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const submitFixedIncome = async (values: FixedIncomeFormOutput) => {
     try {
@@ -244,7 +237,7 @@ const FixedIncomeAddSection: FC<FixedIncomeAddSectionProps> = ({
     <form
       id={formId}
       noValidate
-      className="grid min-w-0 gap-3 sm:grid-cols-2"
+      className="grid min-w-0 gap-4 sm:grid-cols-2"
       onSubmit={handleSubmit(submitFixedIncome)}
     >
       <FixedIncomeFields
@@ -288,6 +281,7 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
   const [submitIssue, setSubmitIssue] = useState<Maybe<string>>(null);
   const [isMarketSubmitting, setIsMarketSubmitting] = useState(false);
   const [isFiSubmitting, setIsFiSubmitting] = useState(false);
+  const [isFiDirty, setIsFiDirty] = useState(false);
   const [fiSymbol, setFiSymbol] = useState('');
 
   const isSubmitting =
@@ -390,6 +384,12 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
 
   const activeFormId =
     mode === 'fixed-income' ? fixedIncomeFormId : marketFormId;
+  const hasUnsavedChanges =
+    mode === 'fixed-income'
+      ? isFiDirty
+      : searchInput.trim() !== '' || chosenKey !== null;
+  const isMarketSubmitBlocked =
+    mode === 'market' && requestedSearch === search && selectedChoice === null;
 
   return (
     <Dialog
@@ -398,7 +398,7 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
         if (!isSubmitting) onCancel();
       }}
     >
-      <DialogContent>
+      <DialogContent hasUnsavedChanges={hasUnsavedChanges}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowDownUp aria-hidden="true" className="size-5 shrink-0" />
@@ -406,7 +406,11 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
             <span>{t('title')}</span>
           </DialogTitle>
 
-          <DialogDescription>{t('description')}</DialogDescription>
+          <DialogDescription>
+            {mode === 'fixed-income'
+              ? t('fixedIncomeDescription')
+              : t('description')}
+          </DialogDescription>
         </DialogHeader>
 
         <DialogBody>
@@ -457,7 +461,6 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
                       id={searchId}
                       type="search"
                       autoComplete="off"
-                      autoCapitalize="characters"
                       spellCheck={false}
                       placeholder={t('searchPlaceholder')}
                       maxLength={SEARCH_MAX_LENGTH}
@@ -468,22 +471,27 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
                           ? searchStatusId
                           : `${searchIssueId} ${searchStatusId}`
                       }
-                      onChange={({ target, nativeEvent }) =>
-                        setSearchInput(
-                          isComposing(nativeEvent)
-                            ? target.value
-                            : upperCaseInPlace(target)
-                        )
-                      }
-                      onCompositionEnd={({ currentTarget }) =>
-                        setSearchInput(upperCaseInPlace(currentTarget))
-                      }
+                      onChange={({ target }) => setSearchInput(target.value)}
                       leftElement={
                         <Search
                           aria-hidden="true"
                           size={16}
                           className="text-muted-foreground"
                         />
+                      }
+                      rightElement={
+                        searchInput !== '' ? (
+                          <IconButton
+                            icon={X}
+                            label={tActions('clearSearch')}
+                            className="size-7 text-muted-foreground hover:text-foreground"
+                            onClick={() => {
+                              setSearchInput('');
+                              applySearch(null);
+                              searchInputRef.current?.focus();
+                            }}
+                          />
+                        ) : undefined
                       }
                     />
 
@@ -522,7 +530,13 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
                     )}
 
                   {choices.length > 0 && (
-                    <fieldset aria-busy={isAwaitingResults} className="min-w-0">
+                    <fieldset
+                      aria-busy={isAwaitingResults}
+                      className={cn(
+                        'min-w-0 transition-opacity',
+                        isAwaitingResults && 'opacity-60'
+                      )}
+                    >
                       <legend className="sr-only">{t('results')}</legend>
 
                       <ul className="divide-y overflow-hidden rounded-lg border">
@@ -597,6 +611,7 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
                 formId={fixedIncomeFormId}
                 onConfirm={onConfirm}
                 onSubmittingChange={setIsFiSubmitting}
+                onDirtyChange={setIsFiDirty}
                 onSymbolChange={setFiSymbol}
               />
             )}
@@ -608,7 +623,11 @@ export const AddAssetDialog: FC<AddAssetDialogProps> = ({
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={activeFormId} isPending={isSubmitting}>
+          <SubmitButton
+            form={activeFormId}
+            isPending={isSubmitting}
+            disabled={isMarketSubmitBlocked}
+          >
             {mode === 'fixed-income'
               ? fiSymbol !== ''
                 ? t('submitNamed', { symbol: fiSymbol })

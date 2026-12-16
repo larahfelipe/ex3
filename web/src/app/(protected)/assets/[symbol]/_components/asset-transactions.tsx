@@ -12,16 +12,19 @@ import { useTransactions } from '@/hooks/use-transactions';
 import { FIRST_PAGE } from '@/lib/pagination';
 
 type AssetTransactionsProps = Record<'portfolio', Portfolio> &
-  Record<'symbol', string>;
+  Record<'symbol', string> &
+  Partial<Record<'onAddTransaction', VoidFunction>>;
 
 const TRANSACTIONS_PAGE_SIZE = 10;
 const TRANSACTIONS_PAGE_PARAM = 'transactionsPage';
 
 export const AssetTransactions: FC<AssetTransactionsProps> = ({
   portfolio,
-  symbol
+  symbol,
+  onAddTransaction
 }) => {
   const t = useTranslations('investments.asset.transactions');
+  const tAsset = useTranslations('investments.asset');
   const [requestedPage, goToPage] = usePageParam(TRANSACTIONS_PAGE_PARAM);
 
   const transactionsQuery = useTransactions(portfolio, {
@@ -37,7 +40,19 @@ export const AssetTransactions: FC<AssetTransactionsProps> = ({
       errorMessage={t('loadFailed')}
       loading={<LoadingState label={t('loading')} />}
       isEmpty={({ total }) => total === 0}
-      empty={<EmptyState message={t('empty')} />}
+      empty={
+        <EmptyState
+          message={t('empty')}
+          action={
+            onAddTransaction !== undefined
+              ? {
+                  label: tAsset('addTransaction'),
+                  onSelect: onAddTransaction
+                }
+              : undefined
+          }
+        />
+      }
     >
       {({ items, page, totalPages }) =>
         items.length === 0 ? (
