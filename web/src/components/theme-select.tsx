@@ -2,7 +2,7 @@
 
 import type { ComponentProps, FC, ReactElement } from 'react';
 
-import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { Loader2, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
@@ -60,7 +60,11 @@ export const ThemeSelect: FC<ThemeSelectProps> = ({
         <SelectTrigger {...control} aria-busy={isPending} className={className}>
           <SelectValue>
             <span className="inline-flex items-center gap-2">
-              <ActiveIcon aria-hidden="true" className="size-4" />
+              {isPending ? (
+                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              ) : (
+                <ActiveIcon aria-hidden="true" className="size-4" />
+              )}
 
               <span>{t(`options.${theme}`)}</span>
             </span>

@@ -13,7 +13,7 @@ import { CardContent, CardFooter, Input } from '@/components/ui';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { useChangePassword } from '@/hooks/use-user';
 import type { Translator } from '@/i18n/translator';
-import { newPasswordSchemaFor } from '@/lib/account-schema';
+import { isDerivedFromEmail, newPasswordSchemaFor } from '@/lib/account-schema';
 import { ApiProxyError, isValidationError } from '@/lib/axios';
 import { presentSubmitError } from '@/lib/submit-error';
 
@@ -23,13 +23,21 @@ type PasswordFormValues = z.infer<ReturnType<typeof passwordFormSchemaFor>>;
 
 type PasswordFormField = keyof PasswordFormValues;
 
-const passwordFormSchemaFor = (t: Translator<'validation'>) =>
+const passwordFormSchemaFor = (
+  t: Translator<'validation'>,
+  email: string | undefined
+) =>
   z
     .object({
       currentPassword: z.string().min(1, t('password.currentRequired')),
       newPassword: newPasswordSchemaFor(t),
       confirmNewPassword: z.string().min(1, t('password.confirmNewRequired'))
     })
+    .refine(
+      ({ newPassword }) =>
+        email === undefined || !isDerivedFromEmail(newPassword, email),
+      { message: t('password.derivedFromEmail'), path: ['newPassword'] }
+    )
     .refine(
       ({ newPassword, confirmNewPassword }) =>
         newPassword === confirmNewPassword,
@@ -52,8 +60,8 @@ export const PasswordForm: FC<PasswordFormProps> = ({ email }) => {
   const tValidation = useTranslations('validation');
   const tErrors = useTranslations('errors');
   const passwordFormSchema = useMemo(
-    () => passwordFormSchemaFor(tValidation),
-    [tValidation]
+    () => passwordFormSchemaFor(tValidation, email),
+    [tValidation, email]
   );
 
   const signOutNoteId = useId();
@@ -109,6 +117,14 @@ export const PasswordForm: FC<PasswordFormProps> = ({ email }) => {
 
   return (
     <form method="post" noValidate onSubmit={handleSubmit(replacePassword)}>
+      <input
+        hidden
+        readOnly
+        type="email"
+        autoComplete="username"
+        value={email ?? ''}
+      />
+
       <CardContent className="space-y-5">
         <FormField
           label={t('currentPassword')}

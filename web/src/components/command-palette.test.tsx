@@ -273,6 +273,10 @@ describe('CommandPalette search and keyboard interaction', () => {
       filterCommandItems(items, '2026-12-07').map(({ id }) => id),
       ['bill:1']
     );
+    assert.deepEqual(
+      filterCommandItems(items, 'claro tema').map(({ id }) => id),
+      ['action:theme:light']
+    );
 
     let activeIndex = 0;
     const press = (key: string) => {
@@ -298,10 +302,13 @@ describe('CommandPalette search and keyboard interaction', () => {
     assert.equal(press('ArrowDown'), true);
     assert.equal(activeIndex, 1);
 
-    assert.equal(press('ArrowDown'), true);
+    assert.equal(press('PageDown'), true);
     assert.equal(activeIndex, 2);
 
-    assert.equal(press('ArrowUp'), true);
+    assert.equal(press('PageUp'), true);
+    assert.equal(activeIndex, 0);
+
+    assert.equal(press('ArrowDown'), true);
     assert.equal(activeIndex, 1);
 
     assert.equal(press('Enter'), true);

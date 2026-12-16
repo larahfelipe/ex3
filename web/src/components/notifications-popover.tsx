@@ -9,8 +9,6 @@ import {
   type ReactElement
 } from 'react';
 
-import Link from 'next/link';
-
 import {
   Bell,
   CalendarClock,
@@ -39,6 +37,9 @@ import {
   PopoverContent,
   PopoverTrigger,
   Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   TruncatedText
 } from '@/components/ui';
 import {
@@ -48,12 +49,15 @@ import {
 } from '@/hooks/use-finances';
 import { daysBetween } from '@/lib/dates';
 import { cn } from '@/lib/utils';
+import { OptimisticLink } from '@/providers/navigation-provider';
 
 type NotificationsPopoverProps = Pick<
   ComponentProps<typeof PopoverContent>,
   'side' | 'align'
 > &
-  Record<'renderTrigger', (unreadCount: number) => ReactElement>;
+  Record<'renderTrigger', (unreadCount: number) => ReactElement> &
+  Partial<Record<'triggerTooltip', string>> &
+  Partial<Record<'tooltipSide', ComponentProps<typeof TooltipContent>['side']>>;
 
 type NotificationItemProps = Record<'notification', FinanceNotification> &
   Record<'today', string> &
@@ -90,10 +94,10 @@ export const BudgetAlertItem: FC<BudgetAlertItemProps> = ({
 
   return (
     <li>
-      <Link
+      <OptimisticLink
         href={`${APP_ROUTES.Protected.FinanceBudgets}?${new URLSearchParams({ month: alert.month, currency: alert.currency })}`}
         onClick={onOpen}
-        className="flex min-h-11 items-center gap-2.5 rounded-md px-2 py-2 text-xs transition-colors hover:bg-accent/60 sm:min-h-0 sm:py-1.5"
+        className="flex min-h-11 items-center gap-2.5 rounded-md px-2 py-2 text-xs outline-hidden transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-focus sm:min-h-0 sm:py-1.5"
       >
         <Gauge size={15} aria-hidden="true" className={cn('shrink-0', tone)} />
 
@@ -110,7 +114,7 @@ export const BudgetAlertItem: FC<BudgetAlertItemProps> = ({
         <span className={cn('shrink-0 font-semibold tabular-nums', tone)}>
           <Percentage value={alert.usagePercent} />
         </span>
-      </Link>
+      </OptimisticLink>
     </li>
   );
 };
@@ -136,7 +140,7 @@ export const NotificationItem: FC<NotificationItemProps> = ({
         />
       )}
 
-      <Link
+      <OptimisticLink
         href={billDetailRoute(expense.id)}
         onClick={onOpen}
         className="flex min-w-0 flex-1 items-start gap-2.5 rounded-md py-2 pr-1 pl-3 outline-hidden focus-visible:ring-2 focus-visible:ring-focus sm:gap-3"
@@ -191,9 +195,9 @@ export const NotificationItem: FC<NotificationItemProps> = ({
             </span>
           </span>
         </span>
-      </Link>
+      </OptimisticLink>
 
-      <span className="flex shrink-0 flex-col items-center pt-1 sm:flex-row sm:pt-1.5">
+      <span className="flex shrink-0 flex-row items-center pt-1 sm:pt-1.5">
         {!isRead && (
           <IconButton
             icon={Check}
@@ -219,7 +223,9 @@ export const NotificationItem: FC<NotificationItemProps> = ({
 export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
   side,
   align,
-  renderTrigger
+  renderTrigger,
+  triggerTooltip,
+  tooltipSide
 }) => {
   const t = useTranslations('notifications');
   const tStates = useTranslations('common.states');
@@ -289,10 +295,10 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
                 <li
                   key={`${summary.creditCardId}:${summary.month}:${summary.currency}`}
                 >
-                  <Link
+                  <OptimisticLink
                     href={`${APP_ROUTES.Protected.FinanceCards}?${new URLSearchParams({ card: summary.creditCardId, month: summary.month })}`}
                     onClick={close}
-                    className="flex min-h-11 items-center gap-2.5 rounded-md px-2 py-2 text-xs transition-colors hover:bg-accent/60 sm:min-h-0 sm:py-1.5"
+                    className="flex min-h-11 items-center gap-2.5 rounded-md px-2 py-2 text-xs outline-hidden transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-focus sm:min-h-0 sm:py-1.5"
                   >
                     <CreditCard
                       size={15}
@@ -315,7 +321,7 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
                         currency={summary.currency}
                       />
                     </span>
-                  </Link>
+                  </OptimisticLink>
                 </li>
               ))}
             </ul>
@@ -368,9 +374,21 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
     );
   };
 
+  const trigger = renderTrigger(unreadCount);
+
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>{renderTrigger(unreadCount)}</PopoverTrigger>
+      {triggerTooltip !== undefined ? (
+        <Tooltip open={isOpen ? false : undefined}>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+          </TooltipTrigger>
+
+          <TooltipContent side={tooltipSide}>{triggerTooltip}</TooltipContent>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      )}
 
       <PopoverContent
         ref={contentRef}
@@ -391,7 +409,7 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
           </h2>
 
           {unreadCount > 0 && (
-            <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs leading-none font-semibold text-primary tabular-nums">
+            <span className="rounded-full bg-primary px-1.5 py-0.5 text-xs leading-none font-semibold text-primary-foreground tabular-nums">
               {unreadCount}
             </span>
           )}
@@ -413,9 +431,12 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = ({
 
         <div className="flex items-center justify-between gap-2 border-t p-1.5">
           <Button asChild variant="ghost" size="xs">
-            <Link href={APP_ROUTES.Protected.FinanceBills} onClick={close}>
+            <OptimisticLink
+              href={APP_ROUTES.Protected.FinanceBills}
+              onClick={close}
+            >
               {t('viewBills')}
-            </Link>
+            </OptimisticLink>
           </Button>
 
           {notifications.length > 0 && (

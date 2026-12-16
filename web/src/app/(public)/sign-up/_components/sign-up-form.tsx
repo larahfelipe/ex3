@@ -41,6 +41,7 @@ import {
   SegmentedControlItem
 } from '@/components/ui';
 import { useSignUp } from '@/hooks/use-user';
+import { useFormat } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
 import {
   emailSchemaFor,
@@ -112,6 +113,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
   const tValidation = useTranslations('validation');
   const tErrors = useTranslations('errors');
   const tActions = useTranslations('common.actions');
+  const { currencySymbolOf } = useFormat();
   const signUpSchema = useMemo(
     () => signUpSchemaFor(tValidation),
     [tValidation]
@@ -126,6 +128,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
     control: formControl,
     register,
     handleSubmit,
+    clearErrors,
     setError,
     setFocus,
     getFieldState,
@@ -155,6 +158,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
   const isLastStep = step === LAST_STEP;
 
   const goToStep = (nextStep: number, field?: SignUpField) => {
+    clearErrors('root');
     flushSync(() => {
       setStepDirection(nextStep > step ? 1 : -1);
       setStep(nextStep);
@@ -276,6 +280,46 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
             }}
           />
         </div>
+
+        <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          {SIGN_UP_STEPS.map(({ title: stepKey }, index) => {
+            const label = t(`signUp.steps.${stepKey}`);
+            const isDone = index < step;
+            const isCurrent = index === step;
+
+            return (
+              <li key={stepKey} className="inline-flex items-center gap-1.5">
+                {isDone ? (
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => goToStep(index)}
+                    className="rounded-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                  >
+                    {label}
+                  </button>
+                ) : (
+                  <span
+                    aria-current={isCurrent ? 'step' : undefined}
+                    className={
+                      isCurrent
+                        ? 'font-medium text-foreground'
+                        : 'text-muted-foreground/70'
+                    }
+                  >
+                    {label}
+                  </span>
+                )}
+
+                {index < LAST_STEP && (
+                  <span aria-hidden="true" className="text-muted-foreground/50">
+                    /
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       </div>
 
       <div className="mt-6">
@@ -391,6 +435,10 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
                         {...register('baseCurrency')}
                       >
                         {currency}
+
+                        {' · '}
+
+                        {currencySymbolOf(currency)}
                       </SegmentedControlItem>
                     ))}
                   </SegmentedControl>

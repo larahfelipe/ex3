@@ -45,11 +45,11 @@ export const ProfileForm: FC<ProfileFormProps> = ({ user }) => {
     reset,
     setError,
     trigger,
-    formState: { errors, isSubmitting }
+    formState: { errors, isDirty, isSubmitting }
   } = useForm<ProfileFormValues>({
     mode: 'onChange',
     resolver: zodResolver(profileFormSchema),
-    defaultValues: {
+    values: {
       firstName: user.firstName ?? '',
       lastName: user.lastName ?? ''
     }
@@ -100,6 +100,7 @@ export const ProfileForm: FC<ProfileFormProps> = ({ user }) => {
       <CardFooter className="flex justify-end">
         <SubmitButton
           isPending={isSubmitting}
+          disabled={!isDirty}
           size="sm"
           className="max-sm:w-full"
         >

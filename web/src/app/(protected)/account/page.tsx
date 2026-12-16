@@ -2,7 +2,6 @@
 
 import { useId } from 'react';
 
-import { Loader2, LogOut } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { ErrorState, LoadingState } from '@/components/data-state';
@@ -11,15 +10,14 @@ import { LanguageSelect } from '@/components/language-select';
 import { PageHeader } from '@/components/page-header';
 import { SectionHeader } from '@/components/section-header';
 import { ThemeSelect } from '@/components/theme-select';
-import { Button, Card, CardContent } from '@/components/ui';
-import { useCurrentUser, useSignOut } from '@/hooks/use-user';
+import { Card, CardContent } from '@/components/ui';
+import { useCurrentUser } from '@/hooks/use-user';
 
 import { PasswordForm } from './_components/password-form';
 import { ProfileForm } from './_components/profile-form';
 
 export default function Account() {
   const { data: user, isError, refetch } = useCurrentUser();
-  const { mutate: signOut, isPending: isSigningOut } = useSignOut();
 
   const t = useTranslations('account');
   const tNavigation = useTranslations('navigation');
@@ -35,24 +33,6 @@ export default function Account() {
       <PageHeader
         title={tNavigation('pages.account')}
         description={t('description')}
-        action={
-          <Button
-            variant="outline"
-            className="gap-2 max-sm:w-full sm:hidden"
-            aria-disabled={isSigningOut}
-            onClick={() => {
-              if (!isSigningOut) signOut();
-            }}
-          >
-            {isSigningOut ? (
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-            ) : (
-              <LogOut aria-hidden="true" className="size-4" />
-            )}
-
-            <span>{tNavigation('signOut')}</span>
-          </Button>
-        }
       />
 
       <section aria-labelledby={profileHeadingId} className="min-w-0">

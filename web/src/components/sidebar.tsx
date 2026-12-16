@@ -1,22 +1,16 @@
 'use client';
 
-import { useState, type FC, type ReactNode } from 'react';
+import { useState, type FC } from 'react';
 
 import {
   Bell,
-  ChartCandlestick,
   ChevronLeft,
-  CircleUserRound,
   Eye,
   EyeOff,
   Languages,
-  LayoutDashboard,
   Loader2,
   LogOut,
-  ReceiptText,
-  Scale,
-  Search,
-  Wallet
+  Search
 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
@@ -24,8 +18,7 @@ import {
   APP_ROUTES,
   APP_STORAGE_KEYS,
   APP_TITLE,
-  NAVIGATION_STATES,
-  PREFERENCE_MAX_AGE_SECONDS
+  NAVIGATION_STATES
 } from '@/common/constants';
 import { openCommandPalette } from '@/components/command-palette';
 import { LanguageSelect } from '@/components/language-select';
@@ -38,174 +31,38 @@ import {
   TruncatedText
 } from '@/components/ui';
 import { Wordmark } from '@/components/wordmark';
-import { useFinanceAlerts } from '@/hooks/use-finances';
+import { useFinanceNotifications } from '@/hooks/use-finances';
 import { useCurrentUser, useSignOut } from '@/hooks/use-user';
 import { LOCALE_SHORT_NAMES } from '@/i18n/config';
+import { preferenceCookieOf } from '@/lib/preference-cookie';
 import { cn } from '@/lib/utils';
 import { OptimisticLink, useNavigation } from '@/providers/navigation-provider';
 import { usePrivacy } from '@/providers/privacy-provider';
 
+import {
+  ACCOUNT_SECTION,
+  BRAND_LINK_CLASS,
+  CountBadge,
+  EXPANDED_BADGE_CLASS,
+  FINANCE_SECTION,
+  isCurrentPath,
+  NAVIGATION_BADGE_CLASS,
+  NAVIGATION_ICON_CLASS,
+  NAVIGATION_ITEM_CLASS,
+  NavigationLink,
+  NET_WORTH_SECTION,
+  PORTFOLIO_SECTIONS
+} from './navigation-config';
+
+export { NavigationHeader } from './navigation-header';
+
 type NavigationState =
   (typeof NAVIGATION_STATES)[keyof typeof NAVIGATION_STATES];
 
-type NavigationSection = Record<'path', string> &
-  Record<'name', SectionName> &
-  Record<'icon', ReactNode>;
-
-type SectionName =
-  'overview' | 'assets' | 'portfolios' | 'finances' | 'netWorth' | 'account';
-
-type NavigationLinkProps = NavigationSection &
-  Record<'isActive', boolean> &
-  Partial<Record<'detail', string>> &
-  Partial<Record<'alertCount', number>>;
-
 type SidebarProps = Record<'initialState', NavigationState>;
-
-type CountBadgeProps = Record<'count', number> &
-  Record<'tone', 'negative' | 'primary'> &
-  Partial<Record<'className', string>>;
-
-const PORTFOLIO_SECTIONS: Array<NavigationSection> = [
-  {
-    name: 'overview',
-    path: APP_ROUTES.Protected.Overview,
-    icon: <LayoutDashboard size={18} />
-  },
-  {
-    name: 'assets',
-    path: APP_ROUTES.Protected.Assets,
-    icon: <ChartCandlestick size={18} />
-  },
-  {
-    name: 'portfolios',
-    path: APP_ROUTES.Protected.Portfolios,
-    icon: <Wallet size={18} />
-  }
-];
-
-const FINANCE_SECTION: NavigationSection = {
-  name: 'finances',
-  path: APP_ROUTES.Protected.Finances,
-  icon: <ReceiptText size={18} />
-};
-
-const NET_WORTH_SECTION: NavigationSection = {
-  name: 'netWorth',
-  path: APP_ROUTES.Protected.NetWorth,
-  icon: <Scale size={18} />
-};
-
-const ALERT_BADGE_MAX = 99;
-
-const ACCOUNT_SECTION: NavigationSection = {
-  name: 'account',
-  path: APP_ROUTES.Protected.Account,
-  icon: <CircleUserRound size={18} />
-};
-
-const NAVIGATION_ITEM_CLASS =
-  'group/item relative flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 py-1 text-[0.625rem] tracking-tight font-medium text-muted-foreground outline-hidden ring-offset-background transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-safe:active:scale-95 aria-[current=page]:text-foreground min-[360px]:text-[0.6875rem] min-[360px]:tracking-normal sm:min-w-11 sm:px-0 sm:py-2 navigation-expanded:flex-row navigation-expanded:justify-start navigation-expanded:gap-3 navigation-expanded:px-3 navigation-expanded:text-sm navigation-expanded:hover:bg-accent navigation-expanded:aria-[current=page]:bg-accent';
-
-const NAVIGATION_ICON_CLASS =
-  'flex h-7 w-12 shrink-0 items-center justify-center rounded-full transition-colors group-hover/item:bg-accent group-aria-[current=page]/item:bg-primary/15 group-aria-[current=page]/item:text-primary navigation-expanded:h-auto navigation-expanded:w-auto navigation-expanded:bg-transparent navigation-expanded:group-hover/item:bg-transparent navigation-expanded:group-aria-[current=page]/item:bg-transparent';
 
 const NAVIGATION_TOGGLE_CLASS =
   'absolute top-3.5 right-0 z-10 hidden size-6 translate-x-1/2 items-center justify-center rounded-full border bg-surface text-muted-foreground shadow-surface ring-offset-background transition-colors before:absolute before:-inset-2.5 hover:border-input hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-90 lg:flex';
-
-const HEADER_ACTION_CLASS =
-  'flex size-11 items-center justify-center rounded-md text-muted-foreground ring-offset-background transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-95';
-
-const BRAND_LINK_CLASS =
-  'relative -my-0.5 flex h-8 items-center rounded-md px-2 text-lg outline-hidden ring-offset-background transition-colors before:absolute before:-inset-x-1 before:-inset-y-1.5 hover:bg-accent focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-95';
-
-const COUNT_BADGE_TONES: Record<CountBadgeProps['tone'], string> = {
-  negative: 'bg-negative text-negative-foreground',
-  primary: 'bg-primary text-primary-foreground'
-};
-
-const isCurrentPath = (pathname: string, path: string) =>
-  pathname === path || pathname.startsWith(`${path}/`);
-
-const CountBadge: FC<CountBadgeProps> = ({ count, tone, className }) =>
-  count > 0 && (
-    <span
-      className={cn(
-        'absolute flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.625rem] leading-none font-semibold tabular-nums',
-        COUNT_BADGE_TONES[tone],
-        className
-      )}
-    >
-      {count > ALERT_BADGE_MAX ? `${ALERT_BADGE_MAX}+` : count}
-    </span>
-  );
-
-const NAVIGATION_BADGE_CLASS = '-top-1 right-1.5 navigation-expanded:hidden';
-
-const EXPANDED_BADGE_CLASS = 'static ml-auto hidden navigation-expanded:flex';
-
-const NavigationLink: FC<NavigationLinkProps> = ({
-  name,
-  path,
-  icon,
-  detail,
-  alertCount,
-  isActive
-}) => {
-  const t = useTranslations('navigation');
-
-  return (
-    <OptimisticLink
-      href={path}
-      aria-current={isActive ? 'page' : undefined}
-      className={NAVIGATION_ITEM_CLASS}
-    >
-      {isActive && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-2 left-0 hidden w-1 rounded-full bg-primary navigation-expanded:block"
-        />
-      )}
-
-      <span
-        aria-hidden="true"
-        className={cn(NAVIGATION_ICON_CLASS, 'relative')}
-      >
-        {icon}
-
-        <CountBadge
-          count={alertCount ?? 0}
-          tone="negative"
-          className={NAVIGATION_BADGE_CLASS}
-        />
-      </span>
-
-      <span className="flex max-w-full min-w-0 flex-col items-center navigation-expanded:flex-1 navigation-expanded:items-start">
-        <TruncatedText className="max-w-full truncate">
-          {t(name)}
-
-          {alertCount !== undefined && alertCount > 0 && (
-            <span className="sr-only">
-              {t('overdueCount', { count: alertCount })}
-            </span>
-          )}
-        </TruncatedText>
-
-        {detail !== undefined && (
-          <TruncatedText className="hidden max-w-full truncate text-xs font-normal text-muted-foreground navigation-expanded:block">
-            {detail}
-          </TruncatedText>
-        )}
-      </span>
-
-      <CountBadge
-        count={alertCount ?? 0}
-        tone="negative"
-        className={EXPANDED_BADGE_CLASS}
-      />
-    </OptimisticLink>
-  );
-};
 
 export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
   const { pathname } = useNavigation();
@@ -221,10 +78,11 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
   const { isPrivate, togglePrivacy } = usePrivacy();
   const { mutate: signOut, isPending: isSigningOut } = useSignOut();
   const { data: user } = useCurrentUser();
-  const { data: financeAlerts } = useFinanceAlerts();
+  const { data: financeNotifications } = useFinanceNotifications();
 
   const isExpanded = navigationState === NAVIGATION_STATES.Expanded;
   const toggleLabel = isExpanded ? t('collapse') : t('expand');
+  const privacyFullLabel = isPrivate ? tPrivacy('show') : tPrivacy('hide');
 
   const toggleNavigation = () => {
     const nextState = isExpanded
@@ -232,7 +90,10 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
       : NAVIGATION_STATES.Expanded;
 
     setNavigationState(nextState);
-    document.cookie = `${APP_STORAGE_KEYS.Navigation}=${nextState}; path=/; max-age=${PREFERENCE_MAX_AGE_SECONDS}; samesite=lax`;
+    document.cookie = preferenceCookieOf(
+      APP_STORAGE_KEYS.Navigation,
+      nextState
+    );
   };
 
   return (
@@ -248,6 +109,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
             type="button"
             className={NAVIGATION_TOGGLE_CLASS}
             aria-label={toggleLabel}
+            aria-expanded={isExpanded}
             onClick={toggleNavigation}
           >
             <ChevronLeft
@@ -296,7 +158,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
           <li className="flex min-w-0 flex-1">
             <NavigationLink
               {...FINANCE_SECTION}
-              alertCount={financeAlerts?.overdue.count}
+              alertCount={financeNotifications?.overdueCount}
               isActive={isCurrentPath(pathname, FINANCE_SECTION.path)}
             />
           </li>
@@ -311,42 +173,74 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
 
         <ul className="hidden sm:mt-auto sm:flex sm:flex-none sm:flex-col sm:gap-1 sm:border-t sm:pt-3">
           <li className="flex min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={openCommandPalette}
-              className={NAVIGATION_ITEM_CLASS}
-            >
-              <span aria-hidden="true" className={NAVIGATION_ICON_CLASS}>
-                <Search size={18} />
-              </span>
+            <Tooltip open={isExpanded ? false : undefined}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={openCommandPalette}
+                  className={NAVIGATION_ITEM_CLASS}
+                >
+                  <span aria-hidden="true" className={NAVIGATION_ICON_CLASS}>
+                    <Search size={18} />
+                  </span>
 
-              <span className="flex max-w-full min-w-0 items-center justify-between gap-2 navigation-expanded:flex-1">
-                <TruncatedText className="max-w-full truncate">
-                  {tPalette('trigger')}
-                </TruncatedText>
+                  <span className="flex max-w-full min-w-0 items-center justify-between gap-1.5 navigation-expanded:flex-1">
+                    <TruncatedText className="max-w-full truncate">
+                      {tPalette('trigger')}
+                    </TruncatedText>
 
-                <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-muted-foreground navigation-expanded:inline-block">
-                  {tPalette('shortcut')}
-                </kbd>
-              </span>
-            </button>
+                    <kbd className="hidden shrink-0 rounded border bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-muted-foreground navigation-expanded:inline-block">
+                      {tPalette('shortcut')}
+                    </kbd>
+                  </span>
+                </button>
+              </TooltipTrigger>
+
+              <TooltipContent side="right">
+                {tPalette('trigger')}
+
+                {' · '}
+
+                {tPalette('shortcut')}
+              </TooltipContent>
+            </Tooltip>
           </li>
 
           <li className="flex min-w-0 flex-1">
-            <button
-              type="button"
-              aria-pressed={isPrivate}
-              onClick={togglePrivacy}
-              className={NAVIGATION_ITEM_CLASS}
-            >
-              <span aria-hidden="true" className={NAVIGATION_ICON_CLASS}>
-                {isPrivate ? <EyeOff size={18} /> : <Eye size={18} />}
-              </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-pressed={isPrivate}
+                  onClick={togglePrivacy}
+                  className={NAVIGATION_ITEM_CLASS}
+                >
+                  <span aria-hidden="true" className={NAVIGATION_ICON_CLASS}>
+                    {isPrivate ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </span>
 
-              <TruncatedText className="max-w-full truncate">
-                {isPrivate ? tPrivacy('showShort') : tPrivacy('hideShort')}
-              </TruncatedText>
-            </button>
+                  <span className="flex max-w-full min-w-0 items-center justify-between gap-1.5 navigation-expanded:flex-1">
+                    <TruncatedText className="max-w-full truncate">
+                      {isPrivate
+                        ? tPrivacy('showShort')
+                        : tPrivacy('hideShort')}
+                    </TruncatedText>
+
+                    <kbd className="hidden shrink-0 rounded border bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-muted-foreground navigation-expanded:inline-block">
+                      {tPrivacy('shortcut')}
+                    </kbd>
+                  </span>
+                </button>
+              </TooltipTrigger>
+
+              <TooltipContent side="right">
+                {privacyFullLabel}
+
+                {' · '}
+
+                {tPrivacy('shortcut')}
+              </TooltipContent>
+            </Tooltip>
           </li>
 
           <li className="flex min-w-0 flex-1">
@@ -409,11 +303,15 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
               align="end"
               renderTrigger={({ theme, isPending }) => {
                 const ThemeIcon = THEME_ICONS[theme];
+                const optionLabel = tTheme(`options.${theme}`);
 
                 return (
                   <button
                     type="button"
-                    aria-label={tTheme('label')}
+                    aria-label={tTheme('withSelection', {
+                      label: tTheme('label'),
+                      option: optionLabel
+                    })}
                     className={cn(
                       NAVIGATION_ITEM_CLASS,
                       'data-[state=open]:text-foreground navigation-expanded:data-[state=open]:bg-accent'
@@ -442,9 +340,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
                       </TruncatedText>
 
                       <span className="sr-only max-w-full text-xs font-normal text-muted-foreground navigation-expanded:not-sr-only">
-                        <span className="block truncate">
-                          {tTheme(`options.${theme}`)}
-                        </span>
+                        <span className="block truncate">{optionLabel}</span>
                       </span>
                     </span>
                   </button>
@@ -460,7 +356,10 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
               renderTrigger={({ locale, isPending }) => (
                 <button
                   type="button"
-                  aria-label={tLanguage('label')}
+                  aria-label={tLanguage('withSelection', {
+                    label: tLanguage('label'),
+                    option: LOCALE_SHORT_NAMES[locale]
+                  })}
                   className={cn(
                     NAVIGATION_ITEM_CLASS,
                     'data-[state=open]:text-foreground navigation-expanded:data-[state=open]:bg-accent'
@@ -536,121 +435,5 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
         </ul>
       </div>
     </nav>
-  );
-};
-
-export const NavigationHeader: FC = () => {
-  const { pathname } = useNavigation();
-  const t = useTranslations('navigation');
-  const tNotifications = useTranslations('notifications');
-  const tPrivacy = useTranslations('common.privacy');
-  const tPalette = useTranslations('common.commandPalette');
-
-  const { isPrivate, togglePrivacy } = usePrivacy();
-  const { mutate: signOut, isPending: isSigningOut } = useSignOut();
-  const isAccountActive = isCurrentPath(pathname, ACCOUNT_SECTION.path);
-
-  return (
-    <header className="sticky top-0 z-30 flex min-h-(--navigation-header) items-center justify-between gap-2 border-b bg-background/95 px-2 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md supports-backdrop-filter:bg-background/80 sm:hidden">
-      <OptimisticLink
-        href={APP_ROUTES.Protected.Overview}
-        aria-label={t('brand', { title: APP_TITLE })}
-        className={BRAND_LINK_CLASS}
-      >
-        <Wordmark />
-      </OptimisticLink>
-
-      <div className="flex items-center gap-0.5">
-        <button
-          type="button"
-          className={HEADER_ACTION_CLASS}
-          onClick={openCommandPalette}
-        >
-          <Search aria-hidden="true" size={20} />
-
-          <span className="sr-only">{tPalette('trigger')}</span>
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={isPrivate}
-          className={HEADER_ACTION_CLASS}
-          onClick={togglePrivacy}
-        >
-          {isPrivate ? (
-            <EyeOff aria-hidden="true" size={20} />
-          ) : (
-            <Eye aria-hidden="true" size={20} />
-          )}
-
-          <span className="sr-only">
-            {isPrivate ? tPrivacy('show') : tPrivacy('hide')}
-          </span>
-        </button>
-
-        <OptimisticLink
-          href={ACCOUNT_SECTION.path}
-          aria-current={isAccountActive ? 'page' : undefined}
-          className={cn(
-            HEADER_ACTION_CLASS,
-            isAccountActive && 'bg-primary/15 text-primary'
-          )}
-        >
-          <CircleUserRound aria-hidden="true" size={20} />
-
-          <span className="sr-only">{t('account')}</span>
-        </OptimisticLink>
-
-        <NotificationsPopover
-          side="bottom"
-          align="end"
-          renderTrigger={(unreadCount) => (
-            <button
-              type="button"
-              className={cn(
-                HEADER_ACTION_CLASS,
-                'data-[state=open]:bg-accent data-[state=open]:text-foreground'
-              )}
-            >
-              <span aria-hidden="true" className="relative">
-                <Bell size={20} />
-
-                <CountBadge
-                  count={unreadCount}
-                  tone="primary"
-                  className="-top-1.5 -right-2"
-                />
-              </span>
-
-              <span className="sr-only">
-                {tNotifications('label')}
-
-                {tNotifications('unreadCount', { count: unreadCount })}
-              </span>
-            </button>
-          )}
-        />
-
-        <button
-          type="button"
-          aria-disabled={isSigningOut}
-          className={cn(
-            HEADER_ACTION_CLASS,
-            'hover:bg-negative/10 hover:text-negative aria-disabled:pointer-events-none aria-disabled:opacity-50'
-          )}
-          onClick={() => {
-            if (!isSigningOut) signOut();
-          }}
-        >
-          {isSigningOut ? (
-            <Loader2 aria-hidden="true" size={20} className="animate-spin" />
-          ) : (
-            <LogOut aria-hidden="true" size={20} />
-          )}
-
-          <span className="sr-only">{t('signOut')}</span>
-        </button>
-      </div>
-    </header>
   );
 };
