@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
 
 import type { NetWorthSnapshot } from '@/app/api/v1/net-worth';
@@ -20,6 +20,7 @@ export const useNetWorth = (currency: Maybe<string>) => {
       api.getInstance().get('/v1/net-worth', {
         params: { ...(currency ? { currency } : {}), today }
       }),
-    select: ({ data }) => data
+    select: ({ data }) => data,
+    placeholderData: keepPreviousData
   });
 };

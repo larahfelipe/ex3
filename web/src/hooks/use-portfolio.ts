@@ -130,6 +130,10 @@ export const refreshPortfolioScope = async (
 ): Promise<RefreshOutcome> => {
   const queryKey = queryKeys.portfolio(portfolioId);
 
+  void queryClient.invalidateQueries({
+    queryKey: ['portfolios', 'consolidated']
+  });
+  void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
   await queryClient.invalidateQueries({ queryKey }, options);
 
   const queryCache = queryClient.getQueryCache();
@@ -332,6 +336,7 @@ const useAnnouncePortfoliosChange = (
 
   return useCallback(async () => {
     toast.success(t(change));
+    void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
     await queryClient.invalidateQueries({
       queryKey: queryKeys.portfolios()
     });
@@ -604,7 +609,8 @@ export const useConsolidatedPortfolio = (currency: Maybe<string>) =>
       api.getInstance().get('/v1/portfolios/consolidated', {
         params: currency ? { currency } : undefined
       }),
-    select: ({ data }) => data
+    select: ({ data }) => data,
+    placeholderData: keepPreviousData
   });
 
 export const usePortfolioGoals = (portfolio: Maybe<Portfolio>) =>
