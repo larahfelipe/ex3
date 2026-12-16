@@ -24,6 +24,9 @@ import {
   TableCell,
   TableRow,
   TableRowHeader,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   TruncatedText
 } from '@/components/ui';
 import { useFormat } from '@/i18n/format';
@@ -153,16 +156,22 @@ export const IncomeEntryRow: FC<{
       )}
 
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('entries.columns.actions')}
-          >
-            <MoreHorizontal size={16} aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('entries.columns.actions')}
+              >
+                <MoreHorizontal size={16} aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+
+          <TooltipContent>{t('entries.columns.actions')}</TooltipContent>
+        </Tooltip>
 
         <DropdownMenuContent align="end">
           {actions.canViewReceipts && (

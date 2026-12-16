@@ -28,11 +28,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  SearchableSelect,
   Switch
 } from '@/components/ui';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
@@ -79,6 +75,7 @@ const RolloverSwitch: FC<{
   muted?: boolean;
 }> = ({ name, label, hint, muted = false }) => {
   const id = useId();
+  const hintId = useId();
   const { control } = useFormContext<BudgetFormInput>();
   const { field } = useController({ name, control });
 
@@ -93,10 +90,17 @@ const RolloverSwitch: FC<{
       <span className="min-w-0 space-y-0.5">
         <span className="block text-sm leading-none font-medium">{label}</span>
 
-        <span className="block text-xs text-muted-foreground">{hint}</span>
+        <span id={hintId} className="block text-xs text-muted-foreground">
+          {hint}
+        </span>
       </span>
 
-      <Switch id={id} checked={field.value} onCheckedChange={field.onChange} />
+      <Switch
+        id={id}
+        checked={field.value}
+        aria-describedby={hintId}
+        onCheckedChange={field.onChange}
+      />
     </label>
   );
 };
@@ -105,7 +109,7 @@ export const BudgetFormFields: FC<Record<'isEditing', boolean>> = ({
   isEditing
 }) => {
   const t = useTranslations('finances.budgets.form');
-  const tCategories = useTranslations('finances.categories');
+  const tFinances = useTranslations('finances');
   const { control } = useFormContext<BudgetFormInput>();
   const { errors } = useFormState({ control });
   const { field: category } = useController({ name: 'category', control });
@@ -113,33 +117,34 @@ export const BudgetFormFields: FC<Record<'isEditing', boolean>> = ({
     control,
     name: ['currency', 'rollover']
   });
+  const categoryOptions = useMemo(
+    () =>
+      EXPENSE_CATEGORIES.map((item) => ({
+        value: item,
+        label: tFinances(`categories.${item}`),
+        description: tFinances(`categoryExamples.${item}`)
+      })),
+    [tFinances]
+  );
 
   return (
     <div className="grid gap-4">
-      <FormField label={t('category')} error={errors.category?.message}>
+      <FormField
+        label={t('category')}
+        hint={!isEditing ? t('overwriteHint') : undefined}
+        error={errors.category?.message}
+      >
         {(fieldControl) => (
-          <Select
+          <SearchableSelect
+            {...triggerPropsOf(fieldControl)}
+            ref={category.ref}
             name={category.name}
             value={category.value}
             disabled={isEditing}
+            options={categoryOptions}
             onValueChange={category.onChange}
-          >
-            <SelectTrigger
-              {...triggerPropsOf(fieldControl)}
-              ref={category.ref}
-              onBlur={category.onBlur}
-            >
-              <SelectValue />
-            </SelectTrigger>
-
-            <SelectContent>
-              {EXPENSE_CATEGORIES.map((item) => (
-                <SelectItem key={item} value={item}>
-                  {tCategories(item)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onBlur={category.onBlur}
+          />
         )}
       </FormField>
 
@@ -236,8 +241,12 @@ export const BudgetFormDialog: FC<{
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={isSaving}>
-            {tActions('save')}
+          <SubmitButton
+            form={formId}
+            isPending={isSaving}
+            disabled={budget !== undefined && !formState.isDirty}
+          >
+            {budget !== undefined ? tActions('saveChanges') : tActions('save')}
           </SubmitButton>
         </DialogFooter>
       </DialogContent>

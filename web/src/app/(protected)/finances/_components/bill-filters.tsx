@@ -1,4 +1,11 @@
-import { useId, useRef, useState, type FC, type ReactNode } from 'react';
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FC,
+  type ReactNode
+} from 'react';
 
 import {
   ArrowDownWideNarrow,
@@ -310,6 +317,10 @@ const FilterSelect: FC<
     'h-(--control-height)',
     isActive && ACTIVE_FILTER_CLASS
   );
+  const searchableOptions = useMemo(
+    () => [{ value: ALL_OPTION, label: allLabel }, ...options],
+    [allLabel, options]
+  );
 
   return (
     <div className={cn('min-w-0', !isLabelHidden && 'space-y-1.5', className)}>
@@ -324,7 +335,7 @@ const FilterSelect: FC<
         <SearchableSelect
           id={triggerId}
           value={value}
-          options={[{ value: ALL_OPTION, label: allLabel }, ...options]}
+          options={searchableOptions}
           className={triggerClass}
           onValueChange={onValueChange}
         />
@@ -427,19 +438,34 @@ export const BillFilters: FC<
   ).length;
   const [isPanelOpen, setIsPanelOpen] = useState(() => panelFilterCount > 0);
   const format = useFormat();
-  const activeFilters = activeFiltersOf(listing, tChips, tFinances, format);
-  const statusOptions = EXPENSE_STATUS_FILTERS.map((status) => ({
-    value: status,
-    label: tFinances(`statusFilters.${status}`)
-  }));
-  const kindOptions = EXPENSE_KINDS.map((kind) => ({
-    value: kind,
-    label: tFinances(`kinds.${kind}`)
-  }));
-  const categoryOptions = EXPENSE_CATEGORIES.map((category) => ({
-    value: category,
-    label: tFinances(`categories.${category}`)
-  }));
+  const activeFilters = useMemo(
+    () => activeFiltersOf(listing, tChips, tFinances, format),
+    [listing, tChips, tFinances, format]
+  );
+  const statusOptions = useMemo(
+    () =>
+      EXPENSE_STATUS_FILTERS.map((status) => ({
+        value: status,
+        label: tFinances(`statusFilters.${status}`)
+      })),
+    [tFinances]
+  );
+  const kindOptions = useMemo(
+    () =>
+      EXPENSE_KINDS.map((kind) => ({
+        value: kind,
+        label: tFinances(`kinds.${kind}`)
+      })),
+    [tFinances]
+  );
+  const categoryOptions = useMemo(
+    () =>
+      EXPENSE_CATEGORIES.map((category) => ({
+        value: category,
+        label: tFinances(`categories.${category}`)
+      })),
+    [tFinances]
+  );
   const amountDecimals = currencyFractionDigits(
     listing.currency ?? DEFAULT_CURRENCY
   );

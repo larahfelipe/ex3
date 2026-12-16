@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type FC } from 'react';
+import { useId, useMemo, useRef, useState, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
@@ -314,8 +314,9 @@ const DayBillRow: FC<Record<'expense', Expense> & Record<'href', string>> = ({
 const DayBills: FC<
   Record<'day', string> &
     Record<'figures', CalendarDayFigures | undefined> &
+    Record<'isKnownEmpty', boolean> &
     Record<'billHref', (expenseId: string) => string>
-> = ({ day, figures, billHref }) => {
+> = ({ day, figures, isKnownEmpty, billHref }) => {
   const t = useTranslations('calendar.day');
   const {
     formatLongWeekdayCalendarDay,
@@ -332,16 +333,19 @@ const DayBills: FC<
     isFetching,
     isPlaceholderData,
     refetch
-  } = useExpenses({
-    dueFrom: day,
-    dueTo: day,
-    sortBy: 'amount',
-    sortOrder: 'desc',
-    page,
-    pageSize: DAY_PAGE_SIZE
-  });
+  } = useExpenses(
+    {
+      dueFrom: day,
+      dueTo: day,
+      sortBy: 'amount',
+      sortOrder: 'desc',
+      page,
+      pageSize: DAY_PAGE_SIZE
+    },
+    !isKnownEmpty
+  );
 
-  const isLoading = data === undefined && !isError;
+  const isLoading = !isKnownEmpty && data === undefined && !isError;
   const owed = figures?.totals.filter(({ outstanding }) =>
     isNonzeroDecimal(outstanding)
   );
@@ -389,7 +393,9 @@ const DayBills: FC<
             <StaleState isRetrying={isFetching} onRetry={refetch} />
           )}
 
-          {data?.total === 0 && <EmptyState message={t('empty')} />}
+          {(isKnownEmpty || data?.total === 0) && (
+            <EmptyState message={t('empty')} />
+          )}
 
           {data !== undefined && data.items.length > 0 && (
             <ul
@@ -431,7 +437,7 @@ const DayBills: FC<
 export const CalendarView: FC = () => {
   const t = useTranslations('calendar');
   const format = useFormat();
-  const weekdays = weekdaysOf(format);
+  const weekdays = useMemo(() => weekdaysOf(format), [format]);
   const searchParams = useSearchParams();
   const today = useReferenceDay();
   const headingId = useId();
@@ -464,10 +470,11 @@ export const CalendarView: FC = () => {
   } = useFinanceCalendar({ month });
 
   const isLoading = data === undefined && !isError;
-  const figuresByDay = new Map(
-    data?.days.map((figures) => [figures.date, figures])
+  const figuresByDay = useMemo(
+    () => new Map(data?.days.map((figures) => [figures.date, figures])),
+    [data]
   );
-  const weeks = weeksOf(month);
+  const weeks = useMemo(() => weeksOf(month), [month]);
 
   const showMonth = (nextMonth: string | null) => {
     if (nextMonth === null) return;
@@ -662,6 +669,9 @@ export const CalendarView: FC = () => {
               key={selectedDay}
               day={selectedDay}
               figures={figuresByDay.get(selectedDay)}
+              isKnownEmpty={
+                data !== undefined && !figuresByDay.has(selectedDay)
+              }
               billHref={billHref}
             />
           )}

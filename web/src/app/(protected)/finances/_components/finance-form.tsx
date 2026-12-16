@@ -1,4 +1,4 @@
-import { useState, type FC, type ReactNode } from 'react';
+import { useMemo, useState, type FC, type ReactNode } from 'react';
 import { useController, useFormContext, useFormState } from 'react-hook-form';
 
 import { useTranslations } from 'use-intl';
@@ -66,6 +66,7 @@ type DayFieldProps = Record<'name' | 'label', string> &
   Partial<Record<'hint', ReactNode>> &
   Partial<Record<'className', string>> &
   Partial<Record<'isOptional', boolean>> &
+  Partial<Record<'action', ReactNode>> &
   Partial<Record<'shortcuts', ReactNode>>;
 
 export const NO_PAYMENT_METHOD = 'NONE';
@@ -329,6 +330,7 @@ export const DayField: FC<DayFieldProps> = ({
   max,
   className,
   isOptional,
+  action,
   shortcuts
 }) => {
   const { control } = useFormContext<Record<string, string>>();
@@ -344,6 +346,7 @@ export const DayField: FC<DayFieldProps> = ({
       error={error?.message}
       className={className}
       isOptional={isOptional}
+      action={action}
     >
       {(fieldControl) => (
         <>
@@ -375,11 +378,15 @@ export const DescriptionFields: FC = () => {
     name: 'category',
     control
   });
-  const categoryOptions = EXPENSE_CATEGORIES.map((category) => ({
-    value: category,
-    label: t(`categories.${category}`),
-    description: t(`categoryExamples.${category}`)
-  }));
+  const categoryOptions = useMemo(
+    () =>
+      EXPENSE_CATEGORIES.map((category) => ({
+        value: category,
+        label: t(`categories.${category}`),
+        description: t(`categoryExamples.${category}`)
+      })),
+    [t]
+  );
 
   return (
     <>
@@ -419,17 +426,19 @@ export const DescriptionFields: FC = () => {
 const MORE_DETAILS = [
   'subcategory',
   'paymentMethod',
+  'creditCardId',
   'account',
   'notes'
-] as const satisfies ReadonlyArray<keyof DescriptionFormInput>;
+] as const;
 
 export const MoreDetailsFields: FC<
   Partial<Record<'cardChoice', ReactNode>> &
     Partial<Record<'isPaymentMethodFixed', boolean>>
 > = ({ cardChoice, isPaymentMethodFixed = false }) => {
   const t = useTranslations('finances');
-  const { control, register, getValues, setFocus } =
-    useFormContext<DescriptionFormInput>();
+  const { control, register, getValues, setFocus } = useFormContext<
+    DescriptionFormInput & Partial<Record<'creditCardId', string>>
+  >();
   const { errors } = useFormState({ control });
   const { field: methodField } = useController({
     name: 'paymentMethod',

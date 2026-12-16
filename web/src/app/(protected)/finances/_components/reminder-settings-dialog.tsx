@@ -1,5 +1,5 @@
-import { useId, useMemo, useState, type FC } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { useId, useMemo, type FC } from 'react';
+import { FormProvider, useController, useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
@@ -18,7 +18,9 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle
+  DialogTitle,
+  Label,
+  Switch
 } from '@/components/ui';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { presentSubmitError } from '@/lib/submit-error';
@@ -26,6 +28,7 @@ import { presentSubmitError } from '@/lib/submit-error';
 import {
   fieldOfPath,
   FormRootError,
+  useSubmitter,
   type ValidationTranslator
 } from './finance-form';
 
@@ -37,15 +40,23 @@ type ReminderSettingsInput = z.input<
   ReturnType<typeof reminderSettingsSchemaFor>
 >;
 
+type ReminderSwitchKey = Exclude<keyof FinanceSettings, 'reminderLeadDays'>;
+
 const reminderSettingsSchemaFor = (t: ValidationTranslator) =>
   z.object({
-    reminderLeadDays: z.coerce
-      .number<string>(t('reminders.daysRequired'))
-      .int(t('reminders.daysWhole'))
-      .min(0, t('reminders.daysMin'))
-      .max(
-        FINANCE_LIMITS.ReminderMaxLeadDays,
-        t('reminders.daysMax', { max: FINANCE_LIMITS.ReminderMaxLeadDays })
+    reminderLeadDays: z
+      .string()
+      .trim()
+      .min(1, t('reminders.daysRequired'))
+      .pipe(
+        z.coerce
+          .number<string>(t('reminders.daysRequired'))
+          .int(t('reminders.daysWhole'))
+          .min(0, t('reminders.daysMin'))
+          .max(
+            FINANCE_LIMITS.ReminderMaxLeadDays,
+            t('reminders.daysMax', { max: FINANCE_LIMITS.ReminderMaxLeadDays })
+          )
       ),
     remindOverdue: z.boolean(),
     remindUpcomingBills: z.boolean(),
@@ -56,14 +67,33 @@ const REMINDER_SWITCHES = [
   'remindOverdue',
   'remindUpcomingBills',
   'remindUpcomingInstallments'
-] as const satisfies ReadonlyArray<
-  Exclude<keyof FinanceSettings, 'reminderLeadDays'>
->;
+] as const satisfies ReadonlyArray<ReminderSwitchKey>;
 
 const settingsFieldOf = fieldOfPath([
   'reminderLeadDays',
   ...REMINDER_SWITCHES
 ] as const satisfies ReadonlyArray<keyof ReminderSettingsInput>);
+
+const ReminderSwitchRow: FC<{
+  name: ReminderSwitchKey;
+  label: string;
+  control: ReturnType<
+    typeof useForm<ReminderSettingsInput, unknown, FinanceSettings>
+  >['control'];
+}> = ({ name, label, control }) => {
+  const id = useId();
+  const { field } = useController({ name, control });
+
+  return (
+    <li className="flex min-h-11 items-center justify-between gap-3 px-3 py-2.5 text-sm hover:bg-muted/40">
+      <Label htmlFor={id} className="flex-1 cursor-pointer font-normal">
+        {label}
+      </Label>
+
+      <Switch id={id} checked={field.value} onCheckedChange={field.onChange} />
+    </li>
+  );
+};
 
 export const ReminderSettingsDialog: FC<ReminderSettingsDialogProps> = ({
   settings,
@@ -75,7 +105,6 @@ export const ReminderSettingsDialog: FC<ReminderSettingsDialogProps> = ({
   const tErrors = useTranslations('errors');
   const tActions = useTranslations('common.actions');
   const formId = useId();
-  const [isSaving, setIsSaving] = useState(false);
   const schema = useMemo(
     () => reminderSettingsSchemaFor(tValidation),
     [tValidation]
@@ -93,28 +122,24 @@ export const ReminderSettingsDialog: FC<ReminderSettingsDialogProps> = ({
   useRevalidateOnLocaleChange(methods.formState.errors, methods.trigger);
 
   const {
+    control,
     register,
     handleSubmit,
     setError,
-    formState: { errors, isDirty, isSubmitting }
+    formState: { errors, isDirty }
   } = methods;
 
-  const submitSettings = async (next: FinanceSettings) => {
-    setIsSaving(true);
-
-    try {
-      await onSubmit(next);
-    } catch (error) {
+  const { isSaving, submit } = useSubmitter(
+    onSubmit,
+    (next: FinanceSettings) => next,
+    (error) =>
       presentSubmitError(error, {
         setError,
         fieldOf: settingsFieldOf,
         t: tErrors,
         fallbackMessage: t('settings.failed')
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+      })
+  );
 
   return (
     <Dialog
@@ -136,22 +161,17 @@ export const ReminderSettingsDialog: FC<ReminderSettingsDialogProps> = ({
               id={formId}
               noValidate
               className="grid gap-4"
-              onSubmit={handleSubmit(submitSettings)}
+              onSubmit={handleSubmit(submit)}
             >
               <ChoiceField legend={t('settings.remindOf')}>
-                <ul className="divide-y rounded-md border">
+                <ul className="divide-y rounded-lg border">
                   {REMINDER_SWITCHES.map((key) => (
-                    <li key={key}>
-                      <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50">
-                        <input
-                          type="checkbox"
-                          className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                          {...register(key)}
-                        />
-
-                        {t(`settings.switches.${key}`)}
-                      </label>
-                    </li>
+                    <ReminderSwitchRow
+                      key={key}
+                      name={key}
+                      label={t(`settings.switches.${key}`)}
+                      control={control}
+                    />
                   ))}
                 </ul>
               </ChoiceField>
@@ -181,11 +201,11 @@ export const ReminderSettingsDialog: FC<ReminderSettingsDialogProps> = ({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          <Button variant="outline" disabled={isSaving} onClick={onCancel}>
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={isSubmitting}>
+          <SubmitButton form={formId} isPending={isSaving} disabled={!isDirty}>
             {t('settings.submit')}
           </SubmitButton>
         </DialogFooter>

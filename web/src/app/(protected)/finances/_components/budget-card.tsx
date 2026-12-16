@@ -10,6 +10,7 @@ import { billsRouteFor, STATUS_TONES } from '@/common/constants';
 import { signOf } from '@/common/utils';
 import { Money, Percentage } from '@/components/financial';
 import { Card, CardContent, IconButton } from '@/components/ui';
+import { useFormat } from '@/i18n/format';
 import { isNonzeroDecimal } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
 import type { DecimalString } from '@/types';
@@ -50,7 +51,9 @@ export const BudgetCard: FC<BudgetCardProps> = ({
   const t = useTranslations('finances.budgets');
   const tCategories = useTranslations('finances.categories');
   const tActions = useTranslations('common.actions');
+  const { formatMoney, formatPercent } = useFormat();
 
+  const categoryName = tCategories(budget.category);
   const barPercent = barPercentOf(budget.usagePercent);
   const rolloverSign = signOf(budget.rolloverAmount);
   const remainingSign = signOf(budget.remaining);
@@ -106,6 +109,7 @@ export const BudgetCard: FC<BudgetCardProps> = ({
             <IconButton
               icon={Pencil}
               label={tActions('edit')}
+              aria-label={t('editNamed', { category: categoryName })}
               onClick={() => onEdit(budget)}
             />
 
@@ -113,6 +117,7 @@ export const BudgetCard: FC<BudgetCardProps> = ({
               icon={Trash2}
               variant="ghost-destructive"
               label={tActions('delete')}
+              aria-label={t('deleteNamed', { category: categoryName })}
               onClick={() => onDelete(budget)}
             />
           </div>
@@ -121,10 +126,15 @@ export const BudgetCard: FC<BudgetCardProps> = ({
         <div className="space-y-2">
           <div
             role="progressbar"
-            aria-label={tCategories(budget.category)}
+            aria-label={categoryName}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(barPercent)}
+            aria-valuetext={t('progressText', {
+              spent: formatMoney(budget.spent, budget.currency),
+              limit: formatMoney(budget.effectiveLimit, budget.currency),
+              percent: formatPercent(budget.usagePercent)
+            })}
             className="h-2 overflow-hidden rounded-full bg-muted"
           >
             <div
@@ -152,7 +162,14 @@ export const BudgetCard: FC<BudgetCardProps> = ({
             </span>
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <p
+            className={cn(
+              'text-xs',
+              remainingSign === 'negative'
+                ? 'font-medium text-negative'
+                : 'text-muted-foreground'
+            )}
+          >
             {remainingSign === 'negative'
               ? t.rich('overBy', {
                   amount: () => (

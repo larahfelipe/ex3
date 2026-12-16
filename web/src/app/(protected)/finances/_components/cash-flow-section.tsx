@@ -327,41 +327,47 @@ export const CashFlowSection: FC<CashFlowSectionProps> = ({
   const horizonName = useId();
 
   return (
-    <Card>
-      <SectionHeader
-        id="cash-flow-projection"
-        title={t('title')}
-        description={t('description', { months })}
-        action={
-          <SegmentedControl>
-            {CASH_FLOW_HORIZONS.map((horizon) => (
-              <SegmentedControlItem
-                key={horizon}
-                name={horizonName}
-                value={String(horizon)}
-                checked={months === horizon}
-                onChange={() => onMonthsChange(horizon)}
-              >
-                {t('horizonOption', { months: horizon })}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        }
-      />
+    <section aria-labelledby="cash-flow-projection" className="min-w-0">
+      <Card>
+        <SectionHeader
+          id="cash-flow-projection"
+          title={t('title')}
+          description={t('description', { months })}
+          action={
+            <fieldset className="min-w-0">
+              <legend className="sr-only">{t('horizonLabel')}</legend>
 
-      <CardContent className="space-y-5">
-        {isPending && !cashFlow && (
-          <LoadingState label={t('loading')}>
-            <Skeleton aria-hidden="true" className="h-44 w-full" />
-          </LoadingState>
-        )}
+              <SegmentedControl>
+                {CASH_FLOW_HORIZONS.map((horizon) => (
+                  <SegmentedControlItem
+                    key={horizon}
+                    name={horizonName}
+                    value={String(horizon)}
+                    checked={months === horizon}
+                    onChange={() => onMonthsChange(horizon)}
+                  >
+                    {t('horizonOption', { months: horizon })}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </fieldset>
+          }
+        />
 
-        {isError && !cashFlow && (
-          <ErrorState message={t('loadFailed')} onRetry={onRetry} />
-        )}
+        <CardContent aria-busy={isPending} className="space-y-5">
+          {isPending && !cashFlow && (
+            <LoadingState label={t('loading')}>
+              <Skeleton aria-hidden="true" className="h-44 w-full" />
+            </LoadingState>
+          )}
 
-        {cashFlow && <CashFlowContent cashFlow={cashFlow} />}
-      </CardContent>
-    </Card>
+          {isError && !cashFlow && (
+            <ErrorState message={t('loadFailed')} onRetry={onRetry} />
+          )}
+
+          {cashFlow && <CashFlowContent cashFlow={cashFlow} />}
+        </CardContent>
+      </Card>
+    </section>
   );
 };

@@ -2,6 +2,8 @@
 
 import { useState, type FC } from 'react';
 
+import { useSearchParams } from 'next/navigation';
+
 import { Plus, Repeat } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
@@ -11,7 +13,9 @@ import type {
   RecurringIncome
 } from '@/app/api/v1/finances';
 import { DEFAULT_CURRENCY, OFFERED_CURRENCIES } from '@/common/constants';
+import { updateUrlQuery } from '@/common/utils';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
+import { StaleState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
 import {
   Button,
@@ -63,10 +67,15 @@ type IncomeDialog =
 const PAGE_SIZE = 20;
 
 export const IncomeView: FC = () => {
+  const searchParams = useSearchParams();
   const t = useTranslations('finances.income');
   const tActions = useTranslations('common.actions');
 
-  const [currency, setCurrency] = useState<string>(DEFAULT_CURRENCY);
+  const requestedCurrency = searchParams?.get('currency')?.toUpperCase();
+  const currency =
+    OFFERED_CURRENCIES.find((code) => code === requestedCurrency) ??
+    DEFAULT_CURRENCY;
+
   const [months, setMonths] = useState<number>(6);
   const [statusFilter, setStatusFilter] = useState<string>(ALL_STATUSES_VALUE);
   const [expectedFrom, setExpectedFrom] = useState<string>('');
@@ -74,6 +83,17 @@ export const IncomeView: FC = () => {
   const [incomesPage, setIncomesPage] = useState<number>(FIRST_PAGE);
   const [recurringPage, setRecurringPage] = useState<number>(FIRST_PAGE);
   const [dialog, setDialog] = useState<Maybe<IncomeDialog>>(null);
+
+  const changeCurrency = (next: string) => {
+    const params = new URLSearchParams(searchParams ?? undefined);
+
+    if (next === DEFAULT_CURRENCY) params.delete('currency');
+    else params.set('currency', next);
+
+    updateUrlQuery(params);
+    setIncomesPage(FIRST_PAGE);
+    setRecurringPage(FIRST_PAGE);
+  };
 
   const cashFlowQuery = useCashFlow({ currency, months });
   const incomesQuery = useIncomes({
@@ -117,14 +137,7 @@ export const IncomeView: FC = () => {
         description={t('description')}
         action={
           <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-            <Select
-              value={currency}
-              onValueChange={(next) => {
-                setCurrency(next);
-                setIncomesPage(FIRST_PAGE);
-                setRecurringPage(FIRST_PAGE);
-              }}
-            >
+            <Select value={currency} onValueChange={changeCurrency}>
               <SelectTrigger
                 aria-label={t('currencyLabel')}
                 className="h-(--control-height) w-24"
@@ -164,6 +177,23 @@ export const IncomeView: FC = () => {
           </div>
         }
       />
+
+      {(cashFlowQuery.isRefetchError ||
+        incomesQuery.isRefetchError ||
+        recurringQuery.isRefetchError) && (
+        <StaleState
+          isRetrying={
+            cashFlowQuery.isFetching ||
+            incomesQuery.isFetching ||
+            recurringQuery.isFetching
+          }
+          onRetry={() => {
+            if (cashFlowQuery.isRefetchError) void cashFlowQuery.refetch();
+            if (incomesQuery.isRefetchError) void incomesQuery.refetch();
+            if (recurringQuery.isRefetchError) void recurringQuery.refetch();
+          }}
+        />
+      )}
 
       <CashFlowSection
         months={months}

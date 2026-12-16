@@ -8,7 +8,12 @@ import type {
   IncomeEntry,
   IncomeStatusFilter
 } from '@/app/api/v1/finances';
-import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  NoResultsState
+} from '@/components/data-state';
 import { DatePicker } from '@/components/date-picker';
 import { PageNavigation } from '@/components/page-navigation';
 import { SectionHeader } from '@/components/section-header';
@@ -50,6 +55,9 @@ export const INCOME_STATUS_FILTERS: ReadonlyArray<IncomeStatusFilter> = [
 ];
 
 export const ALL_STATUSES_VALUE = '__all__';
+
+const ACTIVE_FILTER_CLASS =
+  'border-primary/50 bg-primary/5 text-foreground hover:border-primary/70';
 
 const INCOME_COLUMNS: ReadonlyArray<{
   key:
@@ -108,160 +116,188 @@ export const IncomeEntriesSection: FC<{
   const fromId = useId();
   const toId = useId();
 
+  const hasFilters =
+    statusFilter !== ALL_STATUSES_VALUE ||
+    period.from !== '' ||
+    period.to !== '';
+
+  const clearAllFilters = () => {
+    onStatusFilterChange(ALL_STATUSES_VALUE);
+    period.onClear();
+  };
+
   return (
-    <Card>
-      <SectionHeader id="income-entries" title={t('entries.title')} />
+    <section aria-labelledby="income-entries" className="min-w-0">
+      <Card>
+        <SectionHeader id="income-entries" title={t('entries.title')} />
 
-      <CardContent
-        aria-busy={isPending || isPlaceholderData}
-        className="space-y-4"
-      >
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-          <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
-            <Label htmlFor={statusId} className="text-xs text-muted-foreground">
-              {t('entries.status')}
-            </Label>
-
-            <Select value={statusFilter} onValueChange={onStatusFilterChange}>
-              <SelectTrigger
-                id={statusId}
-                className="h-(--control-height) w-full min-w-36 sm:w-auto"
-              >
-                <SelectValue />
-              </SelectTrigger>
-
-              <SelectContent>
-                <SelectItem value={ALL_STATUSES_VALUE}>
-                  {t('entries.allStatuses')}
-                </SelectItem>
-
-                {INCOME_STATUS_FILTERS.map((status) => (
-                  <SelectItem key={status} value={status}>
-                    {t(`statusFilters.${status}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="min-w-0 space-y-1 [&_button]:h-(--control-height)">
-            <Label htmlFor={fromId} className="text-xs text-muted-foreground">
-              {t('entries.expectedFrom')}
-            </Label>
-
-            <DatePicker
-              id={fromId}
-              value={period.from}
-              max={period.to || undefined}
-              onValueChange={period.onFromChange}
-            />
-          </div>
-
-          <div className="min-w-0 space-y-1 [&_button]:h-(--control-height)">
-            <Label htmlFor={toId} className="text-xs text-muted-foreground">
-              {t('entries.expectedTo')}
-            </Label>
-
-            <DatePicker
-              id={toId}
-              value={period.to}
-              min={period.from || undefined}
-              onValueChange={period.onToChange}
-            />
-          </div>
-
-          {(period.from !== '' || period.to !== '') && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 text-muted-foreground max-sm:col-span-2 max-sm:justify-self-start"
-              onClick={period.onClear}
-            >
-              <X size={14} aria-hidden="true" />
-
-              {t('entries.clearPeriod')}
-            </Button>
-          )}
-        </div>
-
-        {isPending && !data && (
-          <LoadingState label={t('entries.loading')}>
-            <Skeleton aria-hidden="true" className="h-36 w-full" />
-          </LoadingState>
-        )}
-
-        {isError && !data && (
-          <ErrorState message={t('entries.loadFailed')} onRetry={onRetry} />
-        )}
-
-        {data?.total === 0 && (
-          <EmptyState
-            icon={Wallet}
-            message={t('entries.empty')}
-            action={{ label: t('addIncome'), onSelect: onAddIncome }}
-          />
-        )}
-
-        {data !== undefined && data.total > 0 && data.items.length === 0 && (
-          <EmptyState
-            message={t('entries.emptyPage', { page: data.page })}
-            action={{
-              label: t('entries.goToPage', { page: data.totalPages }),
-              onSelect: () => onPageChange(data.totalPages)
-            }}
-          />
-        )}
-
-        {data !== undefined && data.items.length > 0 && (
-          <Table
-            label={t('entries.title')}
-            className={cn(
-              'transition-opacity',
-              isPlaceholderData && 'opacity-60'
-            )}
+        <CardContent
+          aria-busy={isPending || isPlaceholderData}
+          className="space-y-4"
+        >
+          <div
+            role="search"
+            aria-label={t('entries.filter')}
+            className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end"
           >
-            <TableCaption className="sr-only">
-              {t('entries.title')}
-            </TableCaption>
+            <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
+              <Label
+                htmlFor={statusId}
+                className="text-xs text-muted-foreground"
+              >
+                {t('entries.status')}
+              </Label>
 
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                {INCOME_COLUMNS.map(({ key, right, visibility }) => (
-                  <TableHead
-                    key={key}
-                    className={cn(right && 'text-right', visibility)}
-                  >
-                    {t(`entries.columns.${key}`)}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
+              <Select value={statusFilter} onValueChange={onStatusFilterChange}>
+                <SelectTrigger
+                  id={statusId}
+                  className={cn(
+                    'h-(--control-height) w-full min-w-36 sm:w-auto',
+                    statusFilter !== ALL_STATUSES_VALUE && ACTIVE_FILTER_CLASS
+                  )}
+                >
+                  <SelectValue />
+                </SelectTrigger>
 
-            <TableBody>
-              {data.items.map((income) => (
-                <IncomeEntryRow
-                  key={income.id}
-                  income={income}
-                  onAction={onAction}
-                />
-              ))}
-            </TableBody>
-          </Table>
-        )}
+                <SelectContent>
+                  <SelectItem value={ALL_STATUSES_VALUE}>
+                    {t('entries.allStatuses')}
+                  </SelectItem>
 
-        {data !== undefined && data.total > 0 && (
-          <div className="sm:flex sm:justify-end">
-            <PageNavigation
-              label={t('entries.pages')}
-              page={data.page}
-              totalPages={data.totalPages}
-              detail={t('entries.count', { total: data.total })}
-              onPageChange={onPageChange}
-            />
+                  {INCOME_STATUS_FILTERS.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {t(`statusFilters.${status}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="min-w-0 space-y-1 [&_button]:h-(--control-height)">
+              <Label htmlFor={fromId} className="text-xs text-muted-foreground">
+                {t('entries.expectedFrom')}
+              </Label>
+
+              <DatePicker
+                id={fromId}
+                value={period.from}
+                max={period.to || undefined}
+                onValueChange={period.onFromChange}
+              />
+            </div>
+
+            <div className="min-w-0 space-y-1 [&_button]:h-(--control-height)">
+              <Label htmlFor={toId} className="text-xs text-muted-foreground">
+                {t('entries.expectedTo')}
+              </Label>
+
+              <DatePicker
+                id={toId}
+                value={period.to}
+                min={period.from || undefined}
+                onValueChange={period.onToChange}
+              />
+            </div>
+
+            {(period.from !== '' || period.to !== '') && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 text-muted-foreground max-sm:col-span-2 max-sm:justify-self-start"
+                onClick={period.onClear}
+              >
+                <X size={14} aria-hidden="true" />
+
+                {t('entries.clearPeriod')}
+              </Button>
+            )}
           </div>
-        )}
-      </CardContent>
-    </Card>
+
+          {isPending && !data && (
+            <LoadingState label={t('entries.loading')}>
+              <Skeleton aria-hidden="true" className="h-36 w-full" />
+            </LoadingState>
+          )}
+
+          {isError && !data && (
+            <ErrorState message={t('entries.loadFailed')} onRetry={onRetry} />
+          )}
+
+          {data?.total === 0 &&
+            (hasFilters ? (
+              <NoResultsState
+                message={t('entries.noResults')}
+                onClear={clearAllFilters}
+              />
+            ) : (
+              <EmptyState
+                icon={Wallet}
+                message={t('entries.empty')}
+                action={{ label: t('addIncome'), onSelect: onAddIncome }}
+              />
+            ))}
+
+          {data !== undefined && data.total > 0 && data.items.length === 0 && (
+            <EmptyState
+              message={t('entries.emptyPage', { page: data.page })}
+              action={{
+                label: t('entries.goToPage', { page: data.totalPages }),
+                onSelect: () => onPageChange(data.totalPages)
+              }}
+            />
+          )}
+
+          {data !== undefined && data.items.length > 0 && (
+            <Table
+              label={t('entries.title')}
+              className={cn(
+                'transition-opacity',
+                isPlaceholderData && 'opacity-60'
+              )}
+            >
+              <TableCaption className="sr-only">
+                {t('entries.title')}
+              </TableCaption>
+
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  {INCOME_COLUMNS.map(({ key, right, visibility }) => (
+                    <TableHead
+                      key={key}
+                      className={cn(right && 'text-right', visibility)}
+                    >
+                      {t(`entries.columns.${key}`)}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {data.items.map((income) => (
+                  <IncomeEntryRow
+                    key={income.id}
+                    income={income}
+                    onAction={onAction}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
+          {data !== undefined && data.total > 0 && (
+            <div className="sm:flex sm:justify-end">
+              <PageNavigation
+                label={t('entries.pages')}
+                page={data.page}
+                totalPages={data.totalPages}
+                detail={t('entries.count', { total: data.total })}
+                onPageChange={onPageChange}
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   );
 };

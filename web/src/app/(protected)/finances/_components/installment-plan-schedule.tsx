@@ -51,13 +51,21 @@ export const COUNT_MAX_LENGTH = String(
 ).length;
 
 export const installmentCountFieldFor = (t: ValidationTranslator) =>
-  z.coerce
-    .number<string>(t('installments.countRequired'))
-    .int(t('installments.countWhole'))
-    .min(1, t('installments.countMin'))
-    .max(
-      FINANCE_LIMITS.InstallmentMaxCount,
-      t('installments.countMax', { max: FINANCE_LIMITS.InstallmentMaxCount })
+  z
+    .string()
+    .trim()
+    .min(1, t('installments.countRequired'))
+    .pipe(
+      z.coerce
+        .number<string>(t('installments.countRequired'))
+        .int(t('installments.countWhole'))
+        .min(1, t('installments.countMin'))
+        .max(
+          FINANCE_LIMITS.InstallmentMaxCount,
+          t('installments.countMax', {
+            max: FINANCE_LIMITS.InstallmentMaxCount
+          })
+        )
     );
 
 export const InstallmentCountHint: FC<

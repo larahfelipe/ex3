@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FC } from 'react';
+import { useEffect, useId, useMemo, useState, type FC } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import type { IncomeEntry, IncomeReceipt } from '@/app/api/v1/finances';
 import { FINANCE_LIMITS } from '@/common/constants';
+import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { Metric, Money } from '@/components/financial';
 import { FormField } from '@/components/form-field';
 import { SubmitButton } from '@/components/submit-button';
@@ -19,15 +20,15 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPresence,
   DialogTitle,
-  Input,
+  TEXTAREA_CLASS,
   TruncatedText
 } from '@/components/ui';
 import { useReferenceDay } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { useFormat } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
-import { apiErrorMessageOf } from '@/lib/api-error-message';
 import { daysBetween } from '@/lib/dates';
 import { compareDecimals, isStorableDecimal } from '@/lib/decimal';
 import { presentSubmitError } from '@/lib/submit-error';
@@ -162,7 +163,8 @@ const ReceiptRecordForm: FC<{
   today: string;
   onConfirm: (payload: ReceiptFormDraft) => Promise<unknown>;
   onPendingChange: (pending: boolean) => void;
-}> = ({ formId, income, today, onConfirm, onPendingChange }) => {
+  onDirtyChange: (isDirty: boolean) => void;
+}> = ({ formId, income, today, onConfirm, onPendingChange, onDirtyChange }) => {
   const t = useTranslations('finances.income.receiveDialog');
   const tValidation = useTranslations('validation');
   const tErrors = useTranslations('errors');
@@ -194,8 +196,12 @@ const ReceiptRecordForm: FC<{
     register,
     handleSubmit,
     setError,
-    formState: { errors }
+    formState: { errors, isDirty }
   } = methods;
+
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const submitReceipt = async (draft: ReceiptFormDraft) => {
     onPendingChange(true);
@@ -219,7 +225,7 @@ const ReceiptRecordForm: FC<{
       <form
         id={formId}
         noValidate
-        className="grid gap-3 sm:grid-cols-2"
+        className="grid gap-4 sm:grid-cols-2"
         onSubmit={handleSubmit(submitReceipt)}
       >
         <MoneyField
@@ -237,12 +243,12 @@ const ReceiptRecordForm: FC<{
           className="sm:col-span-2"
         >
           {(fieldControl) => (
-            <Input
+            <textarea
               {...fieldControl}
-              type="text"
-              autoComplete="off"
+              rows={2}
               placeholder={t('notesPlaceholder')}
               maxLength={FINANCE_LIMITS.NotesMaxLength}
+              className={TEXTAREA_CLASS}
               {...register('notes')}
             />
           )}
@@ -264,108 +270,130 @@ export const IncomeReceiptDialog: FC<{
 }> = ({ income, onCancel, onConfirm, onVoidReceipt }) => {
   const t = useTranslations('finances.income.receiveDialog');
   const tActions = useTranslations('common.actions');
-  const tErrors = useTranslations('errors');
+  const { formatCalendarDay, formatMoney } = useFormat();
   const today = useReferenceDay();
   const formId = useId();
   const [isSaving, setIsSaving] = useState(false);
-  const [voidingId, setVoidingId] = useState<Maybe<string>>(null);
-  const [voidError, setVoidError] = useState<Maybe<string>>(null);
+  const [isFormDirty, setIsFormDirty] = useState(false);
+  const [confirmVoidReceipt, setConfirmVoidReceipt] =
+    useState<IncomeReceipt | null>(null);
 
   const canRecord = income.status === 'EXPECTED' || income.status === 'OVERDUE';
   const activeReceipts = (income.receipts ?? []).filter(
     (receipt) => receipt.voidedAt === null
   );
-  const isBusy = isSaving || voidingId !== null;
-
-  const handleVoid = async (receiptId: string) => {
-    setVoidError(null);
-    setVoidingId(receiptId);
-
-    try {
-      await onVoidReceipt(receiptId);
-    } catch (error) {
-      setVoidError(apiErrorMessageOf(error, tErrors, t('voidFailed')));
-    } finally {
-      setVoidingId(null);
-    }
-  };
+  const isBusy = isSaving;
 
   return (
-    <Dialog open onOpenChange={() => !isBusy && onCancel()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="wrap-anywhere">
-            {t(canRecord ? 'title' : 'viewTitle', { name: income.description })}
-          </DialogTitle>
+    <>
+      <Dialog open onOpenChange={() => !isBusy && onCancel()}>
+        <DialogContent hasUnsavedChanges={isFormDirty}>
+          <DialogHeader>
+            <DialogTitle className="wrap-anywhere">
+              {t(canRecord ? 'title' : 'viewTitle', {
+                name: income.description
+              })}
+            </DialogTitle>
 
-          <DialogDescription>
-            {t(canRecord ? 'description' : 'viewDescription')}
-          </DialogDescription>
-        </DialogHeader>
+            <DialogDescription>
+              {t(canRecord ? 'description' : 'viewDescription')}
+            </DialogDescription>
+          </DialogHeader>
 
-        <DialogBody className="space-y-4">
-          <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-3">
-            <Metric label={t('expected')} className="col-span-2 sm:col-span-1">
-              <Money value={income.amount} currency={income.currency} />
-            </Metric>
+          <DialogBody>
+            <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-3">
+              <Metric
+                label={t('expected')}
+                className="col-span-2 sm:col-span-1"
+              >
+                <Money value={income.amount} currency={income.currency} />
+              </Metric>
 
-            <Metric label={t('received')}>
-              <Money value={income.receivedAmount} currency={income.currency} />
-            </Metric>
+              <Metric label={t('received')}>
+                <Money
+                  value={income.receivedAmount}
+                  currency={income.currency}
+                />
+              </Metric>
 
-            <Metric label={t('outstanding')}>
-              <Money
-                value={income.outstandingAmount}
-                currency={income.currency}
+              <Metric label={t('outstanding')}>
+                <Money
+                  value={income.outstandingAmount}
+                  currency={income.currency}
+                />
+              </Metric>
+            </dl>
+
+            {canRecord && (
+              <ReceiptRecordForm
+                key={`${income.id}:${income.outstandingAmount}`}
+                formId={formId}
+                income={income}
+                today={today}
+                onConfirm={onConfirm}
+                onPendingChange={setIsSaving}
+                onDirtyChange={setIsFormDirty}
               />
-            </Metric>
-          </dl>
+            )}
 
-          {canRecord && (
-            <ReceiptRecordForm
-              key={`${income.id}:${income.outstandingAmount}`}
-              formId={formId}
-              income={income}
-              today={today}
-              onConfirm={onConfirm}
-              onPendingChange={setIsSaving}
-            />
-          )}
+            {(activeReceipts.length > 0 || !canRecord) && (
+              <div className="space-y-2 border-t pt-3">
+                <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  {t('receiptsTitle')}
+                </h3>
 
-          {(activeReceipts.length > 0 || !canRecord) && (
-            <div className="space-y-2 border-t pt-3">
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {t('receiptsTitle')}
-              </h3>
+                <IncomeReceiptList
+                  currency={income.currency}
+                  receipts={activeReceipts}
+                  voidingId={null}
+                  onVoid={(receiptId) => {
+                    const target = activeReceipts.find(
+                      (receipt) => receipt.id === receiptId
+                    );
 
-              <IncomeReceiptList
-                currency={income.currency}
-                receipts={activeReceipts}
-                voidingId={voidingId}
-                onVoid={(receiptId) => void handleVoid(receiptId)}
-              />
+                    if (target !== undefined) setConfirmVoidReceipt(target);
+                  }}
+                />
+              </div>
+            )}
+          </DialogBody>
 
-              {voidError !== null && (
-                <p role="alert" className="text-sm text-negative">
-                  {voidError}
-                </p>
-              )}
-            </div>
-          )}
-        </DialogBody>
+          <DialogFooter>
+            <Button variant="outline" disabled={isBusy} onClick={onCancel}>
+              {tActions(canRecord ? 'cancel' : 'close')}
+            </Button>
 
-        <DialogFooter>
-          <Button variant="outline" disabled={isBusy} onClick={onCancel}>
-            {tActions(canRecord ? 'cancel' : 'close')}
-          </Button>
+            {canRecord && (
+              <SubmitButton form={formId} isPending={isSaving}>
+                {t('confirm')}
+              </SubmitButton>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-          {canRecord && (
-            <SubmitButton form={formId} isPending={isSaving}>
-              {t('confirm')}
-            </SubmitButton>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <DialogPresence>
+        {confirmVoidReceipt !== null && (
+          <ConfirmDeletionDialog
+            key={`void-receipt-${confirmVoidReceipt.id}`}
+            title={t('voidConfirmTitle')}
+            description={t('voidConfirmDescription', {
+              amount: formatMoney(confirmVoidReceipt.amount, income.currency),
+              date:
+                formatCalendarDay(confirmVoidReceipt.receivedOn) ??
+                confirmVoidReceipt.receivedOn
+            })}
+            confirmLabel={t('voidConfirmAction')}
+            cancelLabel={tActions('cancel')}
+            failureMessage={t('voidFailed')}
+            onCancel={() => setConfirmVoidReceipt(null)}
+            onConfirm={async () => {
+              await onVoidReceipt(confirmVoidReceipt.id);
+              setConfirmVoidReceipt(null);
+            }}
+          />
+        )}
+      </DialogPresence>
+    </>
   );
 };

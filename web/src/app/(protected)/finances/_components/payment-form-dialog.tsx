@@ -1,4 +1,4 @@
-import { useId, useState, type FC } from 'react';
+import { useId, useMemo, type FC } from 'react';
 import {
   FormProvider,
   useController,
@@ -66,6 +66,7 @@ import {
   requiredDayFieldFor,
   requireMinorUnitsOf,
   triggerPropsOf,
+  useSubmitter,
   type ValidationTranslator
 } from './finance-form';
 
@@ -296,15 +297,17 @@ export const PaymentFormDialog: FC<PaymentFormDialogProps> = ({
   const { formatMoney } = useFormat();
   const formId = useId();
   const today = useReferenceDay();
-  const [isSaving, setIsSaving] = useState(false);
   const { expense } = target;
   const { currency } = expense;
 
+  const schema = useMemo(
+    () => paymentSchemaFor(target, today, tValidation, tIssues),
+    [target, today, tValidation, tIssues]
+  );
+
   const methods = useForm<PaymentFormInput, unknown, PaymentEntryPayload>({
     mode: 'onChange',
-    resolver: zodResolver(
-      paymentSchemaFor(target, today, tValidation, tIssues)
-    ),
+    resolver: zodResolver(schema),
     defaultValues: defaultValuesOf(target, today)
   });
 
@@ -319,7 +322,7 @@ export const PaymentFormDialog: FC<PaymentFormDialogProps> = ({
     setFocus,
     setValue,
     trigger,
-    formState: { errors, isDirty, isSubmitting }
+    formState: { errors, isDirty }
   } = methods;
 
   const { field: methodField } = useController({ name: 'method', control });
@@ -344,22 +347,17 @@ export const PaymentFormDialog: FC<PaymentFormDialogProps> = ({
     </RemoveDetailButton>
   );
 
-  const submitPayment = async (payment: PaymentEntryPayload) => {
-    setIsSaving(true);
-
-    try {
-      await onSubmit(payment);
-    } catch (error) {
+  const { isSaving, submit } = useSubmitter(
+    onSubmit,
+    (payment: PaymentEntryPayload) => payment,
+    (error) =>
       presentSubmitError(error, {
         setError,
         fieldOf: paymentFieldOf,
         t: tErrors,
         fallbackMessage: t('failed')
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+      })
+  );
 
   return (
     <Dialog
@@ -390,7 +388,7 @@ export const PaymentFormDialog: FC<PaymentFormDialogProps> = ({
               id={formId}
               noValidate
               className="grid gap-6"
-              onSubmit={handleSubmit(submitPayment)}
+              onSubmit={handleSubmit(submit)}
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <MoneyField
@@ -511,11 +509,15 @@ export const PaymentFormDialog: FC<PaymentFormDialogProps> = ({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          <Button variant="outline" disabled={isSaving} onClick={onCancel}>
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={isSubmitting}>
+          <SubmitButton
+            form={formId}
+            isPending={isSaving}
+            disabled={target.kind === 'correct' && !isDirty}
+          >
             {target.kind === 'record' ? t('submitRecord') : t('submitCorrect')}
           </SubmitButton>
         </DialogFooter>
