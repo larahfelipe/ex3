@@ -16,7 +16,7 @@ branches on and what groups a log by what happened.
 | `CONFLICT` | 409 | the request is valid and collides with what is already stored | `ConflictError` |
 | `DOMAIN` | 422 | every field is valid and a domain rule refuses the operation | `DomainError` |
 | `INFRASTRUCTURE` | 429 | capacity limit: the caller exceeded the window's budget | — (`RateLimitMiddleware`) |
-| `INFRASTRUCTURE` | 503 | a dependency is not answering: readiness refusing the instance | — (`/ready`) |
+| `INFRASTRUCTURE` | 503 | a dependency is not answering: readiness refusing the instance, a request the database could not serve, or an unavailable provider | `UnavailableError` (`/ready` answers its own) |
 | `INTERNAL` | 500 | unforeseen failure, reported without internal detail | — (error boundary) |
 
 Category and status are independent axes. That is why two catalog entries share

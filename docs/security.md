@@ -472,7 +472,7 @@ context of this architecture.
 | Supply chain | yes | [Dependencies](#dependencies-and-supply-chain) |
 | Race conditions and duplicates | yes | [Financial integrity](#financial-integrity); a concurrent sign-up for one email creates one account |
 | Token replay | yes | The session's `sessionVersion`; Turnstile tokens are single-use, and JWT replay is in [Authentication and sessions](#authentication-and-sessions) |
-| Resource exhaustion | yes | Body cap, `Pagination.MAX_SIZE`, length-capped text, the 72-byte password limit, budgets and outbound timeouts. Traffic against the web is the gap (TD-065) |
+| Resource exhaustion | yes | Body cap, `Pagination.MAX_SIZE`, length-capped text, the 72-byte password limit, budgets, outbound timeouts, and bounded waits for a database connection and a query's answer (`DatabaseLimits`); a query that times out is abandoned by the API, not cancelled on the database. Traffic against the web is the gap (TD-065) |
 | Unrestricted sensitive business flows | yes | Sign-up: challenge and every-attempt budgets |
 | Unsafe consumption of third-party APIs | yes | Provider and `siteverify` answers are schema-parsed; a failure is `UNAVAILABLE`, never success |
 | Security misconfiguration | yes | Boot refuses an unsafe configuration; containers run as a non-root user, and in production on a read-only filesystem, with no capabilities and no published port |

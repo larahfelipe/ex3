@@ -115,6 +115,33 @@ describe('errorHandlerMiddleware', () => {
     assert.deepEqual(entries, []);
   });
 
+  it('answers a database that gave no connection as unavailable and logs the dependency', () => {
+    const { sent, req, entries } = run(
+      new Error('timeout exceeded when trying to connect')
+    );
+
+    assert.deepEqual(sent, [
+      {
+        status: Errors.UNAVAILABLE.status,
+        body: {
+          code: Errors.UNAVAILABLE.code,
+          message: Errors.UNAVAILABLE.message,
+          details: []
+        }
+      }
+    ]);
+    assert.equal(req.errorCode, Errors.UNAVAILABLE.code);
+    assert.deepEqual(entries, [
+      {
+        severity: 'ERROR',
+        event: 'dependency_unavailable',
+        dependency: 'database',
+        reason: 'timeout exceeded when trying to connect',
+        requestId: REQUEST_ID
+      }
+    ]);
+  });
+
   it('describes a throw that is not an error', () => {
     const { entries } = run('database exploded');
 

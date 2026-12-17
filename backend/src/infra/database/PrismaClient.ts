@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient as _PrismaClient, Prisma } from '@prisma/client';
 import { isDriverAdapterError } from '@prisma/driver-adapter-utils';
 
+import { DatabaseLimits } from '@/config/Constants';
 import { envs } from '@/config/Envs';
 import { log, LogSeverities } from '@/infra/observability';
 
@@ -17,7 +18,23 @@ export class PrismaClient extends _PrismaClient {
   private _isConnected: boolean;
 
   private constructor() {
-    super({ adapter: new PrismaPg({ connectionString: envs.dbAccessUrl }) });
+    super({
+      adapter: new PrismaPg(
+        {
+          connectionString: envs.dbAccessUrl,
+          connectionTimeoutMillis: DatabaseLimits.CONNECTION_TIMEOUT_MS,
+          query_timeout: DatabaseLimits.QUERY_TIMEOUT_MS
+        },
+        {
+          onPoolError: (error) =>
+            log({
+              severity: LogSeverities.WARNING,
+              event: 'database_connection_lost',
+              reason: error.message
+            })
+        }
+      )
+    });
     this._isConnected = false;
   }
 

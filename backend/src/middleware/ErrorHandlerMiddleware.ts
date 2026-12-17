@@ -1,13 +1,16 @@
 import type { ErrorRequestHandler } from 'express';
 
 import { Errors } from '@/config/Constants';
-import { ApplicationError } from '@/errors';
+import { ApplicationError, UnavailableError } from '@/errors';
+import { isDatabaseUnavailable } from '@/infra/database/DatabaseErrors';
 import { log, LogSeverities, type LogSink } from '@/infra/observability';
 
 type BodyParserError = Error & { type?: string; status?: number };
 
 const toApplicationError = (e: unknown): ApplicationError => {
   if (e instanceof ApplicationError) return e;
+
+  if (isDatabaseUnavailable(e)) return new UnavailableError();
 
   const { type, status } = (e ?? {}) as BodyParserError;
 
@@ -44,7 +47,18 @@ export const createErrorHandlerMiddleware =
 
     req.errorCode = code;
 
-    if (!(e instanceof ApplicationError) && status >= Errors.INTERNAL.status)
+    if (isDatabaseUnavailable(e))
+      logEntry({
+        severity: LogSeverities.ERROR,
+        event: 'dependency_unavailable',
+        dependency: 'database',
+        reason: e.message,
+        requestId: req.requestId
+      });
+    else if (
+      !(e instanceof ApplicationError) &&
+      status >= Errors.INTERNAL.status
+    )
       logEntry({
         severity: LogSeverities.ERROR,
         event: 'request_failed',

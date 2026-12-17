@@ -36,17 +36,18 @@ content testable without capturing `stdout`.
 | `server_shutdown_failed` | ERROR | `reason` | `GracefulShutdown.ts`, when releasing a resource fails or the sequence outlives its 9 s deadline, before `exit(1)` |
 | `database_connected` | INFO | — | `PrismaClient.ts` |
 | `database_unreachable` | ERROR | `reason` | `Server.ts`, before `exit(1)` |
+| `database_connection_lost` | WARNING | `reason` | `PrismaClient.ts`, when an idle pooled connection fails, as on a restart of the database or of its pooler; the pool discards it and opens another on the next query |
 | `quote_provider_key_missing` | WARNING | — | `Server.ts` |
 | `quote_provider_unavailable` | WARNING | `reason`, `retryInMs`, and `limit` on a `429` whose body names it: `rate` for `Too Many Requests`, `quota` for `Limit Exceeded`, the messages an AWS API Gateway answers with (assumed, not documented by the provider) | `YahooFinanceProvider.ts`, on each failure that pauses the provider; `retryInMs` is the `Retry-After` of a `429`, kept between 1 s and 1 h, else 30 s |
 | `quote_provider_request_failed` | WARNING | `reason` | `YahooFinanceProvider.ts`, on the sector and fundamentals lookups, which fail without pausing quotes, except with a `429` |
 | `valuation_incomplete` | WARNING | `portfolioId`, `heldPositionCount`, `valuedPositionCount`, `missingQuotes` (`symbol`, `reason`), `missingRates` (`currency`, `reason`) | `GetPortfolioOverviewService.ts`, on each overview whose totals cannot be calculated because a held position has no price or no exchange rate; a fallback or stale price alone writes nothing, since the totals still stand |
 | `quote_provider_fallback_served` | WARNING | `count`, the quotes and rates answered with the last one received | `YahooFinanceProvider.ts`, on each answer to a failed or paused quote request that serves one |
-| `dependency_unavailable` | WARNING | `dependency`, `reason` | readiness, in `HealthControllerHandlers.ts` |
+| `dependency_unavailable` | WARNING on readiness, ERROR on a request | `dependency`, `reason`, `requestId?` | readiness, in `HealthControllerHandlers.ts`; `ErrorHandlerMiddleware.ts`, for a request the database could not serve — unreachable, no pooled connection within `DatabaseLimits.CONNECTION_TIMEOUT_MS`, no answer to a query within `DatabaseLimits.QUERY_TIMEOUT_MS`, or a connection dropped mid-query — which is answered with `503` (`DatabaseErrors.ts` tells these apart) |
 | `rate_limit_store_failed` | ERROR | `operation`, `reason` | `RateLimitStore.ts`, on each query the store could not run; a hit it could not count is refused with `503` |
 | `bot_challenge_not_enforced` | WARNING | — | `Server.ts`, at boot without `TURNSTILE_SECRET_KEY`, which only happens outside production |
 | `bot_challenge_unavailable` | ERROR | `reason` | `TurnstileVerifier.ts`, on each verdict Cloudflare could not give; the request is refused with `503` |
 | `http_request` | follows the status; a served probe produces no line | `requestId`, `method`, `route`, `status`, `durationMs`, `userId?`, `errorCode?` | `RequestLogMiddleware.ts` |
-| `request_failed` | ERROR | `requestId?`, `errorName`, `errorMessage`, `stack?` | `ErrorHandlerMiddleware.ts`, for an exception outside `ApplicationError` only; an early `503`, such as an unavailable provider, was already recorded by the dependency |
+| `request_failed` | ERROR | `requestId?`, `errorName`, `errorMessage`, `stack?` | `ErrorHandlerMiddleware.ts`, for an exception outside `ApplicationError` only; an early `503`, such as an unavailable provider, was already recorded by the dependency, and an unavailable database is recorded as `dependency_unavailable` |
 
 `LogEvent` is a discriminated union: a new line is a new member of the type,
 never a free-form message. The severity of `http_request` comes from the status

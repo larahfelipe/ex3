@@ -139,6 +139,20 @@ export const ShutdownLimits = {
   IDLE_SWEEP_INTERVAL_MS: 250
 } as const;
 
+/**
+ * `pg` waits without limit for a pooled connection and for a query's answer, so
+ * a saturated pool or a connection that died in silence would hold a request,
+ * and its pool slot, forever. The connection wait stays below the web's 20 s
+ * upstream timeout, so a saturated pool answers 503. The query wait is enforced
+ * by the client, since the Supabase pooler is not known to keep a
+ * `statement_timeout` sent at startup; it is the longest transaction's, an
+ * import record's, as no statement should outlast the transaction around it.
+ */
+export const DatabaseLimits = {
+  CONNECTION_TIMEOUT_MS: 10_000,
+  QUERY_TIMEOUT_MS: 30_000
+} as const;
+
 export const UploadRoutes = {
   TRANSACTION_IMPORT_PREVIEW: '/v1/transaction-import/preview',
   TRANSACTION_IMPORT: '/v1/transaction-import'

@@ -49,6 +49,12 @@ runner waits for each file's process to finish, and an open pool keeps it alive
 for the whole idle timeout — forgetting it cost 10 s per file, with no test
 failing.
 
+Two files skip the hooks because they never touch the application's database
+client. `GracefulShutdown.integration.ts` drives a bare HTTP server.
+`DatabaseErrors.integration.ts` reproduces connection failures with clients of
+its own: a one-connection pool, local sockets that refuse, hang or drop, and a
+backend it terminates. Each closes what it opens.
+
 ## Test database
 
 `.env.test` is the **only** source of the connection string, read through
