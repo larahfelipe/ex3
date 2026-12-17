@@ -458,3 +458,14 @@ Since 2026-11-11 the `SegmentedControl` indicator slides by a CSS transition,
 measured within the control, and no longer uses the library; framer-motion
 serves `SlideTransition` alone, with `domAnimation` in place of `domMax`
 ([`performance.md`](performance.md), "Tab indicator by CSS").
+
+## Dependency review — 2026-12-17
+
+Every declared dependency had a consumer; the review looked for the ones whose
+job the platform or a few lines of the codebase already do.
+
+### Removed
+
+| Package | Replaced by | Behaviour kept |
+| --- | --- | --- |
+| `dotenv` (backend) | `process.loadEnvFile()` in `config/LocalEnvFile.ts`, called by `config/Envs.ts` and `prisma.config.ts` | Node's parser read the same values from `.env.example` and from a file with quotes, inline comments, `export`, blank and multi-line values; a variable already in the environment still wins, and a missing `.env` is still no error. An unreadable one now fails startup instead of being skipped. `Envs.test.ts` pins the three cases, and passes against the old `dotenv` code too. `dotenv` stays in the tree through `prisma` → `c12` |
