@@ -21,6 +21,7 @@ const ONE_HOUR_MS = 3_600_000;
 const ONE_DAY_MS = 24 * ONE_HOUR_MS;
 
 const QUOTE_TIME_TO_LIVE_MS = 60_000;
+const QUOTE_CACHE_MAX_ENTRIES = 10_000;
 const FAILURE_COOLDOWN_MS = 30_000;
 const QUOTE_BATCH_SIZE = 10;
 const LISTING_TIME_TO_LIVE_MS = 3_600_000;
@@ -31,6 +32,7 @@ const RETRY_AFTER_BOUNDS_MS = { min: 1_000, max: 3_600_000 };
 const EMPTY_HISTORY_TIME_TO_LIVE_MS = 3_600_000;
 const EMPTY_HISTORY_CACHE_MAX_ENTRIES = 10_000;
 const FUNDAMENTALS_TIME_TO_LIVE_MS = 3_600_000;
+const FUNDAMENTALS_CACHE_MAX_ENTRIES = 5_000;
 
 const NAME_MAX_LENGTH = 120;
 
@@ -266,6 +268,41 @@ describe('YahooFinanceProvider', () => {
       clock.now += 1;
       await provider.getQuotes([AAPL]);
       assert.equal(calls.length, 2);
+    });
+
+    it('bounds the quotes it keeps, dropping the oldest first', async () => {
+      const { provider, calls } = stubProvider((url) =>
+        quoteResponse(
+          ...(url.searchParams.get('symbols') ?? '')
+            .split(',')
+            .map((symbol) => quoteItem(symbol))
+        )
+      );
+      const instruments = Array.from(
+        { length: QUOTE_CACHE_MAX_ENTRIES + 1 },
+        (_, index): PricedInstrument => ({
+          symbol: `S${index}`,
+          market: 'NASDAQ',
+          currency: 'USD'
+        })
+      );
+
+      for (const batch of Array.from(
+        { length: Math.ceil(instruments.length / QUOTE_BATCH_SIZE) },
+        (_, index) =>
+          instruments.slice(
+            index * QUOTE_BATCH_SIZE,
+            (index + 1) * QUOTE_BATCH_SIZE
+          )
+      ))
+        await provider.getQuotes(batch);
+      const requested = calls.length;
+
+      await provider.getQuotes([instruments[1]]);
+      assert.equal(calls.length, requested);
+
+      await provider.getQuotes([instruments[0]]);
+      assert.equal(calls.length, requested + 1);
     });
 
     it('joins a lookup of a symbol already being requested', async () => {
@@ -1282,6 +1319,29 @@ describe('YahooFinanceProvider', () => {
       clock.now += 1;
       assert.deepEqual(await lookUpBoth(), answered);
       assert.equal(calls.length, 4);
+    });
+
+    it('bounds the fundamentals it keeps, dropping the oldest first', async () => {
+      const { provider, calls } = stubProvider(() =>
+        summaryResponse(COMPANY_SUMMARY)
+      );
+      const instruments = Array.from(
+        { length: FUNDAMENTALS_CACHE_MAX_ENTRIES + 1 },
+        (_, index): PricedInstrument => ({
+          symbol: `S${index}`,
+          market: 'NASDAQ',
+          currency: 'USD'
+        })
+      );
+
+      for (const instrument of instruments)
+        await provider.getFundamentals(instrument, ['priceToEarnings']);
+
+      await provider.getFundamentals(instruments[1], ['priceToEarnings']);
+      assert.equal(calls.length, instruments.length);
+
+      await provider.getFundamentals(instruments[0], ['priceToEarnings']);
+      assert.equal(calls.length, instruments.length + 1);
     });
 
     it('answers an instrument it cannot translate as not found, requesting nothing', async () => {

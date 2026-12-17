@@ -690,7 +690,8 @@ answers `unavailable`, with no request.
 * `previousClose` comes from `regularMarketPreviousClose`, rounded like the
   price; an invalid value is discarded without refusing the quote.
 * Quotes are cached in the process's memory for 60 seconds, including
-  `not-found`. A symbol already being queried joins the request in flight, and
+  `not-found`, up to 10,000 symbols, discarding the oldest; a symbol dropped
+  has no last quote to fall back on. A symbol already being queried joins the request in flight, and
   the rest go in batches of 10 per request.
 * No more than 4 requests are in flight at once (`MAX_CONCURRENT_REQUESTS`,
   seen on this account, not documented): the others wait, those to the quote
@@ -745,7 +746,7 @@ answers `unavailable`, with no request.
   leave that indicator alone without a value, and a cash flow with no ISO 4217
   currency stays out. `debtToEquity` comes as a percentage and is returned as a
   multiple. The response is cached for one hour, per symbol and modules,
-  including the 404; a failure or a response outside the format answer
+  including the 404, up to 5,000 of them, discarding the oldest; a failure or a response outside the format answer
   `unavailable`, record `quote_provider_request_failed`, do not pause the quotes
   (a `429` does) and are not cached. The field names follow the known `quoteSummary` format,
   with no check against the real provider (TD-079).

@@ -58,6 +58,8 @@ const PRIORITY_PATHS: ReadonlySet<string> = new Set([QUOTE_PATH]);
 
 const QUOTE_TIME_TO_LIVE_MS = 60_000;
 
+const QUOTE_CACHE_MAX_ENTRIES = 10_000;
+
 const FAILURE_COOLDOWN_MS = 30_000;
 
 const LISTING_TIME_TO_LIVE_MS = 3_600_000;
@@ -69,6 +71,8 @@ const EMPTY_HISTORY_TIME_TO_LIVE_MS = 3_600_000;
 const EMPTY_HISTORY_CACHE_MAX_ENTRIES = 10_000;
 
 const FUNDAMENTALS_TIME_TO_LIVE_MS = 3_600_000;
+
+const FUNDAMENTALS_CACHE_MAX_ENTRIES = 5_000;
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -754,10 +758,12 @@ export class YahooFinanceProvider implements MarketDataProvider {
     const response = await this.requestFundamentals(yahooSymbol, modules);
 
     if (response.outcome !== 'unavailable')
-      this.fundamentalsCache.set(fundamentalsKey, {
-        response,
-        cachedAt: this.now()
-      });
+      cacheWithinBound(
+        this.fundamentalsCache,
+        fundamentalsKey,
+        { response, cachedAt: this.now() },
+        FUNDAMENTALS_CACHE_MAX_ENTRIES
+      );
 
     return response;
   }
@@ -1008,7 +1014,12 @@ export class YahooFinanceProvider implements MarketDataProvider {
               }
             : NOT_FOUND;
 
-          this.quoteCache.set(yahooSymbol, { lookup, cachedAt: receivedAt });
+          cacheWithinBound(
+            this.quoteCache,
+            yahooSymbol,
+            { lookup, cachedAt: receivedAt },
+            QUOTE_CACHE_MAX_ENTRIES
+          );
 
           return [yahooSymbol, lookup];
         })

@@ -719,7 +719,8 @@ test creates its own provider, with its own responses and clock. It covers:
 * an instrument from a market outside the table, with no market or currency, or
   with a symbol outside letters and digits answers `not-found` with no request;
 * a symbol missing from the response answers `not-found` and is cached;
-* caching for `QUOTE_TIME_TO_LIVE_MS` and a new request when it expires; a
+* caching for `QUOTE_TIME_TO_LIVE_MS` and a new request when it expires, at
+  most `QUOTE_CACHE_MAX_ENTRIES` symbols, discarding the oldest; a
   simultaneous lookup of one symbol reuses the request in flight; batches of at
   most `QUOTE_BATCH_SIZE` symbols;
 * with no key, every quote answers `unavailable` with no request;
@@ -751,7 +752,8 @@ test creates its own provider, with its own responses and clock. It covers:
   and the requested modules, `summaryDetail` alone for a fund's yield, read from
   `yield`; a figure outside the format is left out, and so is cash flow in a
   minor-unit currency, such as `GBp`; caching for
-  `FUNDAMENTALS_TIME_TO_LIVE_MS`, with the response and the 404; an instrument
+  `FUNDAMENTALS_TIME_TO_LIVE_MS`, with the response and the 404, at most
+  `FUNDAMENTALS_CACHE_MAX_ENTRIES` of them, discarding the oldest; an instrument
   with no translation as `not-found` with no request; an error status and an
   invalid format answer `unavailable`, are requested again and do not pause the
   quotes;
