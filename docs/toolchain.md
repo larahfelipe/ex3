@@ -10,13 +10,13 @@ Record of the pinned versions and of the decisions that cannot be deduced from
 | Node | 24.15 (`.nvmrc`, `.node-version`, `engines`, the Dockerfiles' base image) | same |
 | pnpm | 11.18.0 (`packageManager`) | same |
 | TypeScript | 6.0.3 (`~6.0.3`) | same |
-| Prettier | 3.10.1 | 3.10.1 |
-| ESLint | 10.15.0 | 10.15.0 |
-| `typescript-eslint` | 8.72.2 | 8.72.2 |
-| `eslint-config-prettier` | 10.1.8 | 10.1.8 |
+| Prettier | 3.10.3 | 3.10.3 |
+| ESLint | 10.17.0 | 10.17.0 |
+| `typescript-eslint` | 8.76.0 | 8.76.0 |
+| `eslint-config-prettier` | 10.2.0 | 10.2.0 |
 | `eslint-plugin-prettier` | 5.5.7 | 5.5.7 |
 | `eslint-plugin-perfectionist` | 5.14.0 | 5.14.0 |
-| `@next/eslint-plugin-next` | — | 16.4.6 |
+| `@next/eslint-plugin-next` | — | 16.5.2 |
 | `eslint-plugin-react` | — | 7.37.5 |
 | `eslint-plugin-react-hooks` | — | 7.1.1 |
 | `eslint-plugin-jsx-a11y` | — | 6.10.2 |
@@ -25,7 +25,7 @@ Everything above is on the latest stable, with one deliberate exception:
 `typescript`, held on the 6.0 line by a tilde range. `@types/node` stays on
 24, the runtime's major, rather than 26.
 
-The web's i18n library, `use-intl` 4.15.1, and `intl-messageformat` 11.2.15,
+The web's i18n library, `use-intl` 4.16.2, and `intl-messageformat` 12.2.1,
 the version it bundles, which the catalog test parses with, are pinned exactly
 so that the two stay the same; [`i18n.md`](i18n.md#library) explains both.
 
@@ -499,7 +499,7 @@ tree is current too; no package in either tree was younger than 24 hours.
 
 | Package (backend) | From | To | Note |
 | --- | --- | --- | --- |
-| `helmet` | 8.3.0 | 9.0.0 | Major: Node 22+, CSP values as string, array or `Set`, an HSTS `max-age` cap and no empty `Referrer-Policy`. With `App.ts`'s options, 8.3.0 and 9.0.0 send the same twelve headers, value for value |
+| `helmet` | 8.3.0 | 9.0.0 | Major: Node 22+, CSP values as string, array or `Set`, an HSTS `max-age` cap, no empty `Referrer-Policy`, and some invalid options now throw instead of warning. With `App.ts`'s options, 8.3.0 and 9.0.0 send the same twelve headers, value for value |
 | `express-rate-limit` | 8.7.4 | 8.7.6 | |
 | `eslint`, `typescript-eslint` | 10.15.0, 8.72.2 | 10.17.0, 8.76.0 | `no-deprecated` now reaches zod 4's `message` parameter: the 22 schema refinements that passed it take `error`, its replacement, with the same text and path |
 | `eslint-config-prettier`, `globals`, `prettier` | 10.1.8, 17.14.0, 3.10.1 | 10.2.0, 17.15.0, 3.10.3 | |
@@ -517,3 +517,22 @@ GHSA-3924-r96c-gp9w). `pnpm audit`, full and `--prod`, reports nothing.
 
 Held back on purpose: `typescript` 7 (no JavaScript API, above), `@types/node`
 26 and `prisma` 8, still a release candidate.
+
+| Package (web) | From | To | Note |
+| --- | --- | --- | --- |
+| `next`, `@next/eslint-plugin-next` (exact) | 16.4.6 | 16.5.2 | Its release notes list security fixes |
+| `framer-motion` (exact) | 14.14.0 | 15.0.3 | Major. `AnimatePresence` now makes an exiting element `inert` itself, so `SlideTransition`'s own guard went out; in the browser the sign-up steps still overlay two panels while switching, only the leaving one `inert`, and settle on one |
+| `use-intl`, `intl-messageformat` (exact) | 4.15.1, 11.2.15 | 4.16.2, 12.2.1 | `use-intl` 4.16 resolves `intl-messageformat` 12, so the catalog test's pin follows it. The major changes only the typings (branded result and message-contract types); typecheck and the catalog test, which parses every message with it, pass. `use-intl` now takes `icu-minify` from the `@eloqnt` scope: same author, repository and description |
+| `@tanstack/react-query`, `-devtools` | 5.107.1 | 5.108.7 | The devtools now style themselves through a constructable stylesheet; `styleNonce` does nothing and went out of `AppProvider` |
+| Radix: `alert-dialog`, `dialog`, `dropdown-menu`, `popover` (exact), `select`, `slot`, `tooltip` | 1.2.1, 1.3.1, 2.2.1, 1.3.1, 2.4.1, 1.5.0, 1.4.1 | 1.2.4, 1.3.4, 2.2.4, 1.3.4, 2.4.4, 1.5.3, 1.4.4 | Each line's next release was under 24 hours old and waits for the next update |
+| `@hookform/resolvers`, `lucide-react` | 7.0.6, 1.73.0 | 7.0.20, 1.92.0 | 7.0.21 and 1.93.0 were under 24 hours old |
+| `axios`, `react-hook-form`, `react-day-picker` (exact), `tailwind-merge` | 1.21.1, 7.92.0, 10.0.2, 3.7.0 | 1.22.0, 7.93.0, 10.0.3, 3.7.3 | |
+| `eslint`, `typescript-eslint` | 10.15.0, 8.72.2 | 10.17.0, 8.76.0 | `no-deprecated` took five more zod `message` parameters to `error`; `consistent-type-imports` now sees a namespace import used only as a type, and nine `ui/` files import `type * as React` |
+| `eslint-config-prettier`, `globals`, `prettier`, `postcss`, `tsx`, `tw-animate-css` | 10.1.8, 17.14.0, 3.10.1, 8.5.33, 4.23.15, 1.4.0 | 10.2.0, 17.15.0, 3.10.3, 8.5.35, 4.23.16, 1.5.0 | |
+| `@types/react`, `@types/node` | 19.3.0, 24.19.2 | 19.3.4, 24.19.5 | |
+
+Both of the web's `overrides` went out: `fast-uri` is no longer in the tree,
+and every `minimatch` resolves to a fixed version on its own. `pnpm audit`,
+full and `--prod`, reports nothing. `pnpm peers check` still shows only the
+known divergence recorded above: `eslint-plugin-jsx-a11y` and `eslint-plugin-react`
+declare `eslint` up to 9.

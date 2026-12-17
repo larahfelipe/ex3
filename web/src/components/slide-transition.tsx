@@ -9,12 +9,7 @@ import {
   type ReactNode
 } from 'react';
 
-import {
-  AnimatePresence,
-  m,
-  useIsPresent,
-  useReducedMotion
-} from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 
 import { MotionScope } from '@/components/motion-scope';
 import {
@@ -22,18 +17,11 @@ import {
   TAB_PANEL_VARIANTS,
   type SlideDirection
 } from '@/lib/motion';
-import type { Children } from '@/types';
 
 type SlideTransitionProps = {
   panelKey: Key;
   direction: SlideDirection;
   children: ReactNode;
-};
-
-const LeavingPanelGuard: FC<Children> = ({ children }) => {
-  const isPresent = useIsPresent();
-
-  return <div inert={!isPresent}>{children}</div>;
 };
 
 export const SlideTransition: FC<SlideTransitionProps> = ({
@@ -93,7 +81,7 @@ export const SlideTransition: FC<SlideTransitionProps> = ({
               animate="present"
               exit="exit"
             >
-              <LeavingPanelGuard>{children}</LeavingPanelGuard>
+              {children}
             </m.div>
           </AnimatePresence>
         </div>

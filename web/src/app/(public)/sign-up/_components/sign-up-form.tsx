@@ -76,11 +76,11 @@ const signUpSchemaFor = (t: Translator<'validation'>) =>
       baseCurrency: z.enum(OFFERED_CURRENCIES, t('currency.invalid'))
     })
     .refine(({ email, password }) => !isDerivedFromEmail(password, email), {
-      message: t('password.derivedFromEmail'),
+      error: t('password.derivedFromEmail'),
       path: ['password']
     })
     .refine(({ password, confirmPassword }) => password === confirmPassword, {
-      message: t('password.mismatch'),
+      error: t('password.mismatch'),
       path: ['confirmPassword']
     });
 

@@ -95,7 +95,7 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
 
     return portfolioFormSchema.refine(
       ({ name }) => !takenNameKeys.has(portfolioNameKey(name)),
-      { message: tValidation('portfolio.nameTaken'), path: ['name'] }
+      { error: tValidation('portfolio.nameTaken'), path: ['name'] }
     );
   }, [portfolioFormSchema, takenNames, rejectedNameKeys, tValidation]);
 

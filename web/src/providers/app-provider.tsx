@@ -90,7 +90,6 @@ export const AppProvider: FC<AppProviderProps> = ({
             <ReactQueryDevtools
               initialIsOpen={false}
               buttonPosition="bottom-right"
-              styleNonce={nonce}
             />
 
             <AppProgressBar

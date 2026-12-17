@@ -36,12 +36,12 @@ const passwordFormSchemaFor = (
     .refine(
       ({ newPassword }) =>
         email === undefined || !isDerivedFromEmail(newPassword, email),
-      { message: t('password.derivedFromEmail'), path: ['newPassword'] }
+      { error: t('password.derivedFromEmail'), path: ['newPassword'] }
     )
     .refine(
       ({ newPassword, confirmNewPassword }) =>
         newPassword === confirmNewPassword,
-      { message: t('password.mismatch'), path: ['confirmNewPassword'] }
+      { error: t('password.mismatch'), path: ['confirmNewPassword'] }
     );
 
 const FIELDS_BY_API_PATH = new Map<string, PasswordFormField>([

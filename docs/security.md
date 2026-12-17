@@ -176,7 +176,7 @@ there at the cost of this distinction.
 | `framer-motion` `PopChild` | `<style>` | nonce, through `MotionConfig` in `MotionScope` |
 | Radix Select viewport | `<style>` | nonce prop, in `components/ui/select.tsx` |
 | `next-nprogress-bar` | `<style>` | nonce prop, in `AppProvider` |
-| TanStack Query devtools, development only | `<style>` | `styleNonce` prop |
+| TanStack Query devtools, development only | constructable stylesheet (`adoptedStyleSheets`), since 5.108 | nothing: a stylesheet built through the CSSOM is not an inline `<style>`, and the old `styleNonce` prop does nothing now |
 | Sonner | `<style>` injected as the module loads, with no nonce option | SHA-256 of its stylesheet (`TOASTER_STYLESHEET_HASH`) |
 | Turnstile | its own elements, inside its frame and on the page | nonce of the script tag it was loaded with |
 | 14 data-driven `style` props in the application, plus Radix positioning, Recharts and the toaster | attribute | `style-src-attr 'unsafe-inline'` |
@@ -499,18 +499,14 @@ context of this architecture.
   web, and also `bcrypt` and Prisma's in the backend.
 * The only package added by this work is `get-nonce` 1.0.1, the channel
   `react-style-singleton` already reads for its nonce.
-* As of 2026-12-16 `pnpm audit --prod` reports one moderate advisory,
-  GHSA-rfgr-cjwv-66j6, a ReDoS in `semver`'s range parsing: in the backend
-  through `jsonwebtoken`, and in the web through `next`'s `sharp` and
-  `styled-jsx`. None of them parses a range from a request: `jsonwebtoken`
-  matches `process.version` against fixed ranges, `sharp` checks the Node and
-  `libvips` versions, and `styled-jsx` reaches it through Babel at build time. It stays
-  below CI's `high` threshold and waits for a patched `semver` from those
-  packages or an override.
-* The full audit also reports one moderate advisory, GHSA-g3hv-75wg-m249 in
-  `minimatch`, only through `eslint`. It runs on the repository's own glob patterns, not on
-  input from a user, and the patched major does not fit what `eslint` requires, so
-  forcing it would risk the toolchain; it waits for `eslint`.
+* As of 2026-12-17 `pnpm audit`, full and `--prod`, reports no advisory in
+  either package. The two advisories it reported before, the `semver` ReDoS
+  (GHSA-rfgr-cjwv-66j6, moderate) and a `minimatch` one (GHSA-3924-r96c-gp9w,
+  low; this note used to cite it under a Next.js advisory's ID), closed with
+  `semver` 7.8.6 and 6.3.2 and `minimatch` 11.0.13, which the lockfiles took
+  when the dependency review resolved them again
+  ([`toolchain.md`](toolchain.md)). The backend keeps one override,
+  `effect`, which `prisma` would otherwise hold on a vulnerable release.
 * Dockerfile base images are pinned by tag, not by digest.
 
 ## Risk register
