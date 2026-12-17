@@ -176,6 +176,17 @@ The production target is the last stage, `runner`:
   uses `node node_modules/next/dist/bin/next start`, which keeps corepack from
   downloading pnpm when the container starts.
 
+The backend shuts down on SIGTERM or SIGINT (`src/infra/lifecycle`). It stops
+accepting connections and lets the requests in flight finish. A keep-alive
+socket closes as soon as it goes idle, and a request that still arrives on one
+is answered with `Connection: close`. What is still open after 7 s is cut. Then
+the rate-limit sweeps stop, the database pool closes, and the process exits
+with `0`. The whole sequence is capped at 9 s, after which it exits with `1`:
+both limits stay below the 10 s Docker waits before SIGKILL
+(`ShutdownLimits`). A second signal ends the process at once, which is Node's
+default. A port that cannot be bound ends the boot with `1` and
+`server_listen_failed`, instead of a process that runs without listening.
+
 Corepack downloads the `packageManager` version during the build, into
 `COREPACK_HOME`, readable by the `node` user of the `dev` stage. The
 Dockerfiles use no BuildKit-only syntax, such as `RUN --mount`, so that any

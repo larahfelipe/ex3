@@ -10,6 +10,10 @@ export type LogSeverity = (typeof LogSeverities)[keyof typeof LogSeverities];
 
 export type LogEvent =
   | { event: 'server_started'; port: number }
+  | { event: 'server_listen_failed'; port: number; reason: string }
+  | { event: 'server_shutdown_started'; signal: string }
+  | { event: 'server_shutdown_completed'; durationMs: number }
+  | { event: 'server_shutdown_failed'; reason: string }
   | { event: 'database_connected' }
   | { event: 'database_unreachable'; reason: string }
   | { event: 'quote_provider_key_missing' }

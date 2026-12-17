@@ -1,6 +1,16 @@
 import { app, envs } from '@/config';
+import { ShutdownLimits } from '@/config/Constants';
 import { PrismaClient } from '@/infra/database/PrismaClient';
+import { createGracefulShutdown } from '@/infra/lifecycle';
 import { log, LogSeverities } from '@/infra/observability';
+import { rateLimitStores } from '@/middleware/RateLimitMiddleware';
+
+const SHUTDOWN_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
+
+const releaseResources = async () => {
+  rateLimitStores.forEach((store) => store.shutdown());
+  await PrismaClient.getInstance().$disconnect();
+};
 
 const bootstrap = async () => {
   try {
@@ -27,12 +37,34 @@ const bootstrap = async () => {
       event: 'bot_challenge_not_enforced'
     });
 
-  app.listen(envs.port, () =>
+  const server = app.listen(envs.port, (error) => {
+    if (error) {
+      log({
+        severity: LogSeverities.ERROR,
+        event: 'server_listen_failed',
+        port: envs.port,
+        reason: error.message
+      });
+      process.exit(1);
+    }
+
     log({
       severity: LogSeverities.INFO,
       event: 'server_started',
       port: envs.port
-    })
+    });
+  });
+
+  const shutdown = createGracefulShutdown({
+    server,
+    releaseResources,
+    drainTimeoutMs: ShutdownLimits.DRAIN_TIMEOUT_MS,
+    deadlineMs: ShutdownLimits.DEADLINE_MS,
+    idleSweepIntervalMs: ShutdownLimits.IDLE_SWEEP_INTERVAL_MS
+  });
+
+  SHUTDOWN_SIGNALS.forEach((signal) =>
+    process.once(signal, (received) => void shutdown(received))
   );
 };
 

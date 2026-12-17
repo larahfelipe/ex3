@@ -132,6 +132,13 @@ export const RequestLimits = {
   UPLOAD_BODY_SIZE: '4mb'
 } as const;
 
+/** Both stay below Docker's default 10 s between SIGTERM and SIGKILL. */
+export const ShutdownLimits = {
+  DRAIN_TIMEOUT_MS: 7_000,
+  DEADLINE_MS: 9_000,
+  IDLE_SWEEP_INTERVAL_MS: 250
+} as const;
+
 export const UploadRoutes = {
   TRANSACTION_IMPORT_PREVIEW: '/v1/transaction-import/preview',
   TRANSACTION_IMPORT: '/v1/transaction-import'

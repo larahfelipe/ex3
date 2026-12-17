@@ -30,6 +30,10 @@ content testable without capturing `stdout`.
 | `event` | Severity | Own fields | Where |
 | --- | --- | --- | --- |
 | `server_started` | INFO | `port` | `Server.ts` |
+| `server_listen_failed` | ERROR | `port`, `reason` | `Server.ts`, when the port cannot be bound, before `exit(1)` |
+| `server_shutdown_started` | INFO | `signal` | `GracefulShutdown.ts`, on the first SIGTERM or SIGINT |
+| `server_shutdown_completed` | INFO | `durationMs` | `GracefulShutdown.ts`, after the connections drained and the database pool closed, before `exit(0)` |
+| `server_shutdown_failed` | ERROR | `reason` | `GracefulShutdown.ts`, when releasing a resource fails or the sequence outlives its 9 s deadline, before `exit(1)` |
 | `database_connected` | INFO | — | `PrismaClient.ts` |
 | `database_unreachable` | ERROR | `reason` | `Server.ts`, before `exit(1)` |
 | `quote_provider_key_missing` | WARNING | — | `Server.ts` |
