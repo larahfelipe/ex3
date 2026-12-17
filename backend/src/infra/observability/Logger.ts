@@ -14,6 +14,12 @@ export type LogEvent =
   | { event: 'server_shutdown_started'; signal: string }
   | { event: 'server_shutdown_completed'; durationMs: number }
   | { event: 'server_shutdown_failed'; reason: string }
+  | {
+      event: 'process_crashed';
+      origin: NodeJS.UncaughtExceptionOrigin;
+      reason: string;
+      stack?: string;
+    }
   | { event: 'database_connected' }
   | { event: 'database_unreachable'; reason: string }
   | { event: 'database_connection_lost'; reason: string }

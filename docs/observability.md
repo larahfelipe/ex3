@@ -34,6 +34,7 @@ content testable without capturing `stdout`.
 | `server_shutdown_started` | INFO | `signal` | `GracefulShutdown.ts`, on the first SIGTERM or SIGINT |
 | `server_shutdown_completed` | INFO | `durationMs` | `GracefulShutdown.ts`, after the connections drained and the database pool closed, before `exit(0)` |
 | `server_shutdown_failed` | ERROR | `reason` | `GracefulShutdown.ts`, when releasing a resource fails or the sequence outlives its 9 s deadline, before `exit(1)` |
+| `process_crashed` | ERROR | `origin` (`uncaughtException` or `unhandledRejection`), `reason`, `stack` when the value thrown is an `Error` | `FatalErrors.ts`, in place of Node's multi-line report, before `exit(1)` |
 | `database_connected` | INFO | — | `PrismaClient.ts` |
 | `database_unreachable` | ERROR | `reason` | `Server.ts`, before `exit(1)` |
 | `database_connection_lost` | WARNING | `reason` | `PrismaClient.ts`, when an idle pooled connection fails, as on a restart of the database or of its pooler; the pool discards it and opens another on the next query |

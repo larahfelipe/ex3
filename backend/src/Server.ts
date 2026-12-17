@@ -1,7 +1,10 @@
 import { app, envs } from '@/config';
 import { ShutdownLimits } from '@/config/Constants';
 import { PrismaClient } from '@/infra/database/PrismaClient';
-import { createGracefulShutdown } from '@/infra/lifecycle';
+import {
+  createFatalErrorHandler,
+  createGracefulShutdown
+} from '@/infra/lifecycle';
 import { log, LogSeverities } from '@/infra/observability';
 import { rateLimitStores } from '@/middleware/RateLimitMiddleware';
 
@@ -67,5 +70,7 @@ const bootstrap = async () => {
     process.once(signal, (received) => void shutdown(received))
   );
 };
+
+process.on('uncaughtException', createFatalErrorHandler());
 
 void bootstrap();
