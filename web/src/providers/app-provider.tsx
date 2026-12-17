@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, type FC } from 'react';
-import { ErrorBoundary } from 'react-error-boundary';
 
 import { AppProgressBar } from 'next-nprogress-bar';
 
@@ -13,6 +12,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
+import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/toaster';
 import { Button, TooltipProvider } from '@/components/ui';
 import type { Locale } from '@/i18n/config';

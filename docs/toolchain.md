@@ -469,3 +469,21 @@ job the platform or a few lines of the codebase already do.
 | Package | Replaced by | Behaviour kept |
 | --- | --- | --- |
 | `dotenv` (backend) | `process.loadEnvFile()` in `config/LocalEnvFile.ts`, called by `config/Envs.ts` and `prisma.config.ts` | Node's parser read the same values from `.env.example` and from a file with quotes, inline comments, `export`, blank and multi-line values; a variable already in the environment still wins, and a missing `.env` is still no error. An unreadable one now fails startup instead of being skipped. `Envs.test.ts` pins the three cases, and passes against the old `dotenv` code too. `dotenv` stays in the tree through `prisma` → `c12` |
+| `class-variance-authority`, `clsx` (web) | Two lookup tables in `ui/button.tsx`; `cn` calls `tailwind-merge`, which takes the same nested and falsy values | Every variant and size renders the same classes, with and without a `className`; a bare `buttonVariants()` now also drops the duplicate `rounded-md` of the sizes that repeat it. `clsx` stays in the development tree through `@tanstack/react-query-devtools` |
+| `@radix-ui/react-label` (web) | A native `<label>` in `ui/label.tsx` | The same guard as Radix: a double click on the label's text does not select it, unless it lands on a control inside |
+| `react-error-boundary` (web) | `components/error-boundary.tsx`, a class with `fallbackRender` and `onReset`, the two props `AppProvider` used | `error-boundary.test.tsx` covers the fallback, an `undefined` thrown, and the reset |
+
+### Kept, and why
+
+* `axios`: about sixty calls, two interceptors (an expired session, an API
+  error) and `ApiProxyError` extending `AxiosError`; moving to `fetch` is a
+  rewrite of that layer, not a removal ([`performance.md`](performance.md)).
+* `dayjs`: strict parsing and calendar arithmetic (month ends, local and UTC
+  days) that `Date` does not do without re-implementing it.
+* `next-nprogress-bar`: no release since February 2025, but a progress bar for
+  every navigation — links, `router.push`, back and forward — is not a few
+  lines. Its successor is `@bprogress/next`, by the same author.
+* `cors`, `helmet`, `jsonwebtoken`, `bcrypt`, `express-rate-limit`: security
+  controls a maintained package does better than a hand-written copy.
+* `get-nonce`: it must be the same instance Radix's `react-style-singleton`
+  reads the nonce from.

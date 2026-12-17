@@ -187,7 +187,7 @@ section records is why it should never have existed with the plugin's default.
 | `@tanstack/react-query-devtools` | Imported unconditionally in `providers/app-provider.tsx`, but the package exports a component that returns `null` outside `development`, and the panel is eliminated in the build: no reference remained in `build/static/chunks` or in `build/server`. The `Dockerfile` installs everything in the build stage and only the runtime runs with `--prod`, so the development dependency is missing nowhere |
 | `next-pwa` | Kept here because installability is a product decision, not an audit one; the risk of being a plugin stalled in 2022 stayed in TD-057, and the decision came in TASK 20.3 — the PWA was removed |
 | `axios` | Used in the route handlers and in the hooks, with interceptors that centralize an expired session and an API error; swapping it for `fetch` would rewrite that layer with no measured gain |
-| `class-variance-authority`, `clsx`, `tailwind-merge` | The base of `cn` and of the `Button`'s variants; together they do not reach 10 KB |
+| `tailwind-merge` | The base of `cn`. `class-variance-authority` and `clsx`, which sat beside it, went out in the 2026-12-17 dependency review: the `Button`'s variants are two lookup tables, and `tailwind-merge` takes the same nested and falsy class values `clsx` did |
 
 The sign-in artwork is today the largest file served — 1.93 MB against 1.49 MB
 for all the client JavaScript — and it is still downloaded on phones, where the
