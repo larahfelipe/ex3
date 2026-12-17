@@ -499,9 +499,16 @@ context of this architecture.
   web, and also `bcrypt` and Prisma's in the backend.
 * The only package added by this work is `get-nonce` 1.0.1, the channel
   `react-style-singleton` already reads for its nonce.
-* As of 2026-11-01 `pnpm audit --prod` reports nothing in either package. The
-  full audit reports one moderate advisory, GHSA-g3hv-75wg-m249 in `minimatch`,
-  only through `eslint`. It runs on the repository's own glob patterns, not on
+* As of 2026-12-16 `pnpm audit --prod` reports one moderate advisory,
+  GHSA-rfgr-cjwv-66j6, a ReDoS in `semver`'s range parsing: in the backend
+  through `jsonwebtoken`, and in the web through `next`'s `sharp` and
+  `styled-jsx`. None of them parses a range from a request: `jsonwebtoken`
+  matches `process.version` against fixed ranges, `sharp` checks the Node and
+  `libvips` versions, and `styled-jsx` reaches it through Babel at build time. It stays
+  below CI's `high` threshold and waits for a patched `semver` from those
+  packages or an override.
+* The full audit also reports one moderate advisory, GHSA-g3hv-75wg-m249 in
+  `minimatch`, only through `eslint`. It runs on the repository's own glob patterns, not on
   input from a user, and the patched major does not fit what `eslint` requires, so
   forcing it would risk the toolchain; it waits for `eslint`.
 * Dockerfile base images are pinned by tag, not by digest.
