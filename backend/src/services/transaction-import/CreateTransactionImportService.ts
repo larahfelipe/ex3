@@ -59,7 +59,7 @@ export class CreateTransactionImportService {
       portfolioId
     });
 
-    const importFile = readImportFile({
+    const importFile = await readImportFile({
       name: file.name,
       content: Buffer.from(file.content, 'base64')
     });

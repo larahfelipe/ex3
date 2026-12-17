@@ -532,7 +532,7 @@ controls in place. These are judgments, not measurements.
 | — | No database backup | High | Low | A dropped table or a broken migration cannot be undone | **Open**: Supabase Pro or a nightly dump ([`deployment.md`](deployment.md#backups)) |
 | — | Tenant isolation only in the application | High | Low | One missing `userId` filter exposes another person's data | **Mitigated**: single access path and cross-user tests; no row-level security |
 | — | Duplicate submission without idempotency | Low | Low | A repeated record, which the person can delete | **Open, accepted**: no money moves |
-| — | A crafted spreadsheet occupying the API | Medium | Low | One request holds CPU and up to tens of MiB while a file is inflated and read | **Mitigated**: signed-in callers only, 30 requests a minute, 2 MiB files, inflate, row, column and cell budgets, linear-time XML; not measured under load |
+| — | A crafted spreadsheet occupying the API | Medium | Low | A file of 140 KB within the budgets takes about 8.6 s of CPU to read, measured on the development machine; on the main thread every request waited that long | **Mitigated**: signed-in callers only, 30 requests a minute, 2 MiB files, inflate, row, column and cell budgets, linear-time XML; read in a worker thread, one file at a time, ended past 15 s or a 256 MB heap, so the event loop stays free. Imports queue behind each other, so heavy files at the rate limit slow other people's imports |
 | — | Session token not bound to a client | Medium | Low | A stolen token works until revoked or expired | **Accepted**: the cookie's attributes and one live session limit it |
 | — | Cloudflare outage | Medium | Low | Nobody can sign in or up; open sessions continue | **Accepted**: failing closed is the decision |
 | — | Shared address behind NAT or CGNAT | Low | Medium | Legitimate people share a budget and meet `429` | **Accepted**: measure before tightening |
@@ -647,8 +647,10 @@ log contents, secrets in client bundles, and the correctness of rounding.
 * Several instances were simulated by separate stores in one process, not by
   separate processes or machines.
 * The latency of a Postgres write per request, and the budgets, are unmeasured.
-* No real B3 export was parsed, and the import's time and memory on a file at
-  its limits were not measured.
+* No real B3 export was parsed. The import's time and memory on a file at its
+  limits were measured on the development machine only (see
+  [Transaction import](transaction-import.md#security)), not on the deployed
+  host.
 * No DAST scan and no penetration test were run.
 * Smuggling, TLS, and the `X-Forwarded-For` assumptions need the deployed
   platform.

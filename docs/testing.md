@@ -1163,6 +1163,14 @@ truncated content, too many rows, sheets, entries or too long a cell, a legacy
 workbook and a PDF by their signature, and unclosed markup read in linear
 time.
 
+`services/transaction-import/ImportFile.test.ts` reads files in a real worker
+thread: a template's rows and digest, refusals in their order (content, then
+name, then layout), and an event loop that never stalls past 200 ms while a
+dense sheet of 6000 rows by 40 cells is read. `infra/workers/SerialWorker.test.ts`
+drives a fixture worker: one worker at a time, a worker past its time or heap
+ended and logged, and a crash or an exit with no answer passed on without
+holding up the next task.
+
 `domain/transaction-import` has three suites:
 
 | Suite | Covers |

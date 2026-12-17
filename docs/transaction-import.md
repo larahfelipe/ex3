@@ -275,6 +275,21 @@ different plan, or loses the unique key, and answers `409`.
   defined or expanded (no XXE, no entity expansion); only the five predefined
   entities and character references are decoded. The scanner runs in time
   linear in the document's length. Only parts the workbook names are read.
+* **CPU and memory.** The file is read, and its rows mapped, in a worker
+  thread (`ImportFileWorker.ts`, run by `infra/workers`), one file at a time;
+  only the rows read come back to the API, so it keeps answering while a file
+  is parsed. Within the budgets a crafted file is still costly: ten sheets of
+  2.2 million one-digit cells, 140 KB zipped, took about 8.6 s of CPU on the
+  development machine, two sheets of 16 MiB of empty elements about 2.4 s and
+  about 300 MB of resident memory. Read on the main thread, as before, every
+  request waited that long. A read past 15 s (`ImportLimits.READ_TIMEOUT_MS`)
+  or past a 256 MB heap (`READ_HEAP_MB`) is ended, logged as `worker_aborted`,
+  and refused as a file too large. The serial queue keeps the memory peak at
+  one file's, and each read starts a fresh worker, so nothing a file allocated
+  outlives it. The price is about 90 ms per read to start the worker, measured
+  compiled on the development machine, and imports waiting behind one another:
+  heavy files sent at the rate limit slow other people's imports, not the rest
+  of the API.
 * **Formulas and macros.** Formulas are never evaluated; a cell answers the
   value last saved with it. Nothing in the file is executed.
 * **CSV.** UTF-8, UTF-16 with a byte order mark, or Windows-1252, read as

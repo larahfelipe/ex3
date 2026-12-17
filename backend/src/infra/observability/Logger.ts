@@ -39,6 +39,7 @@ export type LogEvent =
       reason: string;
     }
   | { event: 'quote_provider_fallback_served'; count: number }
+  | { event: 'worker_aborted'; worker: string; limit: 'memory' | 'time' }
   | {
       event: 'valuation_incomplete';
       portfolioId: string;
