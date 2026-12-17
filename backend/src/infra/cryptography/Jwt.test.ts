@@ -70,4 +70,30 @@ describe('Jwt', () => {
   it('rejects a malformed token', async () => {
     await assertRejectedWith('not-a-jwt', /invalid/i);
   });
+
+  describe('isSignedHere', () => {
+    it('accepts a token it issued, even once expired', async () => {
+      assert.equal(sut.isSignedHere(await sut.encrypt(CLAIMS)), true);
+      assert.equal(
+        sut.isSignedHere(jwt.sign(CLAIMS, SECRET, { expiresIn: '-1s' })),
+        true
+      );
+    });
+
+    it('refuses a token another secret or another algorithm signed', () => {
+      assert.equal(sut.isSignedHere(jwt.sign(CLAIMS, 'b'.repeat(32))), false);
+      assert.equal(
+        sut.isSignedHere(jwt.sign(CLAIMS, SECRET, { algorithm: 'HS512' })),
+        false
+      );
+    });
+
+    it('refuses an unsigned or malformed token', () => {
+      const unsigned = jwt.sign(CLAIMS, '', { algorithm: 'none' });
+
+      assert.equal(sut.isSignedHere(unsigned), false);
+      assert.equal(sut.isSignedHere('not-a-jwt'), false);
+      assert.equal(sut.isSignedHere(''), false);
+    });
+  });
 });

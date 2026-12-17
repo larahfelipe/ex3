@@ -9,6 +9,7 @@ import { isIP } from 'node:net';
 
 import { Errors, ProxyHeaders, RateLimits } from '@/config/Constants';
 import { envs } from '@/config/Envs';
+import { Jwt } from '@/infra/cryptography';
 import { RateLimitStore } from '@/infra/database/RateLimitStore';
 
 type BudgetName = keyof typeof RateLimits;
@@ -84,10 +85,20 @@ const submittedAccountOf = (req: Request) => {
   return typeof email === 'string' && email.trim().length > 0 ? email : null;
 };
 
+const sessionIssuer = Jwt.getInstance(
+  envs.jwtSecret,
+  envs.jwtExpirationSeconds
+);
+
+/**
+ * Only a token the API signed earns a budget of its own. Any other string
+ * counts under the client address, so varying it neither resets the budget
+ * nor adds a counter row per request.
+ */
 const sessionKey: KeyGenerator = (req) => {
   const session = submittedSessionOf(req);
 
-  return session
+  return session && sessionIssuer.isSignedHere(session)
     ? fingerprintOf(SESSION_NAMESPACE, session)
     : clientAddressKey(req);
 };

@@ -48,6 +48,26 @@ export class Jwt {
     return claims.data;
   }
 
+  /**
+   * Whether this secret signed the token, expired or not. It lets a rate limit
+   * that runs before authentication key a budget by session only for a session
+   * the API issued; authentication still decides whether it is accepted.
+   */
+  isSignedHere(cipherText: string) {
+    try {
+      jwt.verify(cipherText, this.secret, {
+        algorithms: [SIGNING_ALGORITHM],
+        ignoreExpiration: true
+      });
+
+      return true;
+    } catch (e) {
+      if (e instanceof JsonWebTokenError) return false;
+
+      throw e;
+    }
+  }
+
   private verify(cipherText: string) {
     try {
       return jwt.verify(cipherText, this.secret, {

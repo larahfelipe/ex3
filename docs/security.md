@@ -200,14 +200,22 @@ by `middleware/RateLimitMiddleware.ts`. The numbers are assumed, not measured.
 | `SIGN_IN_PER_ACCOUNT` | sign-in | 1 h | 50 | email digest | failures only |
 | `SIGN_UP_PER_ADDRESS_DAILY` | sign-up | 1 day | 20 | client address | every attempt |
 | `SIGN_UP_PER_ADDRESS` | sign-up | 1 h | 10 | client address | every attempt |
-| `ACCOUNT_CHANGE` | `PATCH` and `DELETE /v1/user` | 15 min | 10 | session digest; without one, the address | failures only |
-| `API` | all but the probes | 1 min | 120 | session digest; without one, the address | every request |
+| `ACCOUNT_CHANGE` | `PATCH` and `DELETE /v1/user` | 15 min | 10 | session digest of a token the API signed; otherwise the address | failures only |
+| `API` | all but the probes | 1 min | 120 | session digest of a token the API signed; otherwise the address | every request |
 | `INSTRUMENT_SEARCH` | instrument search | 1 min | 30 | user id | every request |
 
 "Failures only" gives the attempt back when the response is below 400, so
 whoever types the right password spends nothing. A missing or empty email falls
 back to the address key. IPv6 counts by the /56 prefix (`ipKeyGenerator`), which
 a subscriber receives whole.
+
+A session earns its own budget only when the API signed its token, expired or
+not (`Jwt.isSignedHere`). Both session budgets run before authentication, so
+keying them by whatever bearer arrived would give each invented string a fresh
+budget and a counter row of its own. Anything else counts under the client
+address, which for these routes is the web's: one shared budget for requests
+that authentication refuses anyway, since every other route besides sign-in and
+sign-up requires a session.
 
 **Shared counters.** `RateLimitStore` (`infra/database/RateLimitStore.ts`) keeps
 every budget in the `rate_limit_counters` table, so any number of API processes
