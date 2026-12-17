@@ -165,7 +165,7 @@ export const CreateRecurringIncomeSchema = z
   .refine(
     ({ startDate, endDate }) =>
       endDate === null || endDate.getTime() >= startDate.getTime(),
-    { path: ['endDate'], message: FinanceMessages.END_BEFORE_START }
+    { path: ['endDate'], error: FinanceMessages.END_BEFORE_START }
   );
 
 export const UpdateRecurringIncomeSchema = z.object({

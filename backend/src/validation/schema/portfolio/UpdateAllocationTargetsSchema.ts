@@ -54,14 +54,14 @@ export const UpdateAllocationTargetsSchema = z
   .refine(
     ({ targets }) =>
       new Set(targets.map(({ type }) => type)).size === targets.length,
-    { path: ['targets'], message: 'Each asset class must appear at most once' }
+    { path: ['targets'], error: 'Each asset class must appear at most once' }
   )
   .refine(
     ({ targets }) =>
       targets.length === 0 || addsUpToWhole(targets.map(({ share }) => share)),
     {
       path: ['targets'],
-      message: 'Targets must add up to exactly 1, that is 100%',
+      error: 'Targets must add up to exactly 1, that is 100%',
       when: ({ issues }) => issues.length === 0
     }
   );

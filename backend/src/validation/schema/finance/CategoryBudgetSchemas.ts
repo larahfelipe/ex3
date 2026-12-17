@@ -44,5 +44,5 @@ export const CopyCategoryBudgetsSchema = z
   })
   .refine(({ fromMonth, toMonth }) => fromMonth !== toMonth, {
     path: ['toMonth'],
-    message: 'Target month must be different from source month'
+    error: 'Target month must be different from source month'
   });

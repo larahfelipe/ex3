@@ -15,7 +15,7 @@ const MAX_EXPECTED_ANNUAL_RETURN = new Prisma.Decimal(10);
 const goalDateSchema = z
   .string()
   .refine((value) => parseCalendarDay(value) !== null, {
-    message: 'Target date must be a calendar day as YYYY-MM-DD'
+    error: 'Target date must be a calendar day as YYYY-MM-DD'
   })
   .nullable()
   .optional();
@@ -23,7 +23,7 @@ const goalDateSchema = z
 const expectedAnnualReturnValueSchema = decimalSchema(
   'Expected annual return'
 ).refine((value) => new Prisma.Decimal(value).lte(MAX_EXPECTED_ANNUAL_RETURN), {
-  message: 'Expected annual return must be between 0 and 10'
+  error: 'Expected annual return must be between 0 and 10'
 });
 
 const expectedAnnualReturnSchema = expectedAnnualReturnValueSchema
@@ -74,7 +74,7 @@ export const UpdatePortfolioGoalSchema = z
   })
   .refine(
     (payload) => Object.values(payload).some((value) => value !== undefined),
-    { message: 'Provide at least one field to update' }
+    { error: 'Provide at least one field to update' }
   );
 
 export const SimulatePortfolioGoalSchema = z

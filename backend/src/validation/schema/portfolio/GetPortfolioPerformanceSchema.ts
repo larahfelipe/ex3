@@ -29,7 +29,7 @@ const BenchmarkSymbolSchema = z
       (!value.toLowerCase().startsWith(ECONOMIC_BENCHMARK_PREFIX) &&
         value.length <= InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH),
     {
-      message: `Benchmark must be a symbol of at most ${InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH} characters or a supported economic series`
+      error: `Benchmark must be a symbol of at most ${InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH} characters or a supported economic series`
     }
   );
 

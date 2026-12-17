@@ -16,7 +16,7 @@ export const FIXED_INCOME_INDEXES = Object.values(FixedIncomeIndexes);
 
 export const isoCalendarDaySchema = (field: string) =>
   z.string().refine((value) => parseCalendarDay(value) !== null, {
-    message: `${field} must be a calendar day as YYYY-MM-DD`
+    error: `${field} must be a calendar day as YYYY-MM-DD`
   });
 
 export const FixedIncomeLiquiditySchema = z
@@ -70,7 +70,7 @@ const FixedIncomeSpecInputSchema = z
       maturityDate > issueDate,
     {
       path: ['maturityDate'],
-      message: 'Maturity date must be after issue date'
+      error: 'Maturity date must be after issue date'
     }
   )
   .refine(
@@ -80,7 +80,7 @@ const FixedIncomeSpecInputSchema = z
       applicationDate >= issueDate,
     {
       path: ['applicationDate'],
-      message: 'Application date must not be before issue date'
+      error: 'Application date must not be before issue date'
     }
   )
   .refine(
@@ -92,7 +92,7 @@ const FixedIncomeSpecInputSchema = z
       applicationDate < maturityDate,
     {
       path: ['applicationDate'],
-      message: 'Application date must be before maturity date'
+      error: 'Application date must be before maturity date'
     }
   );
 
@@ -122,5 +122,5 @@ export const CreateAssetSchema = z
   })
   .refine(({ listing, fixedIncome }) => !(listing && fixedIncome), {
     path: ['fixedIncome'],
-    message: 'Choose either a market listing or a fixed-income specification'
+    error: 'Choose either a market listing or a fixed-income specification'
   });

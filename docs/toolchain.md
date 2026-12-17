@@ -487,3 +487,33 @@ job the platform or a few lines of the codebase already do.
   controls a maintained package does better than a hand-written copy.
 * `get-nonce`: it must be the same instance Radix's `react-style-singleton`
   reads the nonce from.
+
+### Updated
+
+Every remaining dependency went to its latest stable release, under pnpm's
+one-day `minimumReleaseAge` default: a version published less than 24 hours
+before the update waits for the next one. Both lockfiles were then resolved
+again from nothing, in a directory without `node_modules` (pnpm otherwise
+reuses the resolutions in `node_modules/.pnpm/lock.yaml`), so the transitive
+tree is current too; no package in either tree was younger than 24 hours.
+
+| Package (backend) | From | To | Note |
+| --- | --- | --- | --- |
+| `helmet` | 8.3.0 | 9.0.0 | Major: Node 22+, CSP values as string, array or `Set`, an HSTS `max-age` cap and no empty `Referrer-Policy`. With `App.ts`'s options, 8.3.0 and 9.0.0 send the same twelve headers, value for value |
+| `express-rate-limit` | 8.7.4 | 8.7.6 | |
+| `eslint`, `typescript-eslint` | 10.15.0, 8.72.2 | 10.17.0, 8.76.0 | `no-deprecated` now reaches zod 4's `message` parameter: the 22 schema refinements that passed it take `error`, its replacement, with the same text and path |
+| `eslint-config-prettier`, `globals`, `prettier` | 10.1.8, 17.14.0, 3.10.1 | 10.2.0, 17.15.0, 3.10.3 | |
+| `tsc-alias`, `tsx` | 1.9.10, 4.23.15 | 1.9.12, 4.23.16 | |
+| `@types/express-serve-static-core`, `@types/node` | 5.1.3, 24.19.2 | 5.1.5, 24.19.5 | `@types/node` stays on 24, the runtime's major |
+
+Of the backend's seven `overrides`, only `effect: ^3.22.1` is still needed:
+`prisma` → `@prisma/config` pins `effect` 3.20.0, under a high advisory
+(GHSA-7589-6fvf-x4pw). Resolved without them, `braces`, `micromatch`,
+`picomatch`, `deepmerge-ts`, `mysql2` and `minimatch` all land on fixed versions
+within the ranges their parents declare, so those six went out. The fresh tree
+also brings `semver` 7.8.6 and `minimatch` 11.0.13, which close the two
+advisories the audit still reported (GHSA-rfgr-cjwv-66j6 and
+GHSA-3924-r96c-gp9w). `pnpm audit`, full and `--prod`, reports nothing.
+
+Held back on purpose: `typescript` 7 (no JavaScript API, above), `@types/node`
+26 and `prisma` 8, still a release candidate.

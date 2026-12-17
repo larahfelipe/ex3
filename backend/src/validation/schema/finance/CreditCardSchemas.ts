@@ -60,7 +60,7 @@ export const CreateCreditCardSchema = CardFieldsSchema.extend({
 })
   .refine(({ closingDay, dueDay }) => closingDay !== dueDay, {
     path: ['dueDay'],
-    message: FinanceMessages.CARD_SAME_DAYS
+    error: FinanceMessages.CARD_SAME_DAYS
   })
   .superRefine(requireMinorUnits(['creditLimit']));
 
