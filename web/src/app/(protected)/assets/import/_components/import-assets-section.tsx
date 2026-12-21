@@ -202,7 +202,7 @@ export const ImportAssetsSection: FC<ImportAssetsSectionProps> = ({
                         asset={asset}
                         className="max-md:hidden"
                         render={(value, currency) => (
-                          <Price exact value={value} currency={currency} />
+                          <Price value={value} currency={currency} />
                         )}
                       />
 

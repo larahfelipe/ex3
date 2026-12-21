@@ -315,6 +315,29 @@ describe('the assets of a preview', () => {
     assert.ok(!text.includes(`antes ${nbsp('R$ 0,00')}`));
   });
 
+  it('show the average cost as the asset page does, not at the 18 places it is stored with', () => {
+    const text = textOf(
+      renderWithIntl(
+        <ImportAssetsSection
+          assets={[
+            {
+              ...asset,
+              after: {
+                quantity: '150',
+                averageCost: '25.123456789012345678',
+                investedValue: '3768.518518518518518518',
+                realizedProfitLoss: '0'
+              }
+            }
+          ]}
+        />
+      )
+    );
+
+    assert.ok(text.includes(`${nbsp('R$ 25,12')}antes ${nbsp('R$ 30,00')}`));
+    assert.ok(!text.includes('25,1234'));
+  });
+
   it('say why an asset’s rows were cleared, naming the sale that oversells', () => {
     const text = textOf(
       renderWithIntl(
