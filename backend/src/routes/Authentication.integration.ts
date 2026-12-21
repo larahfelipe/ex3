@@ -1190,12 +1190,83 @@ describe('authentication', () => {
       const res = await client.get(USERS_ROUTE).set(bearer(accessToken));
 
       assert.equal(res.status, 200);
-      assert.equal(res.body.users.length, 2);
+      assert.equal(res.body.items.length, 2);
+      assert.equal(res.body.page, 1);
+      assert.equal(res.body.pageSize, 10);
+      assert.equal(res.body.total, 2);
+      assert.equal(res.body.totalPages, 1);
 
-      for (const listed of res.body.users) {
+      for (const listed of res.body.items) {
         assert.equal(listed.password, undefined);
         assert.equal(listed.sessionVersion, undefined);
       }
+    });
+
+    it('pages the listing in sign-up order', async () => {
+      await createUser({
+        email: 'second@ex3.app',
+        createdAt: new Date('2026-01-02T00:00:00Z')
+      });
+      await createUser({
+        email: 'first@ex3.app',
+        createdAt: new Date('2026-01-01T00:00:00Z')
+      });
+      const admin = await createUser({
+        email: 'admin@ex3.app',
+        isAdmin: true,
+        createdAt: new Date('2026-01-03T00:00:00Z')
+      });
+      const accessToken = await signIn({
+        email: admin.email,
+        password: FIXTURE_PASSWORD
+      });
+
+      const pageOf = (page: number) =>
+        client
+          .get(USERS_ROUTE)
+          .query({ page, pageSize: 2 })
+          .set(bearer(accessToken));
+
+      const first = await pageOf(1);
+      const second = await pageOf(2);
+      const beyond = await pageOf(3);
+
+      assert.deepEqual(
+        [first, second, beyond].map((res) => ({
+          status: res.status,
+          emails: res.body.items.map(({ email }: User) => email),
+          total: res.body.total,
+          totalPages: res.body.totalPages
+        })),
+        [
+          {
+            status: 200,
+            emails: ['first@ex3.app', 'second@ex3.app'],
+            total: 3,
+            totalPages: 2
+          },
+          { status: 200, emails: ['admin@ex3.app'], total: 3, totalPages: 2 },
+          { status: 200, emails: [], total: 3, totalPages: 2 }
+        ]
+      );
+    });
+
+    it('refuses a page size above the maximum', async () => {
+      const admin = await createUser({ email: 'admin@ex3.app', isAdmin: true });
+      const accessToken = await signIn({
+        email: admin.email,
+        password: FIXTURE_PASSWORD
+      });
+
+      const res = await client
+        .get(USERS_ROUTE)
+        .query({ pageSize: 101 })
+        .set(bearer(accessToken));
+
+      assert.equal(res.status, Errors.VALIDATION.status);
+      assert.deepEqual(res.body.details, [
+        { path: 'pageSize', message: 'Page size must be at most 100' }
+      ]);
     });
 
     it('forbids the listing to a non-admin', async () => {

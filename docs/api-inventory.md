@@ -43,7 +43,7 @@ the schema.
 | --- | --- | --- | --- | --- | --- |
 | POST | `/v1/user` | no | `{ email, password }` (`GetUserSchema`) | `200` `{ id, name, firstName, lastName, email, accessToken, createdAt, updatedAt }` | `400` invalid payload · `401` `Invalid email or password`, the same for a wrong password and an unknown email · `403` human verification failed · `429` · `503` human verification or the rate limit store unavailable |
 | POST | `/v1/user/create` | no | `{ firstName?, lastName?, email, password }` (`CreateUserSchema`); `name`, the full name, is derived from them (`fullName` in `domain/PersonName.ts`) | `201` `{ user, message: 'User created successfully' }` | `400` · `403` human verification failed · `409` `User already exists` · `429` · `503` human verification or the rate limit store unavailable |
-| GET | `/v1/users` | yes | — | `200` `{ users }` | `401` · `403` if `!user.isAdmin` |
+| GET | `/v1/users` | yes | query `page?`, `pageSize?` (`PageQuerySchema`) | `200` paginated listing `{ items, page, pageSize, total, totalPages }`, oldest sign-up first (`createdAt`, then `id`) | `400` invalid query · `401` · `403` if `!user.isAdmin` |
 | POST | `/v1/user/sign-out` | yes | — | `200` `{ message }` | `401` |
 | PATCH | `/v1/user` | yes | `{ firstName?, lastName?, oldPassword?, newPassword? }`; a name left out is kept, an empty `lastName` clears it, and `name` is rewritten from the result | `200` `{ user, message }` | `400` invalid payload and `Invalid password`, the latter without `details` · `401` without a session |
 | DELETE | `/v1/user` | yes | `{ password }` | `200` `{ message }` | `400` · `401` |
@@ -196,7 +196,8 @@ of 10 (`Pagination.DEFAULT_SIZE`). Response
 the last answers with an empty `items` and the same totals. Each listing's
 ordering is explicit and documented with the endpoint. `GET /v1/portfolios` and
 `GET /v1/instruments` predate the standard and still use `limit` and
-`pagination` (TD-021).
+`pagination` (TD-021). `GET /v1/users` returned every user as `{ users }` until
+2026-12-21, when it moved to the standard.
 
 ---
 

@@ -37,7 +37,9 @@ const passwordDigest = () => {
 };
 
 export const createUser = async (
-  overrides: Partial<Pick<User, 'name' | 'email' | 'isAdmin'>> = {}
+  overrides: Partial<
+    Pick<User, 'name' | 'email' | 'isAdmin' | 'createdAt'>
+  > = {}
 ) =>
   prismaClient.user.create({
     data: {
