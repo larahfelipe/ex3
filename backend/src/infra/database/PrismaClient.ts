@@ -1,15 +1,11 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient as _PrismaClient, Prisma } from '@prisma/client';
-import { isDriverAdapterError } from '@prisma/driver-adapter-utils';
 
 import { DatabaseLimits } from '@/config/Constants';
 import { envs } from '@/config/Envs';
 import { log, LogSeverities } from '@/infra/observability';
 
-const TRANSACTION_WRITE_CONFLICT = 'P2034';
-const ADAPTER_WRITE_CONFLICT = 'TransactionWriteConflict';
-
-const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
+import { isUniqueConstraintViolation, isWriteConflict } from './DatabaseErrors';
 
 const SERIALIZABLE_MAX_ATTEMPTS = 3;
 
@@ -45,21 +41,7 @@ export class PrismaClient extends _PrismaClient {
   }
 
   static isUniqueConstraintViolation(error: unknown) {
-    return (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === UNIQUE_CONSTRAINT_VIOLATION
-    );
-  }
-
-  private static isWriteConflict(error: unknown) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError)
-      return error.code === TRANSACTION_WRITE_CONFLICT;
-
-    return (
-      error instanceof Error &&
-      isDriverAdapterError(error) &&
-      error.cause.kind === ADAPTER_WRITE_CONFLICT
-    );
+    return isUniqueConstraintViolation(error);
   }
 
   isConnected() {
@@ -78,8 +60,7 @@ export class PrismaClient extends _PrismaClient {
         });
       } catch (error) {
         const isRetryableConflict =
-          PrismaClient.isWriteConflict(error) &&
-          attempt < SERIALIZABLE_MAX_ATTEMPTS;
+          isWriteConflict(error) && attempt < SERIALIZABLE_MAX_ATTEMPTS;
 
         if (!isRetryableConflict) throw error;
       }

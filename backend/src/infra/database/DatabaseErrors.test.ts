@@ -3,7 +3,11 @@ import { DriverAdapterError } from '@prisma/driver-adapter-utils';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { isDatabaseUnavailable } from './DatabaseErrors';
+import {
+  isDatabaseUnavailable,
+  isUniqueConstraintViolation,
+  isWriteConflict
+} from './DatabaseErrors';
 
 const CLIENT_VERSION = '7.10.1';
 
@@ -71,6 +75,63 @@ describe('isDatabaseUnavailable', () => {
       undefined
     ].forEach((error) =>
       assert.equal(isDatabaseUnavailable(error), false, String(error))
+    );
+  });
+});
+
+describe('isUniqueConstraintViolation', () => {
+  it('recognizes a unique index refusing a row, from the typed API or raw SQL', () => {
+    [
+      knownError('P2002'),
+      knownError('P2010', {
+        kind: 'UniqueConstraintViolation',
+        originalCode: '23505'
+      })
+    ].forEach((error) =>
+      assert.equal(isUniqueConstraintViolation(error), true, error.code)
+    );
+  });
+
+  it('leaves alone every other failure', () => {
+    [
+      knownError('P2034'),
+      knownError('P2010', { kind: 'TransactionWriteConflict' }),
+      knownError('P2010', { kind: 'postgres', originalCode: '23503' }),
+      knownError('P2003', { kind: 'UniqueConstraintViolation' }),
+      new DriverAdapterError({ kind: 'UniqueConstraintViolation' }),
+      new Error('duplicate key value violates unique constraint'),
+      undefined
+    ].forEach((error) =>
+      assert.equal(isUniqueConstraintViolation(error), false, String(error))
+    );
+  });
+});
+
+describe('isWriteConflict', () => {
+  it('recognizes a serialization failure, from the typed API, raw SQL or the commit', () => {
+    [
+      knownError('P2034'),
+      knownError('P2010', {
+        kind: 'TransactionWriteConflict',
+        originalCode: '40001'
+      }),
+      new DriverAdapterError({ kind: 'TransactionWriteConflict' })
+    ].forEach((error) =>
+      assert.equal(isWriteConflict(error), true, String(error))
+    );
+  });
+
+  it('leaves alone every other failure', () => {
+    [
+      knownError('P2002'),
+      knownError('P2010', { kind: 'UniqueConstraintViolation' }),
+      knownError('P2010', { kind: 'postgres', originalCode: '40P01' }),
+      knownError('P2003', { kind: 'TransactionWriteConflict' }),
+      new DriverAdapterError({ kind: 'UniqueConstraintViolation' }),
+      new Error('could not serialize access'),
+      undefined
+    ].forEach((error) =>
+      assert.equal(isWriteConflict(error), false, String(error))
     );
   });
 });

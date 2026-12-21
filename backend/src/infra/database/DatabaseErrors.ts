@@ -28,6 +28,14 @@ const UNAVAILABLE_DRIVER_MESSAGES = new Set([
   'Query read timeout'
 ]);
 
+const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
+const TRANSACTION_WRITE_CONFLICT = 'P2034';
+/** A raw query failed; the adapter's error says why. */
+const RAW_QUERY_FAILED = 'P2010';
+
+const ADAPTER_UNIQUE_CONSTRAINT_VIOLATION = 'UniqueConstraintViolation';
+const ADAPTER_WRITE_CONFLICT = 'TransactionWriteConflict';
+
 type AdapterErrorCause = Partial<Record<'kind' | 'originalCode', unknown>>;
 
 const isUnavailableCause = (cause: AdapterErrorCause | undefined) =>
@@ -41,6 +49,36 @@ const adapterErrorCauseOf = (error: Prisma.PrismaClientKnownRequestError) =>
     error.meta as
       { driverAdapterError?: { cause?: AdapterErrorCause } } | undefined
   )?.driverAdapterError?.cause;
+
+const rawQueryFailedWith = (
+  error: Prisma.PrismaClientKnownRequestError,
+  kind: string
+) =>
+  error.code === RAW_QUERY_FAILED && adapterErrorCauseOf(error)?.kind === kind;
+
+/** True for a unique index refusing a row, from the typed API or raw SQL. */
+export const isUniqueConstraintViolation = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError &&
+  (error.code === UNIQUE_CONSTRAINT_VIOLATION ||
+    rawQueryFailedWith(error, ADAPTER_UNIQUE_CONSTRAINT_VIOLATION));
+
+/**
+ * True when Postgres aborted a transaction that could not be serialized with a
+ * concurrent one, from the typed API, raw SQL or the commit itself.
+ */
+export const isWriteConflict = (error: unknown) => {
+  if (error instanceof Prisma.PrismaClientKnownRequestError)
+    return (
+      error.code === TRANSACTION_WRITE_CONFLICT ||
+      rawQueryFailedWith(error, ADAPTER_WRITE_CONFLICT)
+    );
+
+  return (
+    error instanceof Error &&
+    isDriverAdapterError(error) &&
+    error.cause.kind === ADAPTER_WRITE_CONFLICT
+  );
+};
 
 /**
  * True when the database could not be reached, gave no connection in time,
