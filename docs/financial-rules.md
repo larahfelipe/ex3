@@ -18,7 +18,13 @@ scale of 18 places.
   [Target allocation](#target-allocation).
 * **Intermediate precision.** The ledger replay computes with
   `2 × 38 + 1 = 77` digits and the valuation with `4 × 38 = 152`, enough that no
-  intermediate operation rounds before the final truncation.
+  intermediate operation rounds before the final truncation. The replay carries
+  the average cost at that precision from one entry to the next and cuts it to
+  the column only where it is exposed or used, so truncation never compounds
+  over the purchases. A division's last digit can still fall short of an exact
+  quotient — 11.15 held as 11.1499…9 — so the replay rounds half up at 36
+  places before it truncates at 18. That can exceed the exact value only by
+  less than 10⁻³⁶.
 * **Percentages are fractions.** `profitLossPercent = 0.1` means 10%.
   Formatting as a percentage is the frontend's job.
 * **An absent field ≠ zero.** When the quote or the exchange rate is missing, or
@@ -37,7 +43,8 @@ scale of 18 places.
   quote, not at the quote of each transaction's day.
 
 Notation: `q` quantity, `p` unit price, `f` fees, `t` taxes, `P` market price,
-`c` average cost, `x` exchange rate to the base currency.
+`c` average cost, `x` exchange rate to the base currency. `⌊v⌋₁₈` truncates
+toward zero at 18 places; `⟨v⟩` is `⌊v⌋₁₈` after rounding half up at 36 places.
 
 ## Average cost (`averageCost`)
 
@@ -45,32 +52,33 @@ The average cost per unit, rebuilt from the whole ledger on every write — neve
 incremented over the previous value. Entries are ordered by `executedAt` and, on
 a tie, by the write order (`sequence`).
 
-Initial state `q₀ = 0`, `c₀ = 0`. For each entry `i`:
+Initial state `q₀ = 0`, `c₀ = 0`. Each `cᵢ` is kept at the replay's precision;
+the average cost exposed and stored is `⟨cᵢ⟩`. For each entry `i`:
 
 ```text
 BUY, BONUS, TRANSFER_IN
              qᵢ = qᵢ₋₁ + q
              total cost = qᵢ₋₁ · cᵢ₋₁ + q · p + f + t
-             cᵢ = ⌊total cost · 10¹⁸ ÷ qᵢ⌋ ÷ 10¹⁸      (integer division)
+             cᵢ = total cost ÷ qᵢ
 SELL         qᵢ = qᵢ₋₁ − q,  refused if q > qᵢ₋₁
-             realized += ⌊q · p − f − t − q · cᵢ₋₁⌋₁₈
+             realized += ⌊q · p − f − t − q · ⟨cᵢ₋₁⟩⌋₁₈
              cᵢ = cᵢ₋₁, and 0 when qᵢ = 0
 TRANSFER_OUT qᵢ = qᵢ₋₁ − q,  refused if q > qᵢ₋₁
              cᵢ = cᵢ₋₁, and 0 when qᵢ = 0               (no realized P&L)
 SPLIT        if qᵢ₋₁ = 0: unchanged; else total cost = qᵢ₋₁ · cᵢ₋₁ + f + t
   forward (q ≥ 1):
              qᵢ = ⌊qᵢ₋₁ · q⌋₁₈                          (refused if 0)
-             cᵢ = ⌊total cost · 10¹⁸ ÷ qᵢ⌋ ÷ 10¹⁸
+             cᵢ = total cost ÷ qᵢ
   reverse (q < 1), raw = qᵢ₋₁ · q, whole = ⌊raw⌋₀, frac = raw − whole, proceeds = p:
              if whole = 0:
-               qᵢ = 0, cᵢ = 0, realized += ⌊proceeds − total cost⌋₁₈
+               qᵢ = 0, cᵢ = 0, realized += ⟨proceeds − total cost⟩
              else if frac > 0 and proceeds > 0:
                retainedCost = total cost · whole ÷ raw
                fractionCost = total cost − retainedCost
-               realized += ⌊proceeds − fractionCost⌋₁₈
-               qᵢ = whole, cᵢ = ⌊retainedCost · 10¹⁸ ÷ whole⌋ ÷ 10¹⁸
+               realized += ⟨proceeds − fractionCost⟩
+               qᵢ = whole, cᵢ = retainedCost ÷ whole
              else:
-               qᵢ = whole, cᵢ = ⌊total cost · 10¹⁸ ÷ whole⌋ ÷ 10¹⁸
+               qᵢ = whole, cᵢ = total cost ÷ whole
 DIVIDEND, JCP, INTEREST
              qᵢ = qᵢ₋₁,  cᵢ = cᵢ₋₁
 ```
@@ -116,7 +124,7 @@ cannot represent.
 ## Cost (`investedValue`)
 
 ```text
-investedValue = ⌊q · c⌋₁₈
+investedValue = ⌊q · ⟨c⟩⌋₁₈
 ```
 
 What the position cost, in the ledger's currency, truncated at the column's
