@@ -260,7 +260,9 @@ number is not recorded.
   surrounding spaces, which the previous schema accepted.
 * **Tailwind 4.** Configuration in CSS, not in JS:
   * `tailwind.config.ts` was removed. Theme and keyframes live in
-    `src/app/globals.css` through `@theme` and `@custom-variant`;
+    `src/app/globals.css` through `@theme` and `@custom-variant`. The shadcn
+    CLI reads `web/components.json`, whose `tailwind.config` is blank, as
+    shadcn asks for Tailwind 4 (it named the removed file until 2026-12-21);
   * `@tailwind base/components/utilities` became `@import 'tailwindcss'`;
   * the PostCSS plugin changed from `tailwindcss` to `@tailwindcss/postcss`,
     which already applies prefixes — `autoprefixer` is gone;
