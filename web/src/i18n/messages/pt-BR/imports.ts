@@ -86,9 +86,9 @@ export default {
     },
     refusals: {
       oversold:
-        'A linha {row} venderia mais unidades do que haveria em carteira em {date}. Inclua a compra anterior ou desmarque a venda.',
+        'A linha {row} venderia mais unidades do que haveria em carteira em {date}. Inclua ou registre antes a compra, bonificação, desdobramento ou transferência que trouxe essas unidades, ou desmarque a venda.',
       oversoldUndated:
-        'Uma venda selecionada excede as unidades em carteira. Inclua a compra anterior ou desmarque a venda.',
+        'Uma venda selecionada excede as unidades em carteira. Inclua ou registre antes a compra, bonificação, desdobramento ou transferência que trouxe essas unidades, ou desmarque a venda.',
       'currency-mismatch':
         'As transações desta posição estão em outra moeda. Nenhuma linha deste ativo será importada.',
       'out-of-range':

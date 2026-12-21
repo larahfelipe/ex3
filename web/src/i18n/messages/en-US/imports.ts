@@ -88,9 +88,9 @@ export default {
     },
     refusals: {
       oversold:
-        'Row {row} would sell more units than held on {date}. Include the earlier purchase or clear the sale.',
+        'Row {row} would sell more units than held on {date}. First include or record the purchase, bonus, split or transfer that brought those units, or clear the sale.',
       oversoldUndated:
-        'A selected sale exceeds the units held. Include the earlier purchase or clear the sale.',
+        'A selected sale exceeds the units held. First include or record the purchase, bonus, split or transfer that brought those units, or clear the sale.',
       'currency-mismatch':
         "This position's transactions are in another currency. No row of this asset will be imported.",
       'out-of-range':
