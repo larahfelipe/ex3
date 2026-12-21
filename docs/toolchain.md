@@ -16,7 +16,7 @@ Record of the pinned versions and of the decisions that cannot be deduced from
 | `eslint-config-prettier` | 10.2.0 | 10.2.0 |
 | `eslint-plugin-prettier` | 5.5.7 | 5.5.7 |
 | `eslint-plugin-perfectionist` | 5.14.0 | 5.14.0 |
-| `@next/eslint-plugin-next` | — | 16.5.2 |
+| `@next/eslint-plugin-next` | — | 16.5.3 |
 | `eslint-plugin-react` | — | 7.37.5 |
 | `eslint-plugin-react-hooks` | — | 7.1.1 |
 | `eslint-plugin-jsx-a11y` | — | 6.10.2 |
@@ -536,3 +536,30 @@ and every `minimatch` resolves to a fixed version on its own. `pnpm audit`,
 full and `--prod`, reports nothing. `pnpm peers check` still shows only the
 known divergence recorded above: `eslint-plugin-jsx-a11y` and `eslint-plugin-react`
 declare `eslint` up to 9.
+
+### Second pass — 2026-12-21
+
+The releases that had been under 24 hours old on 2026-12-17 were taken four
+days later, under the same rule, and the web lockfile was again resolved from
+nothing. The backend had nothing newer.
+
+| Package (web) | From | To | Note |
+| --- | --- | --- | --- |
+| `next`, `@next/eslint-plugin-next` (exact) | 16.5.2 | 16.5.3 | |
+| Radix: `alert-dialog`, `dialog`, `dropdown-menu`, `popover` (exact), `select`, `slot`, `tooltip` | 1.2.4, 1.3.4, 2.2.4, 1.3.4, 2.4.4, 1.5.3, 1.4.4 | 1.2.6, 1.3.6, 2.3.1, 1.4.1, 2.5.1, 1.5.4, 1.5.1 | No public type changed. Popper and the tooltip track their anchor through a ref instead of state. While a menu is open, the rest of the page is still hidden from assistive technology, but `aria-live` regions and portals opened from inside the menu now stay exposed |
+| `@hookform/resolvers`, `lucide-react`, `react-hook-form` | 7.0.20, 1.92.0, 7.93.0 | 7.0.24, 1.94.0, 7.94.0 | |
+| `@tanstack/react-query`, `-devtools` | 5.108.7 | 5.108.9 | |
+
+The Radix changes were checked in the browser against a production build:
+- **Tooltip:** opens beside its trigger and closes when the pointer leaves.
+- **Calendar popover:**
+  - opens beside its field, takes the focus, and gives it back when a day is picked;
+  - the first Escape closes only the calendar, and the second the dialog.
+- **Row menu:**
+  - while it is open, every heading, navigation link and header button is aria-hidden, and the three live regions are not;
+  - Escape returns the focus and removes every `data-aria-hidden`.
+- **Confirmation:** the confirm dialog it opens returns the focus to the menu button.
+
+Still held: `typescript` 7 and `@types/node` 26, as above. Also held is
+`intl-messageformat` 13: the catalog test must parse with the version
+`use-intl` 4.16.2 resolves, which is still 12.2.1.
