@@ -130,6 +130,10 @@ record the same thing, as two equal trades in one day, are told apart by their
 count among the rows like them. The same statement exported again, over a
 longer period or with its rows reordered, yields the same keys. Keys are
 unique per portfolio in the database (`@@unique([portfolioId, importKey])`).
+The broker is part of the key as the statement spells it, and B3 has changed a
+broker's spelling between periods (a trailing period added). Rows B3 rewrote
+that way would come in again as possible duplicates of what was imported, not
+selected by default.
 
 **Assets.** A symbol resolves, in order, to a position the portfolio holds, an
 instrument the person sees (catalog or their own private one), or a listing the
@@ -357,10 +361,19 @@ are worded by `lib/api-error-message.ts`.
   a trade it also lists as a settlement transfer. A statement that lists a
   trade only as Compra or Venda would leave it out; those rows show as ignored
   with that reason, for the person to check.
-* **B3's export layouts** come from community parsers and may change. No real
-  B3 file was available; the tests use workbooks built from those headers
-  (`backend/src/test/WorkbookBuilder.ts`) and, for the movement statement, from
-  the columns and values of a screenshot of the report.
+* **Trades without their events.** The trading statement lists purchases and
+  sales only. A sale of units that came from a bonus, a split, a subscription,
+  a merger, a ticker change or a custody transfer is refused as `oversold`
+  until that event is recorded, by hand or from the movement statement
+  imported in the same file.
+* **B3's export layouts** may change. A real Negociação export was read on
+  2026-12-21 (see [Verified and unvalidated](#verified-and-unvalidated)), and
+  `ImportFile.test.ts` keeps its shape with synthetic values: package parts
+  prefixed with a byte order mark, a stale `<dimension ref="A1"/>`, the sheet
+  related after the shared strings and styles, dates as text and amounts as
+  numbers. The income statement's layout still comes from community parsers,
+  and the movement statement's from the columns and values of a screenshot of
+  the report.
 * **History.** The API's starts in November 2019, and the statements' is
   assumed to as well; earlier trades need the template.
 * **English template** reads a slashed date only when the sheet's dates show
@@ -375,10 +388,22 @@ all passing, with type checks, ESLint and Prettier in both packages, and
 production builds of the API and the web. What they cover is in
 [`testing.md`](testing.md#transaction-import).
 
+**A real Negociação export, 2026-12-21.** Read and planned with the API's code
+on an empty portfolio: every row mapped, every total equal to quantity × price,
+and each recorded row equal to its source in symbol, type, day, quantity,
+price, broker and currency. Each asset's planned quantity, average cost,
+invested value and realized result were compared with exact rational
+arithmetic: an average cost carried truncated from one purchase to the next
+fell a cent short in one asset. The ledger now carries it at full precision;
+after the fix, no figure differed from the exact one by more than 10⁻¹⁶. The only refusals were sales of units
+brought in by events the statement does not list (see
+[Limitations](#limitations-and-future-work)).
+
 **Not validated.**
 
-* No real B3 export was parsed; the movement statement's mapping follows a
-  screenshot of the report, not its file.
+* Only a Negociação export was parsed for real; the movement statement's
+  mapping follows a screenshot of the report, not its file, and the income
+  statement's follows community parsers.
 * No browser: the screen's layout, focus and responsiveness were not seen.
 * No running server: the proxy's limits and the routes were tested in
   isolation and through the API's HTTP tests, not end to end.

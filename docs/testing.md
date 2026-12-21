@@ -1164,7 +1164,10 @@ workbook and a PDF by their signature, and unclosed markup read in linear
 time.
 
 `services/transaction-import/ImportFile.test.ts` reads files in a real worker
-thread: a template's rows and digest, refusals in their order (content, then
+thread: a template's rows and digest, a Negociação sheet shaped as the
+Investor Area exports it (parts prefixed with a byte order mark, a stale
+dimension, the sheet related after the shared strings and styles, a broker
+spelled two ways), refusals in their order (content, then
 name, then layout), and an event loop that never stalls past 200 ms while a
 dense sheet of 6000 rows by 40 cells is read. `infra/workers/SerialWorker.test.ts`
 drives a fixture worker: one worker at a time, a worker past its time or heap
@@ -1176,12 +1179,15 @@ holding up the next task.
 | Suite | Covers |
 | --- | --- |
 | `ImportValues.test.ts` | Labels without accents or case; decimals in either convention, with thousands groups and a currency sign, a fraction after a lone zero (`R$ 0.018`), refused when negative or past `DECIMAL(38,18)`; the decimal a written value shows, if any; days as Brazilian text, ISO text or a serial in either epoch, month first when the sheet says so, a slashed day ambiguous under the English header otherwise, and the order a day past 12 shows; the settlement window forward from a trade and back from a settlement, across a year's end; a trading day starting at midnight in São Paulo, or at 01:00 on the day daylight saving time began |
-| `ImportReading.test.ts` | Each format: cash-market trades in whole and odd lots, another market rejected with every problem of the row, a total that disagrees; income withholding and unit value derived from the net amount, products and events EX3 does not model; movements: a settlement transfer read as the purchase or sale, credited or debited, with an odd lot, a variant header, a missing price, another direction and a total that disagrees, the plain purchase and sale entries ignored, custody and lending ignored, bonuses, splits for review, a payment listed twice, a trade the trading statement in the same file lists given way to it, also for each of 2500 trades and settlements of one asset, the statement as the Investor Area exports it, re-saved with decimal points, and with month-first dates refused; the template in both languages, dates and decimals by the sheet's own values or else the file's convention, broker and notes cut. Also a header under a title, unrecognized sheets skipped, unlabeled and repeated columns, and a file past the row limit refused whole |
+| `ImportReading.test.ts` | Each format: cash-market trades in whole and odd lots, another market rejected with every problem of the row, a total that disagrees left for review; income withholding and unit value derived from the net amount, products and events EX3 does not model; movements: a settlement transfer read as the purchase or sale, credited or debited, with an odd lot, a variant header, a missing price, another direction and a total that disagrees, the plain purchase and sale entries ignored, custody and lending ignored, bonuses, splits for review, a payment listed twice, a trade the trading statement in the same file lists given way to it, also for each of 2500 trades and settlements of one asset, the statement as the Investor Area exports it, re-saved with decimal points, and with month-first dates refused; the template in both languages, dates and decimals by the sheet's own values or else the file's convention, broker and notes cut. Also a header under a title, unrecognized sheets skipped, unlabeled and repeated columns, and a file past the row limit refused whole |
 | `ImportPlan.test.ts` | Keys independent of the row's position, equal rows told apart, rows that record nothing unkeyed; duplicates, unresolved symbols, a missing currency filled from the instrument or ledger, possible duplicates matched one to one and at UTC midnight too, and a B3 trade matched to one recorded at its price on the day it was made or settled, each of 5000 settlements to its own trade among 5000 of the same type and quantity; selection by default and by key; the same-day order, the effect on a held position, an asset whose rows break its ledger refused whole and recorded once the breaking row is left out |
 
 `PositionLedger.test.ts` covers `locateLedgerRefusal`: the entry a sale
 exceeding the holding stops at, the one a position past the columns stops at,
-and none for a ledger that replays or one in several currencies.
+and none for a ledger that replays or one in several currencies. It also checks
+that the average cost is cut to the column once, however many purchases came
+before, and that a division's last digit does not turn an exact average into
+one 10⁻¹⁸ short.
 
 `TransactionImports.integration.ts` runs the four routes against the test
 database, with the fake quote provider. It checks:
