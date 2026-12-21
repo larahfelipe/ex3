@@ -175,13 +175,15 @@ portfolio again, plans again and, only when the rows to record are exactly
 those selected, writes:
 
 1. each new listing as the caller's private instrument, with the name, class
-   and sector the provider describes, and its empty position;
+   and sector the provider describes, and each position the import opens, with
+   the figures the plan rebuilt;
 2. the import: file name, SHA-256 of the file, formats, row and imported
    counts, and the instruments it opened positions for;
 3. each transaction, with `importId`, its `importKey`, and `importedRow`, the
    format, sheet, row number and original cells, in the planned order (the
    sequences assigned are checked against it);
-4. every position the plan rebuilt.
+4. the figures the plan rebuilt for every position already held. Symbols that
+   resolve to one instrument write its position once.
 
 A different plan, because a row was imported or a transaction recorded
 meanwhile, records nothing and answers `409 The portfolio changed since the
@@ -233,9 +235,15 @@ replays each asset's ledger once. The search for possible duplicates compares
 a row only with the transactions of its asset, type and quantity, by days and
 prices worked out once per transaction; within a file, a settlement is
 compared only with the trades of its asset, side, quantity and price.
-Recording inserts every transaction in one statement
-(`createManyAndReturn`); only the new instruments (50 at most) and the
-positions are written one per asset.
+Recording writes in a fixed number of statements whatever the file's size:
+the new instruments (`createManyAndReturn`), the positions it opens with their
+figures (`createMany`), the held positions in one `UPDATE … FROM unnest`, the
+import, and every transaction in one `INSERT … SELECT FROM unnest … WITH
+ORDINALITY`, each column bound as one array. Until 2026-12-21 the
+transactions went through `createManyAndReturn`, which Prisma split into
+several statements, and instruments and positions were written one per asset
+(about 220 statements for 2,500 rows over 50 new assets). Previewing reads the
+held assets' ledger once; resolving the symbols to look up skips it.
 
 Measured on 2026-11-04 on the development VPS with generated data:
 
