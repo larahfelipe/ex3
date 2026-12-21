@@ -18,7 +18,6 @@ import {
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import {
   BOT_CHALLENGE,
@@ -57,6 +56,7 @@ import {
   portfolioNameSchemaFor
 } from '@/lib/portfolio-schema';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 import { AuthNotice } from '../../_components/auth-notice';
 

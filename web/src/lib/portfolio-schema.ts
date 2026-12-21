@@ -1,6 +1,5 @@
-import { z } from 'zod';
-
 import type { Translator } from '@/i18n/translator';
+import * as z from '@/lib/zod';
 
 export const PORTFOLIO_NAME_MAX_LENGTH = 60;
 

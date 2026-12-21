@@ -144,7 +144,7 @@ The production policy of a page, in `web/src/proxy.ts`:
 default-src 'self'
 script-src 'self' 'nonce-…' 'strict-dynamic' https://challenges.cloudflare.com
 style-src 'self' 'unsafe-inline'
-style-src-elem 'self' 'nonce-…' 'sha256-…'
+style-src-elem 'self' 'nonce-…' 'sha256-…' 'sha256-…'
 style-src-attr 'unsafe-inline'
 img-src 'self' data: blob:
 font-src 'self'
@@ -162,9 +162,19 @@ to what a nonced script loads. Turnstile is the only external origin. Developmen
 adds `'unsafe-eval'` to `script-src` and allows inline `<style>`, which Next's
 overlay and hot reload need.
 
+**No `eval`, not even a probe.** When zod builds its first object schema, it
+tries `new Function` once to see whether it may compile parsers. Without
+`'unsafe-eval'` the attempt fails, and zod falls back to parsing without
+compiling. The browser still reports the attempt as a violation, on every page
+with a form. `web/src/lib/zod.ts` turns compilation off (`jitless`), which
+removes the probe and changes nothing else, since the browser never compiled
+anyway. Every module takes zod from there (`import * as z from '@/lib/zod'`).
+ESLint refuses an import straight from `zod`, and `zod.test.ts` checks that
+parsing builds no `Function`.
+
 **Styles are split in two.** A `<style>` element can restyle anything and is what
 markup injection would use, so `style-src-elem` closes it: only this site's
-stylesheets, a nonced element, or the one hashed stylesheet. A `style` attribute
+stylesheets, a nonced element, or one of the two hashed sheets. A `style` attribute
 styles only its own element, and a nonce cannot authorize one, so
 `style-src-attr` stays `'unsafe-inline'`. `style-src 'self' 'unsafe-inline'` is
 what a browser without CSP3 falls back to, which keeps the application working
@@ -177,7 +187,7 @@ there at the cost of this distinction.
 | Radix Select viewport | `<style>` | nonce prop, in `components/ui/select.tsx` |
 | `next-nprogress-bar` | `<style>` | nonce prop, in `AppProvider` |
 | TanStack Query devtools, development only | constructable stylesheet (`adoptedStyleSheets`), since 5.108 | nothing: a stylesheet built through the CSSOM is not an inline `<style>`, and the old `styleNonce` prop does nothing now |
-| Sonner | `<style>` injected as the module loads, with no nonce option | SHA-256 of its stylesheet (`TOASTER_STYLESHEET_HASH`) |
+| Sonner | `<style>` injected as the module loads, with no nonce option; it is appended empty and filled afterwards | SHA-256 of its stylesheet (`TOASTER_STYLESHEET_HASH`) and of the empty sheet (`EMPTY_STYLESHEET_HASH`), which can carry no rule |
 | Turnstile | its own elements, inside its frame and on the page | nonce of the script tag it was loaded with |
 | 14 data-driven `style` props in the application, plus Radix positioning, Recharts and the toaster | attribute | `style-src-attr 'unsafe-inline'` |
 

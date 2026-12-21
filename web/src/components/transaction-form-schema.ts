@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 import type { InstrumentType, PositionDetail } from '@/app/api/v1/portfolio';
 import type {
   ListedTransaction,
@@ -17,6 +15,7 @@ import {
   roundDecimal
 } from '@/lib/decimal';
 import { isReverseSplitFactor } from '@/lib/transaction-effect';
+import * as z from '@/lib/zod';
 import type { Maybe } from '@/types';
 
 export type TransactionFormTarget =

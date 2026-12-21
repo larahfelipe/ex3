@@ -1,6 +1,5 @@
-import { z } from 'zod';
-
 import type { Translator } from '@/i18n/translator';
+import * as z from '@/lib/zod';
 
 export const PASSWORD_MIN_CODE_POINTS = 8;
 const PASSWORD_MAX_BYTES = 72;

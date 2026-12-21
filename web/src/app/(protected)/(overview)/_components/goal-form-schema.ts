@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 import type { PortfolioGoal, PortfolioGoalKind } from '@/app/api/v1/portfolio';
 import type { Format } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
@@ -12,6 +10,7 @@ import {
   isStorableDecimal,
   unitsOf
 } from '@/lib/decimal';
+import * as z from '@/lib/zod';
 import type { DecimalString, Maybe } from '@/types';
 
 export const GOAL_KINDS: ReadonlyArray<PortfolioGoalKind> = [

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { z } from 'zod';
 
 import { translatorOf } from '@/i18n/translator';
 import { emailSchemaFor, newPasswordSchemaFor } from '@/lib/account-schema';
+import * as z from '@/lib/zod';
 
 import {
   optionalPositiveMoneyFieldFor,

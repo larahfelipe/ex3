@@ -3,7 +3,6 @@ import { useController, useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import { INSTRUMENT_LIMITS } from '@/common/constants';
 import { FormField } from '@/components/form-field';
@@ -21,6 +20,7 @@ import {
 } from '@/components/ui';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 const MIGRATE_SYMBOL_PATTERN = new RegExp(
   `^[A-Z0-9][A-Z0-9.-]{0,${INSTRUMENT_LIMITS.SymbolMaxLength - 1}}$`

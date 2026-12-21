@@ -2,7 +2,6 @@ import type { FC, ReactNode } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
 
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { RecurrenceFrequency } from '@/app/api/v1/finances';
 import { FINANCE_LIMITS } from '@/common/constants';
@@ -23,6 +22,7 @@ import {
   isStorableDecimal,
   unitsOf
 } from '@/lib/decimal';
+import * as z from '@/lib/zod';
 
 import { MoneyField, type ValidationTranslator } from './finance-form';
 import { occurrenceDayAt } from './recurrence-fields';

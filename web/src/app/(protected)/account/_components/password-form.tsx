@@ -3,7 +3,6 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import { FormField } from '@/components/form-field';
 import { InfoNote } from '@/components/info-note';
@@ -16,6 +15,7 @@ import type { Translator } from '@/i18n/translator';
 import { isDerivedFromEmail, newPasswordSchemaFor } from '@/lib/account-schema';
 import { ApiProxyError, isValidationError } from '@/lib/axios';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 type PasswordFormProps = Partial<Record<'email', string>>;
 

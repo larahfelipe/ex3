@@ -9,7 +9,6 @@ import {
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type {
   Expense,
@@ -54,6 +53,7 @@ import {
   unitsOf
 } from '@/lib/decimal';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 import {
   DayField,

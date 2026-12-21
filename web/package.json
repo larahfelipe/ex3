@@ -78,6 +78,7 @@
     "typescript-eslint": "^8.76.0"
   },
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./src/lib/zod.ts"
   ]
 }

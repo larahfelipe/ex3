@@ -1,9 +1,8 @@
-import { z } from 'zod';
-
 import type { PortfolioAllocation } from '@/app/api/v1/portfolio';
 import type { Format } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
 import { isTargetPercent, percentOfShare } from '@/lib/allocation-targets';
+import * as z from '@/lib/zod';
 import type { DecimalString } from '@/types';
 
 export type AssetTargetsFormInput = {

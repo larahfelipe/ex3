@@ -10,7 +10,6 @@ import {
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { IncomeCategory, IncomeEntry } from '@/app/api/v1/finances';
 import { FINANCE_LIMITS, INCOME_CATEGORIES } from '@/common/constants';
@@ -36,6 +35,7 @@ import {
 import { useReferenceDay } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 import type { DecimalString } from '@/types';
 
 import {

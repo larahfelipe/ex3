@@ -8,7 +8,6 @@ import {
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { CreateInstallmentPlanRequestPayload } from '@/app/api/v1/finances';
 import { DEFAULT_CURRENCY, RECURRENCE_FREQUENCIES } from '@/common/constants';
@@ -31,6 +30,7 @@ import { useReferenceDay } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { useFormat, type Format } from '@/i18n/format';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 import { CardChoice, chargedCardIdOf, NO_CARD } from './credit-card-fields';
 import {

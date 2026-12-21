@@ -3,7 +3,6 @@ import { FormProvider, useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type {
   CancelRecurringExpenseRequestPayload,
@@ -34,6 +33,7 @@ import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-ch
 import { useFormat, type Format } from '@/i18n/format';
 import { shiftCalendarDay, shiftCalendarDayByMonths } from '@/lib/dates';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 import {
   CardChoice,

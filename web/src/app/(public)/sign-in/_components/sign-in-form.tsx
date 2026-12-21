@@ -5,7 +5,6 @@ import { useForm, type SubmitHandler } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import { BOT_CHALLENGE } from '@/common/constants';
 import {
@@ -19,6 +18,7 @@ import { useSignIn } from '@/hooks/use-user';
 import type { Translator } from '@/i18n/translator';
 import { emailSchemaFor } from '@/lib/account-schema';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 import { AuthNotice } from '../../_components/auth-notice';
 

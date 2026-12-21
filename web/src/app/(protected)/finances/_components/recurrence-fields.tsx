@@ -2,7 +2,6 @@ import type { FC } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { useTranslations } from 'use-intl';
-import type { z } from 'zod';
 
 import type { RecurrenceFrequency } from '@/app/api/v1/finances';
 import { FINANCE_LIMITS, RECURRENCE_FREQUENCIES } from '@/common/constants';
@@ -12,6 +11,7 @@ import { useReferenceDay } from '@/hooks/use-finances';
 import { useFormat } from '@/i18n/format';
 import { srOnly } from '@/i18n/rich-text';
 import { shiftCalendarDay, shiftCalendarDayByMonths } from '@/lib/dates';
+import type * as z from '@/lib/zod';
 
 import { DayField, type ValidationTranslator } from './finance-form';
 

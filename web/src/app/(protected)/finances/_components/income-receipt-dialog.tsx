@@ -4,7 +4,6 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Undo2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { IncomeEntry, IncomeReceipt } from '@/app/api/v1/finances';
 import { FINANCE_LIMITS } from '@/common/constants';
@@ -32,6 +31,7 @@ import type { Translator } from '@/i18n/translator';
 import { daysBetween } from '@/lib/dates';
 import { compareDecimals, isStorableDecimal } from '@/lib/decimal';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 import type { DecimalString, Maybe } from '@/types';
 
 import { CalendarDayText } from './finance-display';

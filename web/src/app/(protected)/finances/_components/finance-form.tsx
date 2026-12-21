@@ -2,7 +2,6 @@ import { useMemo, useState, type FC, type ReactNode } from 'react';
 import { useController, useFormContext, useFormState } from 'react-hook-form';
 
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type {
   ExpenseCategory,
@@ -41,6 +40,7 @@ import {
   isNonzeroDecimal,
   isStorableDecimal
 } from '@/lib/decimal';
+import * as z from '@/lib/zod';
 
 export type DescriptionFormInput = Record<
   'description' | 'subcategory' | 'account' | 'notes',

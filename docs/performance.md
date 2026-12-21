@@ -356,7 +356,7 @@ never has. Both remain in TD-054, alongside Lighthouse.
 
 ## App code with no side effects — 2026-09-24
 
-`web/package.json` declares `"sideEffects": ["*.css"]`. Without the declaration,
+`web/package.json` declares `"sideEffects": ["*.css", "./src/lib/zod.ts"]`. Without the declaration,
 the bundler treats every app module as capable of an effect when imported and
 cannot discard what a barrel re-exports without use:
 `import { Button } from '@/components/ui'`, in the root layout's provider,
@@ -369,6 +369,23 @@ The declaration holds because the only import made for its effect alone is
 `lib/axios/axios.ts` (interceptors) and `lib/dates.ts` (`dayjs.extend`), are
 reached only through their own exports: no file imports `dayjs` or `axios`
 directly to use what they configure.
+
+`lib/zod.ts` (added 2026-12-21) is the exception that has to be listed. It sets
+zod's `jitless` flag and re-exports zod, and the flag must be set before the
+first schema is built ([`security.md`](security.md), "Content Security Policy").
+Treated as pure, the module is bypassed: the bundler takes the re-exported
+bindings straight from `zod`, and the `config` call is dropped. Two other
+options were measured and rejected:
+
+- Re-exporting the namespace (`export { z }`) keeps the call, but it carries all
+  of zod into every route with a form, locales included: about 60 KB more,
+  gzipped.
+- Setting the flag in `instrumentation-client.ts` costs about 5 KB on routes
+  without a form.
+
+With `export * from 'zod'` and namespace imports (`import * as z from
+'@/lib/zod'`), tree shaking still works: routes without a form did not change,
+and those with one grew by 0.3 to 2 KB, gzipped.
 
 The measure: the sum of the bytes of the chunks the route loads at the outset —
 the `rootMainFiles` of `build/build-manifest.json` plus the `entryJSFiles` of

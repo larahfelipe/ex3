@@ -9,7 +9,6 @@ import {
   Trash2
 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { CreditCard, CreditCardFields } from '@/app/api/v1/finances';
 import {
@@ -47,6 +46,7 @@ import { decimalLimitsIssueOf } from '@/lib/amount-issues';
 import { isNonzeroDecimal, isStorableDecimal } from '@/lib/decimal';
 import { presentSubmitError } from '@/lib/submit-error';
 import { cn } from '@/lib/utils';
+import * as z from '@/lib/zod';
 import type { DecimalString } from '@/types';
 
 import { CardBrandLogo, CardLabel } from './credit-card-display';

@@ -3,7 +3,6 @@ import { useController, useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type {
   AssetContributionShare,
@@ -53,6 +52,7 @@ import {
   isStorableDecimal
 } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
+import * as z from '@/lib/zod';
 import type { DecimalString } from '@/types';
 
 type ContributionSplitDialogProps = Record<'portfolio', Portfolio> &

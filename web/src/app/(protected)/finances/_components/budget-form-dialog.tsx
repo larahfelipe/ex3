@@ -10,7 +10,6 @@ import {
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type {
   EvaluatedBudget,
@@ -34,6 +33,7 @@ import {
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { presentSubmitError } from '@/lib/submit-error';
 import { cn } from '@/lib/utils';
+import * as z from '@/lib/zod';
 
 import {
   fieldOfPath,
