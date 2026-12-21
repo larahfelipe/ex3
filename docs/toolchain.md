@@ -525,7 +525,7 @@ Held back on purpose: `typescript` 7 (no JavaScript API, above), `@types/node`
 
 | Package (web) | From | To | Note |
 | --- | --- | --- | --- |
-| `next`, `@next/eslint-plugin-next` (exact) | 16.4.6 | 16.5.2 | Its release notes list security fixes |
+| `next` (`^`), `@next/eslint-plugin-next` (exact) | 16.4.6 | 16.5.2 | Its release notes list security fixes |
 | `framer-motion` (exact) | 14.14.0 | 15.0.3 | Major. `AnimatePresence` now makes an exiting element `inert` itself, so `SlideTransition`'s own guard went out; in the browser the sign-up steps still overlay two panels while switching, only the leaving one `inert`, and settle on one |
 | `use-intl`, `intl-messageformat` (exact) | 4.15.1, 11.2.15 | 4.16.2, 12.2.1 | `use-intl` 4.16 resolves `intl-messageformat` 12, so the catalog test's pin follows it. The major changes only the typings (branded result and message-contract types); typecheck and the catalog test, which parses every message with it, pass. `use-intl` now takes `icu-minify` from the `@eloqnt` scope: same author, repository and description |
 | `@tanstack/react-query`, `-devtools` | 5.107.1 | 5.108.7 | The devtools now style themselves through a constructable stylesheet; `styleNonce` does nothing and went out of `AppProvider` |
@@ -550,7 +550,7 @@ nothing. The backend had nothing newer.
 
 | Package (web) | From | To | Note |
 | --- | --- | --- | --- |
-| `next`, `@next/eslint-plugin-next` (exact) | 16.5.2 | 16.5.3 | |
+| `next` (`^`), `@next/eslint-plugin-next` (exact) | 16.5.2 | 16.5.3 | |
 | Radix: `alert-dialog`, `dialog`, `dropdown-menu`, `popover` (exact), `select`, `slot`, `tooltip` | 1.2.4, 1.3.4, 2.2.4, 1.3.4, 2.4.4, 1.5.3, 1.4.4 | 1.2.6, 1.3.6, 2.3.1, 1.4.1, 2.5.1, 1.5.4, 1.5.1 | No public type changed. Popper and the tooltip track their anchor through a ref instead of state. While a menu is open, the rest of the page is still hidden from assistive technology, but `aria-live` regions and portals opened from inside the menu now stay exposed |
 | `@hookform/resolvers`, `lucide-react`, `react-hook-form` | 7.0.20, 1.92.0, 7.93.0 | 7.0.24, 1.94.0, 7.94.0 | |
 | `@tanstack/react-query`, `-devtools` | 5.108.7 | 5.108.9 | |
