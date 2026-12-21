@@ -22,6 +22,130 @@ const FREE_LOOP_MAX_LAG_MS = 200;
 const DENSE_ROWS = 6000;
 const DENSE_COLUMNS = 40;
 
+const UTF8_BOM = '﻿';
+const SPREADSHEET_NS =
+  'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const RELATIONSHIPS_NS =
+  'http://schemas.openxmlformats.org/package/2006/relationships';
+const OFFICE_RELATIONSHIP =
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const TRADES_HEADER = [
+  'Data do Negócio',
+  'Tipo de Movimentação',
+  'Mercado',
+  'Prazo/Vencimento',
+  'Instituição',
+  'Código de Negociação',
+  'Quantidade',
+  'Preço',
+  'Valor'
+];
+
+type ExportedCell = Record<'text', string> | Record<'number', string>;
+
+// The Negociação sheet as the B3 Investor Area exports it: BOM-prefixed
+// package parts, a stale dimension, the sheet related after the shared strings
+// and styles, dates as styled text and amounts as styled numbers.
+const investorAreaTradesOf = (rows: Array<Array<ExportedCell>>) => {
+  const strings: Array<string> = [];
+  const stringIndexOf = (text: string) => {
+    if (!strings.includes(text)) strings.push(text);
+
+    return strings.indexOf(text);
+  };
+  const header = TRADES_HEADER.map(
+    (text, column) =>
+      `<c r="${String.fromCharCode(65 + column)}1" s="2" t="s"><v>${stringIndexOf(text)}</v></c>`
+  ).join('');
+  const body = rows
+    .map((cells, index) => {
+      const row = index + 2;
+      const xml = cells
+        .map((cell, column) => {
+          const reference = `${String.fromCharCode(65 + column)}${row}`;
+
+          if ('number' in cell)
+            return `<c r="${reference}" s="${column === 6 ? 5 : 4}"><v>${cell.number}</v></c>`;
+
+          const style = column === 0 || column === 3 ? ' s="3"' : '';
+
+          return `<c r="${reference}"${style} t="s"><v>${stringIndexOf(cell.text)}</v></c>`;
+        })
+        .join('');
+
+      return `<row r="${row}">${xml}</row>`;
+    })
+    .join('');
+  const relationship = (id: string, type: string, target: string) =>
+    `<Relationship Id="${id}" Type="${type}" Target="${target}" />`;
+  const relationships = (...items: Array<string>) =>
+    `${UTF8_BOM}<?xml version="1.0" encoding="utf-8"?><Relationships xmlns="${RELATIONSHIPS_NS}">${items.join('')}</Relationships>`;
+
+  return zipOf([
+    {
+      name: '_rels/.rels',
+      content: relationships(
+        relationship(
+          'rId1',
+          `${OFFICE_RELATIONSHIP}/officeDocument`,
+          'xl/workbook.xml'
+        ),
+        relationship(
+          'rId2',
+          `${OFFICE_RELATIONSHIP}/extended-properties`,
+          'docProps/app.xml'
+        )
+      )
+    },
+    {
+      name: '[Content_Types].xml',
+      content: `${UTF8_BOM}<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml" /><Default Extension="xml" ContentType="application/xml" /></Types>`
+    },
+    {
+      name: 'docProps/app.xml',
+      content:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties/>'
+    },
+    {
+      name: 'xl/sharedStrings.xml',
+      content: `${UTF8_BOM}<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><sst xmlns="${SPREADSHEET_NS}" count="${strings.length}" uniqueCount="${strings.length}">${strings
+        .map((text) => `<si><t xml:space="preserve">${text}</t></si>`)
+        .join('')}</sst>`
+    },
+    {
+      name: 'xl/styles.xml',
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${SPREADSHEET_NS}"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/MM/yyyy"/><numFmt numFmtId="165" formatCode="_-R$* #,##0.00######_-;-R$* #,##0.00######_-;_ -;_-@_-"/></numFmts></styleSheet>`
+    },
+    {
+      name: 'xl/workbook.xml',
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${SPREADSHEET_NS}" xmlns:r="${OFFICE_RELATIONSHIP}"><workbookPr autoCompressPictures="1"/><sheets><sheet name="Negociação" sheetId="1" r:id="rId3"></sheet></sheets></workbook>`
+    },
+    {
+      name: 'xl/_rels/workbook.xml.rels',
+      content: relationships(
+        relationship(
+          'rId1',
+          `${OFFICE_RELATIONSHIP}/sharedStrings`,
+          'sharedStrings.xml'
+        ),
+        relationship('rId2', `${OFFICE_RELATIONSHIP}/styles`, 'styles.xml'),
+        relationship(
+          'rId3',
+          `${OFFICE_RELATIONSHIP}/worksheet`,
+          'worksheets/sheet1.xml'
+        )
+      )
+    },
+    {
+      name: 'xl/worksheets/sheet1.xml',
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${SPREADSHEET_NS}" xmlns:r="${OFFICE_RELATIONSHIP}"><dimension ref="A1"/><sheetViews><sheetView tabSelected="1" workbookViewId="0"></sheetView></sheetViews><sheetFormatPr baseColWidth="8" defaultRowHeight="15"/><cols><col min="1" max="1" width="21.76171875" bestFit="1" customWidth="1" collapsed="1"/></cols><sheetData><row r="1">${header}</row>${body}</sheetData><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`
+    }
+  ]);
+};
+
+const text = (value: string) => ({ text: value });
+const number = (value: string) => ({ number: value });
+
 const refusedWith = (message: string) => (error: unknown) =>
   error instanceof DomainError && error.message === message;
 
@@ -57,6 +181,115 @@ describe('readImportFile', () => {
         tradeDate: file.rows[0].mapped.entry.tradeDate
       },
       { symbol: 'PETR4', quantity: '100', tradeDate: '2026-01-05' }
+    );
+  });
+
+  it('reads the trades of a Negociação sheet exported by the B3 Investor Area', async () => {
+    const file = await readImportFile(
+      {
+        name: 'negociacao-2026-02-27-10-00-00.xlsx',
+        content: investorAreaTradesOf([
+          [
+            text('09/01/2026'),
+            text('Venda'),
+            text('Mercado à Vista'),
+            text('09/01/2026'),
+            text('BANCO EXEMPLO S/A.'),
+            text('ABCD3'),
+            number('100'),
+            number('12.5'),
+            number('1250')
+          ],
+          [
+            text('07/01/2026'),
+            text('Compra'),
+            text('Mercado Fracionário'),
+            text('-'),
+            text('BANCO EXEMPLO S/A'),
+            text('ABCD3F'),
+            number('3'),
+            number('8.12345678'),
+            number('24.37037034')
+          ],
+          [
+            text('05/01/2026'),
+            text('Compra'),
+            text('Mercado Fracionário'),
+            text('-'),
+            text('BANCO EXEMPLO S/A'),
+            text('WXYZ11'),
+            number('7'),
+            number('101.25'),
+            number('708.75')
+          ]
+        ])
+      },
+      NOW
+    );
+
+    assert.deepEqual(file.formats, ['b3-trades']);
+    assert.deepEqual(
+      file.rows.map(({ source, mapped }) => ({
+        row: `${source.sheet}:${source.rowNumber}`,
+        entry: mapped.outcome === 'entry' && {
+          ...mapped.entry,
+          warnings: mapped.warnings,
+          review: mapped.review
+        }
+      })),
+      [
+        {
+          row: 'Negociação:2',
+          entry: {
+            symbol: 'ABCD3',
+            type: 'SELL',
+            tradeDate: '2026-01-09',
+            quantity: '100',
+            unitPrice: '12.5',
+            fees: '0',
+            taxes: '0',
+            currency: 'BRL',
+            broker: 'BANCO EXEMPLO S/A.',
+            notes: null,
+            warnings: [],
+            review: null
+          }
+        },
+        {
+          row: 'Negociação:3',
+          entry: {
+            symbol: 'ABCD3',
+            type: 'BUY',
+            tradeDate: '2026-01-07',
+            quantity: '3',
+            unitPrice: '8.12345678',
+            fees: '0',
+            taxes: '0',
+            currency: 'BRL',
+            broker: 'BANCO EXEMPLO S/A',
+            notes: null,
+            warnings: [],
+            review: null
+          }
+        },
+        {
+          row: 'Negociação:4',
+          entry: {
+            symbol: 'WXYZ11',
+            type: 'BUY',
+            tradeDate: '2026-01-05',
+            quantity: '7',
+            unitPrice: '101.25',
+            fees: '0',
+            taxes: '0',
+            currency: 'BRL',
+            broker: 'BANCO EXEMPLO S/A',
+            notes: null,
+            warnings: [],
+            review: null
+          }
+        }
+      ]
     );
   });
 
