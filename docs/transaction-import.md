@@ -159,7 +159,12 @@ picked for each selected symbol is described with its sector, four at a time.
 Each asset reports, before and after the selected rows, its quantity, average
 cost, invested value and realized profit or loss, computed by the same ledger
 replay that maintains positions (`backend/src/domain/PositionLedger.ts`), plus
-the net income the rows add. The web shows these as the API sends them and
+the net income the rows add. An old code the person renamed in EX3 resolves to
+the instrument it became, and symbols that resolve to one instrument are
+replayed as one ledger: each reports that ledger's position, and a refusal
+clears the rows of all of them. Until 2026-12-21 each symbol was replayed
+alone, so a sale under the new code was refused when it needed units bought
+under the old one, and the position kept only one symbol's rows. The web shows these as the API sends them and
 computes no financial figure.
 
 ## Recording
@@ -345,8 +350,10 @@ are worded by `lib/api-error-message.ts`.
   mergers are rejected for the person to record by hand; a split comes in as a
   bonus of the credited units, which keeps the cost and the quantity right but
   is left for review.
-* **Renamed tickers** are not followed: rows under an old code resolve to that
-  code's instrument, if one is known or still listed, or stay unresolved.
+* **Renamed tickers** are followed only once the person renames the asset in
+  EX3, which records the old code as an alias. Before that, rows under an old
+  code resolve to that code's instrument, if one is known or still listed, or
+  stay unresolved.
 * **Order within a day** is assumed (acquisitions, sales, income), since B3
   gives no time.
 * **Settlement dates.** Trades from the movement statement are dated the day

@@ -687,6 +687,73 @@ describe('transaction imports', () => {
       assert.equal(position.investedValue.toFixed(), '150010.25');
     });
 
+    it('replays an asset once when the file names it by its old and new symbols', async (t) => {
+      listFrom(t);
+      const caller = await signInWithPortfolio();
+      const renamed = await createAsset({
+        portfolioId: caller.portfolio.id,
+        symbol: 'RNMD3',
+        quantity: '10',
+        averageCost: '20',
+        investedValue: '200'
+      });
+
+      await createTransaction(renamed, {
+        quantity: '10',
+        unitPrice: '20',
+        currency: 'BRL'
+      });
+      await prismaClient.instrumentAlias.create({
+        data: {
+          oldSymbol: 'FRMR3',
+          instrumentId: renamed.instrumentId,
+          userId: caller.user.id
+        }
+      });
+
+      const file = templateOf([
+        '05/02/2026;Compra;FRMR3;4;25;0;BRL',
+        '06/02/2026;Venda;RNMD3;12;30;0;BRL'
+      ]);
+      const previewed = await preview(caller, file);
+
+      assert.equal(previewed.status, 200);
+      assert.deepEqual(
+        previewed.body.preview.rows.map(
+          ({ status }: Record<'status', string>) => status
+        ),
+        ['ready', 'ready']
+      );
+      assert.deepEqual(
+        previewed.body.preview.assets.map(
+          ({
+            symbol,
+            after
+          }: Record<'symbol', string> &
+            Record<'after', Record<'quantity', string>>) => [
+            symbol,
+            after.quantity
+          ]
+        ),
+        [
+          ['FRMR3', '2'],
+          ['RNMD3', '2']
+        ]
+      );
+
+      await record(caller, file, previewed.body.preview.selectedKeys).expect(
+        201
+      );
+
+      const position = await prismaClient.position.findFirstOrThrow({
+        where: { instrumentId: renamed.instrumentId }
+      });
+
+      assert.equal(position.quantity.toFixed(), '2');
+      assert.equal(position.averageCost.toFixed(), '21.428571428571428571');
+      assert.equal(await prismaClient.position.count(), 1);
+    });
+
     it('records only the rows selected', async (t) => {
       listFrom(t);
       const caller = await signInWithPortfolio();

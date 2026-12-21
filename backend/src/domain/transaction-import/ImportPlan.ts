@@ -430,45 +430,90 @@ export const planImport = ({
     )
   ].toSorted();
 
+  /**
+   * Symbols that resolve to the same instrument, such as a ticker and the one
+   * it was renamed to, share one ledger: their rows are replayed together.
+   */
+  const holdingOf = (symbol: string) => {
+    const resolution = assets.get(symbol);
+
+    return resolution?.status === 'held' || resolution?.status === 'tracked'
+      ? `instrument:${resolution.instrumentId}`
+      : `symbol:${symbol}`;
+  };
+
+  const replays = new Map(
+    [...Map.groupBy(symbols, holdingOf)].map(([holding, holdingSymbols]) => {
+      const resolution = holdingSymbols
+        .map((symbol) => assets.get(symbol))
+        .find((candidate) => candidate?.status === 'held');
+      const ledger =
+        resolution?.status === 'held'
+          ? (transactionsByInstrument.get(resolution.instrumentId) ?? [])
+          : [];
+      const selectedRows = recordingOrder.filter(({ entry }) =>
+        holdingSymbols.includes(entry.symbol)
+      );
+      const newEntries = selectedRows.map(({ row, entry, executedAt }) => ({
+        row,
+        type: entry.type,
+        currency: entry.currency,
+        executedAt,
+        quantity: entry.quantity,
+        unitPrice: entry.unitPrice,
+        fees: entry.fees,
+        taxes: entry.taxes
+      }));
+      const before = resolution?.status === 'held' ? figuresOf(ledger) : null;
+      const refusal =
+        newEntries.length === 0
+          ? null
+          : locateLedgerRefusal<
+              LedgerEntry & Partial<Record<'row', PlannedRow>>
+            >([...ledger, ...newEntries]);
+
+      if (refusal !== null)
+        for (const { row } of selectedRows) {
+          row.status = 'refused';
+          row.reason = REFUSAL_REASONS[refusal.outcome];
+          row.isSelected = false;
+        }
+
+      const isRecorded = refusal === null && newEntries.length > 0;
+
+      return [
+        holding,
+        {
+          selectedRows,
+          before,
+          after: isRecorded ? figuresOf([...ledger, ...newEntries]) : before,
+          refusal,
+          isRecorded
+        }
+      ];
+    })
+  );
+
   const plannedAssets = symbols.map((symbol): PlannedAsset => {
     const resolution = assets.get(symbol) ?? {
       status: 'unresolved',
       reason: 'not-found'
     };
-    const ledger =
-      resolution.status === 'held'
-        ? (transactionsByInstrument.get(resolution.instrumentId) ?? [])
-        : [];
+    const { selectedRows, before, after, refusal, isRecorded } = replays.get(
+      holdingOf(symbol)
+    ) ?? {
+      selectedRows: [],
+      before: null,
+      after: null,
+      refusal: null,
+      isRecorded: false
+    };
     const symbolRows = planned.filter(({ entry }) => entry?.symbol === symbol);
-    const selectedRows = recordingOrder.filter(
-      ({ entry }) => entry.symbol === symbol
-    );
-    const newEntries = selectedRows.map(({ row, entry, executedAt }) => ({
-      row,
-      type: entry.type,
-      currency: entry.currency,
-      executedAt,
-      quantity: entry.quantity,
-      unitPrice: entry.unitPrice,
-      fees: entry.fees,
-      taxes: entry.taxes
-    }));
-    const before = resolution.status === 'held' ? figuresOf(ledger) : null;
-    const refusal =
-      newEntries.length === 0
-        ? null
-        : locateLedgerRefusal<LedgerEntry & Partial<Record<'row', PlannedRow>>>(
-            [...ledger, ...newEntries]
-          );
-
-    if (refusal !== null)
-      for (const { row } of selectedRows) {
-        row.status = 'refused';
-        row.reason = REFUSAL_REASONS[refusal.outcome];
-        row.isSelected = false;
-      }
-
-    const isRecorded = refusal === null && newEntries.length > 0;
+    const recordedEntries = isRecorded
+      ? selectedRows
+          .filter(({ entry }) => entry.symbol === symbol)
+          .map(({ entry }) => entry)
+      : [];
 
     return {
       symbol,
@@ -476,12 +521,10 @@ export const planImport = ({
       name: resolution.status === 'unresolved' ? null : resolution.name,
       currency: assetCurrencyOf(resolution),
       rowCount: symbolRows.length,
-      selectedCount: isRecorded ? selectedRows.length : 0,
+      selectedCount: recordedEntries.length,
       before,
-      after: isRecorded ? figuresOf([...ledger, ...newEntries]) : before,
-      netIncome: netIncomeOf(
-        isRecorded ? selectedRows.map(({ entry }) => entry) : []
-      ),
+      after,
+      netIncome: netIncomeOf(recordedEntries),
       refusal:
         refusal === null
           ? null

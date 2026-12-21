@@ -613,6 +613,59 @@ describe('the effect on positions', () => {
     assert.equal(counts.ready, 1);
   });
 
+  it('replays as one ledger the symbols that name the same instrument', () => {
+    const { rows, assets } = plan({
+      rows: [
+        readRow({
+          symbol: 'FRMR3',
+          tradeDate: '2026-02-02',
+          type: 'BUY',
+          quantity: '4'
+        }),
+        readRow({
+          symbol: 'RNMD3',
+          tradeDate: '2026-02-03',
+          type: 'SELL',
+          quantity: '12',
+          unitPrice: '15'
+        })
+      ],
+      assets: new Map([
+        ['FRMR3', held('renamed')],
+        ['RNMD3', held('renamed')]
+      ]),
+      transactions: [
+        transaction({
+          id: 't1',
+          instrumentId: 'renamed',
+          type: 'BUY',
+          quantity: '10'
+        })
+      ]
+    });
+
+    assert.deepEqual(
+      rows.map(({ status }) => status),
+      ['ready', 'ready']
+    );
+    assert.deepEqual(
+      assets.map(({ symbol, selectedCount, before, after }) => [
+        symbol,
+        selectedCount,
+        before?.quantity,
+        after?.quantity
+      ]),
+      [
+        ['FRMR3', 1, '10', '2'],
+        ['RNMD3', 1, '10', '2']
+      ]
+    );
+    assert.deepEqual(
+      assets.map(({ netIncome }) => netIncome),
+      ['0', '0']
+    );
+  });
+
   it('records the rows once the person leaves out the one that breaks the ledger', () => {
     const rows = [
       readRow({ ...day('2026-01-05'), type: 'BUY', quantity: '10' }),
