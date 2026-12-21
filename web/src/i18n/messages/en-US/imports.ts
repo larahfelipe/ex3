@@ -153,6 +153,8 @@ export default {
         'Split: the credited units come in as a bonus with no cost. Check the quantity before including it.',
       'transferred-income':
         "Income B3 marks as transferred: check it isn't also in another row.",
+      'value-mismatch':
+        'The total differs from quantity × price. Check the row in the file before including it: EX3 uses the price.',
       'not-listed': "The quote provider doesn't list this asset on B3.",
       'not-found': 'No EX3 asset has this symbol.',
       'market-data-unavailable':

@@ -248,8 +248,10 @@ describe('the B3 trading statement', () => {
     ]);
   });
 
-  it('warns when the total differs from quantity times price', () => {
+  it('warns when the total differs from quantity times price and leaves the row for review', () => {
     assert.deepEqual(entryOf(rows[3]).warnings, ['value-mismatch']);
+    assert.equal(entryOf(rows[3]).review, 'value-mismatch');
+    assert.equal(entryOf(rows[0]).review, null);
   });
 });
 
@@ -691,6 +693,7 @@ describe('the B3 movement statement', () => {
     assert.deepEqual(problemsOf(rows[1]), ['missing-value:unitPrice']);
     assert.deepEqual(problemsOf(rows[2]), ['unsupported-type:type']);
     assert.deepEqual(entryOf(rows[3]).warnings, ['value-mismatch']);
+    assert.equal(entryOf(rows[3]).review, 'value-mismatch');
   });
 
   it('reads the numbers of a statement saved again with points for decimals', () => {

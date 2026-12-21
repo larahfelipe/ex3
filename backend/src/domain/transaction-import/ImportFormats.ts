@@ -125,7 +125,7 @@ export const B3TradingStatement: ImportFormat<TradeField> = {
     )
       return rejectedOf(check);
 
-    check.checkTotal(quantity, unitPrice, total);
+    const review = check.checkTotal(quantity, unitPrice, total);
 
     return {
       outcome: 'entry',
@@ -142,7 +142,7 @@ export const B3TradingStatement: ImportFormat<TradeField> = {
         notes: null
       },
       warnings: check.warnings,
-      review: null
+      review
     };
   }
 };
@@ -252,7 +252,7 @@ const settlementTradeOf = (
   )
     return rejectedOf(check);
 
-  check.checkTotal(quantity, unitPrice, total);
+  const review = check.checkTotal(quantity, unitPrice, total);
 
   return {
     outcome: 'entry',
@@ -269,7 +269,7 @@ const settlementTradeOf = (
       notes: null
     },
     warnings: check.warnings,
-    review: null
+    review
   };
 };
 

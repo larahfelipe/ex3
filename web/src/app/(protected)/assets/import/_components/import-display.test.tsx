@@ -38,6 +38,7 @@ const REASONS: ReadonlyArray<ImportRowReason> = [
   'listed-elsewhere',
   'split',
   'transferred-income',
+  'value-mismatch',
   'not-listed',
   'not-found',
   'market-data-unavailable',

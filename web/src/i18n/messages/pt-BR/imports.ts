@@ -150,6 +150,8 @@ export default {
         'Desdobramento: as unidades creditadas entram como bonificação sem custo. Confira a quantidade antes de incluir.',
       'transferred-income':
         'Provento marcado pela B3 como transferido: confira se ele não está também em outra linha.',
+      'value-mismatch':
+        'O valor total difere de quantidade × preço. Confira a linha no arquivo antes de incluir: o EX3 usa o preço.',
       'not-listed': 'O provedor de cotações não lista este ativo na B3.',
       'not-found': 'Nenhum ativo do EX3 tem este código.',
       'market-data-unavailable':
