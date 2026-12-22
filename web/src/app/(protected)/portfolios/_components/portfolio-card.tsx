@@ -1,0 +1,160 @@
+import type { FC } from 'react';
+
+import { EyeOff, Layers, Settings2, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
+
+import type { Portfolio } from '@/app/api/v1/portfolios';
+import { APP_ROUTES, STATUS_TONES } from '@/common/constants';
+import {
+  PortfolioColorDot,
+  portfolioSwatchOf
+} from '@/components/portfolio-color-dot';
+import { Button, IconButton } from '@/components/ui';
+import { selectActivePortfolio } from '@/hooks/use-portfolio';
+import { cn } from '@/lib/utils';
+import { OptimisticLink } from '@/providers/navigation-provider';
+
+import { PortfolioSnapshot } from './portfolio-snapshot';
+
+type PortfolioCardProps = {
+  portfolio: Portfolio;
+  isActive: boolean;
+  isSole: boolean;
+  soleNoteId: string;
+  onActivate: VoidFunction;
+  onConfigure: VoidFunction;
+  onDelete: VoidFunction;
+};
+
+const CHIP_CLASS = cn(
+  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium',
+  STATUS_TONES.inactive
+);
+
+export const PortfolioCard: FC<PortfolioCardProps> = ({
+  portfolio,
+  isActive,
+  isSole,
+  soleNoteId,
+  onActivate,
+  onConfigure,
+  onDelete
+}) => {
+  const t = useTranslations('portfolios');
+  const tActions = useTranslations('common.actions');
+
+  return (
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface text-surface-foreground shadow-surface">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'h-1 shrink-0',
+          portfolioSwatchOf(portfolio.color) ?? 'bg-border'
+        )}
+      />
+
+      <div className="flex flex-1 flex-col gap-4 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold wrap-anywhere">
+              <PortfolioColorDot color={portfolio.color} />
+
+              <OptimisticLink
+                href={APP_ROUTES.Protected.Overview}
+                onClick={() => {
+                  if (!isActive && !selectActivePortfolio(portfolio.id))
+                    toast.error(t('storageBlocked'));
+                }}
+                className="rounded-sm underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+              >
+                {portfolio.name}
+              </OptimisticLink>
+
+              {isActive && (
+                <span
+                  className={cn(
+                    'rounded-full border px-2 py-0.5 text-xs font-medium',
+                    STATUS_TONES.success
+                  )}
+                >
+                  {t('active')}
+                </span>
+              )}
+            </h3>
+
+            {portfolio.description !== null && (
+              <p className="line-clamp-2 text-sm text-pretty text-muted-foreground wrap-anywhere">
+                {portfolio.description}
+              </p>
+            )}
+          </div>
+
+          <div className="-mt-1 -mr-1 flex shrink-0 items-center gap-1">
+            <IconButton
+              icon={Settings2}
+              label={tActions('settings')}
+              aria-label={t('configureNamed', { name: portfolio.name })}
+              onClick={onConfigure}
+            />
+
+            <IconButton
+              icon={Trash2}
+              variant="ghost-destructive"
+              label={tActions('delete')}
+              aria-disabled={isSole}
+              aria-describedby={isSole ? soleNoteId : undefined}
+              aria-label={t('deleteNamed', { name: portfolio.name })}
+              onClick={() => {
+                if (!isSole) onDelete();
+              }}
+            />
+          </div>
+        </div>
+
+        <PortfolioSnapshot portfolio={portfolio} />
+
+        <ul
+          aria-label={t('settingsSummary', { name: portfolio.name })}
+          className="flex flex-wrap gap-1.5"
+        >
+          <li className={CHIP_CLASS}>
+            {t('baseCurrency', { currency: portfolio.baseCurrency })}
+          </li>
+
+          {portfolio.hideClosedPositions && (
+            <li className={CHIP_CLASS}>
+              <EyeOff aria-hidden="true" className="size-3" />
+
+              {t('closedHidden')}
+            </li>
+          )}
+
+          {!portfolio.includeInConsolidated && (
+            <li className={CHIP_CLASS}>
+              <Layers aria-hidden="true" className="size-3" />
+
+              {t('outsideConsolidation')}
+            </li>
+          )}
+        </ul>
+
+        <div className="mt-auto border-t pt-3">
+          {isActive ? (
+            <p className="text-sm text-muted-foreground">{t('activeHint')}</p>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full sm:w-auto"
+              aria-label={t('useNamed', { name: portfolio.name })}
+              onClick={onActivate}
+            >
+              {t('use')}
+            </Button>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+};

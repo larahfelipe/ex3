@@ -1,12 +1,22 @@
 import { useId, useMemo, useState, type FC } from 'react';
-import { useForm } from 'react-hook-form';
+import {
+  useController,
+  useForm,
+  useWatch,
+  type Control
+} from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
 
-import type { Portfolio } from '@/app/api/v1/portfolios';
-import { DEFAULT_CURRENCY, OFFERED_CURRENCIES } from '@/common/constants';
-import { ChoiceField, FormField } from '@/components/form-field';
+import type { Portfolio, PortfolioColor } from '@/app/api/v1/portfolios';
+import {
+  DEFAULT_CURRENCY,
+  OFFERED_CURRENCIES,
+  PORTFOLIO_COLORS,
+  PORTFOLIO_DESCRIPTION_MAX_LENGTH
+} from '@/common/constants';
+import { ChoiceField, FormField, FormSection } from '@/components/form-field';
 import { SubmitButton } from '@/components/submit-button';
 import {
   Button,
@@ -19,7 +29,9 @@ import {
   DialogTitle,
   Input,
   SegmentedControl,
-  SegmentedControlItem
+  SegmentedControlItem,
+  Switch,
+  TEXTAREA_CLASS
 } from '@/components/ui';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import type { Translator } from '@/i18n/translator';
@@ -31,6 +43,12 @@ import {
 } from '@/lib/portfolio-schema';
 import { presentSubmitError } from '@/lib/submit-error';
 import * as z from '@/lib/zod';
+import type { Maybe } from '@/types';
+
+import {
+  NO_PORTFOLIO_COLOR,
+  PortfolioColorPicker
+} from './portfolio-color-picker';
 
 export type PortfolioFormTarget =
   { kind: 'create' } | { kind: 'edit'; portfolio: Portfolio };
@@ -42,6 +60,7 @@ export type PortfolioDraft = z.output<
 type PortfolioFormDialogProps = {
   target: PortfolioFormTarget;
   takenNames: ReadonlyArray<string>;
+  suggestedColor?: Maybe<PortfolioColor>;
   onCancel: VoidFunction;
   onSubmit: (draft: PortfolioDraft) => Promise<unknown>;
 };
@@ -52,25 +71,113 @@ type PortfolioFormField = keyof PortfolioFormInput;
 
 const CURRENCY_CODE_PATTERN = /^[A-Z]{3}$/;
 
-const portfolioFormSchemaFor = (t: Translator<'validation'>) =>
+export const portfolioFormSchemaFor = (t: Translator<'validation'>) =>
   z.object({
     name: portfolioNameSchemaFor(t),
+    description: z
+      .string()
+      .transform((description) => description.trim())
+      .pipe(
+        z
+          .string()
+          .max(
+            PORTFOLIO_DESCRIPTION_MAX_LENGTH,
+            t('text.tooLong', { max: PORTFOLIO_DESCRIPTION_MAX_LENGTH })
+          )
+      )
+      .transform((description) => (description === '' ? null : description)),
+    color: z
+      .string()
+      .transform(
+        (value) => PORTFOLIO_COLORS.find((color) => color === value) ?? null
+      ),
     baseCurrency: z
       .string()
-      .regex(CURRENCY_CODE_PATTERN, t('currency.required'))
+      .regex(CURRENCY_CODE_PATTERN, t('currency.required')),
+    hideClosedPositions: z.boolean(),
+    includeInConsolidated: z.boolean()
   });
 
 const PORTFOLIO_FORM_FIELDS = [
   'name',
-  'baseCurrency'
+  'description',
+  'color',
+  'baseCurrency',
+  'hideClosedPositions',
+  'includeInConsolidated'
 ] as const satisfies ReadonlyArray<PortfolioFormField>;
+
+type PreferenceSwitchProps = Record<
+  'name',
+  'hideClosedPositions' | 'includeInConsolidated'
+> &
+  Record<'label' | 'hint', string> &
+  Record<'control', Control<PortfolioFormInput, unknown, PortfolioDraft>>;
+
+const PreferenceSwitch: FC<PreferenceSwitchProps> = ({
+  name,
+  label,
+  hint,
+  control
+}) => {
+  const id = useId();
+  const hintId = useId();
+  const { field } = useController({ name, control });
+
+  return (
+    <label
+      htmlFor={id}
+      className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50"
+    >
+      <span className="min-w-0 space-y-1">
+        <span className="block text-sm leading-snug font-medium">{label}</span>
+
+        <span id={hintId} className="block text-sm text-muted-foreground">
+          {hint}
+        </span>
+      </span>
+
+      <Switch
+        id={id}
+        name={field.name}
+        checked={field.value}
+        aria-describedby={hintId}
+        onCheckedChange={field.onChange}
+        onBlur={field.onBlur}
+      />
+    </label>
+  );
+};
 
 const isPortfolioFormField = (path: string): path is PortfolioFormField =>
   PORTFOLIO_FORM_FIELDS.some((field) => field === path);
 
+export const portfolioFormDefaultsOf = (
+  target: PortfolioFormTarget,
+  suggestedColor: Maybe<PortfolioColor>
+): PortfolioFormInput =>
+  target.kind === 'edit'
+    ? {
+        name: target.portfolio.name,
+        description: target.portfolio.description ?? '',
+        color: target.portfolio.color ?? NO_PORTFOLIO_COLOR,
+        baseCurrency: target.portfolio.baseCurrency,
+        hideClosedPositions: target.portfolio.hideClosedPositions,
+        includeInConsolidated: target.portfolio.includeInConsolidated
+      }
+    : {
+        name: '',
+        description: '',
+        color: suggestedColor ?? NO_PORTFOLIO_COLOR,
+        baseCurrency: DEFAULT_CURRENCY,
+        hideClosedPositions: false,
+        includeInConsolidated: true
+      };
+
 export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
   target,
   takenNames,
+  suggestedColor = null,
   onCancel,
   onSubmit
 }) => {
@@ -103,18 +210,14 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
 
   const isEditing = target.kind === 'edit';
 
-  const defaultValues: PortfolioFormInput = isEditing
-    ? {
-        name: target.portfolio.name,
-        baseCurrency: target.portfolio.baseCurrency
-      }
-    : { name: '', baseCurrency: DEFAULT_CURRENCY };
+  const defaultValues = portfolioFormDefaultsOf(target, suggestedColor);
 
   const currencyOptions = [
     ...new Set([...OFFERED_CURRENCIES, defaultValues.baseCurrency])
   ];
 
   const {
+    control: formControl,
     register,
     handleSubmit,
     setError,
@@ -124,6 +227,10 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
     mode: 'onChange',
     resolver,
     defaultValues
+  });
+  const [description, color] = useWatch({
+    control: formControl,
+    name: ['description', 'color']
   });
 
   useRevalidateOnLocaleChange(errors, trigger);
@@ -165,36 +272,92 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
 
         <DialogBody>
           <form id={formId} noValidate onSubmit={handleSubmit(submitDraft)}>
-            <div className="grid gap-4">
-              <FormField label={t('name')} error={errors.name?.message}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="text"
-                    autoComplete="off"
-                    maxLength={PORTFOLIO_NAME_MAX_LENGTH}
-                    {...register('name')}
-                  />
-                )}
-              </FormField>
+            <div className="grid gap-6">
+              <FormSection title={t('sections.identity')}>
+                <FormField label={t('name')} error={errors.name?.message}>
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="text"
+                      autoComplete="off"
+                      maxLength={PORTFOLIO_NAME_MAX_LENGTH}
+                      {...register('name')}
+                    />
+                  )}
+                </FormField>
 
-              <ChoiceField
-                legend={t('baseCurrency')}
-                hint={t('baseCurrencyLockedHint')}
-                error={errors.baseCurrency?.message}
-              >
-                <SegmentedControl className="grid min-h-(--field-height) grid-cols-3 sm:flex sm:w-fit">
-                  {currencyOptions.map((currency) => (
-                    <SegmentedControlItem
-                      key={currency}
-                      value={currency}
-                      {...register('baseCurrency')}
+                <FormField
+                  label={t('descriptionLabel')}
+                  isOptional
+                  hint={t('descriptionHint', {
+                    max: PORTFOLIO_DESCRIPTION_MAX_LENGTH
+                  })}
+                  error={errors.description?.message}
+                  action={
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-muted-foreground tabular-nums"
                     >
-                      {currency}
-                    </SegmentedControlItem>
-                  ))}
-                </SegmentedControl>
-              </ChoiceField>
+                      {t('descriptionCount', {
+                        count: description.trim().length,
+                        max: PORTFOLIO_DESCRIPTION_MAX_LENGTH
+                      })}
+                    </span>
+                  }
+                >
+                  {(control) => (
+                    <textarea
+                      {...control}
+                      rows={2}
+                      maxLength={PORTFOLIO_DESCRIPTION_MAX_LENGTH}
+                      placeholder={t('descriptionPlaceholder')}
+                      className={TEXTAREA_CLASS}
+                      {...register('description')}
+                    />
+                  )}
+                </FormField>
+
+                <PortfolioColorPicker
+                  selected={color}
+                  registration={register('color')}
+                />
+              </FormSection>
+
+              <FormSection title={t('sections.valuation')}>
+                <ChoiceField
+                  legend={t('baseCurrency')}
+                  hint={t('baseCurrencyLockedHint')}
+                  error={errors.baseCurrency?.message}
+                >
+                  <SegmentedControl className="grid min-h-(--field-height) grid-cols-3 sm:flex sm:w-fit">
+                    {currencyOptions.map((currency) => (
+                      <SegmentedControlItem
+                        key={currency}
+                        value={currency}
+                        {...register('baseCurrency')}
+                      >
+                        {currency}
+                      </SegmentedControlItem>
+                    ))}
+                  </SegmentedControl>
+                </ChoiceField>
+              </FormSection>
+
+              <FormSection title={t('sections.preferences')}>
+                <PreferenceSwitch
+                  name="hideClosedPositions"
+                  label={t('hideClosedPositions')}
+                  hint={t('hideClosedPositionsHint')}
+                  control={formControl}
+                />
+
+                <PreferenceSwitch
+                  name="includeInConsolidated"
+                  label={t('includeInConsolidated')}
+                  hint={t('includeInConsolidatedHint')}
+                  control={formControl}
+                />
+              </FormSection>
 
               {errors.root?.server?.message !== undefined && (
                 <p role="alert" className="text-sm text-negative">

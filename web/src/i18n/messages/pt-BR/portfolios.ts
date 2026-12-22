@@ -15,8 +15,12 @@ export default {
   baseCurrency: 'Moeda-base {currency}',
   use: 'Usar',
   useNamed: 'Usar {name}',
-  editNamed: 'Editar {name}',
+  configureNamed: 'Configurar {name}',
   deleteNamed: 'Excluir {name}',
+  activeHint: 'Em uso na visão geral e nos ativos',
+  settingsSummary: 'Configurações de {name}',
+  closedHidden: 'Encerradas ocultas',
+  outsideConsolidation: 'Fora da consolidação',
   soleNote:
     'Uma conta mantém pelo menos uma carteira, por isso a única não pode ser excluída.',
   pages: 'Páginas de carteiras',
@@ -33,15 +37,53 @@ export default {
     failed: 'Não foi possível excluir a carteira'
   },
   form: {
-    editTitle: 'Editar {name}',
+    editTitle: 'Configurações de {name}',
     newTitle: 'Nova carteira',
     description:
-      'As posições e transações de uma carteira são avaliadas na moeda-base dela.',
+      'Defina como a carteira se apresenta, em que moeda é avaliada e como aparece nas listas e nos totais.',
+    sections: {
+      identity: 'Identidade',
+      valuation: 'Avaliação',
+      preferences: 'Preferências'
+    },
     name: 'Nome',
+    descriptionLabel: 'Descrição',
+    descriptionPlaceholder: 'Ex.: aposentadoria, reserva, estudos dos filhos',
+    descriptionHint:
+      'Aparece no cartão da carteira e no seletor da visão geral. Até {max, number} caracteres.',
+    descriptionCount: '{count, number}/{max, number}',
+    color: 'Cor',
+    colorHint:
+      'Selecionada: {color}. Marca a carteira na lista e na visão consolidada.',
     baseCurrency: 'Moeda-base',
     baseCurrencyLockedHint:
-      'A moeda-base só pode mudar enquanto a carteira não tiver transações.',
+      'As posições e transações são avaliadas nesta moeda. Ela só pode mudar enquanto a carteira não tiver transações.',
+    hideClosedPositions: 'Ocultar posições encerradas',
+    hideClosedPositionsHint:
+      'Ativos vendidos por completo saem da lista de ativos e da visão geral. Eles continuam no histórico e nos cálculos, e você pode exibi-los quando quiser.',
+    includeInConsolidated: 'Incluir na visão consolidada',
+    includeInConsolidatedHint:
+      'Desligado, a carteira fica fora da visão consolidada e do patrimônio líquido. Os dados dela não mudam.',
     create: 'Criar carteira'
+  },
+  colors: {
+    none: 'Sem cor',
+    orange: 'Laranja',
+    sky: 'Azul-céu',
+    emerald: 'Esmeralda',
+    violet: 'Violeta',
+    amber: 'Âmbar',
+    rose: 'Rosa',
+    teal: 'Verde-azulado',
+    indigo: 'Índigo',
+    lime: 'Verde-limão',
+    fuchsia: 'Fúcsia'
+  },
+  snapshot: {
+    profitLoss: 'Resultado',
+    dayChange: 'Hoje',
+    openPositions: 'Posições',
+    openPositionsCount: '{count, number}'
   },
   totalValue: {
     label: 'Valor total',

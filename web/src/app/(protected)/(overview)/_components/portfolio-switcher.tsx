@@ -31,9 +31,10 @@ export const PortfolioSwitcher: FC<PortfolioSwitcherProps> = ({
   const { portfolios, pagination } = data;
   const isActiveListed = portfolios.some(({ id }) => id === portfolio.id);
   const options = [...(isActiveListed ? [] : [portfolio]), ...portfolios].map(
-    ({ id, name, baseCurrency }) => ({
+    ({ id, name, baseCurrency, description }) => ({
       value: id,
-      label: t('portfolioOption', { name, currency: baseCurrency })
+      label: t('portfolioOption', { name, currency: baseCurrency }),
+      description: description ?? undefined
     })
   );
 

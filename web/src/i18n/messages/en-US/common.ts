@@ -13,7 +13,8 @@ export default {
     refresh: 'Refresh',
     retry: 'Try again',
     save: 'Save',
-    saveChanges: 'Save changes'
+    saveChanges: 'Save changes',
+    settings: 'Settings'
   },
   states: {
     loading: 'Loading',

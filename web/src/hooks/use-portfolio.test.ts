@@ -16,6 +16,7 @@ import type {
 } from '@/app/api/v1/portfolios';
 import { ApiProxyError } from '@/lib/axios';
 import { queryKeys } from '@/lib/react-query';
+import { DEFAULT_PORTFOLIO_SETTINGS } from '@/test/fixtures/portfolios';
 
 import {
   listedPortfolioOf,
@@ -27,6 +28,7 @@ const portfolioNamed = (id: string, name: string): Portfolio => ({
   id,
   name,
   baseCurrency: 'BRL',
+  ...DEFAULT_PORTFOLIO_SETTINGS,
   createdAt: '2026-01-02T12:00:00.000Z',
   updatedAt: '2026-01-02T12:00:00.000Z'
 });

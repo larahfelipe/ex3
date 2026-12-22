@@ -13,6 +13,7 @@ import { calendarDayOf, currentInstant } from '@/lib/dates';
 import { FIRST_PAGE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/react-query';
 import { expenseOf } from '@/test/fixtures/finance-notifications';
+import { DEFAULT_PORTFOLIO_SETTINGS } from '@/test/fixtures/portfolios';
 import { renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import { withRouter } from '@/test/router';
@@ -31,6 +32,7 @@ const PORTFOLIO: Portfolio = {
   id: 'portfolio-1',
   name: 'Carteira principal',
   baseCurrency: 'BRL',
+  ...DEFAULT_PORTFOLIO_SETTINGS,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z'
 };

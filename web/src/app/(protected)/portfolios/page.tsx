@@ -4,19 +4,19 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
-import { Layers, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
+import { Layers, Plus, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
-import { APP_ROUTES, STATUS_TONES } from '@/common/constants';
+import { APP_ROUTES, PORTFOLIO_COLORS } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { InfoNote } from '@/components/info-note';
 import { PageHeader } from '@/components/page-header';
 import { PageNavigation } from '@/components/page-navigation';
 import { QuerySection } from '@/components/query-section';
-import { Button, DialogPresence, IconButton } from '@/components/ui';
+import { Button, DialogPresence } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
 import {
   selectActivePortfolio,
@@ -27,19 +27,17 @@ import {
   useUpdatePortfolio
 } from '@/hooks/use-portfolio';
 import { FIRST_PAGE } from '@/lib/pagination';
-import { cn } from '@/lib/utils';
-import { OptimisticLink } from '@/providers/navigation-provider';
 import type { Maybe } from '@/types';
 
+import { PortfolioCard } from './_components/portfolio-card';
 import { PortfolioFormDialog } from './_components/portfolio-form-dialog';
-import { PortfolioTotalValue } from './_components/portfolio-total-value';
 
 type PortfolioDialog =
   | { kind: 'create' }
   | { kind: 'edit'; portfolio: Portfolio }
   | { kind: 'delete'; portfolio: Portfolio };
 
-const PORTFOLIOS_PAGE_SIZE = 10;
+const PORTFOLIOS_PAGE_SIZE = 12;
 const PORTFOLIOS_PAGE_PARAM = 'page';
 
 export default function Portfolios() {
@@ -47,7 +45,6 @@ export default function Portfolios() {
   const [dialog, setDialog] = useState<Maybe<PortfolioDialog>>(null);
   const t = useTranslations('portfolios');
   const tNavigation = useTranslations('navigation.pages');
-  const tActions = useTranslations('common.actions');
 
   const newPortfolioButtonRef = useRef<HTMLButtonElement>(null);
   const deletedIdRef = useRef<Maybe<string>>(null);
@@ -83,6 +80,12 @@ export default function Portfolios() {
     (listedPortfolios ?? [])
       .filter(({ id }) => id !== portfolioId)
       .map(({ name }) => name);
+
+  const listedColors = new Set(
+    (listedPortfolios ?? []).map(({ color }) => color)
+  );
+  const suggestedColor =
+    PORTFOLIO_COLORS.find((color) => !listedColors.has(color)) ?? null;
 
   const closeDialog = () => setDialog(null);
 
@@ -157,118 +160,27 @@ export default function Portfolios() {
             />
           ) : (
             <div className="space-y-4">
-              <div className="overflow-hidden rounded-xl border">
-                <ul
-                  aria-busy={portfoliosQuery.isPlaceholderData}
-                  className="divide-y sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto]"
-                >
-                  {portfolios.map((portfolio) => {
-                    const isActive = portfolio.id === activePortfolio?.id;
+              <ul
+                aria-busy={portfoliosQuery.isPlaceholderData}
+                className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+              >
+                {portfolios.map((portfolio) => (
+                  <PortfolioCard
+                    key={portfolio.id}
+                    portfolio={portfolio}
+                    isActive={portfolio.id === activePortfolio?.id}
+                    isSole={total === 1}
+                    soleNoteId={solePortfolioNoteId}
+                    onActivate={() => activatePortfolio(portfolio)}
+                    onConfigure={() => setDialog({ kind: 'edit', portfolio })}
+                    onDelete={() => setDialog({ kind: 'delete', portfolio })}
+                  />
+                ))}
+              </ul>
 
-                    return (
-                      <li
-                        key={portfolio.id}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 px-3 py-3 sm:col-span-3 sm:grid-cols-subgrid sm:items-center sm:gap-3"
-                      >
-                        <div className="min-w-0 space-y-0.5 sm:col-start-1">
-                          <p className="flex flex-wrap items-center gap-2 font-medium wrap-anywhere">
-                            <OptimisticLink
-                              href={APP_ROUTES.Protected.Overview}
-                              onClick={() => {
-                                if (
-                                  !isActive &&
-                                  !selectActivePortfolio(portfolio.id)
-                                )
-                                  toast.error(t('storageBlocked'));
-                              }}
-                              className="rounded-sm underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                            >
-                              {portfolio.name}
-                            </OptimisticLink>
-
-                            {isActive && (
-                              <span
-                                className={cn(
-                                  'rounded-full border px-2 py-0.5 text-xs font-medium',
-                                  STATUS_TONES.success
-                                )}
-                              >
-                                {t('active')}
-                              </span>
-                            )}
-                          </p>
-
-                          <p className="text-sm text-muted-foreground">
-                            {t('baseCurrency', {
-                              currency: portfolio.baseCurrency
-                            })}
-                          </p>
-                        </div>
-
-                        <PortfolioTotalValue
-                          portfolio={portfolio}
-                          className="col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-1"
-                        />
-
-                        <div className="contents sm:col-start-3 sm:row-start-1 sm:flex sm:items-center sm:justify-end sm:gap-1">
-                          {!isActive && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              className="col-span-2 w-full sm:mr-1 sm:w-auto"
-                              aria-label={t('useNamed', {
-                                name: portfolio.name
-                              })}
-                              onClick={() => activatePortfolio(portfolio)}
-                            >
-                              {t('use')}
-                            </Button>
-                          )}
-
-                          <div className="col-start-2 row-start-1 flex shrink-0 items-center justify-end gap-1 sm:contents">
-                            <IconButton
-                              icon={Pencil}
-                              label={tActions('edit')}
-                              aria-label={t('editNamed', {
-                                name: portfolio.name
-                              })}
-                              onClick={() =>
-                                setDialog({ kind: 'edit', portfolio })
-                              }
-                            />
-
-                            <IconButton
-                              icon={Trash2}
-                              variant="ghost-destructive"
-                              label={tActions('delete')}
-                              aria-disabled={total === 1}
-                              aria-describedby={
-                                total === 1 ? solePortfolioNoteId : undefined
-                              }
-                              aria-label={t('deleteNamed', {
-                                name: portfolio.name
-                              })}
-                              onClick={() => {
-                                if (total > 1)
-                                  setDialog({ kind: 'delete', portfolio });
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-
-                {total === 1 && (
-                  <InfoNote
-                    id={solePortfolioNoteId}
-                    className="border-t bg-muted/50 px-3 py-2.5"
-                  >
-                    {t('soleNote')}
-                  </InfoNote>
-                )}
-              </div>
+              {total === 1 && (
+                <InfoNote id={solePortfolioNoteId}>{t('soleNote')}</InfoNote>
+              )}
 
               {totalPages > FIRST_PAGE && (
                 <PageNavigation
@@ -289,6 +201,7 @@ export default function Portfolios() {
             key="create"
             target={dialog}
             takenNames={namesOtherThan(null)}
+            suggestedColor={suggestedColor}
             onCancel={closeDialog}
             onSubmit={async (draft) => {
               await createPortfolio(draft);

@@ -18,8 +18,12 @@ export default {
   baseCurrency: 'Base currency {currency}',
   use: 'Use',
   useNamed: 'Use {name}',
-  editNamed: 'Edit {name}',
+  configureNamed: 'Configure {name}',
   deleteNamed: 'Delete {name}',
+  activeHint: 'In use on the overview and the assets',
+  settingsSummary: 'Settings of {name}',
+  closedHidden: 'Closed hidden',
+  outsideConsolidation: 'Outside consolidation',
   soleNote:
     "An account keeps at least one portfolio, so the only one can't be deleted.",
   pages: 'Portfolio pages',
@@ -36,15 +40,53 @@ export default {
     failed: "Couldn't delete the portfolio"
   },
   form: {
-    editTitle: 'Edit {name}',
+    editTitle: '{name} settings',
     newTitle: 'New portfolio',
     description:
-      "A portfolio's positions and transactions are valued in its base currency.",
+      'Set how the portfolio presents itself, which currency values it and how it shows in lists and totals.',
+    sections: {
+      identity: 'Identity',
+      valuation: 'Valuation',
+      preferences: 'Preferences'
+    },
     name: 'Name',
+    descriptionLabel: 'Description',
+    descriptionPlaceholder: "E.g. retirement, emergency fund, kids' education",
+    descriptionHint:
+      "Shows on the portfolio's card and in the overview's switcher. Up to {max, number} characters.",
+    descriptionCount: '{count, number}/{max, number}',
+    color: 'Color',
+    colorHint:
+      'Selected: {color}. Marks the portfolio in the list and the consolidated view.',
     baseCurrency: 'Base currency',
     baseCurrencyLockedHint:
-      'The base currency can change only while the portfolio has no transactions.',
+      'Positions and transactions are valued in this currency. It can change only while the portfolio has no transactions.',
+    hideClosedPositions: 'Hide closed positions',
+    hideClosedPositionsHint:
+      'Assets sold in full leave the assets list and the overview. They stay in the history and the calculations, and you can show them at any time.',
+    includeInConsolidated: 'Include in the consolidated view',
+    includeInConsolidatedHint:
+      'When off, the portfolio stays out of the consolidated view and the net worth. Its data does not change.',
     create: 'Create portfolio'
+  },
+  colors: {
+    none: 'No color',
+    orange: 'Orange',
+    sky: 'Sky',
+    emerald: 'Emerald',
+    violet: 'Violet',
+    amber: 'Amber',
+    rose: 'Rose',
+    teal: 'Teal',
+    indigo: 'Indigo',
+    lime: 'Lime',
+    fuchsia: 'Fuchsia'
+  },
+  snapshot: {
+    profitLoss: 'Return',
+    dayChange: 'Today',
+    openPositions: 'Positions',
+    openPositionsCount: '{count, number}'
   },
   totalValue: {
     label: 'Total value',

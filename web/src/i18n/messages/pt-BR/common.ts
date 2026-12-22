@@ -11,7 +11,8 @@ export default {
     refresh: 'Atualizar',
     retry: 'Tentar novamente',
     save: 'Salvar',
-    saveChanges: 'Salvar alterações'
+    saveChanges: 'Salvar alterações',
+    settings: 'Configurações'
   },
   states: {
     loading: 'Carregando',

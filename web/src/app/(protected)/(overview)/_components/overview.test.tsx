@@ -11,6 +11,7 @@ import type {
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { DECIMAL_COLUMN, unitsOf } from '@/lib/decimal';
 import { queryKeys } from '@/lib/react-query';
+import { DEFAULT_PORTFOLIO_SETTINGS } from '@/test/fixtures/portfolios';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import type { DecimalString } from '@/types';
@@ -26,6 +27,7 @@ const PORTFOLIO: Portfolio = {
   id: '6f1c2a4e-3b5d-4c7e-8f90-1a2b3c4d5e6f',
   name: 'Aposentadoria',
   baseCurrency: 'BRL',
+  ...DEFAULT_PORTFOLIO_SETTINGS,
   createdAt: '2026-01-02T12:00:00.000Z',
   updatedAt: '2026-01-02T12:00:00.000Z'
 };

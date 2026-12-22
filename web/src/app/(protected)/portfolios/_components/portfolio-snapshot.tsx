@@ -4,7 +4,7 @@ import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
-import { Metric, Money } from '@/components/financial';
+import { Metric, Money, ProfitLoss, Trend } from '@/components/financial';
 import {
   Button,
   Popover,
@@ -19,23 +19,24 @@ import { usePortfolioOverview } from '@/hooks/use-portfolio';
 import { isMarketDataDegraded } from '@/lib/market-data';
 import { cn } from '@/lib/utils';
 
-type PortfolioTotalValueProps = Record<'portfolio', Portfolio> &
+type PortfolioSnapshotProps = Record<'portfolio', Portfolio> &
   Partial<Record<'className', string>>;
 
 const STATUS_CLASS = 'text-sm font-normal text-muted-foreground';
 
-export const PortfolioTotalValue: FC<PortfolioTotalValueProps> = ({
+export const PortfolioSnapshot: FC<PortfolioSnapshotProps> = ({
   portfolio,
   className
 }) => {
   const { data: overview, isError, refetch } = usePortfolioOverview(portfolio);
   const t = useTranslations('portfolios.totalValue');
+  const tSnapshot = useTranslations('portfolios.snapshot');
   const tCommon = useTranslations('common');
 
   const renderValue = () => {
     if (overview === undefined && isError)
       return (
-        <span className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <span className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-normal text-negative">
             {t('loadFailed')}
           </span>
@@ -54,7 +55,7 @@ export const PortfolioTotalValue: FC<PortfolioTotalValueProps> = ({
     if (overview === undefined)
       return (
         <>
-          <Skeleton aria-hidden="true" className="h-6 w-28" />
+          <Skeleton aria-hidden="true" className="h-7 w-36" />
 
           <span className="sr-only">{tCommon('states.loading')}</span>
         </>
@@ -99,20 +100,39 @@ export const PortfolioTotalValue: FC<PortfolioTotalValueProps> = ({
     );
   };
 
+  const hasDetails = overview !== undefined && overview.heldPositionCount > 0;
+
   return (
-    <dl
-      className={cn(
-        'shrink-0 text-right max-sm:w-full max-sm:text-left',
-        className
-      )}
-    >
+    <dl className={cn('grid grid-cols-3 gap-x-3 gap-y-4', className)}>
       <Metric
         label={t('label')}
-        className="space-y-0.5"
-        valueClassName="flex min-h-6 items-center justify-end tabular-nums max-sm:justify-start"
+        className="col-span-3 space-y-0.5"
+        valueClassName="flex min-h-7 items-center text-xl font-semibold tracking-tight tabular-nums"
       >
         {renderValue()}
       </Metric>
+
+      {hasDetails && (
+        <>
+          <Metric label={tSnapshot('profitLoss')} valueClassName="text-sm">
+            <ProfitLoss
+              value={overview.profitLoss}
+              percent={overview.profitLossPercent}
+              currency={overview.baseCurrency}
+            />
+          </Metric>
+
+          <Metric label={tSnapshot('dayChange')} valueClassName="text-sm">
+            <Trend value={overview.dayChangePercent} />
+          </Metric>
+
+          <Metric label={tSnapshot('openPositions')} valueClassName="text-sm">
+            {tSnapshot('openPositionsCount', {
+              count: overview.heldPositionCount
+            })}
+          </Metric>
+        </>
+      )}
     </dl>
   );
 };

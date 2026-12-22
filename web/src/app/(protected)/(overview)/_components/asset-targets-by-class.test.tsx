@@ -8,6 +8,7 @@ import type {
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { formatOf } from '@/i18n/format';
 import { queryKeys } from '@/lib/react-query';
+import { DEFAULT_PORTFOLIO_SETTINGS } from '@/test/fixtures/portfolios';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 
@@ -29,6 +30,7 @@ const PORTFOLIO: Portfolio = {
   id: '0b6f3c8e-1d2a-4f5b-9c7e-2a3b4c5d6e7f',
   name: 'Longo prazo',
   baseCurrency: 'BRL',
+  ...DEFAULT_PORTFOLIO_SETTINGS,
   createdAt: '2026-01-02T12:00:00.000Z',
   updatedAt: '2026-01-02T12:00:00.000Z'
 };

@@ -16,6 +16,7 @@ import type {
   RecurringExpenseStatus
 } from '@/app/api/v1/finances';
 import type { InstrumentType } from '@/app/api/v1/portfolio';
+import type { PortfolioColor } from '@/app/api/v1/portfolios';
 import type { TransactionType } from '@/app/api/v1/transactions';
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -140,6 +141,34 @@ export const INSTRUMENT_TYPES: Array<InstrumentType> = [
   'CASH',
   'OTHER'
 ];
+
+export const PORTFOLIO_COLOR_SWATCHES: Record<PortfolioColor, string> = {
+  orange: 'bg-chart-1',
+  sky: 'bg-chart-2',
+  emerald: 'bg-chart-3',
+  violet: 'bg-chart-4',
+  amber: 'bg-chart-5',
+  rose: 'bg-chart-6',
+  teal: 'bg-chart-7',
+  indigo: 'bg-chart-8',
+  lime: 'bg-chart-9',
+  fuchsia: 'bg-chart-10'
+};
+
+export const PORTFOLIO_COLORS: Array<PortfolioColor> = [
+  'orange',
+  'sky',
+  'emerald',
+  'violet',
+  'amber',
+  'rose',
+  'teal',
+  'indigo',
+  'lime',
+  'fuchsia'
+];
+
+export const PORTFOLIO_DESCRIPTION_MAX_LENGTH = 280;
 
 export const APP_ROUTES = {
   Public: {
