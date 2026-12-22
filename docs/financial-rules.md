@@ -325,27 +325,53 @@ nothing is said.
 ## Target allocation
 
 A portfolio can store both class targets (`AllocationTarget`, by
-`Instrument.type`) and per-asset targets (`AssetAllocationTarget`, by held
-instrument, up to 100 assets). In each plan, every `share` is in `[0.0001, 1]`
-with up to 4 places, adding up to exactly `1`. Any held class or asset left out
-of its plan counts as a target of `0`. Each target may also carry an optional
-`tolerance` band in `[0.0001, 1]` with up to 4 places.
+`Instrument.type`) and per-asset targets (`AssetAllocationTarget`, by
+instrument, up to 100 assets). Class targets are shares of the portfolio and
+form one plan. Asset targets are shares **of the asset's class** and form one
+plan per class: each class with asset targets is planned on its own, and a
+class without any has no per-asset plan. In each plan, every `share` is in
+`[0.0001, 1]` with up to 4 places, adding up to exactly `1`. Any held class,
+or held asset of a planned class, left out of its plan counts as a target of
+`0`. Each target may also carry an optional `tolerance` band in
+`[0.0001, 1]` with up to 4 places, in points of the same whole (the portfolio
+for a class, the class for an asset).
 
 ```text
-gap(item)           = target − allocation                      (exact; absent if allocation is absent)
-gapValue(item)      = ⌊target × totalValue − marketValue⌋₁₈
-isOutsideBand(item) = |gap(item)| > tolerance                  (present only when tolerance is set)
+gap(class)            = target − allocation                     (exact; absent if allocation is absent)
+gapValue(class)       = ⌊target × totalValue − marketValue⌋₁₈
+classAllocation(asset) = ⌊marketValue ÷ classValue⌋₁₈
+gap(asset)            = target − classAllocation
+gapValue(asset)       = ⌊target × classValue − marketValue⌋₁₈
+portfolioTarget(asset) = ⌊classTarget × target⌋₁₈               (only with class targets saved)
+isOutsideBand(item)   = |gap(item)| > tolerance                 (present only when tolerance is set)
 ```
 
-A positive gap is below target and a negative one above it, in fractions the
-web shows as percentage points. Both are absent while a position of the group
-has no value, or while `totalValue` is absent or zero.
+`classValue` is the market value of the asset's class. A positive gap is
+below target and a negative one above it, in fractions the web shows as
+percentage points. Both are absent while a position of the group has no value,
+or while the whole they are measured against is absent or zero.
+
+Example: Ações hold 60% of the portfolio and Fundos imobiliários 40%; within
+Ações, one asset should hold 50% and another 50%. The first asset's target of
+the portfolio is `0.6 × 0.5 = 30%`, and changing the class target to 50%
+moves it to 25% without editing the asset targets.
+
+An asset whose instrument changes `type` keeps its target, so its old and new
+classes may stop adding up to 1. `assetTargetClasses` reports each planned
+class's `targetSum` and `addsUpToWhole`, the web flags the classes that do not,
+and the split by asset answers `422` until the targets are saved again.
 
 **Splitting a contribution.** `GET /v1/portfolio/allocation/contribution` accepts
 `scope=type` (default, using class targets and returning `byType`) or
-`scope=asset` (using per-asset targets and returning `byAsset`). For an amount
-`C` in the base currency, an item (class or asset) with target `tᵢ` and value
-`vᵢ`, and `T = totalValue`:
+`scope=asset`, which splits in two levels: first across the classes by the
+class targets (`byType`), then the part of each planned class across its assets
+by their targets of the class (`byAsset`). A class without asset targets keeps
+its part whole, shown in `byType` only. `scope=asset` therefore needs class
+targets (`422` `TARGETS_REQUIRED` otherwise), asset targets (`422`), and every
+planned class adding up to 1 (`422`). For an amount `C` in the base currency,
+an item (class or asset) with target `tᵢ` and value `vᵢ`, and `T = totalValue`
+(for the assets of a class, `T` is the class's value and `C` the class's
+part):
 
 ```text
 shortfallᵢ       = max(0, tᵢ × (T + C) − vᵢ)
@@ -354,6 +380,9 @@ contributionᵢ    = ⌊exactᵢ⌋ at the currency's minor unit, plus one minor
                    for each item with the largest remainders, until Σ = C
 allocationAfterᵢ = ⌊(vᵢ + contributionᵢ) ÷ (T + C)⌋₁₈
 ```
+
+An asset also carries `classAllocationAfter`, its share of its class after the
+split, and `allocationAfter`, its share of the portfolio after it.
 
 The leftover minor units are the one exception to truncation: the parts must
 add up to the amount the user typed, so each is its truncation or one minor
@@ -762,8 +791,8 @@ the input those numbers would need, and no web screen displays a risk measure.
 ## What these definitions do not do
 
 * **No automated trade orders or sell suggestions.** Contribution splitting
-  computes target amounts by asset class (`scope=type`) or by held asset
-  (`scope=asset`) without placing orders or recommending sales; see
+  computes target amounts by asset class (`scope=type`) or by class and then
+  asset (`scope=asset`) without placing orders or recommending sales; see
   [Target allocation](#target-allocation).
 * **Recorded income is not converted.** `GET /v1/portfolio/income` (and
   `MONTHLY_INCOME` goals) keeps each currency apart; see

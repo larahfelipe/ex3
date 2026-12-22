@@ -47,7 +47,7 @@ Standalone market / macro series:
 | `Transaction` | A financial event of a portfolio over an instrument. The source of truth of every movement. | a `Portfolio` | `id` |
 | `Position` | How much of an instrument a portfolio holds and at what cost. A projection derived from the transactions, never edited directly. | a `Portfolio` | `(portfolioId, instrumentId)` |
 | `AllocationTarget` | The share of a portfolio's value one asset class should hold, with an optional `tolerance` band. A portfolio's class targets form one plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, type)` |
-| `AssetAllocationTarget` | The share of a portfolio's value one held instrument should hold, with an optional `tolerance` band. A portfolio's asset targets form one plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, instrumentId)` |
+| `AssetAllocationTarget` | The share of its class (`Instrument.type`) one instrument of a portfolio should hold, with an optional `tolerance` band. Each class with asset targets forms its own plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, instrumentId)` |
 | `PortfolioGoal` | A portfolio's wealth (`NET_VALUE`) or passive income (`MONTHLY_INCOME`) target, with currency, optional target date and optional expected annual return. See [Portfolio goals](#portfolio-goals). | a `Portfolio` | `id` |
 | `TransactionImport` | One file imported into a portfolio: its name, digest, formats, counts and the positions it opened, kept after an undo with `undoneAt`. See [`transaction-import.md`](transaction-import.md). | a `Portfolio` | `id` |
 | `MarketQuote` | The close of one trading day of an instrument, with currency and source. | — | `(instrumentId, timestamp, source)`, with `timestamp` at the start of the day in UTC |
@@ -505,24 +505,45 @@ band in `DECIMAL(38,18)`. The comparisons and contribution splits live in
   same range and 4-place scale (`allocation_targets_tolerance_check`), each
   class appears once, and the shares add up to exactly 1. An empty list removes
   the plan. A held class left out counts as a target of `0`.
-* **Per-asset targets** are replaced as a whole by
-  `PUT /v1/portfolio/allocation/asset-targets` (up to 100 assets, each `symbol`
-  must already exist as a position in the portfolio, `404` otherwise). `share`
-  and optional `tolerance` follow the same `(0, 1]` / 4-place checks
-  (`asset_allocation_targets_share_check`,
-  `asset_allocation_targets_tolerance_check`) and add up to exactly 1; an empty
-  list removes the plan. A held asset left out counts as a target of `0`.
+* **Per-asset targets** are shares **of the asset's class**, not of the whole
+  portfolio: an asset's class is its instrument's current `type`. They are
+  replaced as a whole by `PUT /v1/portfolio/allocation/asset-targets` (up to
+  100 assets, each `symbol` must already exist as a position in the portfolio,
+  `404` otherwise). `share` and optional `tolerance` follow the same `(0, 1]` /
+  4-place checks (`asset_allocation_targets_share_check`,
+  `asset_allocation_targets_tolerance_check`). The shares of each class that
+  has asset targets add up to exactly 1, or the request answers `400` with one
+  `targets.<TYPE>` detail per class that does not; a class with no asset
+  target has no per-asset plan. An empty list removes every plan. A held asset
+  left out of a planned class counts as a target of `0`. Migration
+  `20261222000000_asset_targets_within_class` rescaled the plans saved as
+  shares of the whole portfolio into shares of each class, keeping their
+  proportions (largest remainder at 0.0001; tolerance divided by the class's
+  former sum, capped at 1).
+* An asset that changes class (its instrument's `type` is edited) carries its
+  target along, so both classes may stop adding up to 1. The plan is kept as
+  saved and reported, not rewritten: `GET /v1/portfolio/allocation` flags each
+  class in `assetTargetClasses` (`{ type, targetSum, addsUpToWhole }`), and the
+  split by asset answers `422` until the user saves the targets again.
 * With targets saved, `GET /v1/portfolio/allocation` adds `targets` (by class)
-  and/or `assetTargets` (by asset). Each item carries `target`, `marketValue`
-  (`0` when not held), optional `tolerance` and, when `allocation` exists,
-  `allocation`, `gap` (`target − allocation`, exact), `gapValue`
-  (`⌊target × totalValue − marketValue⌋₁₈`) and, when `tolerance` is set,
-  `isOutsideBand` (`|gap| > tolerance`).
+  and/or `assetTargets` (by asset, for the planned classes) with
+  `assetTargetClasses`. Each item carries `target`, `marketValue` (`0` when not
+  held), optional `tolerance` and, when `allocation` exists, `allocation` (its
+  share of the portfolio), `gap`, `gapValue` and, when `tolerance` is set,
+  `isOutsideBand` (`|gap| > tolerance`). For a class, `gap` is
+  `target − allocation` and `gapValue` is
+  `⌊target × totalValue − marketValue⌋₁₈`. For an asset they are measured
+  within its class: `classAllocation` is its share of the class's value,
+  `gap` is `target − classAllocation`, `gapValue` is
+  `⌊target × classValue − marketValue⌋₁₈`, and, with class targets saved,
+  `portfolioTarget` is `⌊classTarget × target⌋₁₈`, the share of the portfolio
+  the two plans give it.
 * `GET /v1/portfolio/allocation/contribution` accepts `scope=type` (default) or
-  `scope=asset` and splits an amount in the base currency across classes or
-  assets below target to the currency's minor unit, returning `byType` or
-  `byAsset`; see [Target allocation](financial-rules.md#target-allocation). It
-  writes nothing and issues no trade orders.
+  `scope=asset` and splits an amount in the base currency to the currency's
+  minor unit: across classes below target (`byType`), or across classes and
+  then across the assets of each planned class (`byType` and `byAsset`); see
+  [Target allocation](financial-rules.md#target-allocation). It writes nothing
+  and issues no trade orders.
 * Deleting a portfolio deletes both `allocation_targets` and
   `asset_allocation_targets`. Deleting an asset deletes its
   `asset_allocation_targets`, and migrating a ticker moves them along.
