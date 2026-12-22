@@ -3,6 +3,7 @@ import type {
   MarketDataProvider,
   QuoteLookup
 } from '@/domain/MarketDataProvider';
+import type { Portfolio } from '@/domain/models';
 import { calculateNetWorth, type NetWorthSnapshot } from '@/domain/NetWorth';
 import type {
   FinanceReportRepository,
@@ -52,23 +53,25 @@ export class GetNetWorthService {
     userId,
     currency,
     today
-  }: GetNetWorthService.DTO): Promise<NetWorthSnapshot> {
-    const [{ consolidated, exchangeRates: portfolioRates }, openLiabilities] =
-      await Promise.all([
-        this.getConsolidatedPortfolioService.executeSummary({
+  }: GetNetWorthService.DTO): Promise<GetNetWorthService.Result> {
+    const [
+      { consolidated, exchangeRates: portfolioRates, excludedPortfolios },
+      openLiabilities
+    ] = await Promise.all([
+      this.getConsolidatedPortfolioService.executeSummary({
+        userId,
+        ...(currency !== undefined && { currency })
+      }),
+      generateDueOccurrences(this.recurringExpenseRepository, {
+        userId,
+        today
+      }).then(() =>
+        this.financeReportRepository.getOpenLiabilities({
           userId,
-          ...(currency !== undefined && { currency })
-        }),
-        generateDueOccurrences(this.recurringExpenseRepository, {
-          userId,
-          today
-        }).then(() =>
-          this.financeReportRepository.getOpenLiabilities({
-            userId,
-            recurringThrough: endOfMonth(today)
-          })
-        )
-      ]);
+          recurringThrough: endOfMonth(today)
+        })
+      )
+    ]);
 
     const targetCurrency = consolidated.overview.baseCurrency;
     const exchangeRates = new Map<string, QuoteLookup>(portfolioRates);
@@ -94,13 +97,18 @@ export class GetNetWorthService {
         exchangeRates.set(code, lookup);
     }
 
-    return calculateNetWorth({
+    const snapshot = calculateNetWorth({
       currency: targetCurrency,
       consolidated,
       liabilities: openLiabilities,
       exchangeRates,
       today
     });
+
+    return {
+      ...snapshot,
+      assets: { ...snapshot.assets, excludedPortfolios }
+    };
   }
 }
 
@@ -109,4 +117,10 @@ namespace GetNetWorthService {
     currency?: string;
     today: Date;
   };
+  export type Result = NetWorthSnapshot &
+    Record<
+      'assets',
+      NetWorthSnapshot['assets'] &
+        Record<'excludedPortfolios', Array<Pick<Portfolio, 'id' | 'name'>>>
+    >;
 }

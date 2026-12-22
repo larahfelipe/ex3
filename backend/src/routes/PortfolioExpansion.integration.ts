@@ -198,6 +198,130 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
       assert.equal(netWorth.body.isComplete, true);
     });
 
+    it('leaves the portfolios excluded from consolidation out of the consolidated view and the net worth, naming them', async (t) => {
+      const { user, accessToken } = await signInUser('nw-excluded@ex3.app');
+      const brasil = await createPortfolio(user.id, {
+        name: 'Brasil',
+        baseCurrency: 'BRL'
+      });
+      const exterior = await createPortfolio(user.id, {
+        name: 'Exterior',
+        baseCurrency: 'USD'
+      });
+
+      await createInstrument({
+        symbol: 'ITUB4',
+        name: 'Itau Unibanco',
+        type: 'STOCK',
+        currency: 'BRL'
+      });
+      await createInstrument({
+        symbol: 'VOO',
+        name: 'Vanguard S&P 500 ETF',
+        type: 'ETF',
+        currency: 'USD'
+      });
+
+      const quotedAt = new Date();
+      mockMarketData(
+        t,
+        new FakeMarketDataProvider({
+          ITUB4: [{ price: '30', currency: 'BRL', timestamp: quotedAt }],
+          VOO: [{ price: '500', currency: 'USD', timestamp: quotedAt }],
+          USDBRL: [{ price: '5', currency: 'BRL', timestamp: quotedAt }],
+          BRLUSD: [{ price: '0.2', currency: 'USD', timestamp: quotedAt }]
+        })
+      );
+
+      for (const [portfolioId, symbol, quantity, currency] of [
+        [brasil.id, 'ITUB4', '100', 'BRL'],
+        [exterior.id, 'VOO', '2', 'USD']
+      ] as const) {
+        const assetRes = await client
+          .post('/v1/asset')
+          .set(bearer(accessToken))
+          .send({ portfolioId, symbol });
+
+        assert.equal(assetRes.status, 201, JSON.stringify(assetRes.body));
+
+        const txRes = await client
+          .post('/v1/transaction')
+          .set(bearer(accessToken))
+          .send({
+            portfolioId,
+            assetSymbol: symbol,
+            type: 'BUY',
+            quantity,
+            unitPrice: '10',
+            currency,
+            executedAt: '2026-01-10T12:00:00.000Z'
+          });
+
+        assert.equal(txRes.status, 201, JSON.stringify(txRes.body));
+      }
+
+      const exclude = async (portfolioId: string) => {
+        const res = await client
+          .patch('/v1/portfolio')
+          .set(bearer(accessToken))
+          .send({ portfolioId, includeInConsolidated: false });
+
+        assert.equal(res.status, 200, JSON.stringify(res.body));
+      };
+      const read = async () => {
+        const [consolidated, netWorth] = await Promise.all([
+          client.get('/v1/portfolios/consolidated').set(bearer(accessToken)),
+          client.get('/v1/net-worth').set(bearer(accessToken))
+        ]);
+
+        assert.equal(
+          consolidated.status,
+          200,
+          JSON.stringify(consolidated.body)
+        );
+        assert.equal(netWorth.status, 200, JSON.stringify(netWorth.body));
+
+        return { consolidated: consolidated.body, netWorth: netWorth.body };
+      };
+
+      await exclude(exterior.id);
+
+      const partial = await read();
+
+      assert.equal(partial.consolidated.overview.baseCurrency, 'BRL');
+      assert.equal(partial.consolidated.overview.portfolioCount, 1);
+      assert.equal(partial.consolidated.overview.totalValue, '3000');
+      assert.deepEqual(
+        partial.consolidated.byPortfolio.map(
+          ({ name }: { name: string }) => name
+        ),
+        ['Brasil']
+      );
+      assert.deepEqual(partial.consolidated.excludedPortfolios, [
+        { id: exterior.id, name: 'Exterior' }
+      ]);
+      assert.equal(partial.netWorth.currency, 'BRL');
+      assert.equal(partial.netWorth.assets.total, '3000');
+      assert.equal(partial.netWorth.assets.portfolioCount, 1);
+      assert.deepEqual(partial.netWorth.assets.excludedPortfolios, [
+        { id: exterior.id, name: 'Exterior' }
+      ]);
+
+      await exclude(brasil.id);
+
+      const none = await read();
+
+      assert.equal(none.consolidated.overview.baseCurrency, 'BRL');
+      assert.equal(none.consolidated.overview.portfolioCount, 0);
+      assert.deepEqual(none.consolidated.byPortfolio, []);
+      assert.deepEqual(none.consolidated.excludedPortfolios, [
+        { id: brasil.id, name: 'Brasil' },
+        { id: exterior.id, name: 'Exterior' }
+      ]);
+      assert.equal(none.netWorth.assets.portfolioCount, 0);
+      assert.equal(none.netWorth.assets.excludedPortfolios.length, 2);
+    });
+
     it('rejects invalid query params and isolates consolidated portfolio and net worth across users', async (t) => {
       const userA = await signInWithPortfolio('iso-a@ex3.app');
       const userB = await signInWithPortfolio('iso-b@ex3.app');
