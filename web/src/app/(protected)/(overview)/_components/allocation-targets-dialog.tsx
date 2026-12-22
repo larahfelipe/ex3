@@ -97,7 +97,10 @@ const emptyRecord = () =>
     string
   >;
 
-const percentsOf = ({ targets }: PortfolioAllocation) => {
+export const percentsOf = (
+  { targets }: PortfolioAllocation,
+  format: Format
+) => {
   const byType = new Map(targets?.map((planned) => [planned.type, planned]));
 
   return Object.fromEntries(
@@ -106,20 +109,30 @@ const percentsOf = ({ targets }: PortfolioAllocation) => {
 
       return [
         type,
-        target === undefined || target === '0' ? '' : percentOfShare(target)
+        target === undefined || target === '0'
+          ? ''
+          : format.decimalInputTextOf(percentOfShare(target))
       ];
     })
   ) as Record<InstrumentType, string>;
 };
 
-const tolerancesOf = ({ targets }: PortfolioAllocation) => {
+export const tolerancesOf = (
+  { targets }: PortfolioAllocation,
+  format: Format
+) => {
   const byType = new Map(targets?.map((planned) => [planned.type, planned]));
 
   return Object.fromEntries(
     INSTRUMENT_TYPES.map((type) => {
       const tolerance = byType.get(type)?.tolerance;
 
-      return [type, tolerance === undefined ? '' : percentOfShare(tolerance)];
+      return [
+        type,
+        tolerance === undefined
+          ? ''
+          : format.decimalInputTextOf(percentOfShare(tolerance))
+      ];
     })
   ) as Record<InstrumentType, string>;
 };
@@ -159,8 +172,8 @@ export const AllocationTargetsDialog: FC<AllocationTargetsDialogProps> = ({
     mode: 'onChange',
     resolver: zodResolver(schema),
     defaultValues: {
-      percents: percentsOf(allocation),
-      tolerances: tolerancesOf(allocation)
+      percents: percentsOf(allocation, format),
+      tolerances: tolerancesOf(allocation, format)
     }
   });
 
