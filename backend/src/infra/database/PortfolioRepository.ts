@@ -1,8 +1,13 @@
 import type { Prisma } from '@prisma/client';
 
+import {
+  sumAssetTargetsByClass,
+  type AssetTargetClass
+} from '@/domain/AllocationTargets';
 import type {
   AllocationTarget,
   AssetAllocationTarget,
+  Instrument,
   Portfolio
 } from '@/domain/models';
 import { portfolioNameKey } from '@/domain/PortfolioName';
@@ -31,23 +36,39 @@ const allocationTargetsOf = (
     }))
     .toSorted(byTypeCode);
 
+const ASSET_TARGET_COLUMNS = {
+  instrumentId: true,
+  share: true,
+  tolerance: true,
+  instrument: { select: { symbol: true, name: true, type: true } }
+} as const;
+
 const assetAllocationTargetsOf = (
   rows: ReadonlyArray<{
     instrumentId: string;
     share: Prisma.Decimal;
     tolerance: Prisma.Decimal | null;
-    instrument: { symbol: string; name: string };
+    instrument: Pick<Instrument, 'symbol' | 'name' | 'type'>;
   }>
-): Array<AssetAllocationTarget & Record<'name', string>> =>
+): Array<PortfolioRepository.NamedAssetAllocationTarget> =>
   rows
     .map(({ instrumentId, share, tolerance, instrument }) => ({
       instrumentId,
       symbol: instrument.symbol,
       name: instrument.name,
+      type: instrument.type,
       share: share.toFixed(),
       ...(tolerance !== null && { tolerance: tolerance.toFixed() })
     }))
-    .toSorted((a, b) => (a.symbol < b.symbol ? -1 : 1));
+    .toSorted((a, b) =>
+      a.type === b.type
+        ? a.symbol < b.symbol
+          ? -1
+          : 1
+        : a.type < b.type
+          ? -1
+          : 1
+    );
 
 export class PortfolioRepository {
   private static INSTANCE: PortfolioRepository;
@@ -268,12 +289,7 @@ export class PortfolioRepository {
     return assetAllocationTargetsOf(
       await this.prismaClient.assetAllocationTarget.findMany({
         where: { portfolioId },
-        select: {
-          instrumentId: true,
-          share: true,
-          tolerance: true,
-          instrument: { select: { symbol: true, name: true } }
-        }
+        select: ASSET_TARGET_COLUMNS
       })
     );
   }
@@ -302,19 +318,30 @@ export class PortfolioRepository {
               },
               select: {
                 instrumentId: true,
-                instrument: { select: { symbol: true } }
+                instrument: { select: { symbol: true, type: true } }
               }
             });
       const instrumentBySymbol = new Map(
-        positions.map(({ instrumentId, instrument: { symbol } }) => [
+        positions.map(({ instrumentId, instrument: { symbol, type } }) => [
           symbol,
-          instrumentId
+          { instrumentId, type }
         ])
       );
 
       for (const { symbol } of targets)
         if (!instrumentBySymbol.has(symbol))
           return { outcome: 'asset-not-found', symbol };
+
+      const classesNotWhole = sumAssetTargetsByClass(
+        targets.map(({ symbol, share }) => ({
+          type: (instrumentBySymbol.get(symbol) as { type: Instrument['type'] })
+            .type,
+          share
+        }))
+      ).filter(({ addsUpToWhole }) => !addsUpToWhole);
+
+      if (classesNotWhole.length > 0)
+        return { outcome: 'class-not-whole', classes: classesNotWhole };
 
       await transactionClient.assetAllocationTarget.deleteMany({
         where: { portfolioId: id }
@@ -323,7 +350,9 @@ export class PortfolioRepository {
         await transactionClient.assetAllocationTarget.createMany({
           data: targets.map(({ symbol, share, tolerance }) => ({
             portfolioId: id,
-            instrumentId: instrumentBySymbol.get(symbol) as string,
+            instrumentId: (
+              instrumentBySymbol.get(symbol) as { instrumentId: string }
+            ).instrumentId,
             share,
             tolerance: tolerance ?? null
           }))
@@ -334,12 +363,7 @@ export class PortfolioRepository {
         targets: assetAllocationTargetsOf(
           await transactionClient.assetAllocationTarget.findMany({
             where: { portfolioId: id },
-            select: {
-              instrumentId: true,
-              share: true,
-              tolerance: true,
-              instrument: { select: { symbol: true, name: true } }
-            }
+            select: ASSET_TARGET_COLUMNS
           })
         )
       };
@@ -377,13 +401,13 @@ namespace PortfolioRepository {
           Partial<Record<'tolerance', string | null>>
       >
     >;
+  export type NamedAssetAllocationTarget = AssetAllocationTarget &
+    Pick<Instrument, 'name' | 'type'>;
   export type ReplaceAssetAllocationTargetsOutcome =
-    | {
-        outcome: 'replaced';
-        targets: Array<AssetAllocationTarget & Record<'name', string>>;
-      }
+    | { outcome: 'replaced'; targets: Array<NamedAssetAllocationTarget> }
     | { outcome: 'not-found' }
-    | { outcome: 'asset-not-found'; symbol: string };
+    | { outcome: 'asset-not-found'; symbol: string }
+    | { outcome: 'class-not-whole'; classes: Array<AssetTargetClass> };
   export type DeleteOutcome =
     | { outcome: 'deleted' }
     | { outcome: 'not-found' }

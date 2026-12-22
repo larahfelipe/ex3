@@ -224,6 +224,10 @@ export const PortfolioMessages = {
   ASSET_TARGETS_CLEARED: 'Asset target allocation removed successfully',
   ASSET_TARGETS_REQUIRED:
     'Set asset target allocations before splitting a contribution by asset',
+  ASSET_TARGETS_INCOMPLETE:
+    'The asset targets of each class must add up to 100% before splitting a contribution by asset',
+  ASSET_TARGETS_NOT_WHOLE:
+    'The asset targets of each class must add up to exactly 1, that is 100%',
   CONTRIBUTION_PRECISION:
     'Amount has more decimal places than the base currency has minor units',
   GOAL_NOT_FOUND: 'Portfolio goal not found',

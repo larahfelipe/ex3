@@ -136,6 +136,7 @@ const mergeByAsset = (
       return {
         symbol,
         name: members[0].name,
+        type: members[0].type,
         ...(marketValues.length === members.length && {
           marketValue: truncateToColumnScale(
             sumDecimals(marketValues)

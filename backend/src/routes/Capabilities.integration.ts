@@ -420,8 +420,8 @@ describe('expanded portfolio, finance and user capabilities', () => {
         .send({
           portfolioId: main.id,
           targets: [
-            { symbol: 'ITUB4', share: '0.5', tolerance: '0.05' },
-            { symbol: 'VOO', share: '0.5', tolerance: '0.05' }
+            { symbol: 'ITUB4', share: '1', tolerance: '0.05' },
+            { symbol: 'VOO', share: '1', tolerance: '0.05' }
           ]
         });
 
@@ -433,12 +433,20 @@ describe('expanded portfolio, finance and user capabilities', () => {
         .set(bearer(accessToken));
 
       assert.equal(allocation.status, 200, JSON.stringify(allocation.body));
-      assert.equal(allocation.body.assetTargets.length, 2);
-      assert.equal(
-        allocation.body.assetTargets.some(
-          (row: { isOutsideBand: boolean }) => row.isOutsideBand
+      assert.deepEqual(
+        allocation.body.assetTargets.map(
+          (row: Record<string, string | boolean>) => [
+            row.symbol,
+            row.type,
+            row.classAllocation,
+            row.portfolioTarget,
+            row.isOutsideBand
+          ]
         ),
-        true
+        [
+          ['VOO', 'ETF', '1', '0.5', false],
+          ['ITUB4', 'STOCK', '1', '0.5', false]
+        ]
       );
 
       const split = await client

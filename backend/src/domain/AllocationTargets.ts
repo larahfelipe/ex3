@@ -1,7 +1,11 @@
 import type { Prisma } from '@prisma/client';
 
 import { minorUnitsOf } from './FinanceMoney';
-import type { AllocationTarget, AssetAllocationTarget } from './models';
+import type {
+  AllocationTarget,
+  AssetAllocationTarget,
+  Instrument
+} from './models';
 import type { PortfolioAllocation } from './PortfolioValuation';
 import { truncateToColumnScale, ValuationDecimal } from './PositionValuation';
 
@@ -17,17 +21,37 @@ export type TargetComparison = Pick<AllocationTarget, 'type'> &
   > &
   Partial<Record<'isOutsideBand', boolean>>;
 
-export type AssetTargetComparison = Record<
-  'symbol' | 'name' | 'target',
-  string
-> &
+/**
+ * An asset's target is its share of its class, so `classAllocation`, `gap`,
+ * `gapValue` and `tolerance` are measured against the class's value, while
+ * `allocation` stays the asset's share of the whole portfolio.
+ * `portfolioTarget` is the share of the portfolio the two plans give it.
+ */
+export type AssetTargetComparison = Pick<Instrument, 'type'> &
+  Record<'symbol' | 'name' | 'target', string> &
   Partial<
     Record<
-      'tolerance' | 'marketValue' | 'allocation' | 'gap' | 'gapValue',
+      | 'tolerance'
+      | 'marketValue'
+      | 'allocation'
+      | 'classAllocation'
+      | 'gap'
+      | 'gapValue'
+      | 'portfolioTarget',
       string
     >
   > &
   Partial<Record<'isOutsideBand', boolean>>;
+
+export type AssetTargetClass = Pick<Instrument, 'type'> &
+  Record<'targetSum', string> &
+  Record<'addsUpToWhole', boolean>;
+
+export type AssetTargetPlan = Record<
+  'assetTargets',
+  Array<AssetTargetComparison>
+> &
+  Record<'assetTargetClasses', Array<AssetTargetClass>>;
 
 export type ContributionShare = Pick<AllocationTarget, 'type'> &
   Record<'target', string> &
@@ -38,13 +62,15 @@ export type ContributionShare = Pick<AllocationTarget, 'type'> &
     >
   >;
 
-export type AssetContributionShare = Record<
-  'symbol' | 'name' | 'target',
-  string
-> &
+export type AssetContributionShare = Pick<Instrument, 'type'> &
+  Record<'symbol' | 'name' | 'target', string> &
   Partial<
     Record<
-      'marketValue' | 'contribution' | 'marketValueAfter' | 'allocationAfter',
+      | 'marketValue'
+      | 'contribution'
+      | 'marketValueAfter'
+      | 'allocationAfter'
+      | 'classAllocationAfter',
       string
     >
   >;
@@ -65,6 +91,27 @@ const sumOf = (values: ReadonlyArray<Prisma.Decimal>) =>
 
 export const addsUpToWhole = (shares: ReadonlyArray<string>) =>
   sumOf(shares.map((share) => new ValuationDecimal(share))).eq(1);
+
+const typeOrder = <Item extends Pick<Instrument, 'type'>>(a: Item, b: Item) =>
+  a.type === b.type ? 0 : a.type < b.type ? -1 : 1;
+
+/** Sums each class's asset targets, in class code order. */
+export const sumAssetTargetsByClass = (
+  targets: ReadonlyArray<Pick<Instrument, 'type'> & Record<'share', string>>
+): Array<AssetTargetClass> =>
+  [...Map.groupBy(targets, ({ type }) => type)]
+    .map(([type, members]) => {
+      const targetSum = sumOf(
+        members.map(({ share }) => new ValuationDecimal(share))
+      );
+
+      return {
+        type,
+        targetSum: targetSum.toFixed(),
+        addsUpToWhole: targetSum.eq(1)
+      };
+    })
+    .toSorted(typeOrder);
 
 const bandStateOf = (
   gap: Prisma.Decimal,
@@ -180,23 +227,87 @@ export const compareWithTargets = (
     identityOf: (type) => ({ type })
   });
 
+/**
+ * Compares each class that has asset targets with them: every asset of the
+ * class, held or targeted, against its share of the class's value. A held asset
+ * of a planned class left out of the plan counts as a target of `0`; the assets
+ * of a class without asset targets are not compared.
+ */
 export const compareWithAssetTargets = (
-  { totalValue, byAsset }: PortfolioAllocation,
+  { totalValue, byAsset, byType }: PortfolioAllocation,
   targets: ReadonlyArray<
-    AssetAllocationTarget & Partial<Record<'name', string>>
-  >
-): Array<AssetTargetComparison> =>
-  compareGroupedTargets({
-    totalValue,
-    groups: byAsset,
-    targets,
-    groupKeyOf: ({ symbol }) => symbol,
-    targetKeyOf: ({ symbol }) => symbol,
-    identityOf: (symbol, group, entry) => ({
-      symbol,
-      name: group?.name ?? entry?.name ?? symbol
-    })
+    AssetAllocationTarget &
+      Pick<Instrument, 'type'> &
+      Partial<Record<'name', string>>
+  >,
+  classTargets: ReadonlyArray<AllocationTarget> = []
+): AssetTargetPlan => {
+  const assetTargetClasses = sumAssetTargetsByClass(targets);
+  const portfolioTotal =
+    totalValue === undefined ? undefined : new ValuationDecimal(totalValue);
+  const classShareOf = new Map(
+    classTargets.map(({ type, share }) => [type, share])
+  );
+
+  const assetTargets = assetTargetClasses.flatMap(({ type }) => {
+    const classGroup = byType.find((group) => group.type === type);
+    const classValue =
+      classGroup === undefined ? NO_SHARE : classGroup.marketValue;
+    const classTotal =
+      classValue === undefined ? undefined : new ValuationDecimal(classValue);
+    const heldAssets = byAsset.filter((asset) => asset.type === type);
+    const typedTargets = targets.filter((target) => target.type === type);
+
+    const comparison = compareGroupedTargets({
+      totalValue: classValue,
+      groups: heldAssets.map(({ symbol, name, marketValue }) => ({
+        symbol,
+        name,
+        ...(marketValue !== undefined && { marketValue }),
+        ...(marketValue !== undefined &&
+          classTotal !== undefined &&
+          !classTotal.isZero() && {
+            allocation: truncateToColumnScale(
+              new ValuationDecimal(marketValue).div(classTotal)
+            ).toFixed()
+          })
+      })),
+      targets: typedTargets,
+      groupKeyOf: ({ symbol }) => symbol,
+      targetKeyOf: ({ symbol }) => symbol,
+      identityOf: (symbol, group, entry) => ({
+        symbol,
+        name: group?.name ?? entry?.name ?? symbol
+      })
+    });
+
+    return comparison.map(({ allocation: classAllocation, ...item }) => {
+      const held = heldAssets.find(({ symbol }) => symbol === item.symbol);
+      const allocation =
+        held === undefined
+          ? portfolioTotal !== undefined && !portfolioTotal.isZero()
+            ? NO_SHARE
+            : undefined
+          : held.allocation;
+
+      return {
+        ...item,
+        type,
+        ...(classAllocation !== undefined && { classAllocation }),
+        ...(allocation !== undefined && { allocation }),
+        ...(classTargets.length > 0 && {
+          portfolioTarget: truncateToColumnScale(
+            new ValuationDecimal(classShareOf.get(type) ?? NO_SHARE).mul(
+              item.target
+            )
+          ).toFixed()
+        })
+      };
+    });
   });
+
+  return { assetTargets, assetTargetClasses };
+};
 
 const largestRemaindersFirst =
   (
@@ -206,12 +317,17 @@ const largestRemaindersFirst =
   (a: number, b: number) =>
     exact[b].sub(truncated[b]).cmp(exact[a].sub(truncated[a])) || a - b;
 
+/**
+ * Splits `amount` across the items in proportion to what each lacks of its
+ * target of `baseValue + amount`. The targets add up to 1, so a positive amount
+ * always finds a shortfall; a zero amount gives every item nothing.
+ */
 const splitAcrossItems = <
   Item extends Record<'target', string> & Partial<Record<'marketValue', string>>
 >(
   items: ReadonlyArray<Item>,
   baseCurrency: string,
-  totalValue: string | undefined,
+  baseValue: string | undefined,
   amount: string
 ) => {
   const valued = items.flatMap((item) =>
@@ -220,11 +336,11 @@ const splitAcrossItems = <
       : [{ ...item, marketValue: item.marketValue }]
   );
 
-  if (totalValue === undefined || valued.length < items.length)
+  if (baseValue === undefined || valued.length < items.length)
     return { totalValueAfter: undefined, parts: null };
 
   const contribution = new ValuationDecimal(amount);
-  const totalValueAfter = new ValuationDecimal(totalValue).add(contribution);
+  const totalValueAfter = new ValuationDecimal(baseValue).add(contribution);
   const shortfalls = valued.map(({ target, marketValue }) =>
     ValuationDecimal.max(
       0,
@@ -234,8 +350,14 @@ const splitAcrossItems = <
   const totalShortfall = sumOf(shortfalls);
   const minorUnits = minorUnitsOf(baseCurrency);
   const minorUnit = new ValuationDecimal(10).pow(-minorUnits);
+
+  if (!contribution.isZero() && totalShortfall.isZero())
+    throw new Error('A positive amount found no item below its target');
+
   const exact = shortfalls.map((shortfall) =>
-    contribution.mul(shortfall).div(totalShortfall)
+    contribution.isZero()
+      ? contribution
+      : contribution.mul(shortfall).div(totalShortfall)
   );
   const truncated = exact.map((part) =>
     part.toDecimalPlaces(minorUnits, ValuationDecimal.ROUND_DOWN)
@@ -261,9 +383,11 @@ const splitAcrossItems = <
       ...item,
       contribution: part.toFixed(),
       marketValueAfter: marketValueAfter.toFixed(),
-      allocationAfter: truncateToColumnScale(
-        marketValueAfter.div(totalValueAfter)
-      ).toFixed()
+      ...(!totalValueAfter.isZero() && {
+        allocationAfter: truncateToColumnScale(
+          marketValueAfter.div(totalValueAfter)
+        ).toFixed()
+      })
     };
   });
 
@@ -306,40 +430,57 @@ export const splitContribution = (
   };
 };
 
+/**
+ * Splits an amount in two levels: across the classes by the class targets, then
+ * each class's part across its assets by their targets within the class. A
+ * class without asset targets keeps its part whole, in `byType` only.
+ */
 export const splitContributionByAsset = (
-  comparison: ReadonlyArray<AssetTargetComparison>,
-  {
-    baseCurrency,
-    totalValue
-  }: Pick<PortfolioAllocation, 'baseCurrency' | 'totalValue'>,
+  classComparison: ReadonlyArray<TargetComparison>,
+  assetComparison: ReadonlyArray<AssetTargetComparison>,
+  allocation: Pick<PortfolioAllocation, 'baseCurrency' | 'totalValue'>,
   amount: string
 ): ContributionSplit => {
-  const assets = comparison.map(({ symbol, name, target, marketValue }) => ({
-    symbol,
-    name,
-    target,
-    ...(marketValue !== undefined && { marketValue })
-  }));
-  const { totalValueAfter, parts } = splitAcrossItems(
-    assets,
-    baseCurrency,
-    totalValue,
-    amount
+  const { baseCurrency } = allocation;
+  const assets = assetComparison.map(
+    ({ symbol, name, type, target, marketValue }) => ({
+      symbol,
+      name,
+      type,
+      target,
+      ...(marketValue !== undefined && { marketValue })
+    })
+  );
+  const classSplit = splitContribution(classComparison, allocation, amount);
+
+  if (classSplit.totalValueAfter === undefined)
+    return { ...classSplit, byAsset: assets };
+
+  const totalValueAfter = new ValuationDecimal(classSplit.totalValueAfter);
+  const byAsset = classSplit.byType.flatMap(
+    ({ type, marketValue, contribution }) => {
+      const classAssets = assets.filter((asset) => asset.type === type);
+
+      if (classAssets.length === 0) return [];
+
+      const { parts } = splitAcrossItems(
+        classAssets,
+        baseCurrency,
+        marketValue,
+        contribution ?? NO_SHARE
+      );
+
+      return (parts ?? []).map(
+        ({ allocationAfter: classAllocationAfter, ...part }) => ({
+          ...part,
+          allocationAfter: truncateToColumnScale(
+            new ValuationDecimal(part.marketValueAfter).div(totalValueAfter)
+          ).toFixed(),
+          ...(classAllocationAfter !== undefined && { classAllocationAfter })
+        })
+      );
+    }
   );
 
-  if (
-    parts === null ||
-    totalValue === undefined ||
-    totalValueAfter === undefined
-  )
-    return { baseCurrency, amount, byType: [], byAsset: assets };
-
-  return {
-    baseCurrency,
-    amount,
-    totalValue,
-    totalValueAfter,
-    byType: [],
-    byAsset: parts
-  };
+  return { ...classSplit, byAsset };
 };

@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-import { addsUpToWhole } from '@/domain/AllocationTargets';
-
 import { AssetSymbolSchema } from '../asset/AssetSymbolSchema';
 import { PortfolioScopeSchema } from '../PortfolioScopeSchema';
 import {
@@ -32,13 +30,4 @@ export const UpdateAssetAllocationTargetsSchema = z
     ({ targets }) =>
       new Set(targets.map(({ symbol }) => symbol)).size === targets.length,
     { path: ['targets'], error: 'Each asset must appear at most once' }
-  )
-  .refine(
-    ({ targets }) =>
-      targets.length === 0 || addsUpToWhole(targets.map(({ share }) => share)),
-    {
-      path: ['targets'],
-      error: 'Targets must add up to exactly 1, that is 100%',
-      when: ({ issues }) => issues.length === 0
-    }
   );

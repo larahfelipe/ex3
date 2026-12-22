@@ -974,6 +974,25 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
         true
       );
 
+      const withoutClassTargets = await client
+        .get('/v1/portfolio/allocation/contribution')
+        .query({ portfolioId: portfolio.id, amount: '2000', scope: 'asset' })
+        .set(bearer(accessToken));
+
+      assert.equal(withoutClassTargets.status, Errors.DOMAIN.status);
+      assert.equal(
+        withoutClassTargets.body.message,
+        PortfolioMessages.TARGETS_REQUIRED
+      );
+
+      await client
+        .put('/v1/portfolio/allocation/targets')
+        .set(bearer(accessToken))
+        .send({
+          portfolioId: portfolio.id,
+          targets: [{ type: 'STOCK', share: '1' }]
+        });
+
       const contribution = await client
         .get('/v1/portfolio/allocation/contribution')
         .query({ portfolioId: portfolio.id, amount: '2000', scope: 'asset' })
@@ -984,6 +1003,7 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
         (row: { symbol: string }) => row.symbol === 'WEGE3'
       );
       assert.equal(wegePlan.contribution, '2000');
+      assert.equal(wegePlan.classAllocationAfter, '0.333333333333333333');
 
       const clearedTargets = await client
         .put('/v1/portfolio/allocation/asset-targets')
@@ -994,6 +1014,238 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
       assert.equal(
         clearedTargets.body.message,
         PortfolioMessages.ASSET_TARGETS_CLEARED
+      );
+    });
+
+    it('keeps asset targets within each class, flags a class an asset left, and splits a contribution across classes and then assets', async (t) => {
+      const { accessToken, portfolio } = await signInWithPortfolio(
+        'class-targets@ex3.app'
+      );
+
+      for (const [symbol, type] of [
+        ['BBAS3', 'STOCK'],
+        ['HGLG11', 'REIT'],
+        ['ITUB4', 'STOCK'],
+        ['WEGE3', 'STOCK']
+      ] as const)
+        await createInstrument({ symbol, name: symbol, type, currency: 'BRL' });
+
+      const quotedAt = new Date();
+      mockMarketData(
+        t,
+        new FakeMarketDataProvider({
+          BBAS3: [{ price: '20', currency: 'BRL', timestamp: quotedAt }],
+          HGLG11: [{ price: '100', currency: 'BRL', timestamp: quotedAt }],
+          ITUB4: [{ price: '80', currency: 'BRL', timestamp: quotedAt }],
+          WEGE3: [{ price: '20', currency: 'BRL', timestamp: quotedAt }]
+        })
+      );
+
+      for (const [symbol, quantity, unitPrice] of [
+        ['BBAS3', '100', '20'],
+        ['HGLG11', '20', '100'],
+        ['ITUB4', '50', '80'],
+        ['WEGE3', '100', '20']
+      ] as const) {
+        await client
+          .post('/v1/asset')
+          .set(bearer(accessToken))
+          .send({ portfolioId: portfolio.id, symbol });
+        await client.post('/v1/transaction').set(bearer(accessToken)).send({
+          portfolioId: portfolio.id,
+          assetSymbol: symbol,
+          type: 'BUY',
+          quantity,
+          unitPrice,
+          currency: 'BRL',
+          executedAt: '2026-01-10T12:00:00.000Z'
+        });
+      }
+
+      const saveAssetTargets = (
+        targets: ReadonlyArray<Record<'symbol' | 'share', string>>
+      ) =>
+        client
+          .put('/v1/portfolio/allocation/asset-targets')
+          .set(bearer(accessToken))
+          .send({ portfolioId: portfolio.id, targets });
+      const readAllocation = () =>
+        client
+          .get('/v1/portfolio/allocation')
+          .query({ portfolioId: portfolio.id })
+          .set(bearer(accessToken));
+      const splitByAsset = () =>
+        client
+          .get('/v1/portfolio/allocation/contribution')
+          .query({ portfolioId: portfolio.id, amount: '1000', scope: 'asset' })
+          .set(bearer(accessToken));
+
+      const notWhole = await saveAssetTargets([
+        { symbol: 'ITUB4', share: '0.5' },
+        { symbol: 'WEGE3', share: '0.3' },
+        { symbol: 'HGLG11', share: '0.6' }
+      ]);
+
+      assert.equal(notWhole.status, Errors.VALIDATION.status);
+      assert.equal(
+        notWhole.body.message,
+        PortfolioMessages.ASSET_TARGETS_NOT_WHOLE
+      );
+      assert.deepEqual(
+        notWhole.body.details.map(({ path }: { path: string }) => path),
+        ['targets.REIT', 'targets.STOCK']
+      );
+
+      const saved = await saveAssetTargets([
+        { symbol: 'ITUB4', share: '0.5' },
+        { symbol: 'WEGE3', share: '0.5' },
+        { symbol: 'HGLG11', share: '1' }
+      ]);
+
+      assert.equal(saved.status, 200, JSON.stringify(saved.body));
+      assert.deepEqual(
+        saved.body.targets.map(({ symbol, type }: Record<string, string>) => [
+          symbol,
+          type
+        ]),
+        [
+          ['HGLG11', 'REIT'],
+          ['ITUB4', 'STOCK'],
+          ['WEGE3', 'STOCK']
+        ]
+      );
+
+      const withinClass = await readAllocation();
+
+      assert.equal(withinClass.status, 200, JSON.stringify(withinClass.body));
+      assert.deepEqual(withinClass.body.assetTargetClasses, [
+        { type: 'REIT', targetSum: '1', addsUpToWhole: true },
+        { type: 'STOCK', targetSum: '1', addsUpToWhole: true }
+      ]);
+      assert.deepEqual(
+        withinClass.body.assetTargets.map(
+          ({
+            symbol,
+            target,
+            allocation,
+            classAllocation,
+            gapValue
+          }: Record<string, string>) => [
+            symbol,
+            target,
+            allocation,
+            classAllocation,
+            gapValue
+          ]
+        ),
+        [
+          ['HGLG11', '1', '0.2', '1', '0'],
+          ['BBAS3', '0', '0.2', '0.25', '-2000'],
+          ['ITUB4', '0.5', '0.4', '0.5', '0'],
+          ['WEGE3', '0.5', '0.2', '0.25', '2000']
+        ]
+      );
+      assert.ok(
+        withinClass.body.assetTargets.every(
+          (row: object) => !('portfolioTarget' in row)
+        )
+      );
+
+      const missingClassPlan = await splitByAsset();
+
+      assert.equal(missingClassPlan.status, Errors.DOMAIN.status);
+      assert.equal(
+        missingClassPlan.body.message,
+        PortfolioMessages.TARGETS_REQUIRED
+      );
+
+      await client
+        .put('/v1/portfolio/allocation/targets')
+        .set(bearer(accessToken))
+        .send({
+          portfolioId: portfolio.id,
+          targets: [
+            { type: 'STOCK', share: '0.8' },
+            { type: 'REIT', share: '0.2' }
+          ]
+        });
+
+      const withClassPlan = await readAllocation();
+
+      assert.deepEqual(
+        withClassPlan.body.assetTargets.map(
+          ({ symbol, portfolioTarget }: Record<string, string>) => [
+            symbol,
+            portfolioTarget
+          ]
+        ),
+        [
+          ['HGLG11', '0.2'],
+          ['BBAS3', '0'],
+          ['ITUB4', '0.4'],
+          ['WEGE3', '0.4']
+        ]
+      );
+
+      const twoLevels = await splitByAsset();
+
+      assert.equal(twoLevels.status, 200, JSON.stringify(twoLevels.body));
+      assert.deepEqual(
+        twoLevels.body.byType.map(
+          ({ type, contribution }: Record<string, string>) => [
+            type,
+            contribution
+          ]
+        ),
+        [
+          ['REIT', '200'],
+          ['STOCK', '800']
+        ]
+      );
+      assert.deepEqual(
+        twoLevels.body.byAsset.map(
+          ({ symbol, contribution }: Record<string, string>) => [
+            symbol,
+            contribution
+          ]
+        ),
+        [
+          ['HGLG11', '200'],
+          ['BBAS3', '0'],
+          ['ITUB4', '114.29'],
+          ['WEGE3', '685.71']
+        ]
+      );
+
+      await prismaClient.instrument.updateMany({
+        where: { symbol: 'WEGE3' },
+        data: { type: 'ETF' }
+      });
+
+      const brokenClasses = await readAllocation();
+
+      assert.deepEqual(brokenClasses.body.assetTargetClasses, [
+        { type: 'ETF', targetSum: '0.5', addsUpToWhole: false },
+        { type: 'REIT', targetSum: '1', addsUpToWhole: true },
+        { type: 'STOCK', targetSum: '0.5', addsUpToWhole: false }
+      ]);
+
+      const incomplete = await splitByAsset();
+
+      assert.equal(incomplete.status, Errors.DOMAIN.status);
+      assert.equal(
+        incomplete.body.message,
+        PortfolioMessages.ASSET_TARGETS_INCOMPLETE
+      );
+
+      await saveAssetTargets([{ symbol: 'HGLG11', share: '1' }]);
+
+      const reitOnly = await splitByAsset();
+
+      assert.equal(reitOnly.status, 200, JSON.stringify(reitOnly.body));
+      assert.deepEqual(
+        reitOnly.body.byAsset.map(({ symbol }: { symbol: string }) => symbol),
+        ['HGLG11']
       );
     });
 
@@ -1048,18 +1300,18 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
 
       assert.equal(invalidSimulate.status, Errors.VALIDATION.status);
 
-      const badSumTargets = await client
+      const repeatedTargets = await client
         .put('/v1/portfolio/allocation/asset-targets')
         .set(bearer(owner.accessToken))
         .send({
           portfolioId: owner.portfolio.id,
           targets: [
-            { symbol: 'ITUB4', share: '0.4', tolerance: '0.05' },
-            { symbol: 'WEGE3', share: '0.4', tolerance: '0.05' }
+            { symbol: 'ITUB4', share: '0.5', tolerance: '0.05' },
+            { symbol: 'ITUB4', share: '0.5', tolerance: '0.05' }
           ]
         });
 
-      assert.equal(badSumTargets.status, Errors.VALIDATION.status);
+      assert.equal(repeatedTargets.status, Errors.VALIDATION.status);
 
       const zeroTolerance = await client
         .put('/v1/portfolio/allocation/asset-targets')

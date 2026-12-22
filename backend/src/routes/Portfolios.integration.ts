@@ -1557,18 +1557,21 @@ describe('portfolios', () => {
           {
             symbol: 'AAPL',
             name: 'Apple',
+            type: 'STOCK',
             marketValue: '4000',
             allocation: '0.4'
           },
           {
             symbol: 'PETR4',
             name: 'Petrobras',
+            type: 'STOCK',
             marketValue: '5000',
             allocation: '0.5'
           },
           {
             symbol: 'XPML11',
             name: 'XP Malls',
+            type: 'REIT',
             marketValue: '1000',
             allocation: '0.1'
           }
@@ -1612,7 +1615,7 @@ describe('portfolios', () => {
       assert.equal(res.status, 200);
       assert.deepEqual(res.body, {
         baseCurrency: 'BRL',
-        byAsset: [{ symbol: 'PETR4', name: 'Petrobras' }],
+        byAsset: [{ symbol: 'PETR4', name: 'Petrobras', type: 'STOCK' }],
         byType: [{ type: 'STOCK' }],
         bySector: [{ sector: 'Energy' }],
         byCurrency: [{ currency: 'BRL' }]
