@@ -219,6 +219,7 @@ account deletes its imports.
 | ZIP entries, bytes per entry, total inflated | 500, 16 MiB, 32 MiB | `ImportLimits` |
 | New symbols looked up | 50, in one search; described four at a time on import | `ImportLimits.NEW_ASSETS`, `ImportLimits.LISTING_LOOKUP_CONCURRENCY` |
 | Recording transaction | 30 s | `ImportLimits.RECORD_TIMEOUT_MS` |
+| Reads waiting or running per user | 2; a third answers `429` | `ImportLimits.PENDING_READS_PER_USER` |
 | Rate | 30 preview or import requests per minute per user | `RateLimits.TRANSACTION_IMPORT` |
 | Proxy timeout | 90 s | `TRANSACTION_IMPORT.RequestTimeoutMs` |
 
@@ -303,10 +304,15 @@ different plan, or loses the unique key, and answers `409`.
   or past a 256 MB heap (`READ_HEAP_MB`) is ended, logged as `worker_aborted`,
   and refused as a file too large. The serial queue keeps the memory peak at
   one file's, and each read starts a fresh worker, so nothing a file allocated
-  outlives it. The price is about 90 ms per read to start the worker, measured
-  compiled on the development machine, and imports waiting behind one another:
-  heavy files sent at the rate limit slow other people's imports, not the rest
-  of the API.
+  outlives it. Each user's reads queue apart and the users with reads waiting
+  take turns, so heavy files one person sends delay another's read by one
+  file at most; a user may have two reads waiting or running
+  (`ImportLimits.PENDING_READS_PER_USER`), and a third answers `429 Another
+  file of yours is still being read: try again in a moment` without being
+  kept. Until 2026-12-21 every read joined one queue in arrival order, so
+  heavy files sent at the rate limit slowed other people's imports. The price
+  is about 90 ms per read to start the worker, measured compiled on the
+  development machine.
 * **Formulas and macros.** Formulas are never evaluated; a cell answers the
   value last saved with it. Nothing in the file is executed.
 * **CSV.** UTF-8, UTF-16 with a byte order mark, or Windows-1252, read as

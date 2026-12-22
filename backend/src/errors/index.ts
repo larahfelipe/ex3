@@ -4,5 +4,6 @@ export * from './AuthorizationError';
 export * from './ConflictError';
 export * from './DomainError';
 export * from './NotFoundError';
+export * from './ThrottledError';
 export * from './UnavailableError';
 export * from './ValidationError';

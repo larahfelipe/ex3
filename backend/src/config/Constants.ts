@@ -173,7 +173,8 @@ export const ImportLimits = {
   ZIP_ENTRY_BYTES: 16 * 1024 * 1024,
   ZIP_TOTAL_BYTES: 32 * 1024 * 1024,
   READ_TIMEOUT_MS: 15_000,
-  READ_HEAP_MB: 256
+  READ_HEAP_MB: 256,
+  PENDING_READS_PER_USER: 2
 } as const;
 
 export const ProbeRoutes = {
@@ -254,6 +255,7 @@ export const TransactionImportMessages = {
     'No B3 statement or EX3 template was recognized in the file',
   NO_ROWS: 'The file has no rows to import',
   TOO_MANY_ROWS: 'The file has more rows than one import takes',
+  READ_BUSY: 'Another file of yours is still being read: try again in a moment',
   CHANGED: 'The portfolio changed since the preview: review the import again',
   NOT_FOUND: 'Import not found for this user',
   ALREADY_UNDONE: 'The import was already undone',

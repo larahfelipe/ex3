@@ -12,9 +12,13 @@ import {
   type ListingResolution,
   type ReadRow
 } from '@/domain/transaction-import';
-import { DomainError } from '@/errors';
+import { DomainError, ThrottledError } from '@/errors';
 import type { SheetFormatError, Spreadsheet } from '@/infra/spreadsheet';
-import { createSerialWorker, WorkerLimitError } from '@/infra/workers';
+import {
+  createSerialWorker,
+  WorkerBusyError,
+  WorkerLimitError
+} from '@/infra/workers';
 
 import type {
   ImportFileWorkerInput,
@@ -28,7 +32,8 @@ const readInWorker = createSerialWorker<
   name: 'transaction-import',
   workerFile: join(__dirname, `ImportFileWorker${extname(__filename)}`),
   timeoutMs: ImportLimits.READ_TIMEOUT_MS,
-  maxHeapMb: ImportLimits.READ_HEAP_MB
+  maxHeapMb: ImportLimits.READ_HEAP_MB,
+  maxPendingPerKey: ImportLimits.PENDING_READS_PER_USER
 });
 
 const EXTENSIONS = {
@@ -53,8 +58,13 @@ export type ImportFile = Record<'name' | 'digest', string> &
   Record<'formats', Array<string>> &
   Record<'rows', Array<ReadRow>>;
 
+/** Reads a file in the import worker, where each user's reads take turns. */
 export const readImportFile = async (
-  { name, content }: Record<'name', string> & Record<'content', Buffer>,
+  {
+    name,
+    content,
+    userId
+  }: Record<'name' | 'userId', string> & Record<'content', Buffer>,
   now: Date = new Date()
 ): Promise<ImportFile> => {
   if (content.length === 0)
@@ -66,10 +76,15 @@ export const readImportFile = async (
   let output: ImportFileWorkerOutput;
 
   try {
-    output = await readInWorker({ content, today: formatCalendarDay(now) });
+    output = await readInWorker(
+      { content, today: formatCalendarDay(now) },
+      userId
+    );
   } catch (error) {
     if (error instanceof WorkerLimitError)
       throw new DomainError(TransactionImportMessages.FILE_TOO_LARGE);
+    if (error instanceof WorkerBusyError)
+      throw new ThrottledError(TransactionImportMessages.READ_BUSY);
 
     throw error;
   }

@@ -1170,9 +1170,11 @@ dimension, the sheet related after the shared strings and styles, a broker
 spelled two ways), refusals in their order (content, then
 name, then layout), and an event loop that never stalls past 200 ms while a
 dense sheet of 6000 rows by 40 cells is read. `infra/workers/SerialWorker.test.ts`
-drives a fixture worker: one worker at a time, a worker past its time or heap
-ended and logged, and a crash or an exit with no answer passed on without
-holding up the next task.
+drives a fixture worker: one worker at a time, the keys with tasks waiting
+taking turns, a key past its pending cap refused while other keys go on, a
+worker past its time or heap ended and logged, and a crash or an exit with no
+answer passed on without holding up the next task. `ImportFile.test.ts` also
+refuses a user's third read with a `429` while another user's goes through.
 
 `domain/transaction-import` has three suites:
 

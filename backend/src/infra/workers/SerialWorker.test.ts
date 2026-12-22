@@ -6,7 +6,11 @@ import { after, describe, it } from 'node:test';
 
 import type { LogEntry } from '@/infra/observability';
 
-import { createSerialWorker, WorkerLimitError } from './SerialWorker';
+import {
+  createSerialWorker,
+  WorkerBusyError,
+  WorkerLimitError
+} from './SerialWorker';
 
 type FixtureInput = Record<'mode', string> &
   Partial<Record<'counters', SharedArrayBuffer>>;
@@ -44,7 +48,8 @@ after(() => rmSync(fixtureDirectory, { recursive: true, force: true }));
 
 const makeWorker = ({
   timeoutMs = TIMEOUT_MS,
-  maxHeapMb = MAX_HEAP_MB
+  maxHeapMb = MAX_HEAP_MB,
+  maxPendingPerKey = Number.POSITIVE_INFINITY
 } = {}) => {
   const entries: LogEntry[] = [];
   const run = createSerialWorker<FixtureInput, Record<'answered', string>>({
@@ -52,6 +57,7 @@ const makeWorker = ({
     workerFile: FIXTURE_WORKER,
     timeoutMs,
     maxHeapMb,
+    maxPendingPerKey,
     logEntry: (entry) => entries.push(entry)
   });
 
@@ -78,6 +84,46 @@ describe('createSerialWorker', () => {
     );
 
     assert.equal(new Int32Array(counters)[1], 1);
+  });
+
+  it('lets the keys with tasks waiting take turns', async () => {
+    const { run } = makeWorker();
+    const answered: Array<string> = [];
+    const task = (mode: string, key: string) =>
+      run({ mode }, key).then(({ answered: mode }) => answered.push(mode));
+
+    await Promise.all([
+      task('a1', 'a'),
+      task('a2', 'a'),
+      task('a3', 'a'),
+      task('b1', 'b'),
+      task('c1', 'c'),
+      task('b2', 'b')
+    ]);
+
+    assert.deepEqual(answered, ['a1', 'b1', 'c1', 'a2', 'b2', 'a3']);
+  });
+
+  it('refuses a task past what its key may hold, not those of other keys', async () => {
+    const { run } = makeWorker({ maxPendingPerKey: 2 });
+    const held = [run({ mode: 'a1' }, 'a'), run({ mode: 'a2' }, 'a')];
+
+    await assert.rejects(
+      run({ mode: 'a3' }, 'a'),
+      (error) => error instanceof WorkerBusyError
+    );
+    assert.deepEqual(await run({ mode: 'b1' }, 'b'), { answered: 'b1' });
+    await Promise.all(held);
+    assert.deepEqual(await run({ mode: 'a4' }, 'a'), { answered: 'a4' });
+  });
+
+  it('frees the place of a key whose task failed', async () => {
+    const { run } = makeWorker({ maxPendingPerKey: 1 });
+
+    await assert.rejects(run({ mode: 'throw' }, 'a'), /boom/);
+    assert.deepEqual(await run({ mode: 'answer' }, 'a'), {
+      answered: 'answer'
+    });
   });
 
   it('ends a worker past its time, logging the limit', async () => {

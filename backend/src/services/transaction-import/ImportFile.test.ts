@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { TransactionImportMessages } from '@/config/Constants';
-import { DomainError } from '@/errors';
+import { DomainError, ThrottledError } from '@/errors';
 import { workbookEntriesOf, workbookOf, zipOf } from '@/test/WorkbookBuilder';
 
 import { readImportFile } from './ImportFile';
 
 const NOW = new Date('2026-03-01T12:00:00.000Z');
+const READER = 'reader';
 const TEMPLATE = Buffer.from(
   [
     'Data;Tipo;Ativo;Quantidade;Preço;Taxas;Moeda',
@@ -167,7 +168,7 @@ const denseWorkbook = () => {
 describe('readImportFile', () => {
   it('reads the rows of a file in a worker, with its digest', async () => {
     const file = await readImportFile(
-      { name: 'ex3.csv', content: TEMPLATE },
+      { name: 'ex3.csv', content: TEMPLATE, userId: READER },
       NOW
     );
 
@@ -188,6 +189,7 @@ describe('readImportFile', () => {
     const file = await readImportFile(
       {
         name: 'negociacao-2026-02-27-10-00-00.xlsx',
+        userId: READER,
         content: investorAreaTradesOf([
           [
             text('09/01/2026'),
@@ -295,23 +297,47 @@ describe('readImportFile', () => {
 
   it('refuses a file by its content first, then by its name, then by its layout', async () => {
     await assert.rejects(
-      readImportFile({ name: 'old.xls', content: LEGACY_XLS }, NOW),
+      readImportFile(
+        { name: 'old.xls', content: LEGACY_XLS, userId: READER },
+        NOW
+      ),
       refusedWith(TransactionImportMessages.FILE_LEGACY)
     );
     await assert.rejects(
-      readImportFile({ name: 'ex3.xlsx', content: TEMPLATE }, NOW),
+      readImportFile(
+        { name: 'ex3.xlsx', content: TEMPLATE, userId: READER },
+        NOW
+      ),
       refusedWith(TransactionImportMessages.FILE_UNSUPPORTED)
     );
     await assert.rejects(
       readImportFile(
         {
           name: 'other.xlsx',
+          userId: READER,
           content: workbookOf([{ name: 'Other', rows: [['a', 'b']] }])
         },
         NOW
       ),
       refusedWith(TransactionImportMessages.FORMAT_UNRECOGNIZED)
     );
+  });
+
+  it('refuses a read while the same user has two waiting or running, not another user', async () => {
+    const read = (userId: string) =>
+      readImportFile({ name: 'ex3.csv', content: TEMPLATE, userId }, NOW);
+    const held = [read(READER), read(READER)];
+
+    await assert.rejects(
+      read(READER),
+      (error) =>
+        error instanceof ThrottledError &&
+        error.status === 429 &&
+        error.message === TransactionImportMessages.READ_BUSY
+    );
+    assert.equal((await read('another reader')).rows.length, 1);
+    await Promise.all(held);
+    assert.equal((await read(READER)).rows.length, 1);
   });
 
   it('keeps the event loop free while a dense workbook is read', async () => {
@@ -327,7 +353,7 @@ describe('readImportFile', () => {
 
     try {
       await assert.rejects(
-        readImportFile({ name: 'dense.xlsx', content }, NOW),
+        readImportFile({ name: 'dense.xlsx', content, userId: READER }, NOW),
         refusedWith(TransactionImportMessages.FORMAT_UNRECOGNIZED)
       );
     } finally {
