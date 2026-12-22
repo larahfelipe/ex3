@@ -1,12 +1,16 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import assert from 'node:assert/strict';
 import { createServer, type Server, type Socket } from 'node:net';
 import { after, describe, it } from 'node:test';
 
 import { envs } from '@/config/Envs';
 
-import { isDatabaseUnavailable } from './DatabaseErrors';
+import {
+  isDatabaseUnavailable,
+  isUniqueConstraintViolation,
+  isWriteConflict
+} from './DatabaseErrors';
 
 const CONNECTION_TIMEOUT_MS = 300;
 const QUERY_TIMEOUT_MS = 200;
@@ -56,12 +60,12 @@ const failureOf = async (operation: Promise<unknown>) => {
   assert.fail('The operation was expected to fail');
 };
 
-describe('isDatabaseUnavailable against the installed driver', () => {
-  after(async () => {
-    await Promise.all(clients.map((client) => client.$disconnect()));
-    servers.forEach((server) => server.close());
-  });
+after(async () => {
+  await Promise.all(clients.map((client) => client.$disconnect()));
+  servers.forEach((server) => server.close());
+});
 
+describe('isDatabaseUnavailable against the installed driver', () => {
   it('recognizes a pool that gives no connection in time', async () => {
     const client = clientOf(envs.dbAccessUrl);
     await client.$executeRaw`SELECT 1`;
@@ -161,5 +165,62 @@ describe('isDatabaseUnavailable against the installed driver', () => {
     );
 
     assert.equal(isDatabaseUnavailable(error), false, String(error));
+  });
+});
+
+describe('conflict detectors against the installed driver', () => {
+  it('recognizes a raw insert that a unique index refuses', async () => {
+    const client = clientOf(envs.dbAccessUrl);
+
+    await client.$executeRaw`CREATE TEMP TABLE unique_probe (key text PRIMARY KEY)`;
+    await client.$executeRaw`INSERT INTO unique_probe VALUES ('taken')`;
+
+    const error = await failureOf(
+      client.$executeRaw`INSERT INTO unique_probe VALUES ('taken')`
+    );
+
+    assert.equal(isUniqueConstraintViolation(error), true, String(error));
+    assert.equal(isWriteConflict(error), false, String(error));
+    assert.equal(isDatabaseUnavailable(error), false, String(error));
+  });
+
+  it('recognizes a raw write that loses a serializable conflict', async () => {
+    const setup = clientOf(envs.dbAccessUrl);
+    const [winner, loser] = [
+      clientOf(envs.dbAccessUrl),
+      clientOf(envs.dbAccessUrl)
+    ];
+
+    await setup.$executeRaw`DROP TABLE IF EXISTS conflict_probe`;
+    await setup.$executeRaw`CREATE TABLE conflict_probe (id int PRIMARY KEY, hits int NOT NULL)`;
+    await setup.$executeRaw`INSERT INTO conflict_probe VALUES (1, 0)`;
+
+    try {
+      const { promise: hasRead, resolve: markRead } =
+        Promise.withResolvers<void>();
+      const { promise: hasCommitted, resolve: markCommitted } =
+        Promise.withResolvers<void>();
+      const losing = loser.$transaction(
+        async (transactionClient) => {
+          await transactionClient.$queryRaw`SELECT hits FROM conflict_probe WHERE id = 1`;
+          markRead();
+          await hasCommitted;
+          await transactionClient.$executeRaw`UPDATE conflict_probe SET hits = hits + 1 WHERE id = 1`;
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+      );
+
+      await hasRead;
+      await winner.$executeRaw`UPDATE conflict_probe SET hits = hits + 1 WHERE id = 1`;
+      markCommitted();
+
+      const error = await failureOf(losing);
+
+      assert.equal(isWriteConflict(error), true, String(error));
+      assert.equal(isUniqueConstraintViolation(error), false, String(error));
+      assert.equal(isDatabaseUnavailable(error), false, String(error));
+    } finally {
+      await setup.$executeRaw`DROP TABLE IF EXISTS conflict_probe`;
+    }
   });
 });

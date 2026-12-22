@@ -53,7 +53,10 @@ Two files skip the hooks because they never touch the application's database
 client. `GracefulShutdown.integration.ts` drives a bare HTTP server.
 `DatabaseErrors.integration.ts` reproduces connection failures with clients of
 its own: a one-connection pool, local sockets that refuse, hang or drop, and a
-backend it terminates. Each closes what it opens.
+backend it terminates. It also raises, through raw SQL, a unique violation in a
+temporary table and a serializable conflict on a table it creates and drops,
+the errors `isUniqueConstraintViolation` and `isWriteConflict` must recognize
+under the driver adapter. Each closes what it opens.
 
 ## Test database
 
