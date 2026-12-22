@@ -8,7 +8,8 @@ import type {
   AllocationTarget,
   AssetAllocationTarget,
   Instrument,
-  Portfolio
+  Portfolio,
+  PortfolioSettings
 } from '@/domain/models';
 import { portfolioNameKey } from '@/domain/PortfolioName';
 
@@ -158,7 +159,8 @@ export class PortfolioRepository {
     id,
     userId,
     name,
-    baseCurrency
+    baseCurrency,
+    ...settings
   }: PortfolioRepository.UpdateParams): Promise<PortfolioRepository.UpdateOutcome> {
     return this.prismaClient.runSerializable(async (transactionClient) => {
       const portfolio = await transactionClient.portfolio.findFirst({
@@ -183,6 +185,7 @@ export class PortfolioRepository {
         portfolio: await transactionClient.portfolio.update({
           where: { id },
           data: {
+            ...settings,
             name,
             nameKey: name === undefined ? undefined : portfolioNameKey(name),
             baseCurrency
@@ -375,12 +378,13 @@ namespace PortfolioRepository {
   export type GetAllParams = Pick<Portfolio, 'userId'> &
     Record<'page' | 'limit', number>;
   export type GetByIdParams = Pick<Portfolio, 'id' | 'userId'>;
-  export type AddParams = Pick<Portfolio, 'userId' | 'name' | 'baseCurrency'>;
+  export type AddParams = Pick<Portfolio, 'userId' | 'name' | 'baseCurrency'> &
+    Partial<PortfolioSettings>;
   export type AddOutcome =
     | { outcome: 'created'; portfolio: Omit<Portfolio, 'positions'> }
     | { outcome: 'name-taken' };
   export type UpdateParams = GetByIdParams &
-    Partial<Pick<Portfolio, 'name' | 'baseCurrency'>>;
+    Partial<Pick<Portfolio, 'name' | 'baseCurrency'> & PortfolioSettings>;
   export type UpdateOutcome =
     | { outcome: 'updated'; portfolio: Omit<Portfolio, 'positions'> }
     | { outcome: 'not-found' }

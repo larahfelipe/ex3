@@ -51,6 +51,7 @@ const positionFundamentalsRoute = (symbol: string) =>
 const PORTFOLIOS_ROUTE = '/v1/portfolios';
 
 const NAME_MAX_LENGTH = 60;
+const DESCRIPTION_MAX_LENGTH = 280;
 const DEFAULT_PAGE_LIMIT = 10;
 const MAX_PAGE_LIMIT = 100;
 
@@ -202,6 +203,80 @@ describe('portfolios', () => {
         { ...valid, baseCurrency: 'US' },
         { ...valid, baseCurrency: 'ZZZ' },
         { ...valid, baseCurrency: 986 }
+      ]) {
+        const res = await requestCreation(accessToken, attributes);
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(attributes)
+        );
+      }
+
+      assert.equal(await prismaClient.portfolio.count(), 0);
+    });
+
+    it('creates a portfolio with its settings, or with closed positions listed and consolidated by default', async () => {
+      const { accessToken } = await signInUser();
+
+      const configured = await requestCreation(accessToken, {
+        name: 'Children',
+        baseCurrency: 'BRL',
+        description: '  Savings for the kids  ',
+        color: 'teal',
+        hideClosedPositions: true,
+        includeInConsolidated: false
+      });
+      const plain = await requestCreation(accessToken, {
+        name: 'Retirement',
+        baseCurrency: 'BRL'
+      });
+
+      assert.equal(configured.status, 201);
+      assert.equal(plain.status, 201);
+      assert.deepEqual(
+        await prismaClient.portfolio.findMany({
+          orderBy: { name: 'asc' },
+          select: {
+            name: true,
+            description: true,
+            color: true,
+            hideClosedPositions: true,
+            includeInConsolidated: true
+          }
+        }),
+        [
+          {
+            name: 'Children',
+            description: 'Savings for the kids',
+            color: 'teal',
+            hideClosedPositions: true,
+            includeInConsolidated: false
+          },
+          {
+            name: 'Retirement',
+            description: null,
+            color: null,
+            hideClosedPositions: false,
+            includeInConsolidated: true
+          }
+        ]
+      );
+      assert.equal(configured.body.portfolio.color, 'teal');
+      assert.equal(plain.body.portfolio.includeInConsolidated, true);
+    });
+
+    it('rejects an invalid description, colour or setting and creates nothing', async () => {
+      const { accessToken } = await signInUser();
+      const valid = { name: 'Retirement', baseCurrency: 'BRL' };
+
+      for (const attributes of [
+        { ...valid, description: '   ' },
+        { ...valid, description: 'd'.repeat(DESCRIPTION_MAX_LENGTH + 1) },
+        { ...valid, color: 'red' },
+        { ...valid, color: '#ff0000' },
+        { ...valid, hideClosedPositions: 'yes' },
+        { ...valid, includeInConsolidated: 1 }
       ]) {
         const res = await requestCreation(accessToken, attributes);
 
@@ -483,6 +558,111 @@ describe('portfolios', () => {
         name: portfolio.name,
         baseCurrency: portfolio.baseCurrency
       });
+    });
+
+    it('changes each setting on its own, keeping the others, and clears the description with null', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+      const storedSettings = () =>
+        prismaClient.portfolio.findUniqueOrThrow({
+          where: { id: portfolio.id },
+          select: {
+            name: true,
+            description: true,
+            color: true,
+            hideClosedPositions: true,
+            includeInConsolidated: true
+          }
+        });
+
+      for (const [change, expected] of [
+        [
+          { description: 'Long term', color: 'violet' },
+          {
+            description: 'Long term',
+            color: 'violet',
+            hideClosedPositions: false,
+            includeInConsolidated: true
+          }
+        ],
+        [
+          { hideClosedPositions: true },
+          {
+            description: 'Long term',
+            color: 'violet',
+            hideClosedPositions: true,
+            includeInConsolidated: true
+          }
+        ],
+        [
+          { includeInConsolidated: false },
+          {
+            description: 'Long term',
+            color: 'violet',
+            hideClosedPositions: true,
+            includeInConsolidated: false
+          }
+        ],
+        [
+          { description: null, color: null },
+          {
+            description: null,
+            color: null,
+            hideClosedPositions: true,
+            includeInConsolidated: false
+          }
+        ]
+      ] as const) {
+        const res = await requestUpdate(accessToken, {
+          portfolioId: portfolio.id,
+          ...change
+        });
+
+        assert.equal(res.status, 200, JSON.stringify(change));
+        assert.deepEqual(
+          await storedSettings(),
+          { name: portfolio.name, ...expected },
+          JSON.stringify(change)
+        );
+      }
+    });
+
+    it('rejects an invalid setting, changing nothing', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+      const portfolioId = portfolio.id;
+
+      for (const attributes of [
+        { portfolioId, description: '' },
+        { portfolioId, description: 'd'.repeat(DESCRIPTION_MAX_LENGTH + 1) },
+        { portfolioId, color: 'red' },
+        { portfolioId, hideClosedPositions: null },
+        { portfolioId, includeInConsolidated: 'false' }
+      ]) {
+        const res = await requestUpdate(accessToken, attributes);
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(attributes)
+        );
+      }
+
+      assert.deepEqual(
+        await prismaClient.portfolio.findUniqueOrThrow({
+          where: { id: portfolioId },
+          select: {
+            description: true,
+            color: true,
+            hideClosedPositions: true,
+            includeInConsolidated: true
+          }
+        }),
+        {
+          description: null,
+          color: null,
+          hideClosedPositions: false,
+          includeInConsolidated: true
+        }
+      );
     });
   });
 

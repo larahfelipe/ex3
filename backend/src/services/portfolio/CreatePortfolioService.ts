@@ -1,5 +1,5 @@
 import { PortfolioMessages } from '@/config';
-import type { Portfolio } from '@/domain/models';
+import type { Portfolio, PortfolioSettings } from '@/domain/models';
 import type { PortfolioRepository } from '@/infra/database';
 
 import { portfolioNameTakenError } from './PortfolioNameTaken';
@@ -21,16 +21,10 @@ export class CreatePortfolioService {
     return CreatePortfolioService.INSTANCE;
   }
 
-  async execute({
-    userId,
-    name,
-    baseCurrency
-  }: CreatePortfolioService.DTO): Promise<CreatePortfolioService.Result> {
-    const result = await this.portfolioRepository.add({
-      userId,
-      name,
-      baseCurrency
-    });
+  async execute(
+    attributes: CreatePortfolioService.DTO
+  ): Promise<CreatePortfolioService.Result> {
+    const result = await this.portfolioRepository.add(attributes);
 
     if (result.outcome === 'name-taken') throw portfolioNameTakenError();
 
@@ -42,7 +36,8 @@ export class CreatePortfolioService {
 }
 
 namespace CreatePortfolioService {
-  export type DTO = Pick<Portfolio, 'userId' | 'name' | 'baseCurrency'>;
+  export type DTO = Pick<Portfolio, 'userId' | 'name' | 'baseCurrency'> &
+    Partial<PortfolioSettings>;
   export type Result = {
     portfolio: Omit<Portfolio, 'positions'>;
     message: string;

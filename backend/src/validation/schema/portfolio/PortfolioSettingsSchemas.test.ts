@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { PORTFOLIO_DESCRIPTION_MAX_LENGTH } from '@/domain/models';
+
+import { CreatePortfolioSchema } from './CreatePortfolioSchema';
+import { UpdatePortfolioSchema } from './UpdatePortfolioSchema';
+
+const PORTFOLIO_ID = 'c0ffee00-0000-4000-8000-000000000001';
+const VALID = { name: 'Retirement', baseCurrency: 'BRL' };
+
+describe('portfolio settings schemas', () => {
+  it('defaults a new portfolio to no description or colour, listing closed positions and joining the consolidation', () => {
+    assert.deepEqual(CreatePortfolioSchema.parse(VALID), {
+      ...VALID,
+      description: null,
+      color: null,
+      hideClosedPositions: false,
+      includeInConsolidated: true
+    });
+  });
+
+  it('trims the description and accepts one of exactly the maximum length', () => {
+    const atLimit = 'd'.repeat(PORTFOLIO_DESCRIPTION_MAX_LENGTH);
+
+    assert.equal(
+      CreatePortfolioSchema.parse({ ...VALID, description: '  Kids  ' })
+        .description,
+      'Kids'
+    );
+    assert.equal(
+      CreatePortfolioSchema.parse({ ...VALID, description: ` ${atLimit} ` })
+        .description,
+      atLimit
+    );
+  });
+
+  it('rejects a blank or too long description, an unknown colour and a non-boolean setting', () => {
+    for (const attributes of [
+      { description: '   ' },
+      { description: 'd'.repeat(PORTFOLIO_DESCRIPTION_MAX_LENGTH + 1) },
+      { color: 'red' },
+      { color: 'Teal' },
+      { hideClosedPositions: 'true' },
+      { includeInConsolidated: 0 }
+    ]) {
+      assert.equal(
+        CreatePortfolioSchema.safeParse({ ...VALID, ...attributes }).success,
+        false,
+        JSON.stringify(attributes)
+      );
+      assert.equal(
+        UpdatePortfolioSchema.safeParse({
+          portfolioId: PORTFOLIO_ID,
+          ...attributes
+        }).success,
+        false,
+        JSON.stringify(attributes)
+      );
+    }
+  });
+
+  it('changes only the settings sent, without filling in the creation defaults', () => {
+    assert.deepEqual(
+      UpdatePortfolioSchema.parse({
+        portfolioId: PORTFOLIO_ID,
+        hideClosedPositions: true
+      }),
+      { portfolioId: PORTFOLIO_ID, hideClosedPositions: true }
+    );
+    assert.deepEqual(
+      UpdatePortfolioSchema.parse({
+        portfolioId: PORTFOLIO_ID,
+        description: null,
+        color: null
+      }),
+      { portfolioId: PORTFOLIO_ID, description: null, color: null }
+    );
+  });
+
+  it('treats a false setting as a change and refuses an update without any attribute', () => {
+    assert.equal(
+      UpdatePortfolioSchema.safeParse({
+        portfolioId: PORTFOLIO_ID,
+        includeInConsolidated: false
+      }).success,
+      true
+    );
+    assert.equal(
+      UpdatePortfolioSchema.safeParse({ portfolioId: PORTFOLIO_ID }).success,
+      false
+    );
+  });
+});

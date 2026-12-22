@@ -1,7 +1,31 @@
 import type { Instrument } from './Instrument';
 import type { Position } from './Position';
 
-export type Portfolio = {
+export const PORTFOLIO_COLORS = [
+  'orange',
+  'sky',
+  'emerald',
+  'violet',
+  'amber',
+  'rose',
+  'teal',
+  'indigo',
+  'lime',
+  'fuchsia'
+] as const;
+
+export type PortfolioColor = (typeof PORTFOLIO_COLORS)[number];
+
+export const PORTFOLIO_DESCRIPTION_MAX_LENGTH = 280;
+
+export type PortfolioSettings = {
+  description: string | null;
+  color: string | null;
+  hideClosedPositions: boolean;
+  includeInConsolidated: boolean;
+};
+
+export type Portfolio = PortfolioSettings & {
   id: string;
   name: string;
   baseCurrency: string;
