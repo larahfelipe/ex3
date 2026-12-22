@@ -1160,7 +1160,8 @@ describe('portfolios', () => {
         page: 1,
         pageSize: DEFAULT_PAGE_LIMIT,
         total: 3,
-        totalPages: 1
+        totalPages: 1,
+        statusCounts: { open: 2, closed: 1 }
       });
       assert.deepEqual(quotedSymbols(getQuotes), [['AAPL', 'OIBR3', 'PETR4']]);
       assert.deepEqual(
@@ -1192,7 +1193,8 @@ describe('portfolios', () => {
         page: 2,
         pageSize: 2,
         total: 3,
-        totalPages: 2
+        totalPages: 2,
+        statusCounts: { open: 2, closed: 1 }
       });
       assert.equal(beyondLastPage.status, 200);
       assert.deepEqual(beyondLastPage.body, {
@@ -1200,7 +1202,8 @@ describe('portfolios', () => {
         page: 3,
         pageSize: 2,
         total: 3,
-        totalPages: 2
+        totalPages: 2,
+        statusCounts: { open: 2, closed: 1 }
       });
       assert.deepEqual(quotedSymbols(getQuotes), [
         ['AAPL', 'PETR4'],
@@ -1259,7 +1262,8 @@ describe('portfolios', () => {
         page: 1,
         pageSize: 2,
         total: 3,
-        totalPages: 2
+        totalPages: 2,
+        statusCounts: { open: 2, closed: 1 }
       });
       assert.equal(byReturn.status, 200);
       assert.deepEqual(byReturn.body.items, [
@@ -1273,7 +1277,7 @@ describe('portfolios', () => {
       ]);
     });
 
-    it('filters the positions by a search, their type and whether they hold units, counting only those that match', async (t) => {
+    it('filters the positions by a search, their type and whether they hold units, counting only those that match and, apart from the status, how many are open and closed', async (t) => {
       const { user, accessToken } = await signInUser();
       const portfolio = await createPortfolio(user.id);
       await holdListedPositions(portfolio.id);
@@ -1296,23 +1300,50 @@ describe('portfolios', () => {
       quoteFrom(t, pricedMarket());
 
       for (const [filter, expected] of [
-        [{ search: 'BRAS' }, { symbols: ['PETR4'], total: 1, totalPages: 1 }],
-        [{ search: 'oi' }, { symbols: ['OIBR3'], total: 1, totalPages: 1 }],
-        [{ type: 'ETF' }, { symbols: ['BOVA11'], total: 1, totalPages: 1 }],
+        [
+          { search: 'BRAS' },
+          { symbols: ['PETR4'], total: 1, totalPages: 1, open: 1, closed: 0 }
+        ],
+        [
+          { search: 'oi' },
+          { symbols: ['OIBR3'], total: 1, totalPages: 1, open: 0, closed: 1 }
+        ],
+        [
+          { type: 'ETF' },
+          { symbols: ['BOVA11'], total: 1, totalPages: 1, open: 1, closed: 0 }
+        ],
         [
           { type: 'STOCK' },
-          { symbols: ['AAPL', 'OIBR3', 'PETR4'], total: 3, totalPages: 1 }
+          {
+            symbols: ['AAPL', 'OIBR3', 'PETR4'],
+            total: 3,
+            totalPages: 1,
+            open: 2,
+            closed: 1
+          }
         ],
         [
           { status: 'open' },
-          { symbols: ['AAPL', 'BOVA11', 'PETR4'], total: 3, totalPages: 1 }
+          {
+            symbols: ['AAPL', 'BOVA11', 'PETR4'],
+            total: 3,
+            totalPages: 1,
+            open: 3,
+            closed: 1
+          }
         ],
-        [{ status: 'closed' }, { symbols: ['OIBR3'], total: 1, totalPages: 1 }],
+        [
+          { status: 'closed' },
+          { symbols: ['OIBR3'], total: 1, totalPages: 1, open: 3, closed: 1 }
+        ],
         [
           { type: 'STOCK', status: 'open', pageSize: 1 },
-          { symbols: ['AAPL'], total: 2, totalPages: 2 }
+          { symbols: ['AAPL'], total: 2, totalPages: 2, open: 2, closed: 1 }
         ],
-        [{ search: 'VALE' }, { symbols: [], total: 0, totalPages: 0 }]
+        [
+          { search: 'VALE' },
+          { symbols: [], total: 0, totalPages: 0, open: 0, closed: 0 }
+        ]
       ] as const) {
         const res = await requestPositions(accessToken, {
           portfolioId: portfolio.id,
@@ -1326,7 +1357,8 @@ describe('portfolios', () => {
               ({ symbol }: { symbol: string }) => symbol
             ),
             total: res.body.total,
-            totalPages: res.body.totalPages
+            totalPages: res.body.totalPages,
+            ...res.body.statusCounts
           },
           expected,
           JSON.stringify(filter)
@@ -1358,7 +1390,8 @@ describe('portfolios', () => {
         page: 1,
         pageSize: DEFAULT_PAGE_LIMIT,
         total: 1,
-        totalPages: 1
+        totalPages: 1,
+        statusCounts: { open: 1, closed: 0 }
       });
     });
 
@@ -1378,7 +1411,8 @@ describe('portfolios', () => {
         page: 1,
         pageSize: MAX_PAGE_LIMIT,
         total: 0,
-        totalPages: 0
+        totalPages: 0,
+        statusCounts: { open: 0, closed: 0 }
       });
     });
 

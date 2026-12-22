@@ -453,6 +453,14 @@ export const matchesPositionFilter =
     );
   };
 
+export const countPositionsByStatus = (
+  positions: ReadonlyArray<Pick<HeldPosition, 'quantity'>>
+): Record<PositionStatus, number> => {
+  const open = positions.filter(holdsUnits).length;
+
+  return { open, closed: positions.length - open };
+};
+
 export const sortPositionsBy = (
   positions: ReadonlyArray<PortfolioPosition>,
   sortBy: Exclude<PositionSortField, typeof PositionSortFields.SYMBOL>,
