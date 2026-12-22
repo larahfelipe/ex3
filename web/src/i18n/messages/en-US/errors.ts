@@ -42,6 +42,10 @@ export default {
       'Set a target allocation by class before splitting a contribution.',
     assetTargetsRequired:
       'Set asset target allocations before splitting a contribution.',
+    assetTargetsIncomplete:
+      "Each class's asset targets must add up to 100% before splitting a contribution by asset.",
+    assetTargetsNotWhole:
+      "Each class's asset targets must add up to exactly 100%.",
     goalNotFound: 'Portfolio goal not found.',
     transactionNotFound: 'Transaction not found for this asset.',
     saleExceedsHolding:

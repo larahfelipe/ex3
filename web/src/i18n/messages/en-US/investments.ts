@@ -532,7 +532,20 @@ export default {
       gapNote:
         "Gap is the target minus the current share, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. A class you hold outside the plan has a target of 0%.",
       gapNoteByAsset:
-        "Gap is the target minus the current share, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. An asset you hold outside the plan has a target of 0%.",
+        "Each asset's target is a slice of its class. Gap is that target minus the asset's current share of the class, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. An asset you hold in a planned class but outside the plan has a target of 0%.",
+      shareOfPortfolio: '<share></share> of the portfolio',
+      shareNowOfClass: 'Now <share></share> of {type}',
+      targetOfClass: 'Target <share></share> of {type}',
+      portfolioTarget: '≈ <share></share> of the portfolio',
+      noTarget: 'No target',
+      classShare: '{share} of the portfolio',
+      classShareWithTarget: '{share} of the portfolio · target {target}',
+      classUnplanned: 'No asset targets',
+      classIncomplete: 'Targets add up to {total}',
+      incompleteNote:
+        "The asset targets of {classes} don't add up to 100%, so splitting a contribution by asset is unavailable. This happens when an asset changes class: adjust the asset targets.",
+      assetSplitNeedsClassTargets:
+        'To split a contribution by asset, set class targets too: the amount goes across the classes first, then across the assets of each.',
       set: 'Set targets',
       edit: 'Edit targets',
       setAsset: 'Set asset targets',
@@ -569,13 +582,26 @@ export default {
       assetForm: {
         title: 'Asset targets',
         description:
-          'Set the target share and optional tolerance band (± pp) for each asset in this portfolio. Targets must add up to 100%; clear all to remove them.',
+          'The target share of each asset within its class, in percent, with an optional tolerance band (± pp). In each class with targets they must add up to 100%; leave a class empty to leave it unplanned.',
         assetColumn: 'Asset',
         targetColumn: 'Target (%)',
         toleranceColumn: 'Band (±, opt.)',
-        current: 'Now {share}',
+        currentOfClass: 'Now {share} of {type}',
         notHeld: 'Not held',
-        targetAria: 'Target for {symbol} in percent',
+        targetAria: 'Target for {symbol} in percent of {type}',
+        splitEvenly: 'Split evenly',
+        splitEvenlyAria: 'Split 100% evenly across the assets of {type}',
+        clearClass: 'Clear',
+        clearClassAria: 'Clear the targets of {type}',
+        classStatus: {
+          unplanned: 'No targets in this class'
+        },
+        status: {
+          empty: 'Fill in the targets of at least one class',
+          whole:
+            '{count, plural, one {The class with targets adds up to {whole}} other {The # classes with targets add up to {whole} each}}',
+          pending: 'Not yet adding up to {whole}: {classes}'
+        },
         toleranceAria: 'Tolerance for {symbol} in percentage points',
         tolerancePlaceholder: '±',
         invalidPercent: 'Enter valid percentages between 0 and 100',
@@ -604,13 +630,16 @@ export default {
       share: 'Amount',
       after: 'Share after',
       targetOf: 'Target {share}',
+      targetOfClass: 'Target {share} of {type}',
+      classWithoutAssetTargets:
+        'No asset targets in this class: the amount stays with the class.',
       totalAfter: 'Portfolio value after the contribution: {value}',
       unpriced:
         'The split appears once every position has a price; the portfolio value says which ones are missing.',
       basis:
         'Worked out from the latest prices and rounded to the cent. It names an amount per class, not which assets to buy.',
       basisByAsset:
-        'Worked out from the latest prices and rounded to the cent. It names an amount per asset, without accounting for board lots or tradable fractions.'
+        "The amount goes across the classes first, by the class targets, then across each class's assets, by the asset targets; each asset's share after is within its class. Worked out from the latest prices and rounded to the cent, without accounting for board lots or tradable fractions."
     }
   },
   refresh: {

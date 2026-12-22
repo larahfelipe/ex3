@@ -75,22 +75,40 @@ export type TargetComparison = Record<'type', InstrumentType> &
   Partial<Record<'tolerance' | 'gap' | 'gapValue', DecimalString>> &
   Partial<Record<'isOutsideBand', boolean>>;
 
+/**
+ * An asset's target is its share of its class: `classAllocation`, `gap`,
+ * `gapValue` and `tolerance` are measured against the class's value, and
+ * `allocation` is its share of the whole portfolio.
+ */
 export type AssetTargetComparison = Record<'symbol' | 'name', string> &
+  Record<'type', InstrumentType> &
   Record<'target', DecimalString> &
   AllocationShare &
-  Partial<Record<'tolerance' | 'gap' | 'gapValue', DecimalString>> &
+  Partial<
+    Record<
+      'tolerance' | 'classAllocation' | 'gap' | 'gapValue' | 'portfolioTarget',
+      DecimalString
+    >
+  > &
   Partial<Record<'isOutsideBand', boolean>>;
+
+export type AssetTargetClass = Record<'type', InstrumentType> &
+  Record<'targetSum', DecimalString> &
+  Record<'addsUpToWhole', boolean>;
 
 export type PortfolioAllocation = WithBaseCurrency &
   Pick<PortfolioOverview, 'totalValue'> & {
     byAsset: Array<
-      Pick<PortfolioPosition, 'symbol' | 'name'> & AllocationShare
+      Pick<PortfolioPosition, 'symbol' | 'name'> &
+        Record<'type', InstrumentType> &
+        AllocationShare
     >;
     byType: Array<Record<'type', InstrumentType> & AllocationShare>;
     bySector: Array<Record<'sector', Maybe<string>> & AllocationShare>;
     byCurrency: Array<Record<'currency', Maybe<string>> & AllocationShare>;
     targets?: Array<TargetComparison>;
     assetTargets?: Array<AssetTargetComparison>;
+    assetTargetClasses?: Array<AssetTargetClass>;
   };
 
 export type UpdateAllocationTargetsRequestPayload = PortfolioScopeParams &
@@ -127,10 +145,15 @@ export type ContributionShare = Record<'type', InstrumentType> &
   >;
 
 export type AssetContributionShare = Record<'symbol' | 'name', string> &
+  Record<'type', InstrumentType> &
   Record<'target', DecimalString> &
   Partial<
     Record<
-      'marketValue' | 'contribution' | 'marketValueAfter' | 'allocationAfter',
+      | 'marketValue'
+      | 'contribution'
+      | 'marketValueAfter'
+      | 'allocationAfter'
+      | 'classAllocationAfter',
       DecimalString
     >
   >;

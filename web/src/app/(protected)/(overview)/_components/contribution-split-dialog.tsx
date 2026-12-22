@@ -89,11 +89,50 @@ const byContributionDescending = <
   { contribution: right = '0' }: Row
 ) => compareDecimals(right, left);
 
+type ShareRowProps = Record<'label', string> &
+  Partial<Record<'subtitle', string>> &
+  Record<'targetText', string> &
+  Partial<Record<'contribution' | 'allocationAfter', DecimalString>> &
+  Record<'baseCurrency', string>;
+
+const ShareRow: FC<ShareRowProps> = ({
+  label,
+  subtitle,
+  targetText,
+  contribution,
+  allocationAfter,
+  baseCurrency
+}) => (
+  <TableRow>
+    <TableRowHeader>
+      <div className="flex min-w-0 flex-col">
+        <span className="font-medium">{label}</span>
+
+        {subtitle !== undefined && (
+          <span className="line-clamp-1 text-xs text-muted-foreground">
+            {subtitle}
+          </span>
+        )}
+
+        <span className="text-xs text-muted-foreground">{targetText}</span>
+      </div>
+    </TableRowHeader>
+
+    <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
+      <Money value={contribution} currency={baseCurrency} />
+    </TableCell>
+
+    <TableCell className="text-right whitespace-nowrap tabular-nums">
+      <Percentage value={allocationAfter} />
+    </TableCell>
+  </TableRow>
+);
+
 export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
   const t = useTranslations('investments');
   const { formatMoney, formatPercent } = useFormat();
   const { baseCurrency, amount, totalValueAfter, byType, byAsset } = split;
-  const isAssetScope = byAsset !== undefined && byAsset.length > 0;
+  const isAssetScope = byAsset !== undefined;
 
   if (totalValueAfter === undefined)
     return <InfoNote>{t('allocation.contribution.unpriced')}</InfoNote>;
@@ -106,28 +145,8 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
       amount: formatMoney(amount, baseCurrency)
     }
   );
-
-  const rows = isAssetScope
-    ? byAsset
-        .toSorted(byContributionDescending<AssetContributionShare>)
-        .map(({ symbol, name, target, contribution, allocationAfter }) => ({
-          key: symbol,
-          label: symbol,
-          subtitle: name,
-          target,
-          contribution,
-          allocationAfter
-        }))
-    : byType
-        .toSorted(byContributionDescending<ContributionShare>)
-        .map(({ type, target, contribution, allocationAfter }) => ({
-          key: type,
-          label: t(`instrumentTypes.${type}`),
-          subtitle: undefined,
-          target,
-          contribution,
-          allocationAfter
-        }));
+  const classes = byType.toSorted(byContributionDescending<ContributionShare>);
+  const assetsOf = Map.groupBy(byAsset ?? [], ({ type }) => type);
 
   return (
     <div className="space-y-3">
@@ -156,46 +175,83 @@ export const ContributionResult: FC<ContributionResultProps> = ({ split }) => {
           </TableRow>
         </TableHeader>
 
-        <TableBody>
-          {rows.map(
-            ({
-              key,
-              label,
-              subtitle,
-              target,
-              contribution,
-              allocationAfter
-            }) => (
-              <TableRow key={key}>
-                <TableRowHeader>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="font-medium">{label}</span>
+        {isAssetScope ? (
+          classes.map(({ type, target, contribution, allocationAfter }) => {
+            const classLabel = t(`instrumentTypes.${type}`);
+            const assets = (assetsOf.get(type) ?? []).toSorted(
+              byContributionDescending<AssetContributionShare>
+            );
 
-                    {subtitle !== undefined && (
-                      <span className="line-clamp-1 text-xs text-muted-foreground">
-                        {subtitle}
+            return (
+              <TableBody key={type}>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead scope="rowgroup" className="h-auto py-2">
+                    <div className="flex min-w-0 flex-col">
+                      <span className="font-medium text-foreground">
+                        {classLabel}
                       </span>
-                    )}
 
-                    <span className="text-xs text-muted-foreground">
-                      {t('allocation.contribution.targetOf', {
-                        share: formatPercent(target)
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {t('allocation.contribution.targetOf', {
+                          share: formatPercent(target)
+                        })}
+                      </span>
+                    </div>
+                  </TableHead>
+
+                  <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
+                    <Money value={contribution} currency={baseCurrency} />
+                  </TableCell>
+
+                  <TableCell className="text-right whitespace-nowrap tabular-nums">
+                    <Percentage value={allocationAfter} />
+                  </TableCell>
+                </TableRow>
+
+                {assets.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={3}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {t('allocation.contribution.classWithoutAssetTargets')}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  assets.map((asset) => (
+                    <ShareRow
+                      key={asset.symbol}
+                      label={asset.symbol}
+                      subtitle={asset.name}
+                      targetText={t('allocation.contribution.targetOfClass', {
+                        share: formatPercent(asset.target),
+                        type: classLabel
                       })}
-                    </span>
-                  </div>
-                </TableRowHeader>
-
-                <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                  <Money value={contribution} currency={baseCurrency} />
-                </TableCell>
-
-                <TableCell className="text-right whitespace-nowrap tabular-nums">
-                  <Percentage value={allocationAfter} />
-                </TableCell>
-              </TableRow>
-            )
-          )}
-        </TableBody>
+                      contribution={asset.contribution}
+                      allocationAfter={asset.classAllocationAfter}
+                      baseCurrency={baseCurrency}
+                    />
+                  ))
+                )}
+              </TableBody>
+            );
+          })
+        ) : (
+          <TableBody>
+            {classes.map(({ type, target, contribution, allocationAfter }) => (
+              <ShareRow
+                key={type}
+                label={t(`instrumentTypes.${type}`)}
+                targetText={t('allocation.contribution.targetOf', {
+                  share: formatPercent(target)
+                })}
+                contribution={contribution}
+                allocationAfter={allocationAfter}
+                baseCurrency={baseCurrency}
+              />
+            ))}
+          </TableBody>
+        )}
       </Table>
 
       <p className="text-sm text-muted-foreground">

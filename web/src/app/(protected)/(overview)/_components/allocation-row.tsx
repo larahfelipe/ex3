@@ -42,6 +42,10 @@ export const AllocationRow: FC<AllocationRowProps> = ({
     gap,
     gapValue,
     isOutsideBand,
+    classAllocation,
+    classLabel,
+    isPlanned,
+    portfolioTarget,
     color
   },
   baseCurrency,
@@ -51,6 +55,8 @@ export const AllocationRow: FC<AllocationRowProps> = ({
 }) => {
   const t = useTranslations('investments.allocation');
   const { formatPercentagePoints } = useFormat();
+  const isAssetOfClass = classLabel !== undefined;
+  const hasTarget = !isAssetOfClass || isPlanned === true;
 
   return (
     <TableRow
@@ -99,25 +105,67 @@ export const AllocationRow: FC<AllocationRowProps> = ({
                   <Money value={marketValue} currency={baseCurrency} />
                 </span>
 
-                <span>
-                  {t.rich('targets.shareNow', {
-                    share: () => <Percentage value={allocation} />
-                  })}
-                </span>
-
-                <span className="inline-flex flex-wrap items-baseline gap-1">
-                  {t.rich('targets.targetOf', {
-                    share: () => <Percentage value={target} />
-                  })}
-
-                  {tolerance !== undefined && (
+                {!hasTarget ? (
+                  <span>
+                    {t.rich('targets.shareOfPortfolio', {
+                      share: () => <Percentage value={allocation} />
+                    })}
+                  </span>
+                ) : isAssetOfClass ? (
+                  <>
                     <span>
-                      {t('targets.toleranceBand', {
-                        points: formatPercentagePoints(tolerance)
+                      {t.rich('targets.shareNowOfClass', {
+                        share: () => <Percentage value={classAllocation} />,
+                        type: classLabel
                       })}
                     </span>
-                  )}
-                </span>
+
+                    <span className="inline-flex flex-wrap items-baseline gap-1">
+                      {t.rich('targets.targetOfClass', {
+                        share: () => <Percentage value={target} />,
+                        type: classLabel
+                      })}
+
+                      {tolerance !== undefined && (
+                        <span>
+                          {t('targets.toleranceBand', {
+                            points: formatPercentagePoints(tolerance)
+                          })}
+                        </span>
+                      )}
+                    </span>
+
+                    {portfolioTarget !== undefined && (
+                      <span>
+                        {t.rich('targets.portfolioTarget', {
+                          share: () => <Percentage value={portfolioTarget} />
+                        })}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {t.rich('targets.shareNow', {
+                        share: () => <Percentage value={allocation} />
+                      })}
+                    </span>
+
+                    <span className="inline-flex flex-wrap items-baseline gap-1">
+                      {t.rich('targets.targetOf', {
+                        share: () => <Percentage value={target} />
+                      })}
+
+                      {tolerance !== undefined && (
+                        <span>
+                          {t('targets.toleranceBand', {
+                            points: formatPercentagePoints(tolerance)
+                          })}
+                        </span>
+                      )}
+                    </span>
+                  </>
+                )}
 
                 {isOutsideBand && (
                   <span
@@ -143,7 +191,11 @@ export const AllocationRow: FC<AllocationRowProps> = ({
 
       {comparesTargets ? (
         <TableCell className="text-right">
-          {gap === undefined ? (
+          {!hasTarget ? (
+            <span className="text-xs text-muted-foreground">
+              {t('targets.noTarget')}
+            </span>
+          ) : gap === undefined ? (
             <UnavailableValue />
           ) : (
             <div className="flex flex-col items-end">

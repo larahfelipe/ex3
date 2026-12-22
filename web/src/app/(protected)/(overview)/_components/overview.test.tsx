@@ -144,12 +144,14 @@ describe('allocation ring', () => {
         {
           symbol: 'VALE3',
           name: 'Vale',
+          type: 'STOCK',
           marketValue: '370370.37',
           allocation: '0.3'
         },
         {
           symbol: 'PETR4',
           name: 'Petrobras',
+          type: 'STOCK',
           marketValue: '864197.52',
           allocation: '0.7'
         }
@@ -189,7 +191,7 @@ describe('allocation ring', () => {
 
   it('leaves the ring empty and the total unavailable while a position has no price', () => {
     const markup = renderAllocation({
-      byAsset: [{ symbol: 'PETR4', name: 'Petrobras' }],
+      byAsset: [{ symbol: 'PETR4', name: 'Petrobras', type: 'STOCK' }],
       byType: [{ type: 'STOCK' }]
     });
 

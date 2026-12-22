@@ -49,6 +49,10 @@ const API_MESSAGE_KEYS: Readonly<Record<string, PlainErrorKey>> = {
     'api.targetsRequired',
   'Set asset target allocations before splitting a contribution by asset':
     'api.assetTargetsRequired',
+  'The asset targets of each class must add up to 100% before splitting a contribution by asset':
+    'api.assetTargetsIncomplete',
+  'The asset targets of each class must add up to exactly 1, that is 100%':
+    'api.assetTargetsNotWhole',
   'Amount has more decimal places than the base currency has minor units':
     'api.amountPrecision',
   'Portfolio goal not found': 'api.goalNotFound',

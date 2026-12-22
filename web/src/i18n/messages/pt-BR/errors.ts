@@ -42,6 +42,10 @@ export default {
       'Defina a alocação-alvo por classe antes de dividir um aporte.',
     assetTargetsRequired:
       'Defina a alocação-alvo por ativo antes de dividir um aporte.',
+    assetTargetsIncomplete:
+      'As metas por ativo de cada classe devem somar 100% antes de dividir um aporte por ativo.',
+    assetTargetsNotWhole:
+      'As metas por ativo de cada classe devem somar exatamente 100%.',
     goalNotFound: 'Meta não encontrada.',
     transactionNotFound: 'Transação não encontrada para este ativo.',
     saleExceedsHolding:

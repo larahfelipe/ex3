@@ -7,6 +7,7 @@ import { useTranslations } from 'use-intl';
 
 import type { ContributionScope } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
+import { STATUS_TONES } from '@/common/constants';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { InfoNote } from '@/components/info-note';
 import { QuerySection } from '@/components/query-section';
@@ -35,12 +36,16 @@ import { cn } from '@/lib/utils';
 
 import {
   ALLOCATION_VIEWS,
+  assetClassSectionsOf,
   availableViewsOf,
   concentrationOf,
   hasAssetTargetsIn,
+  incompleteAssetClassesOf,
   selectAllocationGroups,
   TOP_POSITIONS_COUNT,
-  type AllocationView
+  type AllocationGroup,
+  type AllocationView,
+  type AssetClassSection
 } from './allocation-groups';
 import { AllocationRing, RING_SIZE_CLASS_NAME } from './allocation-ring';
 import { AllocationRow } from './allocation-row';
@@ -70,8 +75,10 @@ type AllocationDialog = Record<'kind', 'targets' | 'contribution'> &
   Record<'scope', ContributionScope>;
 
 type TargetActionsProps = Record<'scope', ContributionScope> &
-  Record<'hasTargets', boolean> &
+  Record<'hasTargets' | 'canSplit', boolean> &
   Record<'onOpen', (dialog: AllocationDialog) => void>;
+
+type AssetClassHeaderProps = Record<'section', AssetClassSection>;
 
 const CHART_LAYOUT_CLASS_NAME =
   'flex flex-col items-center gap-6 @lg:flex-row @lg:items-start';
@@ -84,9 +91,60 @@ const TARGET_ACTION_LABELS = {
 const isTargetScope = (view: AllocationView): view is ContributionScope =>
   view === 'type' || view === 'asset';
 
+const AssetClassHeader: FC<AssetClassHeaderProps> = ({
+  section: {
+    label,
+    allocation,
+    classTarget,
+    targetSum,
+    isPlanned,
+    addsUpToWhole
+  }
+}) => {
+  const t = useTranslations('investments.allocation.targets');
+  const { formatPercent } = useFormat();
+
+  return (
+    <TableRow className="bg-muted/40 hover:bg-muted/40">
+      <TableHead scope="rowgroup" colSpan={2} className="h-auto py-2">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-x-3">
+          <span className="font-medium text-foreground">{label}</span>
+
+          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground tabular-nums sm:justify-end">
+            {allocation !== undefined && (
+              <span>
+                {classTarget === undefined
+                  ? t('classShare', { share: formatPercent(allocation) })
+                  : t('classShareWithTarget', {
+                      share: formatPercent(allocation),
+                      target: formatPercent(classTarget)
+                    })}
+              </span>
+            )}
+
+            {!isPlanned && <span>{t('classUnplanned')}</span>}
+
+            {isPlanned && !addsUpToWhole && targetSum !== undefined && (
+              <span
+                className={cn(
+                  'rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-medium',
+                  STATUS_TONES.warning
+                )}
+              >
+                {t('classIncomplete', { total: formatPercent(targetSum) })}
+              </span>
+            )}
+          </span>
+        </div>
+      </TableHead>
+    </TableRow>
+  );
+};
+
 const TargetActions: FC<TargetActionsProps> = ({
   scope,
   hasTargets,
+  canSplit,
   onOpen
 }) => {
   const t = useTranslations('investments.allocation');
@@ -105,7 +163,7 @@ const TargetActions: FC<TargetActionsProps> = ({
         {t(hasTargets ? labels.edit : labels.set)}
       </Button>
 
-      {hasTargets && (
+      {canSplit && (
         <Button
           variant="outline"
           size="sm"
@@ -129,7 +187,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({
   const { mutateAsync: updateTargets } = useUpdateAllocationTargets();
   const { mutateAsync: updateAssetTargets } = useUpdateAssetAllocationTargets();
   const t = useTranslations('investments');
-  const { currencyNameOf, formatPercent } = useFormat();
+  const { currencyNameOf, formatList, formatPercent } = useFormat();
   const [viewSelection, setViewSelection] = useState<AllocationViewSelection>({
     view: 'asset',
     direction: 1
@@ -234,6 +292,31 @@ export const AllocationChart: FC<AllocationChartProps> = ({
           } satisfies Record<ContributionScope, boolean>;
           const comparesTargets =
             isTargetScope(selectedView) && hasTargets[selectedView];
+          const incompleteClasses =
+            incompleteAssetClassesOf(portfolioAllocation);
+          const canSplit = {
+            type: hasTargets.type,
+            asset:
+              hasTargets.asset &&
+              hasTargets.type &&
+              incompleteClasses.length === 0
+          } satisfies Record<ContributionScope, boolean>;
+          const sections =
+            comparesTargets && selectedView === 'asset'
+              ? assetClassSectionsOf(portfolioAllocation, groups)
+              : null;
+          const rowOf = (group: AllocationGroup) => (
+            <AllocationRow
+              key={group.key}
+              group={group}
+              baseCurrency={portfolioAllocation.baseCurrency}
+              comparesTargets={comparesTargets}
+              isDimmed={activeKey !== null && activeKey !== group.key}
+              onHighlight={(highlighted) =>
+                setActiveKey(highlighted ? group.key : null)
+              }
+            />
+          );
 
           return (
             <SlideTransition
@@ -276,22 +359,17 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                       </TableRow>
                     </TableHeader>
 
-                    <TableBody>
-                      {groups.map((group) => (
-                        <AllocationRow
-                          key={group.key}
-                          group={group}
-                          baseCurrency={portfolioAllocation.baseCurrency}
-                          comparesTargets={comparesTargets}
-                          isDimmed={
-                            activeKey !== null && activeKey !== group.key
-                          }
-                          onHighlight={(highlighted) =>
-                            setActiveKey(highlighted ? group.key : null)
-                          }
-                        />
-                      ))}
-                    </TableBody>
+                    {sections === null ? (
+                      <TableBody>{groups.map(rowOf)}</TableBody>
+                    ) : (
+                      sections.map((section) => (
+                        <TableBody key={section.key}>
+                          <AssetClassHeader section={section} />
+
+                          {section.groups.map(rowOf)}
+                        </TableBody>
+                      ))
+                    )}
                   </Table>
                 </div>
 
@@ -327,10 +405,31 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                   </InfoNote>
                 )}
 
+                {selectedView === 'asset' && incompleteClasses.length > 0 && (
+                  <InfoNote>
+                    {t('allocation.targets.incompleteNote', {
+                      classes: formatList(
+                        incompleteClasses.map((type) =>
+                          t(`instrumentTypes.${type}`)
+                        )
+                      )
+                    })}
+                  </InfoNote>
+                )}
+
+                {selectedView === 'asset' &&
+                  hasTargets.asset &&
+                  !hasTargets.type && (
+                    <InfoNote>
+                      {t('allocation.targets.assetSplitNeedsClassTargets')}
+                    </InfoNote>
+                  )}
+
                 {isTargetScope(selectedView) && (
                   <TargetActions
                     scope={selectedView}
                     hasTargets={hasTargets[selectedView]}
+                    canSplit={canSplit[selectedView]}
                     onOpen={setDialog}
                   />
                 )}
@@ -379,7 +478,10 @@ export const AllocationChart: FC<AllocationChartProps> = ({
             baseCurrency={allocation.baseCurrency}
             initialScope={dialog.scope}
             hasClassTargets={allocation.targets !== undefined}
-            hasAssetTargets={hasAssetTargetsIn(allocation)}
+            hasAssetTargets={
+              hasAssetTargetsIn(allocation) &&
+              incompleteAssetClassesOf(allocation).length === 0
+            }
             onClose={closeDialog}
           />
         )}

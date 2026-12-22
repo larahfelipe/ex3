@@ -61,7 +61,9 @@ export default {
   },
   targets: {
     invalid: 'Use a percentage from 0.01 to 100 with up to 2 decimal places',
-    notWhole: 'The targets add up to {total}: make them add up to {whole}'
+    notWhole: 'The targets add up to {total}: make them add up to {whole}',
+    classesNotWhole:
+      "Each class's targets must add up to {whole}. Adjust: {classes}"
   },
   installments: {
     countRequired: 'Enter the number of installments',

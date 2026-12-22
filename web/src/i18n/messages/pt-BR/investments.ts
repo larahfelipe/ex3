@@ -532,7 +532,20 @@ export default {
       gapNote:
         'A diferença é a meta menos a participação atual, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Uma classe que você tem fora do plano tem meta de 0%.',
       gapNoteByAsset:
-        'A diferença é a meta menos a participação atual, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Um ativo que você tem fora do plano tem meta de 0%.',
+        'A meta de cada ativo é uma fatia da sua classe. A diferença é essa meta menos a participação atual do ativo na classe, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Um ativo que você tem numa classe com metas, mas fora do plano, tem meta de 0%.',
+      shareOfPortfolio: '<share></share> da carteira',
+      shareNowOfClass: 'Hoje <share></share> de {type}',
+      targetOfClass: 'Meta <share></share> de {type}',
+      portfolioTarget: '≈ <share></share> da carteira',
+      noTarget: 'Sem meta',
+      classShare: '{share} da carteira',
+      classShareWithTarget: '{share} da carteira · meta {target}',
+      classUnplanned: 'Sem metas por ativo',
+      classIncomplete: 'Metas somam {total}',
+      incompleteNote:
+        'As metas por ativo de {classes} não somam 100%, então a divisão de aportes por ativo fica indisponível. Isso acontece quando um ativo muda de classe: ajuste as metas por ativo.',
+      assetSplitNeedsClassTargets:
+        'Para dividir um aporte por ativo, defina também as metas por classe: o valor é repartido primeiro entre as classes e depois entre os ativos de cada uma.',
       set: 'Definir metas',
       edit: 'Editar metas',
       setAsset: 'Definir metas por ativo',
@@ -570,13 +583,26 @@ export default {
       assetForm: {
         title: 'Metas por ativo',
         description:
-          'Defina a participação-alvo e a banda de tolerância opcional (± p.p.) para cada ativo da carteira. As metas devem somar 100%; limpe todos para remover.',
+          'A participação-alvo de cada ativo dentro da sua classe, em porcentagem, com uma banda de tolerância opcional (± p.p.). Em cada classe com metas, elas devem somar 100%; deixe uma classe vazia para não planejá-la.',
         assetColumn: 'Ativo',
         targetColumn: 'Meta (%)',
         toleranceColumn: 'Banda (±, opc.)',
-        current: 'Hoje {share}',
+        currentOfClass: 'Hoje {share} de {type}',
         notHeld: 'Sem posição',
-        targetAria: 'Meta de {symbol} em porcentagem',
+        targetAria: 'Meta de {symbol} em porcentagem de {type}',
+        splitEvenly: 'Dividir igualmente',
+        splitEvenlyAria: 'Dividir 100% igualmente entre os ativos de {type}',
+        clearClass: 'Limpar',
+        clearClassAria: 'Limpar as metas de {type}',
+        classStatus: {
+          unplanned: 'Sem metas nesta classe'
+        },
+        status: {
+          empty: 'Preencha as metas de ao menos uma classe',
+          whole:
+            '{count, plural, one {A classe com metas soma {whole}} other {As # classes com metas somam {whole} cada}}',
+          pending: 'Ainda não somam {whole}: {classes}'
+        },
         toleranceAria: 'Tolerância de {symbol} em pontos percentuais',
         tolerancePlaceholder: '±',
         invalidPercent: 'Informe percentuais válidos entre 0 e 100',
@@ -605,13 +631,16 @@ export default {
       share: 'Valor',
       after: 'Participação depois',
       targetOf: 'Meta {share}',
+      targetOfClass: 'Meta {share} de {type}',
+      classWithoutAssetTargets:
+        'Sem metas por ativo nesta classe: o valor fica com a classe.',
       totalAfter: 'Valor da carteira depois do aporte: {value}',
       unpriced:
         'A divisão aparece quando todas as posições têm preço; o valor da carteira mostra quais estão faltando.',
       basis:
         'Calculado com os preços mais recentes e arredondado ao centavo. Indica um valor por classe, não quais ativos comprar.',
       basisByAsset:
-        'Calculado com os preços mais recentes e arredondado ao centavo. Indica um valor por ativo, sem considerar lotes mínimos ou frações negociáveis.'
+        'O valor é repartido primeiro entre as classes, pelas metas por classe, e depois entre os ativos de cada classe, pelas metas por ativo; a participação depois de cada ativo é dentro da sua classe. Calculado com os preços mais recentes e arredondado ao centavo, sem considerar lotes mínimos ou frações negociáveis.'
     }
   },
   refresh: {
