@@ -258,6 +258,17 @@ Measured on 2026-11-04 on the development VPS with generated data:
 | Read 2500 trades and 2500 settlements of one asset, none settling a trade | 0.47 s |
 | Preview and record 5000 rows through the API against Postgres (integration test) | 3.8 s |
 
+Recording, measured on 2026-12-21 on the development VPS against the test
+database, under tsx, two runs, with generated Negociação files of 2500 rows
+over 50 assets: through the service, the first import (50 new assets) took
+0.89 to 0.92 s in 19 statements, and the second (the same assets held) 0.95 to
+0.96 s, the repository's share 0.41 to 0.49 s in 13 statements. Before the
+writes were batched the same imports took 2.1 to 2.3 s, in 220 and 122
+statements, 1.6 to 1.8 s in the repository; the typed insert of the
+transactions alone took about 1.1 s against about 0.1 s for the `unnest`
+insert. Previewing stayed near 0.8 to 0.97 s, most of it reading the file
+and planning.
+
 Heap in use stayed near 100 MiB. Before the comparisons were grouped, every
 row was compared with every transaction of its asset: planning 2000 rows
 against 2000 like transactions took 22.5 s, and reading the file of 2500
