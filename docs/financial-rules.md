@@ -453,6 +453,16 @@ if r_m > 0:   G = (1 + r_m)^n
 into a single target currency (`currency` query, or the deterministic default
 base currency).
 
+* **Portfolios left out (`includeInConsolidated`):** a portfolio whose setting
+  is `false` enters none of the values below, the default base currency
+  included, and goes to `excludedPortfolios` (`[{ id, name }]`, by name) so the
+  screen can say what the sum leaves out. When every portfolio is left out,
+  the view answers as an account with no portfolios.
+* **Hiding closed positions (`hideClosedPositions`) changes no calculation:**
+  a position with no units already contributes zero value and zero
+  allocation, and its realized history stays in the transactions and in the
+  performance.
+
 * **Default base currency (`resolveDefaultBaseCurrency`):** selects the most
   frequent `baseCurrency` across the user's portfolios, breaking ties
   alphabetically by ISO code (`currencyA < currencyB`), and falls back to
@@ -762,7 +772,9 @@ coupling writes between the two domains (`calculateNetWorth` in
 `backend/src/domain/NetWorth.ts`):
 
 * **Assets:** delegates to `GetConsolidatedPortfolioService`, inheriting its
-  explicit `currency` query or deterministic default base currency. When the
+  explicit `currency` query or deterministic default base currency, and its
+  `excludedPortfolios`: a portfolio left out of the consolidation is left out
+  of the net worth too. When the
   user holds no units across all portfolios, `assets.total = '0'`; if quotes or
   FX rates are missing for any held position, `assets.total = null`.
 * **Liabilities:** reads all open (`cancelledAt = null`, `settledOn = null`)

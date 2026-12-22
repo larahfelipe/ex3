@@ -108,6 +108,23 @@ one's own name in another case keeps the key and passes. Before sending, the web
 checks the names of the portfolios the screen loaded and those the API has
 already refused in the open dialog; the rest only the API knows.
 
+**Settings.** Each portfolio carries four settings, chosen on creation and
+changed at any time by `PATCH /v1/portfolio` (one field alone is enough; `null`
+clears the optional ones):
+
+| Field | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `description` | 1 to 280 characters, trimmed, or `null` | `null` | Shown on the portfolio's card and in the overview's switcher |
+| `color` | one of `orange`, `sky`, `emerald`, `violet`, `amber`, `rose`, `teal`, `indigo`, `lime`, `fuchsia`, or `null` | `null` | Marks the portfolio in the list, the consolidated view and the net worth; the web draws it with the chart tokens `chart-1`…`chart-10` |
+| `hideClosedPositions` | boolean | `false` | The web lists only the positions with units on the assets screen and the overview, unless the user asks for the others |
+| `includeInConsolidated` | boolean | `true` | `false` leaves the portfolio out of the consolidated view and the net worth |
+
+The settings are presentation and aggregation choices: none changes a
+transaction, a position or a valuation. `hideClosedPositions` is applied by the
+web, so the API keeps listing every
+position the request asks for. The database enforces the description length and
+the colour list with `CHECK` constraints, besides the request validation.
+
 **Active portfolio.** The web operates one portfolio at a time: the one chosen
 on the portfolios screen, kept in the browser's `localStorage`
 (`ex3:active-portfolio`), or the oldest while no choice exists. A choice the API
@@ -435,6 +452,12 @@ values in its `baseCurrency`, also in
   units (`open`) from those without (`closed`). `total` and `totalPages` count
   the filtered positions only, and the allocation remains over the whole
   portfolio.
+* `statusCounts` (`{ open, closed }`) counts the positions that match `search`
+  and `type` by status, ignoring `status`, so a screen filtered to the open
+  positions knows how many closed ones it leaves out. With
+  `hideClosedPositions`, the web asks for `status=open` by default, says how
+  many closed positions it hides, and `status=all` in the assets screen's URL
+  lists every position.
 * Values and fractions are truncated toward zero at 18 places, and the result is
   the exact difference.
 

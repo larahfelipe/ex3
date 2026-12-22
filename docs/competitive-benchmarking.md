@@ -4,7 +4,9 @@ What three investment trackers document about the patterns ex3 cares about, and
 what ex3 took from each. Read on 2026-10-29 from the vendors' own pages; a claim
 below is only what the page says, not something verified inside the product.
 The finances module's expense categories are benchmarked apart, in
-[Expense categories](#expense-categories).
+[Expense categories](#expense-categories), and the portfolio settings and the
+hiding of closed positions in
+[Portfolio settings and closed positions](#portfolio-settings-and-closed-positions).
 
 | Source | Page |
 | --- | --- |
@@ -95,3 +97,62 @@ is only what the page says.
 | Groups by rhythm (YNAB, Serasa's second list) | **Not adopted** as categories | Rhythm is already a bill's kind — one-time, installment or recurring — which the reports split on separately |
 | Need and want (Copilot) | **Not adopted** | It is a judgement per bill, not a property of a category, and would need a second field |
 | User-defined categories | **Not adopted** | A fixed enum keeps the reports comparable across users and periods; the subcategory covers what the list does not |
+
+## Portfolio settings and closed positions
+
+What investment trackers document about hiding sold-out positions, settings
+kept per portfolio and leaving a portfolio out of a total, read on 2026-12-22
+from their own pages. As above, a claim is only what the page says.
+
+| Source | Page |
+| --- | --- |
+| Sharesight | <https://help.sharesight.com/open-positions-and-open-and-closed-positions/>, <https://help.sharesight.com/show_portfolio/>, <https://www.sharesight.com/blog/see-gains-on-sold-stocks-with-sold-securities-report> |
+| Stockopedia | <https://www.stockopedia.com/learn/folios/managing-your-positions-463333> |
+| Delta | <https://support.delta.app/en/articles/1718248-how-to-hide-coins-or-assets-you-no-longer-have>, <https://support.delta.app/en/articles/1455275-how-can-i-personalize-delta>, <https://support.delta.app/en/articles/1467773-how-to-hide-your-balances> |
+| Stockevents | <https://stockevents.app/help/keep-unfollowed-stocks-as-closed-positions/>, <https://stockevents.app/en/help/understand-holdings-display-options-and-performance-calculation> |
+| Gorila | <https://gorila.com.br/blog/lista-de-transacoes> (2018) |
+| Snowball Analytics | <https://help.snowball-analytics.com/features/>, <https://help.snowball-analytics.com/tag/manage-portfolios/> |
+| Ghostfolio | <https://raw.githubusercontent.com/ghostfolio/ghostfolio/main/README.md>; <https://ghostfol.io/en/features> rendered no text to the fetcher |
+| Interactive Brokers, Morningstar | Refused the request (HTTP 403) |
+
+### What the references document
+
+* **Closed positions hidden by default (Stockopedia, Sharesight).** Stockopedia:
+  "By default these positions will not be shown in your portfolio holdings
+  table", with a checkbox in the portfolio settings and another below the
+  table to show them. Sharesight's performance defaults to "Open Positions",
+  where "Fully sold holdings are excluded from performance figures", and a
+  filter includes them with their realised gains; a separate report lists
+  everything sold over a date range.
+* **Hiding that changes no figure (Delta).** "Hide 0 holdings" hides assets
+  with a zero balance "without affecting any of your calculations"; "Hide small
+  holdings" moves those under 0.2% of the total into a collapsible section,
+  and they "still count toward your total portfolio worth". Both are global
+  view options, not per portfolio.
+* **Sold positions kept apart (Stockevents).** "Keep closed positions" shows
+  qualifying zero-share positions in a "Closed" section below the open ones,
+  with their realized performance; turning it off hides the rows without
+  deleting transactions. An account setting.
+* **Sold positions gone, returns kept (Gorila).** Once sold or matured, an
+  asset can no longer be seen in the portfolio, and its return still counts in
+  the performance — automatic, with no setting.
+* **Settings per portfolio (Snowball).** Taxes, cash tracking and the currency
+  of display are set per portfolio, portfolios combine into a composite one,
+  and targets nest: categories hold categories and holdings.
+* **Privacy (Delta, Ghostfolio).** Delta's "Hide Your Balances" shows
+  percentages or stars in place of amounts; Ghostfolio lists a "Zen Mode"
+  without describing it.
+* **Leaving a portfolio out of a total.** None of the pages read describes it.
+
+### What ex3 does with them
+
+| Pattern | In ex3 | Why |
+| --- | --- | --- |
+| Hide closed positions | A per-portfolio setting, off by default; the assets screen and the Overview say how many they hide and show them in one click, with `status=all` in the URL | Stockopedia's checkbox, per portfolio rather than global, because a trading portfolio and a long-term one want different lists; saying the count avoids Gorila's silent disappearance |
+| Hiding changes no figure | Totals, allocation, performance and transactions ignore the setting | Delta's rule; a closed position is already worth zero, and its realized history must stay |
+| Excluding sold positions from performance (Sharesight) | **Not adopted** | The TWR is computed over the portfolio's cash flows; dropping a sold position would change past returns |
+| Description and colour per portfolio | A description up to 280 characters and one of ten colours, named in the picker so colour is never the only cue, carried to the switcher, the consolidated view and the net worth | Telling portfolios apart at a glance; none of the pages lists it, so ex3 differentiates |
+| Leaving a portfolio out of a total | "Include in the consolidated view", on by default; the consolidated view and the net worth name the portfolios they leave out | Not documented by the references; a note keeps the sum honest about what it omits |
+| A composite portfolio (Snowball) | **Already covered** | The consolidated view sums every included portfolio |
+| Privacy (Delta) | **Already covered** | The global privacy mode ("Privacy", `Alt+P`) hides amounts across the app |
+| Hide small positions (Delta) | **Not yet adopted** | A candidate for the same settings, with a threshold the user would need to choose |
