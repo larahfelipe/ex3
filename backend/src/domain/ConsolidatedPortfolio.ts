@@ -16,13 +16,13 @@ import { truncateToColumnScale, ValuationDecimal } from './PositionValuation';
 
 export type PortfolioHoldingGroup = Pick<
   Portfolio,
-  'id' | 'name' | 'baseCurrency'
+  'id' | 'name' | 'baseCurrency' | 'color'
 > &
   Record<'positions', ReadonlyArray<AllocatedPosition>>;
 
 export type ConsolidatedPortfolioSlice = Pick<
   Portfolio,
-  'id' | 'name' | 'baseCurrency'
+  'id' | 'name' | 'baseCurrency' | 'color'
 > & {
   heldPositionCount: number;
   totalValue?: string;
@@ -173,7 +173,7 @@ export const consolidatePortfoliosSummary = (params: {
       : new ValuationDecimal(overview.totalValue);
 
   const byPortfolio: Array<ConsolidatedPortfolioSlice> = portfolios.map(
-    ({ id, name, baseCurrency, positions }) => {
+    ({ id, name, baseCurrency, color, positions }) => {
       const slice = summarizePortfolio({
         baseCurrency: currency,
         positions,
@@ -193,6 +193,7 @@ export const consolidatePortfoliosSummary = (params: {
         id,
         name,
         baseCurrency,
+        color,
         heldPositionCount: positions.filter(holdsUnits).length,
         ...(slice.totalValue !== undefined && { totalValue: slice.totalValue }),
         ...(slice.investedValue !== undefined && {

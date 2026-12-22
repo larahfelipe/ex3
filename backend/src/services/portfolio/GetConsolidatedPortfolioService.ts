@@ -122,10 +122,11 @@ export class GetConsolidatedPortfolioService {
       excludedPortfolios,
       portfolioIds,
       quoted,
-      groups: portfolios.map(({ id, name, baseCurrency }) => ({
+      groups: portfolios.map(({ id, name, baseCurrency, color }) => ({
         id,
         name,
         baseCurrency,
+        color,
         positions: positionsByPortfolio.get(id) ?? []
       }))
     };
@@ -188,10 +189,11 @@ export class GetConsolidatedPortfolioService {
     );
     const consolidated = consolidatePortfolios({
       currency: targetCurrency,
-      portfolios: portfolios.map(({ id, name, baseCurrency }) => ({
+      portfolios: portfolios.map(({ id, name, baseCurrency, color }) => ({
         id,
         name,
         baseCurrency,
+        color,
         positions: positionsByPortfolio.get(id) ?? []
       })),
       quotes: quoted.quotes,
