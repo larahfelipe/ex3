@@ -25,6 +25,7 @@ const SNAPSHOT: NetWorthSnapshot = {
         id: 'portfolio-1',
         name: 'Principal',
         baseCurrency: 'BRL',
+        color: null,
         heldPositionCount: 3,
         totalValue: '100000',
         investedValue: '80000',
@@ -32,7 +33,8 @@ const SNAPSHOT: NetWorthSnapshot = {
         profitLossPercent: '0.25',
         allocation: '1'
       }
-    ]
+    ],
+    excludedPortfolios: []
   },
   liabilities: {
     total: '5000',

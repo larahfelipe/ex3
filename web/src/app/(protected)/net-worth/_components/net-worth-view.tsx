@@ -28,6 +28,7 @@ import {
   DisplayCurrencySelect,
   useDisplayCurrencyParam
 } from '@/components/display-currency-select';
+import { ExcludedPortfoliosNote } from '@/components/excluded-portfolios-note';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
@@ -62,6 +63,7 @@ const HIGHLIGHT_LINK_CLASS =
 
 export const NetWorthView: FC = () => {
   const t = useTranslations('netWorth');
+  const tExclusion = useTranslations('portfolios.exclusion');
   const { formatList, formatPercent } = useFormat();
   const assetsHeadingId = useId();
   const liabilitiesHeadingId = useId();
@@ -315,7 +317,12 @@ export const NetWorthView: FC = () => {
                   snapshot.assets.heldPositionCount === 0 ? (
                     <EmptyState
                       icon={Layers}
-                      message={t('assets.empty')}
+                      message={
+                        snapshot.assets.portfolioCount === 0 &&
+                        snapshot.assets.excludedPortfolios.length > 0
+                          ? tExclusion('allExcluded')
+                          : t('assets.empty')
+                      }
                       action={{
                         label: t('assets.managePortfolios'),
                         href: APP_ROUTES.Protected.Portfolios
@@ -332,6 +339,12 @@ export const NetWorthView: FC = () => {
                         value: t('assets.columns.value'),
                         profitLoss: t('assets.columns.profitLoss')
                       }}
+                    />
+                  )}
+
+                  {snapshot.assets.portfolioCount > 0 && (
+                    <ExcludedPortfoliosNote
+                      portfolios={snapshot.assets.excludedPortfolios}
                     />
                   )}
                 </CardContent>

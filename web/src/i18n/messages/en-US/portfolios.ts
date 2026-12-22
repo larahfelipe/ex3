@@ -88,6 +88,13 @@ export default {
     openPositions: 'Positions',
     openPositionsCount: '{count, number}'
   },
+  exclusion: {
+    note: '{count, plural, one {The portfolio {names} is left out of this total by its settings.} other {The portfolios {names} are left out of this total by their settings.}} <link>See portfolios</link>',
+    allExcludedTitle: 'No portfolio in the consolidation',
+    allExcluded:
+      'All your portfolios are set to stay out of the consolidated view and the net worth. Include at least one in its settings.',
+    openPortfolios: 'Go to portfolios'
+  },
   totalValue: {
     label: 'Total value',
     loadFailed: "Couldn't load",

@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl';
 import type { ConsolidatedPortfolioSlice } from '@/app/api/v1/portfolio';
 import { APP_ROUTES } from '@/common/constants';
 import { Money, Percentage, ProfitLoss } from '@/components/financial';
+import { PortfolioColorDot } from '@/components/portfolio-color-dot';
 import {
   Table,
   TableBody,
@@ -67,16 +68,20 @@ export const PortfolioSlicesTable: FC<PortfolioSlicesTableProps> = ({
           <TableRow key={slice.id}>
             <TableRowHeader>
               <div className="flex min-w-0 flex-col items-start gap-0.5">
-                <OptimisticLink
-                  href={APP_ROUTES.Protected.Overview}
-                  onClick={() => {
-                    if (!selectActivePortfolio(slice.id))
-                      toast.error(tPortfolios('storageBlocked'));
-                  }}
-                  className="rounded-sm font-medium underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                >
-                  {slice.name}
-                </OptimisticLink>
+                <span className="flex max-w-full items-center gap-2">
+                  <PortfolioColorDot color={slice.color} />
+
+                  <OptimisticLink
+                    href={APP_ROUTES.Protected.Overview}
+                    onClick={() => {
+                      if (!selectActivePortfolio(slice.id))
+                        toast.error(tPortfolios('storageBlocked'));
+                    }}
+                    className="min-w-0 rounded-sm font-medium wrap-anywhere underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                  >
+                    {slice.name}
+                  </OptimisticLink>
+                </span>
 
                 <span className="text-xs text-muted-foreground">
                   {tConsolidated('portfolioMeta', {

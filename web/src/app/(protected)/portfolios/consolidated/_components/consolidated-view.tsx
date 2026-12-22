@@ -18,6 +18,7 @@ import {
   DisplayCurrencySelect,
   useDisplayCurrencyParam
 } from '@/components/display-currency-select';
+import { ExcludedPortfoliosNote } from '@/components/excluded-portfolios-note';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
@@ -59,6 +60,7 @@ export const ConsolidatedView: FC = () => {
   const t = useTranslations('investments');
   const tConsolidated = useTranslations('investments.consolidated');
   const tNav = useTranslations('navigation.pages');
+  const tExclusion = useTranslations('portfolios.exclusion');
   const { formatQuoteTime } = useFormat();
   const summaryHeadingId = useId();
   const byPortfolioHeadingId = useId();
@@ -151,7 +153,22 @@ export const ConsolidatedView: FC = () => {
       )}
 
       {consolidated !== undefined &&
-        consolidated.overview.portfolioCount === 0 && (
+        consolidated.overview.portfolioCount === 0 &&
+        consolidated.excludedPortfolios.length > 0 && (
+          <EmptyState
+            icon={Layers}
+            title={tExclusion('allExcludedTitle')}
+            message={tExclusion('allExcluded')}
+            action={{
+              label: tExclusion('openPortfolios'),
+              href: APP_ROUTES.Protected.Portfolios
+            }}
+          />
+        )}
+
+      {consolidated !== undefined &&
+        consolidated.overview.portfolioCount === 0 &&
+        consolidated.excludedPortfolios.length === 0 && (
           <EmptyState
             icon={Wallet}
             title={t('overview.noPortfolioTitle')}
@@ -275,7 +292,7 @@ export const ConsolidatedView: FC = () => {
                     title={tConsolidated('byPortfolioTitle')}
                   />
 
-                  <CardContent className="min-w-0">
+                  <CardContent className="min-w-0 space-y-4">
                     <PortfolioSlicesTable
                       label={tConsolidated('byPortfolioTitle')}
                       slices={consolidated.byPortfolio}
@@ -286,6 +303,10 @@ export const ConsolidatedView: FC = () => {
                         value: t('metrics.totalValue'),
                         profitLoss: t('metrics.profitLoss')
                       }}
+                    />
+
+                    <ExcludedPortfoliosNote
+                      portfolios={consolidated.excludedPortfolios}
                     />
                   </CardContent>
                 </Card>

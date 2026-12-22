@@ -85,6 +85,13 @@ export default {
     openPositions: 'Posições',
     openPositionsCount: '{count, number}'
   },
+  exclusion: {
+    note: '{count, plural, one {A carteira {names} fica fora desta soma pelas configurações dela.} other {As carteiras {names} ficam fora desta soma pelas configurações de cada uma.}} <link>Ver carteiras</link>',
+    allExcludedTitle: 'Nenhuma carteira na consolidação',
+    allExcluded:
+      'Todas as suas carteiras estão configuradas para ficar fora da visão consolidada e do patrimônio. Inclua ao menos uma nas configurações dela.',
+    openPortfolios: 'Ir para carteiras'
+  },
   totalValue: {
     label: 'Valor total',
     loadFailed: 'Não foi possível carregar',

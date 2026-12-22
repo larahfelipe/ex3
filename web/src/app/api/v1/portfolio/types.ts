@@ -395,9 +395,11 @@ export type PortfolioGoalResponseData = {
   message: string;
 };
 
+export type ExcludedPortfolio = Pick<Portfolio, 'id' | 'name'>;
+
 export type ConsolidatedPortfolioSlice = Pick<
   Portfolio,
-  'id' | 'name' | 'baseCurrency'
+  'id' | 'name' | 'baseCurrency' | 'color'
 > & {
   heldPositionCount: number;
   totalValue?: DecimalString;
@@ -424,5 +426,6 @@ export type GetConsolidatedPortfolioResponseData = {
   allocation: PortfolioAllocation;
   concentration: PortfolioConcentration;
   byPortfolio: Array<ConsolidatedPortfolioSlice>;
+  excludedPortfolios: Array<ExcludedPortfolio>;
   income: PortfolioIncome;
 };
