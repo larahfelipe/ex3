@@ -160,6 +160,12 @@ export default {
       'Add one to record its transactions and follow its value, cost and result here.',
     addAsset: 'Add asset',
     noResults: 'No position matches the search and filters',
+    allClosedTitle: 'Every position is closed',
+    allClosed:
+      "{count, plural, one {The closed position is} other {The # closed positions are}} hidden by the portfolio's settings. They stay in the history and the calculations.",
+    closedHidden:
+      "{count, plural, one {# closed position hidden} other {# closed positions hidden}} by the portfolio's settings",
+    showClosed: 'Show closed',
     emptyPage: 'There are no positions on page {page, number}',
     goToPage: 'Go to page {page, number}',
     filter: 'Filter positions',

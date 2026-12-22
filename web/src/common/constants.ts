@@ -226,6 +226,8 @@ export const signInRouteFor = ({
 export const assetDetailRoute = (symbol: string) =>
   `${APP_ROUTES.Protected.Assets}/${encodeURIComponent(symbol)}`;
 
+export const ALL_POSITIONS_ROUTE = `${APP_ROUTES.Protected.Assets}?status=all`;
+
 export const EXPENSE_CATEGORIES: Array<ExpenseCategory> = [
   'HOUSING',
   'UTILITIES',

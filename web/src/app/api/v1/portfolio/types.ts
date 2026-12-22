@@ -195,7 +195,8 @@ export type PositionListingParams = PageParams &
 export type GetPortfolioPositionsRequestParams = PortfolioScopeParams &
   PositionListingParams;
 
-export type GetPortfolioPositionsResponseData = Page<PortfolioPosition>;
+export type GetPortfolioPositionsResponseData = Page<PortfolioPosition> &
+  Record<'statusCounts', Record<PositionStatus, number>>;
 
 export type PositionQuote = Record<'price', DecimalString> &
   Record<'currency' | 'timestamp', string> &

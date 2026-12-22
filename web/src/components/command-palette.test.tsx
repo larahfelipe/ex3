@@ -47,6 +47,7 @@ const POSITIONS_PAGE: GetPortfolioPositionsResponseData = {
   pageSize: 20,
   total: 1,
   totalPages: 1,
+  statusCounts: { open: 1, closed: 0 },
   items: [
     {
       symbol: 'PETR4',

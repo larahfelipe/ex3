@@ -386,7 +386,8 @@ describe('getting started', () => {
     total: 1,
     page: 1,
     pageSize: 1,
-    totalPages: 1
+    totalPages: 1,
+    statusCounts: { open: 0, closed: 1 }
   };
 
   const renderGuideMarkup = (
@@ -426,7 +427,8 @@ describe('getting started', () => {
       total: 0,
       page: 1,
       pageSize: 1,
-      totalPages: 0
+      totalPages: 0,
+      statusCounts: { open: 0, closed: 0 }
     });
 
     assert.match(text, /Aposentadoria/);

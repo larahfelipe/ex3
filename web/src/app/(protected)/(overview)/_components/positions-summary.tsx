@@ -2,10 +2,15 @@ import type { FC } from 'react';
 
 import Link from 'next/link';
 
+import { EyeOff } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
-import { APP_ROUTES, assetDetailRoute } from '@/common/constants';
+import {
+  ALL_POSITIONS_ROUTE,
+  APP_ROUTES,
+  assetDetailRoute
+} from '@/common/constants';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import {
   Money,
@@ -38,6 +43,22 @@ type PositionsSummaryProps = Record<'portfolio', Portfolio> &
 const POSITIONS_PAGE_SIZE = 10;
 export const POSITIONS_PAGE_PARAM = 'positionsPage';
 
+const HiddenClosedPositionsNote: FC<Record<'count', number>> = ({ count }) => {
+  const t = useTranslations('investments.positions');
+
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+      <EyeOff aria-hidden="true" className="size-4 shrink-0" />
+
+      {t('closedHidden', { count })}
+
+      <Button asChild variant="link" size="xxs" className="px-0">
+        <Link href={ALL_POSITIONS_ROUTE}>{t('showClosed')}</Link>
+      </Button>
+    </p>
+  );
+};
+
 export const PositionsSummary: FC<PositionsSummaryProps> = ({
   portfolio,
   onAddAsset,
@@ -46,7 +67,8 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
   const [requestedPage, goToPage] = usePageParam(POSITIONS_PAGE_PARAM);
   const positionsQuery = usePositions(portfolio, {
     page: requestedPage,
-    pageSize: POSITIONS_PAGE_SIZE
+    pageSize: POSITIONS_PAGE_SIZE,
+    status: portfolio.hideClosedPositions ? 'open' : undefined
   });
   const t = useTranslations('investments');
 
@@ -62,7 +84,9 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
           className="h-48"
         />
       }
-      isEmpty={({ total }) => total === 0}
+      isEmpty={({ total, statusCounts }) =>
+        total === 0 && statusCounts.closed === 0
+      }
       empty={
         <EmptyState
           message={t('overview.positions.empty')}
@@ -82,8 +106,17 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
         </Button>
       }
     >
-      {({ items, page, totalPages }) =>
-        items.length === 0 ? (
+      {({ items, page, total, totalPages, statusCounts }) =>
+        total === 0 ? (
+          <EmptyState
+            icon={EyeOff}
+            message={t('positions.allClosed', { count: statusCounts.closed })}
+            action={{
+              label: t('positions.showClosed'),
+              href: ALL_POSITIONS_ROUTE
+            }}
+          />
+        ) : items.length === 0 ? (
           <EmptyState
             message={t('positions.emptyPage', { page })}
             action={{
@@ -205,6 +238,10 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                 totalPages={totalPages}
                 onPageChange={goToPage}
               />
+            )}
+
+            {portfolio.hideClosedPositions && statusCounts.closed > 0 && (
+              <HiddenClosedPositionsNote count={statusCounts.closed} />
             )}
           </div>
         )

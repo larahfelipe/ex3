@@ -158,6 +158,12 @@ export default {
       'Adicione um para registrar as transações e acompanhar aqui o valor, o custo e o resultado.',
     addAsset: 'Adicionar ativo',
     noResults: 'Nenhuma posição corresponde à busca e aos filtros',
+    allClosedTitle: 'Todas as posições estão encerradas',
+    allClosed:
+      '{count, plural, one {A posição encerrada está oculta} other {As # posições encerradas estão ocultas}} pelas configurações da carteira. Elas continuam no histórico e nos cálculos.',
+    closedHidden:
+      '{count, plural, one {# posição encerrada oculta} other {# posições encerradas ocultas}} pelas configurações da carteira',
+    showClosed: 'Mostrar encerradas',
     emptyPage: 'Não há posições na página {page, number}',
     goToPage: 'Ir para a página {page, number}',
     filter: 'Filtrar posições',

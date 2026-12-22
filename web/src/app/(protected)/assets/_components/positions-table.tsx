@@ -9,6 +9,7 @@ import {
   ArrowUpDown,
   ArrowUpNarrowWide,
   ChartCandlestick,
+  EyeOff,
   Search,
   X,
   type LucideIcon
@@ -65,10 +66,13 @@ type PositionsTableProps = Record<'portfolio', Portfolio> &
   Record<'onAddAsset', VoidFunction> &
   Record<'onAddTransaction' | 'onDeleteAsset', (symbol: string) => void>;
 
+type StatusChoice = PositionStatus | typeof ALL_OPTION;
+
 type PositionListing = Required<
   Pick<PositionListingParams, 'page' | 'pageSize' | 'sortBy' | 'sortOrder'>
 > &
-  Pick<PositionListingParams, 'search' | 'type' | 'status'>;
+  Pick<PositionListingParams, 'search' | 'type'> &
+  Partial<Record<'status', StatusChoice>>;
 
 type PositionColumnField = Exclude<PositionSortField, 'profitLossPercent'>;
 
@@ -94,6 +98,8 @@ const SEARCH_MAX_LENGTH = 120;
 const ALL_OPTION = 'all';
 
 const POSITION_STATUSES: Array<PositionStatus> = ['open', 'closed'];
+
+const STATUS_CHOICES: Array<StatusChoice> = [ALL_OPTION, ...POSITION_STATUSES];
 
 const POSITION_SORT_FIELDS: Array<PositionSortField> = [
   'symbol',
@@ -172,9 +178,27 @@ const listingFrom = (params: URLSearchParams): PositionListing => {
     type: INSTRUMENT_TYPES.find(
       (type) => type === params.get(LISTING_PARAMS.Type)
     ),
-    status: POSITION_STATUSES.find(
+    status: STATUS_CHOICES.find(
       (status) => status === params.get(LISTING_PARAMS.Status)
     )
+  };
+};
+
+export const positionStatusOf = (
+  requested: StatusChoice | undefined,
+  hidesClosedPositions: boolean
+) => {
+  const defaultChoice: StatusChoice = hidesClosedPositions
+    ? 'open'
+    : ALL_OPTION;
+  const choice = requested ?? defaultChoice;
+
+  return {
+    choice,
+    isRefined: choice !== defaultChoice,
+    filter: choice === ALL_OPTION ? undefined : choice,
+    paramFor: (next: StatusChoice) =>
+      next === defaultChoice ? undefined : next
   };
 };
 
@@ -233,6 +257,16 @@ export const PositionsTable: FC<PositionsTableProps> = ({
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const status = positionStatusOf(
+    listing.status,
+    portfolio.hideClosedPositions
+  );
+
+  const query = useMemo(
+    () => ({ ...listing, status: status.filter }),
+    [listing, status.filter]
+  );
+
   const {
     data,
     isError,
@@ -240,7 +274,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
     isFetching,
     isPlaceholderData,
     refetch
-  } = usePositions(portfolio, listing);
+  } = usePositions(portfolio, query);
 
   const headingId = useId();
   const searchId = useId();
@@ -253,7 +287,11 @@ export const PositionsTable: FC<PositionsTableProps> = ({
   const hasRefinement =
     listing.search !== undefined ||
     listing.type !== undefined ||
-    listing.status !== undefined;
+    status.isRefined;
+  const hiddenClosedCount =
+    portfolio.hideClosedPositions && !status.isRefined
+      ? (data?.statusCounts.closed ?? 0)
+      : 0;
 
   const refine = useCallback(
     (refinement: Partial<PositionListing>) =>
@@ -280,6 +318,9 @@ export const PositionsTable: FC<PositionsTableProps> = ({
           ? REVERSED_ORDER[listing.sortOrder]
           : firstOrderOf(field)
     });
+
+  const showClosedPositions = () =>
+    refine({ status: status.paramFor(ALL_OPTION) });
 
   const clearRefinements = () => {
     setSearchInput('');
@@ -436,20 +477,21 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                 </Label>
 
                 <Select
-                  value={listing.status ?? ALL_OPTION}
-                  onValueChange={(value) =>
-                    refine({
-                      status: POSITION_STATUSES.find(
-                        (status) => status === value
-                      )
-                    })
-                  }
+                  value={status.choice}
+                  onValueChange={(value) => {
+                    const choice = STATUS_CHOICES.find(
+                      (statusChoice) => statusChoice === value
+                    );
+
+                    if (choice !== undefined)
+                      refine({ status: status.paramFor(choice) });
+                  }}
                 >
                   <SelectTrigger
                     id={statusId}
                     className={cn(
                       'h-(--control-height) w-auto min-w-0 gap-2 max-sm:w-full',
-                      listing.status !== undefined && ACTIVE_FILTER_CLASS
+                      status.isRefined && ACTIVE_FILTER_CLASS
                     )}
                   >
                     <SelectValue />
@@ -603,7 +645,40 @@ export const PositionsTable: FC<PositionsTableProps> = ({
               <StaleState isRetrying={isFetching} onRetry={refetch} />
             )}
 
-            {data?.total === 0 && !hasRefinement && (
+            {data?.total === 0 && !hasRefinement && hiddenClosedCount > 0 && (
+              <EmptyState
+                icon={EyeOff}
+                title={t('positions.allClosedTitle')}
+                message={t('positions.allClosed', {
+                  count: hiddenClosedCount
+                })}
+                action={{
+                  label: t('positions.showClosed'),
+                  onSelect: showClosedPositions
+                }}
+              />
+            )}
+
+            {data !== undefined &&
+              hiddenClosedCount > 0 &&
+              (data.total > 0 || hasRefinement) && (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                  <EyeOff aria-hidden="true" className="size-4 shrink-0" />
+
+                  {t('positions.closedHidden', { count: hiddenClosedCount })}
+
+                  <Button
+                    variant="link"
+                    size="xxs"
+                    className="px-0"
+                    onClick={showClosedPositions}
+                  >
+                    {t('positions.showClosed')}
+                  </Button>
+                </p>
+              )}
+
+            {data?.total === 0 && !hasRefinement && hiddenClosedCount === 0 && (
               <EmptyState
                 icon={ChartCandlestick}
                 title={t('positions.emptyTitle')}
