@@ -103,10 +103,10 @@ export const PortfolioSnapshot: FC<PortfolioSnapshotProps> = ({
   const hasDetails = overview !== undefined && overview.heldPositionCount > 0;
 
   return (
-    <dl className={cn('grid grid-cols-3 gap-x-3 gap-y-4', className)}>
+    <dl className={cn('flex flex-wrap gap-x-6 gap-y-4', className)}>
       <Metric
         label={t('label')}
-        className="col-span-3 space-y-0.5"
+        className="basis-full space-y-0.5"
         valueClassName="flex min-h-7 items-center text-xl font-semibold tracking-tight tabular-nums"
       >
         {renderValue()}
