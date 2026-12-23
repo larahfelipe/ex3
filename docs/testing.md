@@ -97,10 +97,13 @@ generated from `schema.prisma` with `prisma migrate diff --from-empty`. The test
 database is provisioned through the same path as production —
 `prisma migrate deploy` — not through `db push`.
 
-`relationMode = "prisma"` is still in the schema, so the database has no foreign
-keys: fixtures may insert a `Portfolio` with a non-existent `userId` without
-error. It is a limitation inherited from the current model, re-evaluated in
-PHASE 4.
+Since `20261223000000_foreign_keys` the database enforces every relation with a
+foreign key, so a fixture must create a row's parents first: a `Portfolio` with a
+non-existent `userId` is refused. `resetDatabase` truncates with `CASCADE`, which
+the constraints require. Account deletion, which removes a user's rows table by
+table, is covered with rows in every table a user owns (`Authentication`,
+`Finances`, `FinanceExpansion`, `PortfolioExpansion` and `TransactionImports`
+integration tests); deleting a parent before its children makes them fail.
 
 ## Provisioning: a script, not `--test-global-setup`
 

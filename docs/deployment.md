@@ -192,6 +192,73 @@ Production starts with no instruments: each person's search, add and import
 register what they hold. The development catalog (`prisma db seed`) is not
 loaded.
 
+### Foreign keys (`20261223000000_foreign_keys`)
+
+This migration adds a foreign key to every relation. It first counts dangling
+references and, if any exist, stops before changing anything, listing each
+relation and its count; **Migrate database** then fails and Prisma records the
+migration as failed. Nothing is deleted to make it pass. To check beforehand,
+run this read-only query in Supabase's SQL editor; no rows means the migration
+will apply:
+
+```sql
+SELECT child_table, child_column, parent_table, dangling
+FROM (VALUES
+  ('portfolios', 'userId', 'users'),
+  ('allocation_targets', 'portfolioId', 'portfolios'),
+  ('asset_allocation_targets', 'portfolioId', 'portfolios'),
+  ('asset_allocation_targets', 'instrumentId', 'instruments'),
+  ('portfolio_goals', 'portfolioId', 'portfolios'),
+  ('fixed_income_specs', 'instrumentId', 'instruments'),
+  ('instrument_aliases', 'instrumentId', 'instruments'),
+  ('instrument_aliases', 'userId', 'users'),
+  ('instruments', 'ownerId', 'users'),
+  ('market_quotes', 'instrumentId', 'instruments'),
+  ('positions', 'instrumentId', 'instruments'),
+  ('positions', 'portfolioId', 'portfolios'),
+  ('transactions', 'portfolioId', 'portfolios'),
+  ('transactions', 'instrumentId', 'instruments'),
+  ('transactions', 'importId', 'transaction_imports'),
+  ('transaction_imports', 'portfolioId', 'portfolios'),
+  ('expenses', 'installmentPlanId', 'installment_plans'),
+  ('expenses', 'recurringExpenseId', 'recurring_expenses'),
+  ('expenses', 'creditCardId', 'credit_cards'),
+  ('expenses', 'userId', 'users'),
+  ('expense_payments', 'expenseId', 'expenses'),
+  ('expense_payments', 'userId', 'users'),
+  ('installment_plans', 'creditCardId', 'credit_cards'),
+  ('installment_plans', 'userId', 'users'),
+  ('recurring_expenses', 'creditCardId', 'credit_cards'),
+  ('recurring_expenses', 'userId', 'users'),
+  ('credit_cards', 'userId', 'users'),
+  ('income_entries', 'recurringIncomeId', 'recurring_incomes'),
+  ('income_entries', 'userId', 'users'),
+  ('income_receipts', 'incomeEntryId', 'income_entries'),
+  ('income_receipts', 'userId', 'users'),
+  ('recurring_incomes', 'userId', 'users'),
+  ('category_budgets', 'userId', 'users'),
+  ('finance_events', 'userId', 'users'),
+  ('finance_settings', 'userId', 'users'),
+  ('finance_notification_marks', 'userId', 'users')
+) AS reference(child_table, child_column, parent_table)
+CROSS JOIN LATERAL (
+  SELECT (xpath('/row/count/text()', query_to_xml(format(
+    'SELECT count(*) FROM %I AS child WHERE child.%I IS NOT NULL AND NOT EXISTS (SELECT 1 FROM %I AS parent WHERE parent."id" = child.%I)',
+    child_table, child_column, parent_table, child_column
+  ), false, true, '')))[1]::text::bigint AS dangling
+) AS counted
+WHERE dangling > 0;
+```
+
+If the migration stopped: review and fix each reported row by hand, then mark it
+rolled back and re-run **Migrate database**:
+
+```sh
+DIRECT_URL=... pnpm exec prisma migrate resolve --rolled-back 20261223000000_foreign_keys
+```
+
+Do not deploy the new code while the migration is not applied.
+
 ### Rolling back
 
 ```sh

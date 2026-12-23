@@ -23,7 +23,7 @@ meant for it.
 | Dates | Investment operations are instants (`executedAt`) | A bill is due on a calendar day, not at an instant. Days are `DATE` columns, handled in UTC by `CalendarDay.ts`, and the caller's day is passed as `today` |
 | Currency | ISO 4217 validated by `CurrencyCodeSchema`; exchange rates exist only to value positions | No conversion: every aggregate is over one currency, and amounts in different currencies are listed side by side |
 | Ownership | JWT Bearer, `authMiddleware`, data scoped by portfolio | Finance records belong to the user, not to a portfolio: what an account owes does not depend on what it invests. Every query filters by `userId` |
-| Persistence | Prisma 7 with `relationMode = "prisma"`, versioned migrations, `runSerializable` with retries | New tables only, with the same relation mode. Every multi-row write runs in a serializable transaction |
+| Persistence | Prisma 7 with database foreign keys, versioned migrations, `runSerializable` with retries | New tables declare their relations, including the owner in `users`, and refuse deleting a referenced row (`onDelete: Restrict`). Every multi-row write runs in a serializable transaction |
 | Errors and pagination | Typed `ApplicationError`s and `{ items, page, pageSize, total, totalPages }` | Reused unchanged |
 | Web | TanStack Query with keys in `lib/react-query.ts`, one hook module per domain, React Hook Form with zod, Radix primitives, custom SVG/HTML charts, `QuerySection` states | Reused. The charts are the existing custom ones, with no new chart library |
 | Notifications | None: no email provider, no push, no scheduler or queue | Reminders are in-app only (see [Notifications](#notifications)) |

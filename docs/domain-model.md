@@ -55,6 +55,27 @@ Standalone market / macro series:
 | `EconomicSeriesPoint` | One observation of an official Brazilian macroeconomic index (`EconomicIndex`: `CDI`, `SELIC`, `IPCA`) on a calendar day. | — | `id`; unique `(series, date, source)` |
 | `EconomicSeriesSync` | Per-index sync watermark (`fetchedThrough`, `checkedAt`, `source`) used for negative caching and gap detection against BCB SGS. | — | `series` (`EconomicIndex`) |
 
+### Referential integrity
+
+Every relation is a database foreign key (since migration
+`20261223000000_foreign_keys`; before it, Prisma's `relationMode = "prisma"`
+emulated them in the client and nothing checked inserts or raw SQL). That
+includes each record's owner: `userId` on every personal finance table,
+`Instrument.ownerId` and `InstrumentAlias.userId` reference `users`.
+
+* **Delete:** refused while a row is referenced (`ON DELETE RESTRICT`), for
+  optional relations too. Prisma's default for those, `SET NULL`, would turn a
+  private instrument or alias into a catalog one and detach transactions from
+  their import, so it is not used. Every delete path removes children first:
+  account deletion table by table, a portfolio with its ledger, a plan or series
+  with its occurrences. Credit cards are archived (`deletedAt`), not deleted.
+* **Update:** `ON UPDATE CASCADE`, Prisma's default; no code changes an `id`.
+* **Not enforced by a key:** that a child's `userId` equals its parent's (a
+  payment and its expense, an expense and its card), that a transaction's
+  private instrument belongs to the portfolio's owner, `FinanceEvent.recordId`
+  (it points at one of several tables) and `TransactionImport.openedInstrumentIds`
+  (an array). The services check ownership before linking.
+
 ## User
 
 **A name in two parts.** `firstName` and `lastName` are stored as given,
