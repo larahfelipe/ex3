@@ -13,7 +13,7 @@ branches on and what groups a log by what happened.
 | `AUTHENTICATION` | 401 | no usable identity: credential missing, malformed, expired or superseded | `AuthenticationError` |
 | `AUTHORIZATION` | 403 | the caller is known and may not do this | `AuthorizationError` |
 | `NOT_FOUND` | 404 | nothing the caller may see answers for that address | `NotFoundError` |
-| `CONFLICT` | 409 | the request is valid and collides with what is already stored | `ConflictError` |
+| `CONFLICT` | 409 | the request is valid and collides with what is already stored, or with a concurrent change a foreign key refused | `ConflictError` |
 | `DOMAIN` | 422 | every field is valid and a domain rule refuses the operation | `DomainError` |
 | `INFRASTRUCTURE` | 429 | capacity limit: the caller exceeded the window's budget | — (`RateLimitMiddleware`) |
 | `INFRASTRUCTURE` | 503 | a dependency is not answering: readiness refusing the instance, a request the database could not serve, or an unavailable provider | `UnavailableError` (`/ready` answers its own) |
@@ -64,8 +64,11 @@ the gap recorded in [`observability.md`](observability.md) during TASK 18.1.
   requires of what is thrown; its `name` is the subclass's. None of that reaches the client: the
   boundary picks `code`, `message` and `details` explicitly.
 * `ErrorHandlerMiddleware` is the only boundary that writes the
-  `{ code, message, details }` envelope, converts whatever is not an
-  `ApplicationError` into `INTERNAL`, and records the code in `req.errorCode`.
+  `{ code, message, details }` envelope and records the code in
+  `req.errorCode`. It converts a database that could not serve the request into
+  503 `INFRASTRUCTURE`, a foreign key that refused a write into 409 `CONFLICT`
+  (`DatabaseMessages.REFERENCE_CHANGED`), and whatever else is not an
+  `ApplicationError` into `INTERNAL`.
 * `details` is filled by validation only, with one `{ path, message }` per
   refused field. In every other category it is `[]`, always present.
 * No response carries a stack, SQL or driver message: see

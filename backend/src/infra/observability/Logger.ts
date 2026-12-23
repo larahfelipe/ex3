@@ -54,6 +54,7 @@ export type LogEvent =
       reason: string;
       requestId?: string;
     }
+  | { event: 'foreign_key_conflict'; constraint?: string; requestId?: string }
   | {
       event: 'rate_limit_store_failed';
       operation: 'decrement' | 'get' | 'increment' | 'reset' | 'sweep';

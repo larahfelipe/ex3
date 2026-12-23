@@ -29,14 +29,19 @@ const UNAVAILABLE_DRIVER_MESSAGES = new Set([
 ]);
 
 const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
+const FOREIGN_KEY_CONSTRAINT_VIOLATION = 'P2003';
 const TRANSACTION_WRITE_CONFLICT = 'P2034';
 /** A raw query failed; the adapter's error says why. */
 const RAW_QUERY_FAILED = 'P2010';
 
 const ADAPTER_UNIQUE_CONSTRAINT_VIOLATION = 'UniqueConstraintViolation';
+const ADAPTER_FOREIGN_KEY_CONSTRAINT_VIOLATION =
+  'ForeignKeyConstraintViolation';
 const ADAPTER_WRITE_CONFLICT = 'TransactionWriteConflict';
 
-type AdapterErrorCause = Partial<Record<'kind' | 'originalCode', unknown>>;
+type AdapterErrorCause = Partial<
+  Record<'kind' | 'originalCode' | 'constraint', unknown>
+>;
 
 const isUnavailableCause = (cause: AdapterErrorCause | undefined) =>
   (typeof cause?.kind === 'string' &&
@@ -61,6 +66,29 @@ export const isUniqueConstraintViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   (error.code === UNIQUE_CONSTRAINT_VIOLATION ||
     rawQueryFailedWith(error, ADAPTER_UNIQUE_CONSTRAINT_VIOLATION));
+
+/**
+ * True for a foreign key refusing a row whose parent is gone, or the delete of
+ * a parent still referenced, from the typed API or raw SQL.
+ */
+export const isForeignKeyConstraintViolation = (
+  error: unknown
+): error is Prisma.PrismaClientKnownRequestError =>
+  error instanceof Prisma.PrismaClientKnownRequestError &&
+  (error.code === FOREIGN_KEY_CONSTRAINT_VIOLATION ||
+    rawQueryFailedWith(error, ADAPTER_FOREIGN_KEY_CONSTRAINT_VIOLATION));
+
+export const violatedConstraintOf = (
+  error: Prisma.PrismaClientKnownRequestError
+) => {
+  const constraint = adapterErrorCauseOf(error)?.constraint;
+
+  if (typeof constraint !== 'object' || constraint === null) return undefined;
+
+  const { index } = constraint as Partial<Record<'index', unknown>>;
+
+  return typeof index === 'string' ? index : undefined;
+};
 
 /**
  * True when Postgres aborted a transaction that could not be serialized with a

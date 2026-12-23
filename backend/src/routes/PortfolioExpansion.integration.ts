@@ -1,8 +1,13 @@
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient as DatabaseClient } from '@prisma/client';
 import assert from 'node:assert/strict';
 import { before, describe, it, type TestContext } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import {
   AssetMessages,
+  DatabaseMessages,
+  envs,
   Errors,
   PortfolioMessages,
   UploadRoutes,
@@ -31,6 +36,25 @@ import {
 import { registerIntegrationHooks } from '@/test/IntegrationHooks';
 
 const prismaClient = PrismaClient.getInstance();
+
+const LOCK_WAIT_POLL_MS = 20;
+const LOCK_WAIT_DEADLINE_MS = 5_000;
+
+const untilAQueryWaitsOnALock = async () => {
+  const deadline = Date.now() + LOCK_WAIT_DEADLINE_MS;
+
+  while (Date.now() < deadline) {
+    const [{ waiting }] = await prismaClient.$queryRaw<
+      Array<Record<'waiting', number>>
+    >`SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+
+    if (waiting > 0) return;
+
+    await delay(LOCK_WAIT_POLL_MS);
+  }
+
+  assert.fail('No query waited on a lock');
+};
 
 const mockMarketData = (t: TestContext, provider: FakeMarketDataProvider) => {
   const yahooFinanceProvider = YahooFinanceProvider.getInstance();
@@ -1371,6 +1395,62 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
         reitOnly.body.byAsset.map(({ symbol }: { symbol: string }) => symbol),
         ['HGLG11']
       );
+    });
+
+    it('answers a goal whose portfolio is deleted while it is added as a conflict, and adds nothing', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+      const deleter = new DatabaseClient({
+        adapter: new PrismaPg({ connectionString: envs.dbAccessUrl, max: 1 })
+      });
+      const { promise: hasDeleted, resolve: markDeleted } =
+        Promise.withResolvers<void>();
+      const { promise: released, resolve: release } =
+        Promise.withResolvers<void>();
+
+      try {
+        const deletion = deleter.$transaction(async (transactionClient) => {
+          await transactionClient.$executeRaw`DELETE FROM portfolios WHERE id = ${portfolio.id}`;
+          markDeleted();
+          await released;
+        });
+
+        await hasDeleted;
+
+        const [res] = await Promise.all([
+          client.post('/v1/portfolio/goals').set(bearer(accessToken)).send({
+            portfolioId: portfolio.id,
+            name: 'Reserva',
+            kind: 'NET_VALUE',
+            targetAmount: '1000',
+            currency: 'BRL'
+          }),
+          (async () => {
+            await untilAQueryWaitsOnALock();
+            release();
+            await deletion;
+          })()
+        ]);
+
+        assert.equal(
+          res.status,
+          Errors.CONFLICT.status,
+          JSON.stringify(res.body)
+        );
+        assert.deepEqual(res.body, {
+          code: Errors.CONFLICT.code,
+          message: DatabaseMessages.REFERENCE_CHANGED,
+          details: []
+        });
+        assert.equal(
+          await prismaClient.portfolioGoal.count({
+            where: { portfolioId: portfolio.id }
+          }),
+          0
+        );
+      } finally {
+        release();
+        await deleter.$disconnect();
+      }
     });
 
     it('rejects invalid goal and asset target payloads and enforces cross-user isolation', async () => {

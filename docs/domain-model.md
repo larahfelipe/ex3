@@ -75,6 +75,12 @@ includes each record's owner: `userId` on every personal finance table,
   private instrument belongs to the portfolio's owner, `FinanceEvent.recordId`
   (it points at one of several tables) and `TransactionImport.openedInstrumentIds`
   (an array). The services check ownership before linking.
+* **A refusal at run time:** a write that loses a race with a delete — a goal
+  added to a portfolio another tab is deleting — is refused by the key and
+  answered `409 CONFLICT` with `DatabaseMessages.REFERENCE_CHANGED`, writing
+  nothing, and logged as `foreign_key_conflict`. Inside a serializable
+  transaction, Postgres reports the same race as a serialization failure, which
+  `runSerializable` retries; the retry then finds the parent gone.
 
 ## User
 

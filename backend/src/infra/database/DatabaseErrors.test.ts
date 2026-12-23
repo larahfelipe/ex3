@@ -5,8 +5,10 @@ import { describe, it } from 'node:test';
 
 import {
   isDatabaseUnavailable,
+  isForeignKeyConstraintViolation,
   isUniqueConstraintViolation,
-  isWriteConflict
+  isWriteConflict,
+  violatedConstraintOf
 } from './DatabaseErrors';
 
 const CLIENT_VERSION = '7.10.1';
@@ -103,6 +105,69 @@ describe('isUniqueConstraintViolation', () => {
       undefined
     ].forEach((error) =>
       assert.equal(isUniqueConstraintViolation(error), false, String(error))
+    );
+  });
+});
+
+describe('isForeignKeyConstraintViolation', () => {
+  it('recognizes a foreign key refusal, from the typed API or raw SQL', () => {
+    [
+      knownError('P2003'),
+      knownError('P2003', {
+        kind: 'ForeignKeyConstraintViolation',
+        originalCode: '23503'
+      }),
+      knownError('P2010', {
+        kind: 'ForeignKeyConstraintViolation',
+        originalCode: '23503'
+      })
+    ].forEach((error) =>
+      assert.equal(isForeignKeyConstraintViolation(error), true, error.code)
+    );
+  });
+
+  it('leaves alone every other failure', () => {
+    [
+      knownError('P2002'),
+      knownError('P2034'),
+      knownError('P2010', { kind: 'UniqueConstraintViolation' }),
+      knownError('P2010', { kind: 'postgres', originalCode: '23505' }),
+      new DriverAdapterError({ kind: 'ForeignKeyConstraintViolation' }),
+      new Error('violates foreign key constraint'),
+      undefined
+    ].forEach((error) =>
+      assert.equal(isForeignKeyConstraintViolation(error), false, String(error))
+    );
+  });
+});
+
+describe('violatedConstraintOf', () => {
+  it('names the constraint the adapter reports', () => {
+    assert.equal(
+      violatedConstraintOf(
+        knownError('P2003', {
+          kind: 'ForeignKeyConstraintViolation',
+          constraint: { index: 'portfolio_goals_portfolioId_fkey' }
+        })
+      ),
+      'portfolio_goals_portfolioId_fkey'
+    );
+  });
+
+  it('names nothing when the adapter reports no constraint name', () => {
+    [
+      knownError('P2003'),
+      knownError('P2003', { kind: 'ForeignKeyConstraintViolation' }),
+      knownError('P2003', {
+        kind: 'ForeignKeyConstraintViolation',
+        constraint: { fields: ['portfolioId'] }
+      }),
+      knownError('P2003', {
+        kind: 'ForeignKeyConstraintViolation',
+        constraint: null
+      })
+    ].forEach((error) =>
+      assert.equal(violatedConstraintOf(error), undefined, String(error))
     );
   });
 });

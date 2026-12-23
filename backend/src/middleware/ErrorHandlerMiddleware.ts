@@ -1,8 +1,12 @@
 import type { ErrorRequestHandler } from 'express';
 
-import { Errors } from '@/config/Constants';
-import { ApplicationError, UnavailableError } from '@/errors';
-import { isDatabaseUnavailable } from '@/infra/database/DatabaseErrors';
+import { DatabaseMessages, Errors } from '@/config/Constants';
+import { ApplicationError, ConflictError, UnavailableError } from '@/errors';
+import {
+  isDatabaseUnavailable,
+  isForeignKeyConstraintViolation,
+  violatedConstraintOf
+} from '@/infra/database/DatabaseErrors';
 import { log, LogSeverities, type LogSink } from '@/infra/observability';
 
 type BodyParserError = Error & { type?: string; status?: number };
@@ -11,6 +15,9 @@ const toApplicationError = (e: unknown): ApplicationError => {
   if (e instanceof ApplicationError) return e;
 
   if (isDatabaseUnavailable(e)) return new UnavailableError();
+
+  if (isForeignKeyConstraintViolation(e))
+    return new ConflictError(DatabaseMessages.REFERENCE_CHANGED);
 
   const { type, status } = (e ?? {}) as BodyParserError;
 
@@ -53,6 +60,13 @@ export const createErrorHandlerMiddleware =
         event: 'dependency_unavailable',
         dependency: 'database',
         reason: e.message,
+        requestId: req.requestId
+      });
+    else if (isForeignKeyConstraintViolation(e))
+      logEntry({
+        severity: LogSeverities.WARNING,
+        event: 'foreign_key_conflict',
+        constraint: violatedConstraintOf(e),
         requestId: req.requestId
       });
     else if (

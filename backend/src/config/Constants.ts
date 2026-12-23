@@ -269,6 +269,11 @@ export const TransactionImportMessages = {
   UNDONE: 'Import undone successfully'
 };
 
+export const DatabaseMessages = {
+  REFERENCE_CHANGED:
+    'A record this request refers to was changed or removed at the same time; reload and try again'
+};
+
 export const UserMessages = {
   ALREADY_EXISTS: 'User already exists',
   INVALID_PASSWORD: 'Invalid password',
