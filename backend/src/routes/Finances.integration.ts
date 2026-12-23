@@ -284,6 +284,32 @@ describe('finances', () => {
       assert.equal(byAmount.body.total, 3);
     });
 
+    it('searches the description, subcategory and account, not the notes', async () => {
+      const session = await signIn();
+      await createExpense(session, {
+        description: 'Gym',
+        subcategory: 'Crossfit box',
+        account: 'Nubank',
+        notes: 'Renews in March'
+      });
+      await createExpense(session, { description: 'Water' });
+
+      const descriptionsFor = async (search: string) => {
+        const res = await session.get(EXPENSES_ROUTE, { search });
+
+        assert.equal(res.status, 200, JSON.stringify(res.body));
+
+        return (res.body.items as Array<Record<'description', string>>).map(
+          ({ description }) => description
+        );
+      };
+
+      assert.deepEqual(await descriptionsFor('GYM'), ['Gym']);
+      assert.deepEqual(await descriptionsFor('crossfit'), ['Gym']);
+      assert.deepEqual(await descriptionsFor('nubank'), ['Gym']);
+      assert.deepEqual(await descriptionsFor('renews'), []);
+    });
+
     it("answers another user's expense as missing and never lists it", async () => {
       const owner = await signIn();
       const intruder = await signIn(INTRUDER_EMAIL);
