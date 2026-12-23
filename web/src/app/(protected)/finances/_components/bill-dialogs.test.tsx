@@ -83,7 +83,7 @@ describe('a bill’s summary', () => {
       ['Valor', nbsp('R$ 1.500,00')],
       ['Vencimento', '20/11/2026Vence em 4 dias'],
       ['Categoria', 'Moradia'],
-      ['Forma de pagamento', '-Indisponível']
+      ['Forma de pagamento', '—Indisponível']
     ]);
     assert.doesNotMatch(markup, /text-negative/);
     assert.equal(

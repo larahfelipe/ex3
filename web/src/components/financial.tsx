@@ -31,7 +31,7 @@ type MetricProps = Children &
   Partial<Record<'info', ReactNode>> &
   Partial<Record<'as', 'dl-item' | 'div'>>;
 
-const NO_VALUE = '-';
+const NO_VALUE = '—';
 
 export const HEADLINE_VALUE_CLASS =
   'text-2xl font-bold tracking-tight tabular-nums sm:text-3xl';

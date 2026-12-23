@@ -198,7 +198,7 @@ describe('allocation ring', () => {
     });
 
     assert.deepEqual(arcClassesOf(markup), []);
-    assert.ok(textOf(markup).includes('Valor total-Indisponível'));
+    assert.ok(textOf(markup).includes('Valor total—Indisponível'));
   });
 });
 
