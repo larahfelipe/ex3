@@ -34,6 +34,7 @@ const PERFORMANCE: Pick<
     valueChange: '500',
     valueChangePercent: '0.5',
     netContribution: '400',
+    investmentGain: '100',
     twr: '0.1'
   }
 };
@@ -74,6 +75,9 @@ describe('performance chart', () => {
     assert.ok(text.includes(nbsp('+R$ 500,00')));
     assert.ok(
       text.includes(`Inclui ${nbsp('+R$ 400,00')} em aportes líquidos`)
+    );
+    assert.ok(
+      text.includes(`Resultado dos investimentos: ${nbsp('+R$ 100,00')}`)
     );
     assert.match(markup, /aria-label="Valor em cada pregão"/);
     assert.ok(

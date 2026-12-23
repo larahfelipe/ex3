@@ -24,6 +24,7 @@ import { EmptyState, LoadingState } from '@/components/data-state';
 import { Money, ProfitLoss, Trend } from '@/components/financial';
 import { InfoNote } from '@/components/info-note';
 import { InfoTip } from '@/components/info-tip';
+import { PerformanceStatistics } from '@/components/performance-statistics';
 import { QuerySection } from '@/components/query-section';
 import { MAX_PLOTTED_POINTS, SeriesChart } from '@/components/series-chart';
 import {
@@ -163,13 +164,27 @@ const PeriodSummary: FC<
       </p>
 
       {summary.netContribution !== ZERO_RETURN && (
-        <p className="text-muted-foreground">
-          {t('netContributionNote', {
-            amount: formatMoney(summary.netContribution, baseCurrency, {
-              signDisplay: 'exceptZero'
-            })
-          })}
-        </p>
+        <>
+          <p className="text-muted-foreground">
+            {t('netContributionNote', {
+              amount: formatMoney(summary.netContribution, baseCurrency, {
+                signDisplay: 'exceptZero'
+              })
+            })}
+          </p>
+
+          <p className="flex flex-wrap items-center gap-x-1 text-muted-foreground">
+            {t('investmentGainNote', {
+              amount: formatMoney(summary.investmentGain, baseCurrency, {
+                signDisplay: 'exceptZero'
+              })
+            })}
+
+            <InfoTip label={t('valueChangeTip')}>
+              <p>{t('investmentGainExplanation')}</p>
+            </InfoTip>
+          </p>
+        </>
       )}
     </div>
   );
@@ -511,6 +526,7 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
         baseCurrency,
         summary,
         benchmark,
+        statistics,
         realReturn,
         inflationAvailable,
         inflationAvailableThrough,
@@ -654,6 +670,15 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
               period={period}
               seriesLabel={seriesLabel}
             />
+
+            {statistics !== undefined && (
+              <PerformanceStatistics
+                statistics={statistics}
+                isMoneyWeightedOmitted={
+                  realReturn === true && inflationAvailable === true
+                }
+              />
+            )}
 
             <details
               open={isTableOpen}

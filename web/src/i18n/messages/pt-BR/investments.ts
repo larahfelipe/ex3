@@ -736,6 +736,9 @@ export default {
     valueChangeExplanation:
       'A variação do valor inclui o dinheiro que entrou e saiu da carteira. Para ver só o resultado dos investimentos, use a visualização de rentabilidade.',
     netContributionNote: 'Inclui {amount} em aportes líquidos',
+    investmentGainNote: 'Resultado dos investimentos: {amount}',
+    investmentGainExplanation:
+      'O resultado dos investimentos é a variação do valor menos os aportes líquidos. Proventos pagos para fora da carteira, como dividendos, entram nele, e as taxas o reduzem.',
     benchmarkCaveat:
       'A rentabilidade de {benchmark} considera só a variação do preço, convertida para {currency}, a partir do primeiro dia do período; proventos não entram.',
     benchmarkWithoutCloses:
@@ -750,6 +753,29 @@ export default {
     portfolioCaption:
       'Valor e rentabilidade da carteira em cada pregão {period}',
     assetCaption: 'Valor e rentabilidade de {symbol} em cada pregão {period}',
+    statistics: {
+      title: 'Risco e retorno',
+      moneyWeighted: 'Retorno ponderado pelo dinheiro',
+      moneyWeightedInfo:
+        'A taxa diária única que, aplicada ao dinheiro investido, com cada aporte e resgate contado a partir do próprio dia, leva ao valor final (taxa interna de retorno). Contada desde {since}, o primeiro dia com dinheiro investido. Não aparece quando os aportes e resgates admitem mais de uma taxa.',
+      perYear: '{rate} ao ano',
+      annualizedTwr: 'Rentabilidade anualizada',
+      annualizedTwrInfo:
+        'Rentabilidade ponderada pelo tempo dos {days, number} dias desde {since}, expressa como taxa por ano de 365 dias. Só aparece em períodos de pelo menos um ano.',
+      maxDrawdown: 'Maior queda',
+      maxDrawdownInfo:
+        'O maior recuo da rentabilidade ponderada pelo tempo em relação a um pico anterior dentro do período. Aportes e resgates não contam como queda.',
+      drawdownRecovered: 'de {peak} a {trough}, recuperada em {day}',
+      drawdownNotRecovered: 'de {peak} a {trough}, ainda não recuperada',
+      currentDrawdown: 'Abaixo do pico',
+      currentDrawdownInfo:
+        'Quanto o último dia do período está abaixo da maior rentabilidade ponderada pelo tempo alcançada nele.',
+      volatility: 'Volatilidade anualizada',
+      volatilityInfo:
+        'Desvio-padrão amostral das {observations, number} variações entre pregões do período, multiplicado pela raiz do número de variações por ano observado nele. Só aparece com pelo menos 20 variações.',
+      moneyWeightedNominalOnly:
+        'O retorno ponderado pelo dinheiro só aparece sem o desconto do IPCA.'
+    },
     showTable: 'Desempenho em tabela',
     table: 'Tabela de desempenho',
     columns: {

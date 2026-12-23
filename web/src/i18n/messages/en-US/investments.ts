@@ -735,6 +735,9 @@ export default {
     valueChangeExplanation:
       'The change in value includes the money that went into and out of the portfolio. To see only what the investments earned, use the return view.',
     netContributionNote: 'Includes {amount} in net contributions',
+    investmentGainNote: 'Investment result: {amount}',
+    investmentGainExplanation:
+      'The investment result is the change in value minus the net contributions. Income paid out of the portfolio, such as dividends, counts as part of it, and fees count against it.',
     benchmarkCaveat:
       "{benchmark}'s return counts only the change in its price, converted to {currency}, from the period's first day; dividends aren't included.",
     benchmarkWithoutCloses:
@@ -748,6 +751,29 @@ export default {
     portfolioCaption:
       "The portfolio's value and return on each trading day {period}",
     assetCaption: "{symbol}'s value and return on each trading day {period}",
+    statistics: {
+      title: 'Risk and return',
+      moneyWeighted: 'Money-weighted return',
+      moneyWeightedInfo:
+        "The single daily rate that, applied to the money invested, with each contribution and withdrawal counted from its own day, leads to the final value (internal rate of return). Counted from {since}, the first day with money invested. It isn't shown when the contributions and withdrawals allow more than one such rate.",
+      perYear: '{rate} a year',
+      annualizedTwr: 'Annualized return',
+      annualizedTwrInfo:
+        'Time-weighted return over the {days, number} days since {since}, expressed as a rate per 365-day year. Shown only for spans of at least a year.',
+      maxDrawdown: 'Largest drop',
+      maxDrawdownInfo:
+        "The largest fall of the time-weighted return from an earlier high within the period. Contributions and withdrawals don't count as drops.",
+      drawdownRecovered: '{peak} to {trough}, recovered on {day}',
+      drawdownNotRecovered: '{peak} to {trough}, not recovered yet',
+      currentDrawdown: 'Below the high',
+      currentDrawdownInfo:
+        "How far the period's last day is below the highest time-weighted return reached in the period.",
+      volatility: 'Annualized volatility',
+      volatilityInfo:
+        'Sample standard deviation of the {observations, number} changes between trading days in the period, multiplied by the square root of the number of changes per year observed in it. Shown only with at least 20 changes.',
+      moneyWeightedNominalOnly:
+        'The money-weighted return is shown only without the IPCA adjustment.'
+    },
     showTable: 'Performance as a table',
     table: 'Performance table',
     columns: {

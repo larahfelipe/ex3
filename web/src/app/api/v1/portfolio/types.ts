@@ -223,10 +223,30 @@ export type PerformancePoint = Record<'date', string> &
   Record<'value' | 'investedValue' | 'netContribution' | 'twr', DecimalString>;
 
 export type PerformanceSummary = Record<
-  'valueChange' | 'netContribution' | 'twr',
+  'valueChange' | 'netContribution' | 'investmentGain' | 'twr',
   DecimalString
 > &
   Partial<Record<'valueChangePercent', DecimalString>>;
+
+export type PerformanceDrawdown = Record<'max' | 'current', DecimalString> &
+  Partial<Record<'peakOn' | 'troughOn' | 'recoveredOn', string>>;
+
+export type PerformanceSpan = Record<'since', string> & Record<'days', number>;
+
+export type PerformanceAnnualizedReturn = PerformanceSpan &
+  Record<'annualized', DecimalString>;
+
+export type PerformanceMoneyWeightedReturn = PerformanceSpan &
+  Record<'periodReturn', DecimalString> &
+  Partial<Record<'annualized', DecimalString>>;
+
+export type PerformanceVolatility = Record<'annualized', DecimalString> &
+  Record<'observations', number>;
+
+export type PerformanceStatistics = Record<'drawdown', PerformanceDrawdown> &
+  Partial<Record<'annualizedTwr', PerformanceAnnualizedReturn>> &
+  Partial<Record<'moneyWeighted', PerformanceMoneyWeightedReturn>> &
+  Partial<Record<'volatility', PerformanceVolatility>>;
 
 export type BenchmarkPoint = Record<'date', string> &
   Record<'close' | 'twr', DecimalString>;
@@ -240,6 +260,7 @@ export type PortfolioPerformance = WithBaseCurrency &
   Record<'series', Array<PerformancePoint>> &
   Partial<Record<'summary', PerformanceSummary>> &
   Partial<Record<'benchmark', PerformanceBenchmark>> &
+  Partial<Record<'statistics', PerformanceStatistics>> &
   Partial<
     Record<'realReturn' | 'inflationAvailable' | 'inflationEstimated', boolean>
   > &
