@@ -41,3 +41,35 @@ export type TransactionEntry = Pick<
   | 'broker'
   | 'notes'
 >;
+
+export type TransactionSnapshot = Pick<
+  TransactionEntry,
+  'type' | 'currency' | 'broker' | 'notes'
+> &
+  Record<'quantity' | 'unitPrice' | 'fees' | 'taxes' | 'executedAt', string>;
+
+export type TransactionChanges = Partial<{
+  [Field in keyof TransactionSnapshot]: Record<
+    'from' | 'to',
+    TransactionSnapshot[Field]
+  >;
+}>;
+
+export type TransactionEventType =
+  'CREATED' | 'UPDATED' | 'DELETED' | 'IMPORTED' | 'IMPORT_UNDONE';
+
+export type TransactionEventEntry =
+  | (Record<'type', 'CREATED' | 'DELETED'> &
+      Record<'transactionId', string> &
+      Record<'snapshot', TransactionSnapshot>)
+  | (Record<'type', 'UPDATED'> &
+      Record<'transactionId', string> &
+      Record<'snapshot', TransactionSnapshot> &
+      Record<'changes', TransactionChanges>)
+  | (Record<'type', 'IMPORTED' | 'IMPORT_UNDONE'> &
+      Record<'import', Record<'id' | 'fileName', string>> &
+      Record<'transactionCount', number>);
+
+export type TransactionEvent = TransactionEventEntry &
+  Record<'id', string> &
+  Record<'createdAt', Date>;

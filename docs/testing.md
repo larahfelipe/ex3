@@ -1250,6 +1250,35 @@ bytes, refused unread when the declared length is past it, cancelled when a
 stream runs past it), and `api-error-message.test.ts` that each import refusal
 gets its own message.
 
+## Transaction history
+
+`src/routes/TransactionEvents.integration.ts` covers the
+[history](domain-model.md#transaction-history) through the HTTP API, against
+the test database:
+
+* **Recording:** a transaction added, edited and deleted is recorded with its
+  values as stored, an edit with only the fields it changed; an edit that
+  changes nothing, however its values are written, records nothing; a write
+  the ledger refuses records nothing; a write whose event fails to store is
+  rolled back, transaction and position included; the database refuses an
+  event whose columns do not match its type; an income is recorded as a trade
+  is.
+* **Reading:** newest first, a page at a time; only the requested position of
+  the requested portfolio, matching the symbol in any case; a symbol with no
+  events answers an empty page; another user's portfolio answers exactly like
+  one that does not exist; a session, a portfolio and a symbol are required.
+* **Lifetime:** the history follows the position when its symbol changes, and
+  is deleted with the position (an asset added again starts with none), with
+  its portfolio, leaving the other portfolios', and with the account.
+
+`TransactionImports.integration.ts` checks that an import records, in each
+position it fills, how many transactions it brought and from which file; that
+an undo is recorded in a position it leaves open; and that an undo that closes
+a position deletes its history, edits included. `TransactionEvents.test.ts`
+checks the snapshot (amounts in their shortest form, the time in UTC, from a
+request or a stored row) and the changes (each changed field with its old and
+new value and no other, and none between two spellings of the same values).
+
 ## Timing
 
 `Authentication.integration.ts` compares the median of 15 unknown-email sign-ins

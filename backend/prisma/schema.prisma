@@ -55,6 +55,7 @@ model Portfolio {
   positions             Position[]
   transactions          Transaction[]
   imports               TransactionImport[]
+  transactionEvents     TransactionEvent[]
   targets               AllocationTarget[]
   assetTargets          AssetAllocationTarget[]
   goals                 PortfolioGoal[]
@@ -203,28 +204,29 @@ enum InstrumentType {
 }
 
 model Instrument {
-  id              String                  @id @default(uuid())
-  symbol          String
-  name            String
-  type            InstrumentType
-  market          String?
-  currency        String?
-  sector          String?
-  country         String?
+  id                String                  @id @default(uuid())
+  symbol            String
+  name              String
+  type              InstrumentType
+  market            String?
+  currency          String?
+  sector            String?
+  country           String?
   /// The user who registered a private instrument, null for the shared
   /// catalog. The unique index treats nulls as equal (NULLS NOT DISTINCT, set in
   /// the migration because the schema cannot express it), so the catalog holds
   /// one instrument per symbol and each user one private instrument per symbol.
-  ownerId         String?
-  owner           User?                   @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  positions       Position[]
-  transactions    Transaction[]
-  marketQuotes    MarketQuote[]
-  fixedIncomeSpec FixedIncomeSpec?
-  aliases         InstrumentAlias[]
-  assetTargets    AssetAllocationTarget[]
-  createdAt       DateTime                @default(now())
-  updatedAt       DateTime                @updatedAt
+  ownerId           String?
+  owner             User?                   @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  positions         Position[]
+  transactions      Transaction[]
+  transactionEvents TransactionEvent[]
+  marketQuotes      MarketQuote[]
+  fixedIncomeSpec   FixedIncomeSpec?
+  aliases           InstrumentAlias[]
+  assetTargets      AssetAllocationTarget[]
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 
   @@unique([ownerId, symbol])
   @@map("instruments")
@@ -318,21 +320,52 @@ model Transaction {
 }
 
 model TransactionImport {
-  id                  String        @id @default(uuid())
+  id                  String             @id @default(uuid())
   fileName            String
   fileDigest          String
   formats             String[]
   rowCount            Int
   importedCount       Int
   openedInstrumentIds String[]
-  createdAt           DateTime      @default(now())
+  createdAt           DateTime           @default(now())
   undoneAt            DateTime?
-  portfolio           Portfolio     @relation(fields: [portfolioId], references: [id])
+  portfolio           Portfolio          @relation(fields: [portfolioId], references: [id])
   portfolioId         String
   transactions        Transaction[]
+  events              TransactionEvent[]
 
   @@index([portfolioId, createdAt])
   @@map("transaction_imports")
+}
+
+enum TransactionEventType {
+  CREATED
+  UPDATED
+  DELETED
+  IMPORTED
+  IMPORT_UNDONE
+}
+
+model TransactionEvent {
+  id               String               @id @default(uuid())
+  sequence         BigInt               @unique @default(autoincrement())
+  type             TransactionEventType
+  transactionId    String?
+  snapshot         Json?
+  changes          Json?
+  transactionCount Int?
+  createdAt        DateTime             @default(now())
+  portfolio        Portfolio            @relation(fields: [portfolioId], references: [id])
+  portfolioId      String
+  instrument       Instrument           @relation(fields: [instrumentId], references: [id])
+  instrumentId     String
+  import           TransactionImport?   @relation(fields: [importId], references: [id], onDelete: Restrict)
+  importId         String?
+
+  @@index([portfolioId, instrumentId, sequence])
+  @@index([instrumentId])
+  @@index([importId])
+  @@map("transaction_events")
 }
 
 enum ExpenseCategory {

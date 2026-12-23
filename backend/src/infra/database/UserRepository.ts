@@ -135,6 +135,9 @@ export class UserRepository {
     const ownedByUser = { portfolio: { userId: id } };
 
     await this.prismaClient.runSerializable(async (transactionClient) => {
+      await transactionClient.transactionEvent.deleteMany({
+        where: ownedByUser
+      });
       await transactionClient.transaction.deleteMany({ where: ownedByUser });
       await transactionClient.position.deleteMany({ where: ownedByUser });
       await transactionClient.transactionImport.deleteMany({

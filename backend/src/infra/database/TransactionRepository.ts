@@ -13,6 +13,11 @@ import {
 import type { Page } from '@/interfaces';
 
 import { PrismaClient } from './PrismaClient';
+import {
+  changesBetween,
+  recordTransactionEvents,
+  snapshotOf
+} from './TransactionEvents';
 
 const TRANSACTION_OMITTED_COLUMNS = {
   sequence: true,
@@ -269,6 +274,15 @@ export class TransactionRepository {
           omit: TRANSACTION_OMITTED_COLUMNS
         });
         await storePosition(transactionClient, position, rebuild.position);
+        await recordTransactionEvents(transactionClient, [
+          {
+            type: 'CREATED',
+            portfolioId,
+            instrumentId: position.instrumentId,
+            transactionId: transaction.id,
+            snapshot: snapshotOf(entry)
+          }
+        ]);
 
         return {
           outcome: 'recorded',
@@ -304,6 +318,21 @@ export class TransactionRepository {
         });
         await storePosition(transactionClient, previous, rebuild.position);
 
+        const snapshot = snapshotOf(entry);
+        const changes = changesBetween(snapshotOf(previous), snapshot);
+
+        if (Object.keys(changes).length > 0)
+          await recordTransactionEvents(transactionClient, [
+            {
+              type: 'UPDATED',
+              portfolioId: previous.portfolioId,
+              instrumentId: previous.instrumentId,
+              transactionId: id,
+              snapshot,
+              changes
+            }
+          ]);
+
         return { outcome: 'recorded' };
       }
     );
@@ -329,6 +358,15 @@ export class TransactionRepository {
 
         await transactionClient.transaction.delete({ where: { id } });
         await storePosition(transactionClient, previous, rebuild.position);
+        await recordTransactionEvents(transactionClient, [
+          {
+            type: 'DELETED',
+            portfolioId: previous.portfolioId,
+            instrumentId: previous.instrumentId,
+            transactionId: id,
+            snapshot: snapshotOf(previous)
+          }
+        ]);
 
         return { outcome: 'recorded' };
       }

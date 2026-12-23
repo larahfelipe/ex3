@@ -214,6 +214,9 @@ export class PortfolioRepository {
 
       if (ownedPortfolios === 1) return { outcome: 'last-portfolio' };
 
+      await transactionClient.transactionEvent.deleteMany({
+        where: { portfolioId: id }
+      });
       await transactionClient.transaction.deleteMany({
         where: { portfolioId: id }
       });

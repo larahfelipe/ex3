@@ -183,7 +183,10 @@ those selected, writes:
    format, sheet, row number and original cells, in the planned order (the
    sequences assigned are checked against it);
 4. the figures the plan rebuilt for every position already held. Symbols that
-   resolve to one instrument write its position once.
+   resolve to one instrument write its position once;
+5. one `IMPORTED` event in each position's
+   [history](domain-model.md#transaction-history), with the number of
+   transactions recorded there.
 
 A different plan, because a row was imported or a transaction recorded
 meanwhile, records nothing and answers `409 The portfolio changed since the
@@ -203,9 +206,10 @@ recorded that still exist, edited or not, and rebuilds each affected position
 from what is left, in one serializable transaction. It is refused, touching
 nothing, when the remaining ledger would not replay, as when a later sale
 depends on a purchase the import brought. A position the import opened that is
-left with no transaction is deleted; the private instruments it registered
-stay. The import stays on record with `undoneAt`. Deleting a portfolio or an
-account deletes its imports.
+left with no transaction is deleted, with its history; the private instruments
+it registered stay. Each other position it removed transactions from gets an
+`IMPORT_UNDONE` event with how many. The import stays on record with
+`undoneAt`. Deleting a portfolio or an account deletes its imports.
 
 ## Limits
 

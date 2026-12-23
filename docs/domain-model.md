@@ -27,6 +27,7 @@ User
  │              ├── AllocationTarget            └── InstrumentAlias (0..N)
  │              ├── AssetAllocationTarget ──► Instrument
  │              ├── PortfolioGoal
+ │              ├── TransactionEvent ──► Instrument, TransactionImport
  │              └── TransactionImport ◄── Transaction (importId)
  └── (Personal finance: Expense, ExpensePayment, InstallmentPlan,
       RecurringExpense, CreditCard, IncomeEntry, IncomeReceipt,
@@ -50,6 +51,7 @@ Standalone market / macro series:
 | `AssetAllocationTarget` | The share of its class (`Instrument.type`) one instrument of a portfolio should hold, with an optional `tolerance` band. Each class with asset targets forms its own plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, instrumentId)` |
 | `PortfolioGoal` | A portfolio's wealth (`NET_VALUE`) or passive income (`MONTHLY_INCOME`) target, with currency, optional target date and optional expected annual return. See [Portfolio goals](#portfolio-goals). | a `Portfolio` | `id` |
 | `TransactionImport` | One file imported into a portfolio: its name, digest, formats, counts and the positions it opened, kept after an undo with `undoneAt`. See [`transaction-import.md`](transaction-import.md). | a `Portfolio` | `id` |
+| `TransactionEvent` | One entry of a position's change history: a transaction added, edited or deleted, with its values, or a file imported or an import undone, with how many of the position's transactions it recorded or removed. Append-only. See [Transaction history](#transaction-history). | a `Portfolio` | `id`; unique `sequence` |
 | `MarketQuote` | The close of one trading day of an instrument, with currency and source. | — | `(instrumentId, timestamp, source)`, with `timestamp` at the start of the day in UTC |
 | `ExchangeRate` | The daily close of a currency pair against a base currency, with source. | — | `(currency, baseCurrency, timestamp, source)`, with `timestamp` at the start of the day in UTC |
 | `EconomicSeriesPoint` | One observation of an official Brazilian macroeconomic index (`EconomicIndex`: `CDI`, `SELIC`, `IPCA`) on a calendar day. | — | `id`; unique `(series, date, source)` |
@@ -73,8 +75,10 @@ includes each record's owner: `userId` on every personal finance table,
 * **Not enforced by a key:** that a child's `userId` equals its parent's (a
   payment and its expense, an expense and its card), that a transaction's
   private instrument belongs to the portfolio's owner, `FinanceEvent.recordId`
-  (it points at one of several tables) and `TransactionImport.openedInstrumentIds`
-  (an array). The services check ownership before linking.
+  (it points at one of several tables), `TransactionEvent.transactionId` (the
+  event of a deleted transaction outlives it) and
+  `TransactionImport.openedInstrumentIds` (an array). The services check
+  ownership before linking.
 * **A refusal at run time:** a write that loses a race with a delete — a goal
   added to a portfolio another tab is deleting — is refused by the key and
   answered `409 CONFLICT` with `DatabaseMessages.REFERENCE_CHANGED`, writing
@@ -319,6 +323,46 @@ non-positive `amount` or `price` or one that `DECIMAL(38,18)` does not hold
 without rounding; or if some ledger sells more than it holds, contains a type
 the rebuild does not implement, or passes through a position outside
 `DECIMAL(38,18)`.
+
+### Transaction history
+
+Every write to a position's ledger appends `transaction_events` rows in the
+same serializable transaction as the write, so the history never disagrees with
+the ledger:
+
+| Write | Event | Stored |
+| --- | --- | --- |
+| A transaction added | `CREATED` | `transactionId` and `snapshot`, the values recorded |
+| A transaction edited | `UPDATED` | `transactionId`, `snapshot` with the values after the edit, and `changes`, the `from` and `to` of each field that changed. An edit that changes no value records nothing |
+| A transaction deleted | `DELETED` | `transactionId` and `snapshot`, the values it had |
+| A file imported | `IMPORTED`, one per position the file recorded transactions in | `importId` and `transactionCount`, the transactions recorded in that position |
+| An import undone | `IMPORT_UNDONE`, one per position it removed transactions from | `importId` and `transactionCount`, the transactions removed from that position |
+
+A snapshot holds `type`, `quantity`, `unitPrice`, `fees`, `taxes`, `currency`,
+`executedAt`, `broker` and `notes`. Decimals are stored as text with no
+trailing zeros, so `10.50` over `10.5` is no change, and `executedAt` in UTC.
+An import's transactions are not repeated one by one: its event names the
+import, and the rows are in the ledger. `importKey` and `importedRow` never
+enter the history. The check constraint `transaction_events_shape_check`
+refuses a row whose columns do not match its type.
+
+* **Order:** `sequence`, the order in which the events were written.
+* **Immutable:** no code edits an event.
+* **Kept:** the event of a deleted transaction, with its values, until the
+  position is deleted.
+* **Moved:** changing an asset's symbol moves its events with its transactions.
+* **Deleted:** with the position, the portfolio or the account. An undo that
+  deletes a position the import opened deletes that position's events too, and
+  records no `IMPORT_UNDONE` there.
+* **Start:** the history begins when migration
+  `20261223010000_transaction_events` is applied. Transactions recorded before
+  it have no `CREATED` event, and none is made up for them.
+
+`GET /v1/transaction-events` (query `portfolioId`, `symbol`, `page`,
+`pageSize`) lists one position's events, newest first, as
+`{ items, page, pageSize, total, totalPages }`; an import event carries the
+import's `id` and `fileName`. Another user's portfolio answers `404`, like
+every portfolio-scoped route; a symbol with no events answers an empty page.
 
 ## Ledger and position
 

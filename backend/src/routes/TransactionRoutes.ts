@@ -5,6 +5,7 @@ import {
   deleteTransactionControllerHandler,
   getAllTransactionsControllerHandler,
   getTransactionControllerHandler,
+  getTransactionEventsControllerHandler,
   updateTransactionControllerHandler
 } from '@/controllers/transaction';
 import { authMiddleware } from '@/middleware';
@@ -21,6 +22,12 @@ transactionRouter.get(
   '/v1/transactions',
   authMiddleware,
   getAllTransactionsControllerHandler as Application
+);
+
+transactionRouter.get(
+  '/v1/transaction-events',
+  authMiddleware,
+  getTransactionEventsControllerHandler as Application
 );
 
 transactionRouter.post(

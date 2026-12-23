@@ -25,6 +25,7 @@ import {
 import type { Page } from '@/interfaces';
 
 import { PrismaClient } from './PrismaClient';
+import { recordTransactionEvents } from './TransactionEvents';
 
 type Client = Prisma.TransactionClient | PrismaClient;
 
@@ -528,28 +529,43 @@ export class TransactionImportRepository {
               select: IMPORT_COLUMNS
             });
 
+          const importedEntries = plan.recorded.map((recordedEntry) => {
+            const instrumentId = instrumentIds.get(recordedEntry.entry.symbol);
+
+            if (instrumentId === undefined)
+              throw new Error(
+                `No instrument resolved for ${recordedEntry.entry.symbol}`
+              );
+
+            return { ...recordedEntry, instrumentId };
+          });
           const recorded = await insertTransactions(transactionClient, {
             portfolioId,
             importId: transactionImport.id,
             recordedAt: new Date(),
-            entries: plan.recorded.map((recordedEntry) => {
-              const instrumentId = instrumentIds.get(
-                recordedEntry.entry.symbol
-              );
-
-              if (instrumentId === undefined)
-                throw new Error(
-                  `No instrument resolved for ${recordedEntry.entry.symbol}`
-                );
-
-              return { ...recordedEntry, instrumentId };
-            })
+            entries: importedEntries
           });
 
           if (!isInPlannedOrder(recorded, plan.recorded))
             throw new Error(
               'Imported transactions were not sequenced in order'
             );
+
+          await recordTransactionEvents(
+            transactionClient,
+            [
+              ...Map.groupBy(
+                importedEntries,
+                ({ instrumentId }) => instrumentId
+              )
+            ].map(([instrumentId, entries]) => ({
+              type: 'IMPORTED',
+              portfolioId,
+              instrumentId,
+              importId: transactionImport.id,
+              transactionCount: entries.length
+            }))
+          );
 
           return {
             outcome: 'recorded',
@@ -618,10 +634,10 @@ export class TransactionImportRepository {
           return { outcome: 'already-undone' };
 
         const { portfolioId, openedInstrumentIds } = transactionImport;
-        const imported = await transactionClient.transaction.findMany({
+        const imported = await transactionClient.transaction.groupBy({
+          by: ['instrumentId'],
           where: { importId: id },
-          distinct: ['instrumentId'],
-          select: { instrumentId: true }
+          _count: { _all: true }
         });
         const instrumentIds = [
           ...new Set([
@@ -653,19 +669,40 @@ export class TransactionImportRepository {
           where: { importId: id }
         });
 
+        const closedInstrumentIds = new Set<string>();
+
         for (const [instrumentId, position] of rebuilt) {
           const isEmptied = !remainingByInstrument.has(instrumentId);
 
-          if (isEmptied && openedInstrumentIds.includes(instrumentId))
+          if (isEmptied && openedInstrumentIds.includes(instrumentId)) {
+            await transactionClient.transactionEvent.deleteMany({
+              where: { portfolioId, instrumentId }
+            });
             await transactionClient.position.deleteMany({
               where: { portfolioId, instrumentId }
             });
-          else
+            closedInstrumentIds.add(instrumentId);
+          } else
             await transactionClient.position.updateMany({
               where: { portfolioId, instrumentId },
               data: position
             });
         }
+
+        await recordTransactionEvents(
+          transactionClient,
+          imported
+            .filter(
+              ({ instrumentId }) => !closedInstrumentIds.has(instrumentId)
+            )
+            .map(({ instrumentId, _count }) => ({
+              type: 'IMPORT_UNDONE',
+              portfolioId,
+              instrumentId,
+              importId: id,
+              transactionCount: _count._all
+            }))
+        );
 
         await transactionClient.transactionImport.update({
           where: { id },
