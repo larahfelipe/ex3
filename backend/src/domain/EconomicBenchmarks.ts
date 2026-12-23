@@ -9,6 +9,7 @@ import {
 import { addDays, formatCalendarDay } from './CalendarDay';
 import type { EconomicRatePoint } from './FixedIncomeCurve';
 import type { EconomicIndex } from './models';
+import { performanceStatisticsOf } from './PerformanceStatistics';
 import type {
   BenchmarkPoint,
   DailyPrice,
@@ -336,11 +337,16 @@ export const applyRealReturnDeflation = (
     performance.summary && lastDeflated
       ? { ...performance.summary, twr: lastDeflated.twr }
       : performance.summary;
+  const { statistics: _nominalStatistics, ...nominal } = performance;
+  const statistics = performanceStatisticsOf(deflatedSeries, {
+    moneyWeighted: false
+  });
 
   return {
-    ...performance,
+    ...nominal,
     series: deflatedSeries,
     ...(summary && { summary }),
+    ...(statistics && { statistics }),
     ...(deflatedBenchmark && { benchmark: deflatedBenchmark }),
     realReturn: true,
     inflationAvailable: true,

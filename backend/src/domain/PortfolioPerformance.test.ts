@@ -534,7 +534,33 @@ describe('trackPortfolioPerformance', () => {
       valueChange: '120',
       valueChangePercent: '1.2',
       netContribution: '110',
+      investmentGain: '10',
       twr: '0.1'
+    });
+  });
+
+  it('measures the period with the money-weighted return beside the time-weighted one', () => {
+    const { statistics } = trackPortfolioPerformance({
+      baseCurrency: 'BRL',
+      range: RANGE,
+      ledger: [
+        ...BOUGHT_IN_BASE_CURRENCY,
+        tradeOf(TransactionTypes.BUY, '2026-09-15T13:00:00.000Z', '10', '11')
+      ],
+      instruments: quotedIn('BRL', [
+        closeOn('2026-09-14', '10'),
+        closeOn('2026-09-15', '11')
+      ]),
+      ratesByCurrency: new Map()
+    });
+
+    assert.deepEqual(statistics, {
+      drawdown: { max: '0', current: '0' },
+      moneyWeighted: {
+        since: day('2026-09-14'),
+        days: 1,
+        periodReturn: '0.1'
+      }
     });
   });
 
@@ -553,6 +579,7 @@ describe('trackPortfolioPerformance', () => {
     assert.deepEqual(summary, {
       valueChange: '100',
       netContribution: '100',
+      investmentGain: '0',
       twr: '0'
     });
   });

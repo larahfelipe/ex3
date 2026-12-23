@@ -2445,7 +2445,16 @@ describe('portfolios', () => {
           valueChange: '500',
           valueChangePercent: '0.1',
           netContribution: '0',
+          investmentGain: '500',
           twr: '0.1'
+        },
+        statistics: {
+          drawdown: { max: '0', current: '0' },
+          moneyWeighted: {
+            since: closedOn(2).toISOString(),
+            days: 1,
+            periodReturn: '0.1'
+          }
         }
       });
       assert.deepEqual(getHistoricalPrices.mock.calls[0].arguments[1], {

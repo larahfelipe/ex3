@@ -4,6 +4,10 @@ import { TransactionTypes } from '@/config/Constants';
 
 import type { PriceRange } from './MarketDataProvider';
 import type { Instrument, Portfolio, Transaction } from './models';
+import {
+  performanceStatisticsOf,
+  type PerformanceStatistics
+} from './PerformanceStatistics';
 import { rebuildPosition, type LedgerEntry } from './PositionLedger';
 import { truncateToColumnScale, ValuationDecimal } from './PositionValuation';
 import { startOfDayInUtc } from './PriceHistory';
@@ -50,7 +54,7 @@ export type PerformanceBenchmark = Pick<
   Record<'series', Array<BenchmarkPoint>>;
 
 export type PerformanceSummary = Record<
-  'valueChange' | 'netContribution' | 'twr',
+  'valueChange' | 'netContribution' | 'investmentGain' | 'twr',
   string
 > &
   Partial<Record<'valueChangePercent', string>>;
@@ -61,6 +65,7 @@ export type PortfolioPerformance = {
   to: Date;
   series: Array<PerformancePoint>;
   summary?: PerformanceSummary;
+  statistics?: PerformanceStatistics;
   benchmark?: PerformanceBenchmark;
 };
 
@@ -238,6 +243,10 @@ const summaryOf = (
 
   const opening = new ValuationDecimal(first.value);
   const valueChange = new ValuationDecimal(last.value).sub(opening);
+  const netContribution = rest.reduce(
+    (sum, { netContribution: flow }) => sum.add(flow),
+    new ValuationDecimal(0)
+  );
 
   return {
     valueChange: truncateToColumnScale(valueChange).toFixed(),
@@ -246,11 +255,9 @@ const summaryOf = (
         valueChange.div(opening)
       ).toFixed()
     }),
-    netContribution: truncateToColumnScale(
-      rest.reduce(
-        (sum, { netContribution }) => sum.add(netContribution),
-        new ValuationDecimal(0)
-      )
+    netContribution: truncateToColumnScale(netContribution).toFixed(),
+    investmentGain: truncateToColumnScale(
+      valueChange.sub(netContribution)
     ).toFixed(),
     twr: last.twr
   };
@@ -436,6 +443,7 @@ export const trackPortfolioPerformance = ({
   }
 
   const summary = summaryOf(series);
+  const statistics = performanceStatisticsOf(series, { moneyWeighted: true });
 
   return {
     baseCurrency,
@@ -443,6 +451,7 @@ export const trackPortfolioPerformance = ({
     to: range.to,
     series,
     ...(summary && { summary }),
+    ...(statistics && { statistics }),
     ...(benchmark && {
       benchmark: {
         symbol: benchmark.symbol,
