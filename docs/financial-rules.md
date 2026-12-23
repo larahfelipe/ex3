@@ -544,12 +544,20 @@ The period's `summary`, from the first point to the last:
 valueChange        = value_last − value_first
 valueChangePercent = valueChange ÷ value_first                       (absent if value_first = 0)
 netContribution    = Σ netContributionᵢ, i > 1
+investmentGain     = ⌊valueChange − netContribution⌋₁₈
 twr                = twr_last
 ```
 
 `valueChange` is not a return: it includes the money put in or taken out,
 `netContribution`, and the movement of prices and exchange rates. The web shows
 it as the change in value, next to that money, and keeps `twr` for the return.
+`investmentGain` is what the investments themselves produced in money: since
+distributions count as money out and fees as money in, it includes the income
+paid out and is net of fees. The web shows it as the "investment result" when
+`netContribution ≠ 0`.
+
+The response also carries `statistics`, defined in
+[Performance statistics](#performance-statistics).
 
 `trackPortfolioPerformance`, in `backend/src/domain/PortfolioPerformance.ts`
 
@@ -759,6 +767,12 @@ realTwr(day)         = ⌊(1 + nominalTwr(day)) ÷ inflationFactor(day) − 1⌋
   `inflationAvailableThrough` (`YYYY-MM` of the latest published IPCA month
   applied, or `null`) and `inflationEstimated` (`true` when any month in the
   window used fallback estimation).
+* When the deflation is applied, `statistics` is recomputed from the deflated
+  series, so the drawdown, volatility and annualized return are real, and
+  `moneyWeighted` is left out: deflating it would need each flow restated in
+  the money of one date, which this endpoint does not do. When IPCA is not
+  available (`inflationAvailable: false`) the nominal `statistics` are kept,
+  with the nominal series.
 
 `benchmarkReturnsOf`, in `backend/src/domain/PortfolioPerformance.ts`, and
 `economicBenchmarkOf` / `applyRealReturnDeflation`, in
@@ -793,12 +807,85 @@ coupling writes between the two domains (`calculateNetWorth` in
 * `liabilities` also breaks down `overdue`, `creditCards` and `byKind`
   (`oneTime`, `installments`, `recurring`), each as `{ amount, count }`.
 
-## Drawdown and risk metrics
+## Performance statistics
 
-**Not implemented.** No route returns `maxDrawdown`, `currentDrawdown`,
-`recovery`, volatility, Sharpe, beta or correlation, and there is no domain
-function that computes them. The series of `GET /v1/portfolio/performance` is
-the input those numbers would need, and no web screen displays a risk measure.
+`GET /v1/portfolio/performance` returns `statistics` computed from the same
+series as the chart (`performanceStatisticsOf`, in
+`backend/src/domain/PerformanceStatistics.ts`). It is absent when the series has
+fewer than two points or they fall on the same day. Arithmetic runs at 40
+significant digits; outputs are truncated to 18 decimal places, except the
+solved money-weighted return, which is rounded half-even to 18 places so that
+an approximation such as `0.2099…9` reads `0.21`.
+
+Each point's wealth index is `Wᵢ = 1 + twrᵢ`.
+
+**Drawdown** (always present):
+
+```text
+peakᵢ    = max(W₁ … Wᵢ)
+max      = min over i of (Wᵢ ÷ peakᵢ − 1)           ≤ 0
+current  = W_last ÷ peak_last − 1                  ≤ 0
+```
+
+When `max < 0`, `peakOn` is the date of the peak before the deepest point,
+`troughOn` the date of that point, and `recoveredOn` the first later date with
+`W ≥` that peak, absent while it has not recovered. Because it is computed on
+the time-weighted return, a withdrawal is never a drop and a contribution never
+a recovery.
+
+The annual figures below count only from the first point with a nonzero value,
+`since`, so days before the first money went in do not dilute them. `days` is
+the number of calendar days from `since` to the last point.
+
+**Annualized time-weighted return** (only when `days ≥ 365`):
+
+```text
+annualized = (W_last ÷ W_since)^(365 ÷ days) − 1
+```
+
+Shorter spans are not annualized, following the GIPS rule that a return for
+less than a year is not stated as an annual rate.
+
+**Money-weighted return** (`moneyWeighted`, internal rate of return). With
+`V₀` the value at `since`, `V_K` the last value, and `CFⱼ` each point's nonzero
+`netContribution` at calendar day `kⱼ` after `since`, it is the daily growth
+`g > 0` that solves
+
+```text
+V₀ · g^K + Σⱼ CFⱼ · g^(K − kⱼ) = V_K
+periodReturn = g^K − 1
+annualized   = g^365 − 1                           (only when K ≥ 365)
+```
+
+Flows count at the end of their point's day, as in the time-weighted return.
+The root is searched for in a period growth `g^K` from 0.01 to 100 (a period
+return from −99% to +9 900%), on a 48-step logarithmic grid followed by the
+Illinois method, until consecutive estimates of `g` differ by at most 10⁻³⁰.
+
+The equation can have several roots or none. The value is returned only when
+the root found is provably the only one: the balance carried at that rate,
+`B₀ = V₀`, `Bⱼ = Bⱼ₋₁ · g^(kⱼ − kⱼ₋₁) + CFⱼ`, is never negative and is positive
+over at least one day. Then the terminal balance minus `V_K` has the sign of
+`g − g*` for every other `g`, so no other root exists. Otherwise
+`moneyWeighted` is absent rather than one of several rates. It is computed only
+for the nominal series; see [IPCA-deflated real return](#ipca-deflated-real-return).
+
+**Volatility** (only with at least 20 returns):
+
+```text
+rᵢ          = Wᵢ ÷ Wᵢ₋₁ − 1                         for points whose previous value ≠ 0 and Wᵢ₋₁ > 0
+s           = sample standard deviation of the rᵢ (n − 1)
+perYear     = n · 365 ÷ (calendar days spanned by the n returns)
+annualized  = s · √perYear
+```
+
+`observations` is `n`. Scaling by the observed number of returns per year,
+instead of a fixed 252, keeps the result right when holidays or missing closes
+remove days from the series.
+
+Not computed: Sharpe or Sortino ratios (they need a risk-free series chosen
+per currency), beta and correlation (they need a benchmark with the same
+points), and value at risk.
 
 ## What these definitions do not do
 

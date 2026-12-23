@@ -518,8 +518,22 @@ investment distributions (`domain/FinanceIncome.ts`):
     count in the month cash actually arrived; `plannedExpenses` sums active
     bills by `dueDate` month; `paidExpenses` sums active `ExpensePayment` rows
     (`amount + fees`) by `paidOn` month. Each month also reports `netPlanned`,
-    `netRealized`, `savingsRate` (`netPlanned ÷ plannedIncome`, `null` when
-    `plannedIncome = 0`) and `cumulativeProjected`, alongside window `totals`.
+    `netRealized`, `savingsRate` and `cumulativeProjected`, alongside window
+    `totals`.
+  * **Savings rate:** measured against the income earned in the month, so
+    money that only changes place does not count as saved:
+    ```text
+    withdrawals  = Σ plannedIncome of category INVESTMENT_WITHDRAWAL
+    refunds      = Σ plannedIncome of category REFUND
+    earnedIncome = plannedIncome − withdrawals − refunds
+    savingsRate  = (netPlanned − withdrawals) ÷ earnedIncome     (null when earnedIncome = 0)
+    ```
+    An investment withdrawal is the user's own money moving into cash, so it
+    is left out of both terms. A refund gives back part of a spending, so it
+    stays in `netPlanned`, lowering net spending, but is not earned income.
+    `plannedIncome`, `netPlanned` and `cumulativeProjected` still include
+    both, because the cash does arrive. `totals.savingsRate` applies the same
+    formula to the window's sums.
 
 ### Monthly category budgets
 

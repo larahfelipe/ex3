@@ -652,8 +652,17 @@ valuation routes use the current quote; this one uses each day's close (see
   following return span the gap.
 * `summary`, absent with no point, carries `valueChange` from the first point to
   the last, `valueChangePercent` over the first value when it is not zero,
-  `netContribution` after the first point and `twr`, the period's return. The
-  change in value includes that money and is not a return.
+  `netContribution` after the first point, `investmentGain`, the change in value
+  minus that money, and `twr`, the period's return. The change in value includes
+  that money and is not a return.
+* `statistics`, absent with fewer than two points, carries the drawdown of the
+  time-weighted return and, when the series supports them, the annualized
+  return, the money-weighted return and the annualized volatility, by the
+  definitions of
+  [Performance statistics](financial-rules.md#performance-statistics), in
+  `backend/src/domain/PerformanceStatistics.ts`. A figure the series cannot
+  support, such as a money-weighted return with more than one solution, is
+  absent rather than estimated.
 * `benchmark` is optional and accepts either an economic index in the explicit
   `series:` namespace (`series:CDI`, `series:SELIC`, `series:IPCA`), a visible
   catalog or private instrument ticker (up to 16 characters), or bare `CDI` /
