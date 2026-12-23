@@ -18,7 +18,7 @@ import {
 import { PrismaClient } from '@/infra/database/PrismaClient';
 import { GetCashFlowService } from '@/services/finance';
 import { apiRequest, bearer, signInUser } from '@/test/ApiClient';
-import { MISSING_UUID } from '@/test/Fixtures';
+import { FIXTURE_PASSWORD, MISSING_UUID } from '@/test/Fixtures';
 import { registerIntegrationHooks } from '@/test/IntegrationHooks';
 
 const prismaClient = PrismaClient.getInstance();
@@ -1204,6 +1204,90 @@ describe('personal income, cash flow, category budgets and credit card statement
         .send({ paidOn: todayStr });
 
       assert.equal(crossPay.status, Errors.NOT_FOUND.status);
+    });
+  });
+
+  describe('account deletion', () => {
+    it("removes the user's income and budget records and leaves other users' records", async () => {
+      const owner = await signInUser('income-owner@ex3.app');
+      const other = await signInUser('income-other@ex3.app');
+      const todayStr = formatCalendarDay(utcToday());
+      const income = {
+        description: 'Consultoria',
+        category: 'FREELANCE',
+        amount: '1000',
+        currency: 'BRL',
+        expectedDate: todayStr
+      };
+
+      for (const { accessToken } of [owner, other]) {
+        const created = await client
+          .post('/v1/finances/incomes')
+          .set(bearer(accessToken))
+          .send(income);
+
+        assert.equal(created.status, 201, JSON.stringify(created.body));
+
+        const received = await client
+          .post(`/v1/finances/incomes/${created.body.id}/receive`)
+          .set(bearer(accessToken))
+          .send({ amount: '400', receivedOn: todayStr });
+
+        assert.equal(received.status, 200, JSON.stringify(received.body));
+      }
+
+      const series = await client
+        .post('/v1/finances/recurring-incomes')
+        .set(bearer(owner.accessToken))
+        .send({
+          description: 'Aluguel Recebido',
+          category: 'RENTAL',
+          amount: '3000',
+          currency: 'BRL',
+          frequency: 'MONTHLY',
+          startDate: todayStr
+        });
+      const budget = await client
+        .put('/v1/finances/budgets')
+        .set(bearer(owner.accessToken))
+        .send({
+          category: 'FOOD',
+          currency: 'BRL',
+          month: formatCalendarMonth(utcToday()),
+          amount: '500',
+          rollover: false
+        });
+
+      assert.equal(series.status, 201, JSON.stringify(series.body));
+      assert.equal(budget.status, 200, JSON.stringify(budget.body));
+
+      const countsOf = (userId: string) => {
+        const where = { where: { userId } };
+
+        return Promise.all([
+          prismaClient.incomeEntry.count(where),
+          prismaClient.incomeReceipt.count(where),
+          prismaClient.recurringIncome.count(where),
+          prismaClient.categoryBudget.count(where),
+          prismaClient.financeEvent.count(where)
+        ]);
+      };
+      const ownerBefore = await countsOf(owner.user.id);
+      const otherBefore = await countsOf(other.user.id);
+
+      assert.ok(
+        ownerBefore.every((count) => count > 0),
+        JSON.stringify(ownerBefore)
+      );
+
+      const res = await client
+        .delete('/v1/user')
+        .set(bearer(owner.accessToken))
+        .send({ password: FIXTURE_PASSWORD });
+
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.deepEqual(await countsOf(owner.user.id), [0, 0, 0, 0, 0]);
+      assert.deepEqual(await countsOf(other.user.id), otherBefore);
     });
   });
 });

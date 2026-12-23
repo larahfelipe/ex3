@@ -12,6 +12,7 @@ import { apiRequest, bearer, signIn } from '@/test/ApiClient';
 import {
   createAllocationTargets,
   createAsset,
+  createInstrument,
   createPortfolio,
   createTransaction,
   createUser,
@@ -933,6 +934,83 @@ describe('authentication', () => {
         .set(bearer(accessToken));
 
       assert.equal(afterDeletion.status, Errors.AUTHENTICATION.status);
+    });
+
+    it('removes its private instruments, goals and per-asset targets and keeps the shared catalog', async () => {
+      const { user, portfolio } = await seedPortfolio();
+      const { portfolio: otherPortfolio } = await seedPortfolio(OTHER_USER);
+      const privateInstrument = await createInstrument({
+        symbol: 'CDBPRIV',
+        type: 'BOND',
+        currency: 'BRL',
+        ownerId: user.id
+      });
+      await prismaClient.fixedIncomeSpec.create({
+        data: {
+          instrumentId: privateInstrument.id,
+          indexer: 'PREFIXED',
+          rate: '12',
+          issueDate: new Date('2026-01-02')
+        }
+      });
+      await prismaClient.marketQuote.create({
+        data: {
+          instrumentId: privateInstrument.id,
+          price: '1',
+          currency: 'BRL',
+          source: 'fixture',
+          timestamp: new Date('2026-01-05T00:00:00.000Z')
+        }
+      });
+      await prismaClient.position.create({
+        data: { portfolioId: portfolio.id, instrumentId: privateInstrument.id }
+      });
+      await createTransaction({
+        portfolioId: portfolio.id,
+        instrumentId: privateInstrument.id
+      });
+      await prismaClient.assetAllocationTarget.create({
+        data: {
+          portfolioId: portfolio.id,
+          instrumentId: privateInstrument.id,
+          share: '1'
+        }
+      });
+      for (const portfolioId of [portfolio.id, otherPortfolio.id])
+        await prismaClient.portfolioGoal.create({
+          data: {
+            portfolioId,
+            name: 'Reserve',
+            kind: 'NET_VALUE',
+            targetAmount: '1000',
+            currency: 'BRL'
+          }
+        });
+      const accessToken = await signIn({
+        email: user.email,
+        password: FIXTURE_PASSWORD
+      });
+
+      const res = await client
+        .delete(ACCOUNT_ROUTE)
+        .set(bearer(accessToken))
+        .send({ password: FIXTURE_PASSWORD });
+
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.deepEqual(
+        await Promise.all([
+          prismaClient.instrument.count({ where: { ownerId: user.id } }),
+          prismaClient.fixedIncomeSpec.count(),
+          prismaClient.marketQuote.count(),
+          prismaClient.assetAllocationTarget.count(),
+          prismaClient.portfolioGoal.count(),
+          prismaClient.portfolioGoal.count({
+            where: { portfolioId: otherPortfolio.id }
+          }),
+          prismaClient.instrument.count({ where: { ownerId: null } })
+        ]),
+        [0, 0, 0, 0, 1, 1, 2]
+      );
     });
 
     it('keeps the account and everything it holds when the password is wrong', async () => {
