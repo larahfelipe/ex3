@@ -736,6 +736,7 @@ export default {
       'The change in value includes the money that went into and out of the portfolio. To see only what the investments earned, use the return view.',
     netContributionNote: 'Includes {amount} in net contributions',
     investmentGainNote: 'Investment result: {amount}',
+    investmentGainTip: 'About this result',
     investmentGainExplanation:
       'The investment result is the change in value minus the net contributions. Income paid out of the portfolio, such as dividends, counts as part of it, and fees count against it.',
     benchmarkCaveat:

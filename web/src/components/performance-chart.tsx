@@ -23,7 +23,7 @@ import {
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { Money, ProfitLoss, Trend } from '@/components/financial';
 import { InfoNote } from '@/components/info-note';
-import { InfoTip } from '@/components/info-tip';
+import { InfoTip, TextWithInfoTip } from '@/components/info-tip';
 import { PerformanceStatistics } from '@/components/performance-statistics';
 import { QuerySection } from '@/components/query-section';
 import { MAX_PLOTTED_POINTS, SeriesChart } from '@/components/series-chart';
@@ -173,16 +173,17 @@ const PeriodSummary: FC<
             })}
           </p>
 
-          <p className="flex flex-wrap items-center gap-x-1 text-muted-foreground">
-            {t('investmentGainNote', {
-              amount: formatMoney(summary.investmentGain, baseCurrency, {
-                signDisplay: 'exceptZero'
-              })
-            })}
-
-            <InfoTip label={t('valueChangeTip')}>
+          <p className="text-muted-foreground">
+            <TextWithInfoTip
+              text={t('investmentGainNote', {
+                amount: formatMoney(summary.investmentGain, baseCurrency, {
+                  signDisplay: 'exceptZero'
+                })
+              })}
+              label={t('investmentGainTip')}
+            >
               <p>{t('investmentGainExplanation')}</p>
-            </InfoTip>
+            </TextWithInfoTip>
           </p>
         </>
       )}

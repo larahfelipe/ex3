@@ -79,6 +79,11 @@ describe('performance chart', () => {
     assert.ok(
       text.includes(`Resultado dos investimentos: ${nbsp('+R$ 100,00')}`)
     );
+    assert.match(
+      markup,
+      /<span class="whitespace-nowrap">100,00<span[^>]*><button[^>]*aria-label="Sobre este resultado"/
+    );
+    assert.equal(markup.match(/aria-label="Sobre esta variação"/g)?.length, 1);
     assert.match(markup, /aria-label="Valor em cada pregão"/);
     assert.ok(
       sliderTextOf(markup).endsWith(

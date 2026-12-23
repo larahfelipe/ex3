@@ -219,4 +219,33 @@ describe('Metric', () => {
     assert.match(markup, /<p[^>]*>Total<\/p>/);
     assert.match(markup, /<div[^>]*><span>100<\/span><\/div>/);
   });
+
+  it('keeps the info button on the line of the last word, with the label read unchanged', () => {
+    const markup = renderWithIntl(
+      <dl>
+        <Metric label="Volatilidade anualizada" info="Desvio-padrão">
+          <span>{SAMPLE_METRIC_VALUE}</span>
+        </Metric>
+      </dl>
+    );
+    const [label] = /<dt[^>]*>.*<\/dt>/.exec(markup) ?? [''];
+
+    assert.match(
+      label,
+      /^<dt[^>]*>Volatilidade <span class="whitespace-nowrap">anualizada<span[^>]*><button[^>]*aria-label="Sobre: Volatilidade anualizada"/
+    );
+    assert.equal(textOf(label), 'Volatilidade anualizada');
+  });
+
+  it('keeps a one-word label whole beside its info button', () => {
+    const markup = renderWithIntl(
+      <dl>
+        <Metric label="Total" info="Soma">
+          <span>{SAMPLE_METRIC_VALUE}</span>
+        </Metric>
+      </dl>
+    );
+
+    assert.match(markup, /<dt[^>]*><span class="whitespace-nowrap">Total<span/);
+  });
 });

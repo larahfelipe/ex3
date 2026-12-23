@@ -737,6 +737,7 @@ export default {
       'A variação do valor inclui o dinheiro que entrou e saiu da carteira. Para ver só o resultado dos investimentos, use a visualização de rentabilidade.',
     netContributionNote: 'Inclui {amount} em aportes líquidos',
     investmentGainNote: 'Resultado dos investimentos: {amount}',
+    investmentGainTip: 'Sobre este resultado',
     investmentGainExplanation:
       'O resultado dos investimentos é a variação do valor menos os aportes líquidos. Proventos pagos para fora da carteira, como dividendos, entram nele, e as taxas o reduzem.',
     benchmarkCaveat:

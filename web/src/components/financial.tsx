@@ -4,7 +4,7 @@ import { TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { signedValueTone, signOf, type ValueSign } from '@/common/utils';
-import { InfoTip } from '@/components/info-tip';
+import { TextWithInfoTip } from '@/components/info-tip';
 import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { PRIVATE_MASK, usePrivacy } from '@/providers/privacy-provider';
@@ -200,16 +200,13 @@ export const Metric: FC<MetricProps> = ({
 
   return (
     <div className={cn('min-w-0 space-y-1', className)}>
-      <LabelTag
-        className={cn(
-          'text-sm text-muted-foreground',
-          info !== undefined && 'flex items-center gap-0.5'
-        )}
-      >
-        {label}
-
-        {info !== undefined && (
-          <InfoTip label={t('about', { label })}>{info}</InfoTip>
+      <LabelTag className="text-sm text-muted-foreground">
+        {info === undefined ? (
+          label
+        ) : (
+          <TextWithInfoTip text={label} label={t('about', { label })}>
+            {info}
+          </TextWithInfoTip>
         )}
       </LabelTag>
 
