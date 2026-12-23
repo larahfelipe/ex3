@@ -570,3 +570,26 @@ The Radix changes were checked in the browser against a production build:
 Still held: `typescript` 7 and `@types/node` 26, as above. Also held is
 `intl-messageformat` 13: the catalog test must parse with the version
 `use-intl` 4.16.2 resolves, which is still 12.2.1.
+
+## Dependency audit — 2026-12-22
+
+CI's `pnpm audit --audit-level=high` failed in the backend on an advisory
+published after the last review:
+
+| Advisory | Package | Severity | Arrives through | Fix |
+| --- | --- | --- | --- | --- |
+| GHSA-f763-mv98-7rv9, SQL injection under the server's `NO_BACKSLASH_ESCAPES` mode | `mysql2` 3.24.4 | high | `prisma` 7.10.1, which pins it exactly (both direct and through `@prisma/client`) | `overrides: mysql2: ^3.25.0` in the backend, resolved to 3.27.0 |
+
+The project runs on PostgreSQL through `@prisma/adapter-pg`, so no code path
+loads `mysql2`: the `prisma` CLI requires it only for Prisma Studio's MySQL
+adapter. It still ships in the production image, because `prisma` is a runtime
+dependency, and the audit gate fails regardless of reachability. The advisory
+names 3.24.7 as the first fixed version, but that line was only published as
+canary builds; 3.25.0 is the first stable fix. 3.27.0 was a week old when
+taken, and from 3.24.4 it only drops `named-placeholders` from the tree.
+
+`prisma validate` and `generate` run with it, and the copy `prisma` resolves
+loads and exposes `createConnection`. Drop the override once `prisma` depends on
+`mysql2@3.25.0` or later; `prisma` 8, which does, is a major upgrade still held.
+`pnpm audit`, full and `--prod`, reports nothing in either package, and the
+backend installs with `--frozen-lockfile`.

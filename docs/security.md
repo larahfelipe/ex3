@@ -515,8 +515,9 @@ context of this architecture.
   low; this note used to cite it under a Next.js advisory's ID), closed with
   `semver` 7.8.6 and 6.3.2 and `minimatch` 11.0.13, which the lockfiles took
   when the dependency review resolved them again
-  ([`toolchain.md`](toolchain.md)). The backend keeps one override,
-  `effect`, which `prisma` would otherwise hold on a vulnerable release.
+  ([`toolchain.md`](toolchain.md)). The backend keeps two overrides,
+  `effect` and, since 2026-12-22, `mysql2`, which `prisma` would otherwise hold
+  on vulnerable releases.
 * Dockerfile base images are pinned by tag, not by digest.
 
 ## Risk register
