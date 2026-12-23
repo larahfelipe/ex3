@@ -53,6 +53,10 @@ export default {
   metric: {
     about: 'Sobre: {label}'
   },
+  history: {
+    changeValue:
+      '<from></from><hidden> passou para </hidden><arrow></arrow><to></to>'
+  },
   calendar: {
     month: 'Mês',
     year: 'Ano',

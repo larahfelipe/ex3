@@ -139,8 +139,6 @@ export default {
     yes: 'yes',
     no: 'no',
     change: '{field}: {from} → {to}',
-    changeValue:
-      '<from></from><hidden> changed to </hidden><arrow></arrow><to></to>',
     effectiveFrom: 'Applies from {day}',
     showAll: 'Show {count, plural, one {the # event} other {all # events}}',
     showLatest:

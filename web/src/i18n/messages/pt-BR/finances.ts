@@ -138,8 +138,6 @@ export default {
     yes: 'sim',
     no: 'não',
     change: '{field}: {from} → {to}',
-    changeValue:
-      '<from></from><hidden> passou para </hidden><arrow></arrow><to></to>',
     effectiveFrom: 'Vale a partir de {day}',
     showAll: 'Mostrar {count, plural, one {o # evento} other {os # eventos}}',
     showLatest:

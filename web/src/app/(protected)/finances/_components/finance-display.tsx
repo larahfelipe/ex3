@@ -9,7 +9,6 @@ import {
 import Link from 'next/link';
 
 import {
-  ArrowRight,
   Ban,
   CalendarClock,
   CircleAlert,
@@ -44,9 +43,14 @@ import {
   RETIRED_EXPENSE_CATEGORIES
 } from '@/common/constants';
 import { Money } from '@/components/financial';
+import {
+  HistoryChanges,
+  HistoryEntry,
+  type HistoryChange,
+  type HistoryMarker
+} from '@/components/history-timeline';
 import { Button, TruncatedText } from '@/components/ui';
 import { useFormat, type Format } from '@/i18n/format';
-import { srOnly } from '@/i18n/rich-text';
 import type { Translator } from '@/i18n/translator';
 import { daysBetween } from '@/lib/dates';
 import { isStorableDecimal } from '@/lib/decimal';
@@ -380,17 +384,12 @@ const isChangeEntry = (value: unknown): value is ChangeEntry =>
 
 const countOf = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 
-type ChangeRow = Record<'field' | 'label' | 'from' | 'to', string>;
-
-type EventDetails = Record<'changes', Array<ChangeRow>> &
+type EventDetails = Record<'changes', Array<HistoryChange>> &
   Record<'fromDay' | 'summary', string | null>;
 
 const EVENT_PREVIEW_COUNT = 4;
 
-const EVENT_MARKERS: Record<
-  FinanceEventType,
-  Record<'icon', LucideIcon> & Record<'tone', string>
-> = {
+const EVENT_MARKERS: Record<FinanceEventType, HistoryMarker> = {
   CREATED: { icon: Plus, tone: 'text-foreground' },
   UPDATED: { icon: Pencil, tone: 'text-foreground' },
   CANCELLED: { icon: Ban, tone: 'text-muted-foreground' },
@@ -493,41 +492,9 @@ export const describeEvent = (
     : t('history.changesFrom', { changes: changesText, day: fromDay });
 };
 
-const EventChanges: FC<Record<'changes', Array<ChangeRow>>> = ({ changes }) => {
-  const t = useTranslations('finances.history');
-
-  return (
-    <dl className="space-y-1 text-sm">
-      {changes.map(({ field, label, from, to }) => (
-        <div key={field} className="flex flex-wrap gap-x-2">
-          <dt className="text-muted-foreground first-letter:uppercase">
-            {label}
-          </dt>
-
-          <dd className="min-w-0 wrap-anywhere">
-            {t.rich('changeValue', {
-              from: () => <span className="text-muted-foreground">{from}</span>,
-              to: () => <span className="font-medium">{to}</span>,
-              arrow: () => (
-                <ArrowRight
-                  aria-hidden="true"
-                  className="mx-1 inline size-3.5 align-[-0.125em] text-muted-foreground"
-                />
-              ),
-              hidden: srOnly
-            })}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-};
-
-const HistoryEntry: FC<
-  Record<'event', FinanceEvent> &
-    Record<'currency', string> &
-    Record<'isLast', boolean>
-> = ({ event, currency, isLast }) => {
+const FinanceHistoryEntry: FC<
+  Record<'event', FinanceEvent> & Record<'currency', string>
+> = ({ event, currency }) => {
   const t = useTranslations('finances');
   const format = useFormat();
   const { changes, fromDay, summary } = eventDetailsOf(
@@ -536,51 +503,25 @@ const HistoryEntry: FC<
     t,
     format
   );
-  const { icon: Icon, tone } = EVENT_MARKERS[event.type];
 
   return (
-    <li className="relative grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 pb-4 last:pb-0">
-      {!isLast && (
-        <span
-          aria-hidden="true"
-          className="absolute top-7 bottom-1 left-3 w-px -translate-x-1/2 bg-border"
-        />
+    <HistoryEntry
+      marker={EVENT_MARKERS[event.type]}
+      title={t(`events.${event.type}`)}
+      recordedAt={event.createdAt}
+    >
+      {changes.length > 0 && <HistoryChanges changes={changes} />}
+
+      {fromDay !== null && (
+        <p className="text-xs text-muted-foreground">
+          {t('history.effectiveFrom', { day: fromDay })}
+        </p>
       )}
 
-      <span
-        aria-hidden="true"
-        className="flex size-6 items-center justify-center rounded-full border bg-surface-elevated"
-      >
-        <Icon className={cn('size-3.5', tone)} />
-      </span>
-
-      <div className="min-w-0 space-y-1 pt-0.5">
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-          <span className="font-medium">{t(`events.${event.type}`)}</span>
-
-          <time
-            dateTime={event.createdAt}
-            className="text-xs text-muted-foreground tabular-nums"
-          >
-            {format.formatExecutionDay(event.createdAt)}
-          </time>
-        </p>
-
-        {changes.length > 0 && <EventChanges changes={changes} />}
-
-        {fromDay !== null && (
-          <p className="text-xs text-muted-foreground">
-            {t('history.effectiveFrom', { day: fromDay })}
-          </p>
-        )}
-
-        {summary !== null && (
-          <p className="text-sm text-muted-foreground wrap-anywhere">
-            {summary}
-          </p>
-        )}
-      </div>
-    </li>
+      {summary !== null && (
+        <p className="text-sm text-muted-foreground wrap-anywhere">{summary}</p>
+      )}
+    </HistoryEntry>
   );
 };
 
@@ -601,12 +542,11 @@ export const FinanceHistory: FC<
   return (
     <div className="space-y-3">
       <ol id={listId}>
-        {shownEvents.map((event, index) => (
-          <HistoryEntry
+        {shownEvents.map((event) => (
+          <FinanceHistoryEntry
             key={event.id}
             event={event}
             currency={currency}
-            isLast={index === shownEvents.length - 1}
           />
         ))}
       </ol>
