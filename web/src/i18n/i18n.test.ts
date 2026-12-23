@@ -7,7 +7,6 @@ import {
   DEFAULT_LOCALE,
   isSupportedLocale,
   LOCALE_NAMES,
-  LOCALE_SHORT_NAMES,
   LOCALES,
   resolveLocale,
   type Locale
@@ -110,14 +109,6 @@ describe('locale', () => {
       'pt-BR': 'Português (Brasil)',
       'en-US': 'English (United States)'
     });
-    assert.deepEqual(LOCALE_SHORT_NAMES, {
-      'pt-BR': 'Português',
-      'en-US': 'English'
-    });
-    assert.equal(
-      new Set(Object.values(LOCALE_SHORT_NAMES)).size,
-      LOCALES.length
-    );
 
     for (const locale of LOCALES)
       assert.equal(

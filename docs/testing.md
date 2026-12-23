@@ -1055,8 +1055,11 @@ The file-by-file table, with the count of each, is in
 On the web, `bill-dialogs.test.tsx` renders a bill's summary at a fixed
 instant (`mock.timers` with `Date`), since the due distance depends on today;
 `notifications-popover.test.tsx` renders a notice, the phone's top bar with a
-seeded feed (`withQueryData`) and an empty feed, and the top bar's Sign out
-button, inside a router that does nothing (`withRouter`);
+seeded feed (`withQueryData`) and an empty feed, ending with the account menu's
+trigger rather than a sign-out button, inside a router that does nothing
+(`withRouter`) and a language switch that does nothing (`withLocaleSwitch`,
+`test/locale-switch.tsx`); `account-menu.test.tsx` holds the initials and the
+closed trigger in both places;
 `finance-notifications.test.ts` checks the optimistic marks against what the API
 would return; and `icon-button.test.tsx` holds the icon button's naming. Radix
 portals render nothing in static markup, so the popover's panel and the tooltips
@@ -1300,6 +1303,7 @@ alone, and a password changed between the verification and the write.
 | `components/financial.test.tsx` | Privacy masking via `Money`, `ProfitLoss`, `useFormat()` (`formatMoney`/`formatCompactMoney` vs. `formatPercent`/`formatPublicMoney`), `<Price sensitive>` vs. market quotes, `<Metric as="div">` without `<dt>`/`<dd>` |
 | `components/command-palette.test.tsx` | WAI-ARIA `listbox`/`group`/`option` structure (no `ul`/`li`/`button`), localized bill due dates, keyboard navigation (`aria-activedescendant`), focus return to opener after `Escape` |
 | `components/notifications-popover.test.tsx` | `BUDGET_WARNING`, `BUDGET_REACHED` (100%), `BUDGET_EXCEEDED` and statement alert rendering |
+| `components/account-menu.test.tsx` | Initials from the first and last name (accented and astral letters kept whole, none without a first name), the closed trigger in the top bar and the rail, and no sign-out outside the menu |
 | `components/benchmark-picker.test.ts` | `series:` prefix handling, ticker normalization and labels |
 | `lib/transaction-effect.test.ts` | `TRANSFER_IN`/`TRANSFER_OUT`, reverse-split fraction proceeds and split ratio formatting |
 | `(overview)/_components/goal-form-schema.test.ts` | Goal annual return percent/fraction conversions, multi-currency validation and simulator schema |

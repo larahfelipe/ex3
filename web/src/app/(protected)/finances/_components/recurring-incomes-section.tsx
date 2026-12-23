@@ -272,11 +272,7 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                                 <DropdownMenuItem
                                   onSelect={() => onEdit(series)}
                                 >
-                                  <Pencil
-                                    size={16}
-                                    aria-hidden="true"
-                                    className="mr-2"
-                                  />
+                                  <Pencil size={16} aria-hidden="true" />
 
                                   {tActions('edit')}
                                 </DropdownMenuItem>
@@ -284,11 +280,7 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                                 <DropdownMenuItem
                                   onSelect={() => onStop(series)}
                                 >
-                                  <StopCircle
-                                    size={16}
-                                    aria-hidden="true"
-                                    className="mr-2"
-                                  />
+                                  <StopCircle size={16} aria-hidden="true" />
 
                                   {t('recurring.stop')}
                                 </DropdownMenuItem>
@@ -301,11 +293,7 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                               className="text-destructive focus:text-destructive"
                               onSelect={() => onDelete(series)}
                             >
-                              <Trash2
-                                size={16}
-                                aria-hidden="true"
-                                className="mr-2"
-                              />
+                              <Trash2 size={16} aria-hidden="true" />
 
                               {tActions('delete')}
                             </DropdownMenuItem>

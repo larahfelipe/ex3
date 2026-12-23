@@ -75,12 +75,10 @@ export default {
   },
   language: {
     label: 'Language',
-    withSelection: '{label}, current: {option}',
     failed: "Couldn't change the language. Try again."
   },
   theme: {
     label: 'Theme',
-    withSelection: '{label}, current: {option}',
     failed: "Couldn't save your theme preference. Try again.",
     options: {
       dark: 'Dark',

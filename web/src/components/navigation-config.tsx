@@ -4,7 +4,6 @@ import type { FC, ReactNode } from 'react';
 
 import {
   ChartCandlestick,
-  CircleUserRound,
   LayoutDashboard,
   ReceiptText,
   Scale,
@@ -61,12 +60,6 @@ export const NET_WORTH_SECTION: NavigationSection = {
   name: 'netWorth',
   path: APP_ROUTES.Protected.NetWorth,
   icon: <Scale size={18} />
-};
-
-export const ACCOUNT_SECTION: NavigationSection = {
-  name: 'account',
-  path: APP_ROUTES.Protected.Account,
-  icon: <CircleUserRound size={18} />
 };
 
 export const NAVIGATION_ITEM_CLASS =

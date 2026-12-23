@@ -9,11 +9,6 @@ export const LOCALE_NAMES: Readonly<Record<Locale, string>> = {
   'en-US': 'English (United States)'
 };
 
-export const LOCALE_SHORT_NAMES: Readonly<Record<Locale, string>> = {
-  'pt-BR': 'Português',
-  'en-US': 'English'
-};
-
 export const isSupportedLocale = (value: unknown): value is Locale =>
   LOCALES.some((locale) => locale === value);
 

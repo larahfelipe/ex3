@@ -76,12 +76,10 @@ export default {
   },
   language: {
     label: 'Idioma',
-    withSelection: '{label}, atual: {option}',
     failed: 'Não foi possível mudar o idioma. Tente novamente.'
   },
   theme: {
     label: 'Tema',
-    withSelection: '{label}, atual: {option}',
     failed: 'Não foi possível salvar o tema. Tente novamente.',
     options: {
       dark: 'Escuro',

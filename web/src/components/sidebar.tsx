@@ -2,16 +2,7 @@
 
 import { useState, type FC } from 'react';
 
-import {
-  Bell,
-  ChevronLeft,
-  Eye,
-  EyeOff,
-  Languages,
-  Loader2,
-  LogOut,
-  Search
-} from 'lucide-react';
+import { Bell, ChevronLeft, Eye, EyeOff, Search } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import {
@@ -20,10 +11,9 @@ import {
   APP_TITLE,
   NAVIGATION_STATES
 } from '@/common/constants';
+import { AccountMenu } from '@/components/account-menu';
 import { openCommandPalette } from '@/components/command-palette';
-import { LanguageSelect } from '@/components/language-select';
 import { NotificationsPopover } from '@/components/notifications-popover';
-import { THEME_ICONS, ThemeSelect } from '@/components/theme-select';
 import {
   Tooltip,
   TooltipContent,
@@ -32,15 +22,12 @@ import {
 } from '@/components/ui';
 import { Wordmark } from '@/components/wordmark';
 import { useFinanceNotifications } from '@/hooks/use-finances';
-import { useCurrentUser, useSignOut } from '@/hooks/use-user';
-import { LOCALE_SHORT_NAMES } from '@/i18n/config';
 import { preferenceCookieOf } from '@/lib/preference-cookie';
 import { cn } from '@/lib/utils';
 import { OptimisticLink, useNavigation } from '@/providers/navigation-provider';
 import { usePrivacy } from '@/providers/privacy-provider';
 
 import {
-  ACCOUNT_SECTION,
   BRAND_LINK_CLASS,
   CountBadge,
   EXPANDED_BADGE_CLASS,
@@ -67,8 +54,6 @@ const NAVIGATION_TOGGLE_CLASS =
 export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
   const { pathname } = useNavigation();
   const t = useTranslations('navigation');
-  const tLanguage = useTranslations('common.language');
-  const tTheme = useTranslations('common.theme');
   const tPrivacy = useTranslations('common.privacy');
   const tPalette = useTranslations('common.commandPalette');
   const tNotifications = useTranslations('notifications');
@@ -76,8 +61,6 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
   const [navigationState, setNavigationState] = useState(initialState);
 
   const { isPrivate, togglePrivacy } = usePrivacy();
-  const { mutate: signOut, isPending: isSigningOut } = useSignOut();
-  const { data: user } = useCurrentUser();
   const { data: financeNotifications } = useFinanceNotifications();
 
   const isExpanded = navigationState === NAVIGATION_STATES.Expanded;
@@ -290,147 +273,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
           </li>
 
           <li className="flex min-w-0 flex-1">
-            <NavigationLink
-              {...ACCOUNT_SECTION}
-              detail={user?.name ?? undefined}
-              isActive={isCurrentPath(pathname, ACCOUNT_SECTION.path)}
-            />
-          </li>
-
-          <li className="flex min-w-0 flex-1">
-            <ThemeSelect
-              side="right"
-              align="end"
-              renderTrigger={({ theme, isPending }) => {
-                const ThemeIcon = THEME_ICONS[theme];
-                const optionLabel = tTheme(`options.${theme}`);
-
-                return (
-                  <button
-                    type="button"
-                    aria-label={tTheme('withSelection', {
-                      label: tTheme('label'),
-                      option: optionLabel
-                    })}
-                    className={cn(
-                      NAVIGATION_ITEM_CLASS,
-                      'data-[state=open]:text-foreground navigation-expanded:data-[state=open]:bg-accent'
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        NAVIGATION_ICON_CLASS,
-                        'group-data-[state=open]/item:bg-accent navigation-expanded:group-data-[state=open]/item:bg-transparent'
-                      )}
-                    >
-                      {isPending ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        <ThemeIcon size={18} />
-                      )}
-                    </span>
-
-                    <span className="flex max-w-full min-w-0 flex-col items-center navigation-expanded:items-start">
-                      <TruncatedText
-                        aria-hidden="true"
-                        className="max-w-full truncate"
-                      >
-                        {tTheme('label')}
-                      </TruncatedText>
-
-                      <span className="sr-only max-w-full text-xs font-normal text-muted-foreground navigation-expanded:not-sr-only">
-                        <span className="block truncate">{optionLabel}</span>
-                      </span>
-                    </span>
-                  </button>
-                );
-              }}
-            />
-          </li>
-
-          <li className="flex min-w-0 flex-1">
-            <LanguageSelect
-              side="right"
-              align="end"
-              renderTrigger={({ locale, isPending }) => (
-                <button
-                  type="button"
-                  aria-label={tLanguage('withSelection', {
-                    label: tLanguage('label'),
-                    option: LOCALE_SHORT_NAMES[locale]
-                  })}
-                  className={cn(
-                    NAVIGATION_ITEM_CLASS,
-                    'data-[state=open]:text-foreground navigation-expanded:data-[state=open]:bg-accent'
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      NAVIGATION_ICON_CLASS,
-                      'group-data-[state=open]/item:bg-accent navigation-expanded:group-data-[state=open]/item:bg-transparent'
-                    )}
-                  >
-                    {isPending ? (
-                      <Loader2 size={18} className="animate-spin" />
-                    ) : (
-                      <Languages size={18} />
-                    )}
-                  </span>
-
-                  <span className="flex max-w-full min-w-0 flex-col items-center navigation-expanded:items-start">
-                    <TruncatedText
-                      aria-hidden="true"
-                      className="max-w-full truncate"
-                    >
-                      {tLanguage('label')}
-                    </TruncatedText>
-
-                    <span
-                      lang={locale}
-                      className="sr-only max-w-full text-xs font-normal text-muted-foreground navigation-expanded:not-sr-only"
-                    >
-                      <span className="block truncate">
-                        {LOCALE_SHORT_NAMES[locale]}
-                      </span>
-                    </span>
-                  </span>
-                </button>
-              )}
-            />
-          </li>
-
-          <li className="flex min-w-0 flex-1">
-            <button
-              type="button"
-              aria-disabled={isSigningOut}
-              className={cn(
-                NAVIGATION_ITEM_CLASS,
-                'hover:text-negative navigation-expanded:hover:bg-negative/10'
-              )}
-              onClick={() => {
-                if (!isSigningOut) signOut();
-              }}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  NAVIGATION_ICON_CLASS,
-                  'group-hover/item:bg-negative/10'
-                )}
-              >
-                {isSigningOut ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  <LogOut size={18} />
-                )}
-              </span>
-
-              <TruncatedText className="max-w-full truncate">
-                {t('signOut')}
-              </TruncatedText>
-            </button>
+            <AccountMenu placement="sidebar" />
           </li>
         </ul>
       </div>

@@ -178,14 +178,14 @@ export const IncomeEntryRow: FC<{
             <DropdownMenuItem
               onSelect={() => onAction('receive-income', income)}
             >
-              <ReceiptText size={16} aria-hidden="true" className="mr-2" />
+              <ReceiptText size={16} aria-hidden="true" />
 
               {t('entries.receipts')}
             </DropdownMenuItem>
           )}
 
           <DropdownMenuItem onSelect={() => onAction('edit-income', income)}>
-            <Pencil size={16} aria-hidden="true" className="mr-2" />
+            <Pencil size={16} aria-hidden="true" />
 
             {tActions('edit')}
           </DropdownMenuItem>
@@ -194,7 +194,7 @@ export const IncomeEntryRow: FC<{
             <DropdownMenuItem
               onSelect={() => onAction('cancel-income', income)}
             >
-              <Ban size={16} aria-hidden="true" className="mr-2" />
+              <Ban size={16} aria-hidden="true" />
 
               {t('entries.cancelOccurrence')}
             </DropdownMenuItem>
@@ -208,7 +208,7 @@ export const IncomeEntryRow: FC<{
                 className="text-destructive focus:text-destructive"
                 onSelect={() => onAction('delete-income', income)}
               >
-                <Trash2 size={16} aria-hidden="true" className="mr-2" />
+                <Trash2 size={16} aria-hidden="true" />
 
                 {tActions('delete')}
               </DropdownMenuItem>

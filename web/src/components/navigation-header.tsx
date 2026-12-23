@@ -2,45 +2,32 @@
 
 import type { FC } from 'react';
 
-import {
-  Bell,
-  CircleUserRound,
-  Eye,
-  EyeOff,
-  Loader2,
-  LogOut,
-  Search
-} from 'lucide-react';
+import { Bell, Eye, EyeOff, Search } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { APP_ROUTES, APP_TITLE } from '@/common/constants';
+import { AccountMenu } from '@/components/account-menu';
 import { openCommandPalette } from '@/components/command-palette';
 import { NotificationsPopover } from '@/components/notifications-popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { Wordmark } from '@/components/wordmark';
-import { useSignOut } from '@/hooks/use-user';
 import { cn } from '@/lib/utils';
-import { OptimisticLink, useNavigation } from '@/providers/navigation-provider';
+import { OptimisticLink } from '@/providers/navigation-provider';
 import { usePrivacy } from '@/providers/privacy-provider';
 
 import {
-  ACCOUNT_SECTION,
   BRAND_LINK_CLASS,
   CountBadge,
-  HEADER_ACTION_CLASS,
-  isCurrentPath
+  HEADER_ACTION_CLASS
 } from './navigation-config';
 
 export const NavigationHeader: FC = () => {
-  const { pathname } = useNavigation();
   const t = useTranslations('navigation');
   const tNotifications = useTranslations('notifications');
   const tPrivacy = useTranslations('common.privacy');
   const tPalette = useTranslations('common.commandPalette');
 
   const { isPrivate, togglePrivacy } = usePrivacy();
-  const { mutate: signOut, isPending: isSigningOut } = useSignOut();
-  const isAccountActive = isCurrentPath(pathname, ACCOUNT_SECTION.path);
   const privacyLabel = isPrivate ? tPrivacy('show') : tPrivacy('hide');
 
   return (
@@ -97,25 +84,6 @@ export const NavigationHeader: FC = () => {
           <TooltipContent side="bottom">{privacyLabel}</TooltipContent>
         </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <OptimisticLink
-              href={ACCOUNT_SECTION.path}
-              aria-current={isAccountActive ? 'page' : undefined}
-              className={cn(
-                HEADER_ACTION_CLASS,
-                isAccountActive && 'bg-primary/15 text-primary'
-              )}
-            >
-              <CircleUserRound aria-hidden="true" size={20} />
-
-              <span className="sr-only">{t('account')}</span>
-            </OptimisticLink>
-          </TooltipTrigger>
-
-          <TooltipContent side="bottom">{t('account')}</TooltipContent>
-        </Tooltip>
-
         <NotificationsPopover
           side="bottom"
           align="end"
@@ -148,35 +116,7 @@ export const NavigationHeader: FC = () => {
           )}
         />
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              aria-disabled={isSigningOut}
-              className={cn(
-                HEADER_ACTION_CLASS,
-                'hover:bg-negative/10 hover:text-negative aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
-              )}
-              onClick={() => {
-                if (!isSigningOut) signOut();
-              }}
-            >
-              {isSigningOut ? (
-                <Loader2
-                  aria-hidden="true"
-                  size={20}
-                  className="animate-spin"
-                />
-              ) : (
-                <LogOut aria-hidden="true" size={20} />
-              )}
-
-              <span className="sr-only">{t('signOut')}</span>
-            </button>
-          </TooltipTrigger>
-
-          <TooltipContent side="bottom">{t('signOut')}</TooltipContent>
-        </Tooltip>
+        <AccountMenu placement="header" />
       </div>
     </header>
   );

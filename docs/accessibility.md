@@ -649,3 +649,35 @@ finance and cross-cutting UX surfaces:
   paint.
 
 
+
+## Account menu — 2026-12-23
+
+The rail's Account, Theme, Language and Sign out items, and the phone top
+bar's Account link and Sign out button, became one `AccountMenu`
+(`components/account-menu.tsx`). Checked in Chromium against the test backend,
+at 320, 390, 768, 1024 and 1440 px, in both themes:
+
+- **Name and role.** The trigger is a `button` with `aria-haspopup="menu"`,
+  named "Account" by its visible label in the rail and by hidden text in the
+  top bar (2.5.3, 4.1.2). The initials are `aria-hidden`.
+- **Keyboard.** `Enter` opens the menu on its first item, the arrows move
+  through it, `Esc` closes it and returns focus to the trigger (2.1.1, 2.4.3).
+- **Groups.** *Theme* and *Language* are each a `group` labelled by its
+  heading (`aria-labelledby`), of `menuitemradio`s with `aria-checked`, and
+  `aria-busy` while the choice saves (1.3.1, 4.1.2). Each language keeps its
+  `lang` (3.1.2).
+- **Contrast.** The avatar's tint was translucent, so its initials measured
+  4.09:1 on the popover in the dark theme, and less on the hover and open
+  states. It is now mixed against `--background`, which gives the same colour
+  on every surface: about 5.4:1 dark and 4.6:1 light (1.4.3). Axe reports no
+  colour-contrast violation with the menu open or the trigger hovered.
+- **Sign out.** It sits inside the menu, so a stray tap on the phone's top bar
+  no longer ends the session. It stays open with a spinner and `aria-disabled`
+  while it runs, and a second press does nothing.
+
+While any Radix menu or dialog is open, an axe run over the whole document
+reports `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one` and
+`region`. Radix marks the rest of the page `aria-hidden` behind the open layer,
+and axe then sees the page without its `main` and `h1`. This happens with
+every menu and dialog the app already had, and it is not a defect of this
+menu. With the menu closed, and inside the menu itself, axe reports nothing.

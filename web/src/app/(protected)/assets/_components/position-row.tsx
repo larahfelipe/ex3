@@ -238,7 +238,7 @@ const PositionRowBase: FC<PositionRowProps> = ({
           </Tooltip>
 
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem asChild className="gap-2">
+            <DropdownMenuItem asChild>
               <Link href={assetDetailRoute(position.symbol)}>
                 <ArrowUpRight
                   aria-hidden="true"
@@ -250,7 +250,6 @@ const PositionRowBase: FC<PositionRowProps> = ({
             </DropdownMenuItem>
 
             <DropdownMenuItem
-              className="gap-2"
               onSelect={() => onAddTransaction(position.symbol)}
             >
               <Plus
@@ -264,7 +263,7 @@ const PositionRowBase: FC<PositionRowProps> = ({
             <DropdownMenuSeparator />
 
             <DropdownMenuItem
-              className="gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+              className="text-destructive focus:bg-destructive/10 focus:text-destructive"
               onSelect={() => onDeleteAsset(position.symbol)}
             >
               <Trash2 aria-hidden="true" className="size-4" />

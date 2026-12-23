@@ -9,43 +9,21 @@ import { useTranslations } from 'use-intl';
 import type { Locale } from '@/i18n/config';
 import { useFormat } from '@/i18n/format';
 import { MESSAGES } from '@/i18n/messages';
-import {
-  LocaleProvider,
-  LocaleSwitchContext,
-  type LocaleSwitch
-} from '@/providers/locale-provider';
+import { LocaleProvider, type LocaleSwitch } from '@/providers/locale-provider';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
+import { localeSwitchOf, withLocaleSwitch } from '@/test/locale-switch';
 import { withRouter } from '@/test/router';
 
 import { LanguageSelect } from './language-select';
 import { CurrencyAmountInput } from './money-input';
 
-const localeSwitchOf = (
-  locale: Locale,
-  pendingLocale: Locale | null = null
-): LocaleSwitch => ({
-  locale,
-  pendingLocale,
-  switchLocale: () => Promise.resolve()
-});
-
-const withLocaleSwitch = (localeSwitch: LocaleSwitch, node: ReactNode) =>
+const selectIn = (localeSwitch: LocaleSwitch, node: ReactNode) =>
   renderWithIntl(
     <QueryClientProvider client={new QueryClient()}>
-      <LocaleSwitchContext value={localeSwitch}>{node}</LocaleSwitchContext>
+      {withLocaleSwitch(node, localeSwitch)}
     </QueryClientProvider>,
     localeSwitch.locale
   );
-
-const navigationTrigger = (
-  <LanguageSelect
-    renderTrigger={({ locale, isPending }) => (
-      <button type="button" aria-label="Idioma" data-pending={isPending}>
-        <span lang={locale}>{locale}</span>
-      </button>
-    )}
-  />
-);
 
 const shownLocalesOf = (markup: string) =>
   [
@@ -56,7 +34,7 @@ const shownLocalesOf = (markup: string) =>
 
 describe('language select', () => {
   it('names the current language in its own words, marked with its lang', () => {
-    const markup = withLocaleSwitch(
+    const markup = selectIn(
       localeSwitchOf('pt-BR'),
       <LanguageSelect id="language" aria-describedby="language-hint" />
     );
@@ -69,10 +47,7 @@ describe('language select', () => {
   });
 
   it('names English in English, whatever language is around it', () => {
-    const markup = withLocaleSwitch(
-      localeSwitchOf('en-US'),
-      <LanguageSelect />
-    );
+    const markup = selectIn(localeSwitchOf('en-US'), <LanguageSelect />);
 
     assert.match(
       markup,
@@ -81,45 +56,14 @@ describe('language select', () => {
   });
 
   it('shows the language picked while its catalog loads, marked busy', () => {
-    const markup = withLocaleSwitch(
+    const markup = selectIn(
       localeSwitchOf('pt-BR', 'en-US'),
-      <>
-        <LanguageSelect />
-
-        {navigationTrigger}
-      </>
+      <LanguageSelect />
     );
 
-    assert.deepEqual(shownLocalesOf(markup), ['en-US', 'en-US']);
-    assert.equal(markup.match(/aria-busy="true"/g)?.length, 2);
+    assert.deepEqual(shownLocalesOf(markup), ['en-US']);
+    assert.match(markup, /aria-busy="true"/);
     assert.match(markup, /animate-spin/);
-    assert.match(markup, /data-pending="true"/);
-  });
-
-  it('opens from a trigger of its own, which it makes the combobox', () => {
-    const markup = withLocaleSwitch(localeSwitchOf('pt-BR'), navigationTrigger);
-
-    assert.match(
-      markup,
-      /<button type="button" aria-label="Idioma" data-pending="false" role="combobox" aria-expanded="false"/
-    );
-  });
-
-  it('shows the same language in every place it is offered', () => {
-    for (const locale of ['pt-BR', 'en-US'] as const)
-      assert.deepEqual(
-        shownLocalesOf(
-          withLocaleSwitch(
-            localeSwitchOf(locale),
-            <>
-              {navigationTrigger}
-
-              <LanguageSelect />
-            </>
-          )
-        ),
-        [locale, locale]
-      );
   });
 });
 
@@ -143,8 +87,6 @@ const appIn = (locale: Locale) =>
     withRouter(
       <LocaleProvider locale={locale} messages={MESSAGES[locale]}>
         <QueryClientProvider client={new QueryClient()}>
-          {navigationTrigger}
-
           <LanguageSelect />
 
           <Formatted />
@@ -162,11 +104,11 @@ const appIn = (locale: Locale) =>
   );
 
 describe('locale provider', () => {
-  it('renders the selectors, the text and the formats in one language', () => {
+  it('renders the selector, the text and the formats in one language', () => {
     const portuguese = appIn('pt-BR');
     const english = appIn('en-US');
 
-    assert.deepEqual(shownLocalesOf(portuguese), ['pt-BR', 'pt-BR']);
+    assert.deepEqual(shownLocalesOf(portuguese), ['pt-BR']);
     assert.ok(
       textOf(portuguese).includes(
         `Cancelar · ${nbsp('R$ 1.234,50')} · 28/10/2026`
@@ -174,7 +116,7 @@ describe('locale provider', () => {
     );
     assert.match(portuguese, /value="1\.234,50"/);
 
-    assert.deepEqual(shownLocalesOf(english), ['en-US', 'en-US']);
+    assert.deepEqual(shownLocalesOf(english), ['en-US']);
     assert.ok(textOf(english).includes('Cancel · R$1,234.50 · 10/28/2026'));
     assert.match(english, /value="1,234\.50"/);
   });

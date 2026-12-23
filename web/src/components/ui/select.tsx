@@ -14,8 +14,6 @@ const Select = SelectPrimitive.Root;
 
 const SelectValue = SelectPrimitive.Value;
 
-const UnstyledSelectTrigger = SelectPrimitive.Trigger;
-
 const SELECT_TRIGGER_CLASS = cn(
   FIELD_CLASS,
   'flex h-(--field-height) w-full items-center justify-between px-3 py-1.5 text-sm data-placeholder:text-muted-foreground [&>span]:line-clamp-1'
@@ -101,6 +99,5 @@ export {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-  UnstyledSelectTrigger
+  SelectValue
 };
