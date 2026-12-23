@@ -349,6 +349,8 @@ export default {
       paidExpenses: 'Despesas pagas',
       netPlanned: 'Saldo líquido projetado',
       savingsRate: 'Taxa de poupança',
+      savingsRateInfo:
+        'Saldo líquido previsto como parcela da renda obtida. Resgates de investimentos são o seu próprio dinheiro mudando de lugar, por isso não contam como renda nem como poupança; reembolsos reduzem os gastos, mas não são renda obtida.',
       startsFromZeroNote:
         'Acumulado a partir de zero: a projeção parte de saldo inicial zero e incorpora eventuais valores em atraso anteriores ao período.',
       overdueRow: 'Atrasados',

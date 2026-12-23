@@ -111,7 +111,11 @@ export const CashFlowContent: FC<
           />
         </Metric>
 
-        <Metric label={t('savingsRate')} valueClassName={PROMINENT_VALUE_CLASS}>
+        <Metric
+          label={t('savingsRate')}
+          info={t('savingsRateInfo')}
+          valueClassName={PROMINENT_VALUE_CLASS}
+        >
           {cashFlow.totals.savingsRate === null ? (
             <UnavailableValue />
           ) : (

@@ -416,5 +416,6 @@ describe('cash flow section', () => {
     assert.ok(plain.includes(nbsp('R$ 2.500,00')));
     assert.ok(plain.includes(nbsp('R$ 1.200,00')));
     assert.ok(plain.includes(nbsp('R$ 1.300,00')));
+    assert.match(markup, /aria-label="Sobre: Taxa de poupança"/);
   });
 });

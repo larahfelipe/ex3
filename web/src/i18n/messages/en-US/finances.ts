@@ -349,6 +349,8 @@ export default {
       paidExpenses: 'Paid expenses',
       netPlanned: 'Projected net balance',
       savingsRate: 'Savings rate',
+      savingsRateInfo:
+        "Projected net balance as a share of earned income. Investment withdrawals are your own money changing place, so they count neither as income nor as savings; refunds lower spending but aren't earned income.",
       startsFromZeroNote:
         'Cumulative from zero: the projection starts from a zero baseline and carries in any overdue balance prior to this period.',
       overdueRow: 'Overdue carry-in',
