@@ -56,6 +56,7 @@ export default {
       bills: 'Bills',
       amount: 'Outstanding'
     },
+    billCount: '{count, plural, =0 {No bills} one {# bill} other {# bills}}',
     kinds: {
       oneTime: 'One-time bills',
       installments: 'Installment plans',

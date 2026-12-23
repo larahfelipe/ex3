@@ -397,7 +397,7 @@ export const NetWorthView: FC = () => {
                               {t('liabilities.columns.kind')}
                             </TableHead>
 
-                            <TableHead className="text-right">
+                            <TableHead className="text-right max-sm:hidden">
                               {t('liabilities.columns.bills')}
                             </TableHead>
 
@@ -424,9 +424,15 @@ export const NetWorthView: FC = () => {
                             <TableRow key={key}>
                               <TableRowHeader>
                                 {t(`liabilities.kinds.${key}`)}
+
+                                <span className="block text-xs text-muted-foreground tabular-nums sm:hidden">
+                                  {t('liabilities.billCount', {
+                                    count: bucket.count
+                                  })}
+                                </span>
                               </TableRowHeader>
 
-                              <TableCell className="text-right whitespace-nowrap tabular-nums">
+                              <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
                                 {bucket.count}
                               </TableCell>
 

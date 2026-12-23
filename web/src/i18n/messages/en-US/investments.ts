@@ -123,7 +123,6 @@ export default {
       manage: 'Manage assets',
       table: 'Positions summary',
       caption: 'Positions valued in {currency}',
-      shareOfPortfolio: '<share></share> of the portfolio',
       pages: 'Position pages'
     },
     recentTransactions: {

@@ -51,6 +51,33 @@ const pageOf = (
 
 const noop = () => undefined;
 
+const PRICED: GetPortfolioPositionsResponseData = {
+  ...pageOf(['AAAA3'], { open: 1, closed: 0 }),
+  items: [
+    {
+      symbol: 'AAAA3',
+      name: 'AAAA3 SA',
+      quantity: '10',
+      baseCurrency: 'BRL',
+      marketValue: '1000',
+      profitLoss: '200',
+      profitLossPercent: '0.25',
+      allocation: '0.25'
+    }
+  ]
+};
+
+const narrowCellsOf = (markup: string) => {
+  const [, rowHeader = ''] =
+    /<th[^>]*scope="row"[^>]*>(.*?)<\/th>/.exec(markup) ?? [];
+  const [, valueCell = ''] =
+    /<td[^>]*>((?:(?!<\/td>).)*R\$\s1\.000,00(?:(?!<\/td>).)*)<\/td>/.exec(
+      markup
+    ) ?? [];
+
+  return { rowHeader, valueCell };
+};
+
 const render = (
   portfolio: Portfolio,
   search: string,
@@ -110,6 +137,19 @@ describe('positionStatusOf', () => {
 });
 
 describe('PositionsTable', () => {
+  it('keeps every amount in the value column below sm, the quantity and share under the name', () => {
+    const { rowHeader, valueCell } = narrowCellsOf(
+      render(PORTFOLIO, '', { ...LISTING, status: 'open' }, PRICED)
+    );
+
+    assert.doesNotMatch(rowHeader, /R\$/);
+    assert.ok(textOf(rowHeader).endsWith('10 em carteira · 25%'));
+    assert.match(
+      valueCell,
+      /R\$\s1\.000,00<\/span><span class="text-xs sm:hidden">.*\+R\$\s200,00.*\+25%.*<span class="[^"]*max-sm:hidden xl:hidden">10 em carteira<span class="md:hidden"> · 25%/
+    );
+  });
+
   it('asks for the open positions and says how many closed ones the settings hide', () => {
     const markup = render(
       PORTFOLIO,

@@ -54,6 +54,8 @@ export default {
       bills: 'Contas',
       amount: 'Saldo em aberto'
     },
+    billCount:
+      '{count, plural, =0 {Nenhuma conta} one {# conta} other {# contas}}',
     kinds: {
       oneTime: 'Contas avulsas',
       installments: 'Parcelamentos',

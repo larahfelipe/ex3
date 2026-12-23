@@ -180,14 +180,14 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                               <Quantity value={position.quantity} />
                             )
                           })}
-                        </span>
 
-                        <span className="text-sm tabular-nums sm:hidden">
-                          <ProfitLoss
-                            value={position.profitLoss}
-                            percent={position.profitLossPercent}
-                            currency={position.baseCurrency}
-                          />
+                          {position.allocation !== undefined && (
+                            <>
+                              {' · '}
+
+                              <Percentage value={position.allocation} />
+                            </>
+                          )}
                         </span>
                       </div>
                     </TableRowHeader>
@@ -205,12 +205,12 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                           />
                         </span>
 
-                        <span className="text-xs text-muted-foreground sm:hidden">
-                          {t.rich('overview.positions.shareOfPortfolio', {
-                            share: () => (
-                              <Percentage value={position.allocation} />
-                            )
-                          })}
+                        <span className="text-xs sm:hidden">
+                          <ProfitLoss
+                            value={position.profitLoss}
+                            percent={position.profitLossPercent}
+                            currency={position.baseCurrency}
+                          />
                         </span>
                       </div>
                     </TableCell>

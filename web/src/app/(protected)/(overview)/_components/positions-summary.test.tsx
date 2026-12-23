@@ -40,6 +40,33 @@ const pageOf = (
   }))
 });
 
+const PRICED: GetPortfolioPositionsResponseData = {
+  ...pageOf(['AAAA3'], { open: 1, closed: 0 }),
+  items: [
+    {
+      symbol: 'AAAA3',
+      name: 'AAAA3 SA',
+      quantity: '10',
+      baseCurrency: 'BRL',
+      marketValue: '1000',
+      profitLoss: '200',
+      profitLossPercent: '0.25',
+      allocation: '0.25'
+    }
+  ]
+};
+
+const narrowCellsOf = (markup: string) => {
+  const [, rowHeader = ''] =
+    /<th[^>]*scope="row"[^>]*>(.*?)<\/th>/.exec(markup) ?? [];
+  const [, valueCell = ''] =
+    /<td[^>]*>((?:(?!<\/td>).)*R\$\s1\.000,00(?:(?!<\/td>).)*)<\/td>/.exec(
+      markup
+    ) ?? [];
+
+  return { rowHeader, valueCell };
+};
+
 const render = (
   portfolio: Portfolio,
   status: 'open' | undefined,
@@ -64,6 +91,19 @@ const render = (
   );
 
 describe('PositionsSummary', () => {
+  it('keeps every amount in the value column below sm, the quantity and share under the name', () => {
+    const { rowHeader, valueCell } = narrowCellsOf(
+      render(PORTFOLIO, undefined, PRICED)
+    );
+
+    assert.doesNotMatch(rowHeader, /R\$/);
+    assert.ok(textOf(rowHeader).endsWith('10 em carteira · 25%'));
+    assert.match(
+      valueCell,
+      /R\$\s1\.000,00<\/span><span class="text-xs sm:hidden">.*\+R\$\s200,00.*\+25%/
+    );
+  });
+
   it('lists every position, closed ones included, while the portfolio shows them', () => {
     const markup = render(
       PORTFOLIO,

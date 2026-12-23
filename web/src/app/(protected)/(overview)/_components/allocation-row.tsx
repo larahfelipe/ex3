@@ -215,9 +215,13 @@ export const AllocationRow: FC<AllocationRowProps> = ({
         <>
           <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
             <Percentage value={allocation} />
+
+            <span className="hidden text-xs font-normal text-muted-foreground @max-2xs:block">
+              <Money value={marketValue} currency={baseCurrency} />
+            </span>
           </TableCell>
 
-          <TableCell className="text-right whitespace-nowrap tabular-nums">
+          <TableCell className="text-right whitespace-nowrap tabular-nums @max-2xs:hidden">
             <Money value={marketValue} currency={baseCurrency} />
           </TableCell>
         </>

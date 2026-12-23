@@ -121,7 +121,6 @@ export default {
       manage: 'Gerenciar ativos',
       table: 'Resumo das posições',
       caption: 'Posições avaliadas em {currency}',
-      shareOfPortfolio: '<share></share> da carteira',
       pages: 'Páginas de posições'
     },
     recentTransactions: {

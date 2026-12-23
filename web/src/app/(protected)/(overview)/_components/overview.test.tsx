@@ -191,6 +191,39 @@ describe('allocation ring', () => {
     );
   });
 
+  it('stacks the value under the share in a narrow card, and gives it its own column otherwise', () => {
+    const markup = renderAllocation({
+      totalValue: '370370.37',
+      byAsset: [
+        {
+          symbol: 'VALE3',
+          name: 'Vale',
+          type: 'STOCK',
+          marketValue: '370370.37',
+          allocation: '1'
+        }
+      ],
+      byType: [{ type: 'STOCK', marketValue: '370370.37', allocation: '1' }]
+    });
+    const value = nbsp('R$ 370.370,37');
+
+    assert.match(
+      markup,
+      /<th[^>]*class="[^"]*@max-2xs:hidden[^"]*"[^>]*>Valor<\/th>/
+    );
+    assert.ok(
+      markup.includes(
+        `100%<span class="hidden text-xs font-normal text-muted-foreground @max-2xs:block">${value}</span></td>`
+      )
+    );
+    assert.match(
+      markup,
+      new RegExp(
+        `<td class="[^"]*@max-2xs:hidden[^"]*">${value.replace(/[$.]/g, '\\$&')}</td>`
+      )
+    );
+  });
+
   it('leaves the ring empty and the total unavailable while a position has no price', () => {
     const markup = renderAllocation({
       byAsset: [{ symbol: 'PETR4', name: 'Petrobras', type: 'STOCK' }],

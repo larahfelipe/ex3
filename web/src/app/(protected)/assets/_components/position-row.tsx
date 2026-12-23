@@ -90,6 +90,29 @@ const CurveStatusBadge: FC<Record<'status', FixedIncomeCurveStatus>> = ({
   );
 };
 
+const Holding: FC<
+  Record<'position', PortfolioPosition> &
+    Partial<Record<'shareClassName', string>>
+> = ({ position, shareClassName }) => {
+  const t = useTranslations('investments');
+
+  return (
+    <>
+      {t.rich('positions.held', {
+        quantity: () => <Quantity value={position.quantity} />
+      })}
+
+      {position.allocation !== undefined && (
+        <span className={shareClassName}>
+          {' · '}
+
+          <Percentage value={position.allocation} />
+        </span>
+      )}
+    </>
+  );
+};
+
 const PositionRowBase: FC<PositionRowProps> = ({
   position,
   onAddTransaction,
@@ -118,12 +141,8 @@ const PositionRowBase: FC<PositionRowProps> = ({
             {position.name}
           </TruncatedText>
 
-          <span className="text-sm tabular-nums sm:hidden">
-            <ProfitLoss
-              value={position.profitLoss}
-              percent={position.profitLossPercent}
-              currency={position.baseCurrency}
-            />
+          <span className="text-xs text-muted-foreground tabular-nums sm:hidden">
+            <Holding position={position} />
           </span>
         </div>
       </TableRowHeader>
@@ -182,18 +201,16 @@ const PositionRowBase: FC<PositionRowProps> = ({
             />
           </span>
 
-          <span className="text-xs text-muted-foreground xl:hidden">
-            {t.rich('positions.held', {
-              quantity: () => <Quantity value={position.quantity} />
-            })}
+          <span className="text-xs sm:hidden">
+            <ProfitLoss
+              value={position.profitLoss}
+              percent={position.profitLossPercent}
+              currency={position.baseCurrency}
+            />
+          </span>
 
-            {position.allocation !== undefined && (
-              <span className="md:hidden">
-                {' · '}
-
-                <Percentage value={position.allocation} />
-              </span>
-            )}
+          <span className="text-xs text-muted-foreground max-sm:hidden xl:hidden">
+            <Holding position={position} shareClassName="md:hidden" />
           </span>
         </div>
       </TableCell>

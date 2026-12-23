@@ -339,7 +339,7 @@ export const ConsolidatedView: FC = () => {
                               {t('metrics.share')}
                             </TableHead>
 
-                            <TableHead className="text-right">
+                            <TableHead className="text-right max-sm:hidden">
                               {t('metrics.value')}
                             </TableHead>
                           </TableRow>
@@ -354,9 +354,18 @@ export const ConsolidatedView: FC = () => {
 
                               <TableCell className="text-right whitespace-nowrap tabular-nums">
                                 <Percentage value={row.allocation} />
+
+                                <span className="block text-xs text-muted-foreground sm:hidden">
+                                  <Money
+                                    value={row.marketValue}
+                                    currency={
+                                      consolidated.overview.baseCurrency
+                                    }
+                                  />
+                                </span>
                               </TableCell>
 
-                              <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
+                              <TableCell className="text-right font-medium whitespace-nowrap tabular-nums max-sm:hidden">
                                 <Money
                                   value={row.marketValue}
                                   currency={consolidated.overview.baseCurrency}

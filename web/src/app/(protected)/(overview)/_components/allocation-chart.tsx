@@ -351,7 +351,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                               {t('metrics.share')}
                             </TableHead>
 
-                            <TableHead className="text-right">
+                            <TableHead className="text-right @max-2xs:hidden">
                               {t('metrics.value')}
                             </TableHead>
                           </>
