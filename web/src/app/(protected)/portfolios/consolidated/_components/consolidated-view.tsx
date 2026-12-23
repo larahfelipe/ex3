@@ -94,7 +94,7 @@ export const ConsolidatedView: FC = () => {
           </Button>
         }
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:w-full">
             <DisplayCurrencySelect
               label={tConsolidated('currencyLabel')}
               value={selectedCurrency}

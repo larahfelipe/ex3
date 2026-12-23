@@ -96,7 +96,7 @@ export const NetWorthView: FC = () => {
         title={t('title')}
         description={t('description')}
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:w-full">
             <DisplayCurrencySelect
               label={t('currencyLabel')}
               value={selectedCurrency}

@@ -47,10 +47,10 @@ export const DisplayCurrencySelect: FC<DisplayCurrencySelectProps> = ({
   const id = useId();
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2 max-sm:flex-1">
       <Label
         htmlFor={id}
-        className="text-sm font-normal whitespace-nowrap text-muted-foreground"
+        className="text-sm font-normal text-muted-foreground sm:whitespace-nowrap"
       >
         {label}
       </Label>
@@ -59,7 +59,7 @@ export const DisplayCurrencySelect: FC<DisplayCurrencySelectProps> = ({
         <SelectTrigger
           id={id}
           aria-label={label}
-          className="h-(--control-height) w-28"
+          className="h-(--control-height) w-28 max-sm:w-auto max-sm:min-w-20 max-sm:flex-1"
         >
           <SelectValue placeholder={value} />
         </SelectTrigger>
