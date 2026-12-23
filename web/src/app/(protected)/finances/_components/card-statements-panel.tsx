@@ -13,7 +13,8 @@ import type {
 import {
   billDetailRoute,
   CARD_STATEMENT_STATUS_TONES,
-  DEFAULT_CURRENCY
+  DEFAULT_CURRENCY,
+  LIST_SEPARATOR
 } from '@/common/constants';
 import { capitalizeFirst } from '@/common/utils';
 import {
@@ -340,7 +341,7 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
                             {tCategories(item.category)}
 
                             <span className="md:hidden">
-                              {' · '}
+                              {LIST_SEPARATOR}
 
                               <CalendarDayText day={item.dueDate} />
                             </span>

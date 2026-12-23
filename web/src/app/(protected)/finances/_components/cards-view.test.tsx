@@ -161,7 +161,9 @@ describe('card statements display', () => {
     assert.ok(statementText.includes('Janeiro de 2027'));
     assert.doesNotMatch(statementMarkup, /class="[^"]*\bcapitalize\b/);
     assert.ok(
-      statementText.includes('Fechamento 25/12/2026 · Vencimento 05/01/2027')
+      statementText.includes(
+        'Fechamento 25/12/2026\u00a0· Vencimento 05/01/2027'
+      )
     );
     assert.ok(!statementText.includes('2026-12-25'));
     assert.ok(!statementText.includes('2027-01-05'));

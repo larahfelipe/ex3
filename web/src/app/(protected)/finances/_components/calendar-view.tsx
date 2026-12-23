@@ -8,7 +8,7 @@ import { Check, ChevronLeft, ChevronRight, CircleAlert } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { CalendarDayFigures, Expense } from '@/app/api/v1/finances';
-import { BILL_DETAIL_PARAM } from '@/common/constants';
+import { BILL_DETAIL_PARAM, LIST_SEPARATOR } from '@/common/constants';
 import { capitalizeFirst, updateUrlQuery } from '@/common/utils';
 import {
   EmptyState,
@@ -359,7 +359,7 @@ const DayBills: FC<
               .map(({ outstanding, currency }) =>
                 formatMoney(outstanding, currency)
               )
-              .join(' · ')
+              .join(LIST_SEPARATOR)
           });
 
   return (

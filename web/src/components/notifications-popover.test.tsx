@@ -59,7 +59,7 @@ describe('a notification', () => {
     );
     assert.equal(
       textOf(markup),
-      `Não lidaAluguelOntemVenceu há 2 dias · ${nbsp('R$ 1.200,50')}`
+      `Não lidaAluguelOntemVenceu há 2 dias\u00a0· ${nbsp('R$ 1.200,50')}`
     );
     assert.match(markup, /aria-label="Marcar como lida: Aluguel"/);
     assert.match(markup, /aria-label="Dispensar notificação: Aluguel"/);

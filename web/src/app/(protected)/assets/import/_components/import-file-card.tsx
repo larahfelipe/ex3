@@ -4,7 +4,7 @@ import { FileSpreadsheet, Loader2, Upload } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { ImportFilePayload } from '@/app/api/v1/transaction-imports';
-import { TRANSACTION_IMPORT } from '@/common/constants';
+import { LIST_SEPARATOR, TRANSACTION_IMPORT } from '@/common/constants';
 import { InfoNote } from '@/components/info-note';
 import { SectionHeader } from '@/components/section-header';
 import { Button, Card, CardContent } from '@/components/ui';
@@ -168,7 +168,9 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
                         name: file.name,
                         size: formatFileSize(file.size)
                       })
-                    : TRANSACTION_IMPORT.Extensions.join(' · ').toUpperCase()}
+                    : TRANSACTION_IMPORT.Extensions.join(
+                        LIST_SEPARATOR
+                      ).toUpperCase()}
               </span>
             </span>
 

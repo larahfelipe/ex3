@@ -26,7 +26,7 @@ export default {
   assets: {
     title: 'Investimentos por carteira',
     description:
-      '{portfolios, plural, =0 {Nenhuma carteira} one {# carteira} other {# carteiras}} · {positions, plural, =0 {sem posições abertas} one {# posição aberta} other {# posições abertas}}',
+      '{portfolios, plural, =0 {Nenhuma carteira} one {# carteira} other {# carteiras}}\u00a0· {positions, plural, =0 {sem posições abertas} one {# posição aberta} other {# posições abertas}}',
     viewConsolidated: 'Ver consolidado',
     empty: 'Você ainda não possui posições abertas em investimentos.',
     managePortfolios: 'Gerenciar carteiras',

@@ -30,7 +30,7 @@ export default {
   range:
     '{first, number}–{last, number} de {total, plural, one {# conta} other {# contas}}',
   dueOn: 'Vence em <day></day>',
-  meta: '{origin} · {category}',
+  meta: '{origin}\u00a0· {category}',
   outstanding: '{amount} em aberto',
   pay: 'Pagar',
   payBill: 'Pagar {description}',
@@ -145,7 +145,7 @@ export default {
     viewPlan: 'Ver parcelamento',
     viewSeries: 'Ver despesa recorrente',
     amount: 'Valor',
-    partlySettled: '{outstanding} em aberto · {settled} quitado',
+    partlySettled: '{outstanding} em aberto\u00a0· {settled} quitado',
     settledOn: 'Quitada em <day></day>',
     dueDate: 'Vencimento',
     facts: 'Detalhes',

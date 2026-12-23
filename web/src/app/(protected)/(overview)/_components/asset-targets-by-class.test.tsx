@@ -253,7 +253,7 @@ describe('asset targets within each class', () => {
     assert.ok(
       text.includes(
         [
-          'Ações60% da carteira · meta 50%',
+          'Ações60% da carteira\u00a0· meta 50%',
           `AAAA3Alfa${nbsp('R$ 4.000,00')}`,
           'Hoje 66,67% de AçõesMeta 50% de Ações≈ 25% da carteira',
           `-16,67 p.p.${nbsp('-R$ 1.000,00')}`
@@ -267,7 +267,7 @@ describe('asset targets within each class', () => {
     );
     assert.ok(
       text.includes(
-        `ETFs10% da carteira · meta 10%Sem metas por ativoDDDD11Delta${nbsp('R$ 1.000,00')}10% da carteiraSem meta`
+        `ETFs10% da carteira\u00a0· meta 10%Sem metas por ativoDDDD11Delta${nbsp('R$ 1.000,00')}10% da carteiraSem meta`
       )
     );
     assert.ok(

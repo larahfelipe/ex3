@@ -9,7 +9,7 @@ import { useTranslations } from 'use-intl';
 
 import type { PortfolioGoal } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
-import { STATUS_TONES } from '@/common/constants';
+import { LIST_SEPARATOR, STATUS_TONES } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { Money, Percentage } from '@/components/financial';
@@ -145,7 +145,7 @@ export const PortfolioGoalsCard: FC<Record<'portfolio', Portfolio>> = ({
 
                           {formattedTargetDate !== null && (
                             <>
-                              <span aria-hidden="true">{' · '}</span>
+                              <span aria-hidden="true">{LIST_SEPARATOR}</span>
 
                               {t('targetDateLabel', {
                                 date: formattedTargetDate

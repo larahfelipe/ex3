@@ -27,7 +27,11 @@ import type {
   FinanceNotification,
   FinanceNotificationKind
 } from '@/app/api/v1/finances';
-import { APP_ROUTES, billDetailRoute } from '@/common/constants';
+import {
+  APP_ROUTES,
+  billDetailRoute,
+  LIST_SEPARATOR
+} from '@/common/constants';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import { Money, Percentage } from '@/components/financial';
 import {
@@ -185,7 +189,7 @@ export const NotificationItem: FC<NotificationItemProps> = ({
                 : tDisplay('dueIn', { days: daysToDue })}
             </span>
 
-            <span aria-hidden="true">{' · '}</span>
+            <span aria-hidden="true">{LIST_SEPARATOR}</span>
 
             <span className="whitespace-nowrap tabular-nums">
               <Money

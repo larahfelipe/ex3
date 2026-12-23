@@ -28,7 +28,7 @@ export default {
   assets: {
     title: 'Investments by portfolio',
     description:
-      '{portfolios, plural, =0 {No portfolios} one {# portfolio} other {# portfolios}} · {positions, plural, =0 {no open positions} one {# open position} other {# open positions}}',
+      '{portfolios, plural, =0 {No portfolios} one {# portfolio} other {# portfolios}}\u00a0· {positions, plural, =0 {no open positions} one {# open position} other {# open positions}}',
     viewConsolidated: 'View consolidated',
     empty: 'You do not hold any open investment positions yet.',
     managePortfolios: 'Manage portfolios',

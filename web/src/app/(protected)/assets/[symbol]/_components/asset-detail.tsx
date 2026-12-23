@@ -13,7 +13,11 @@ import type {
   PositionDetail,
   ReturnIndicators
 } from '@/app/api/v1/portfolio';
-import { APP_ROUTES, assetDetailRoute } from '@/common/constants';
+import {
+  APP_ROUTES,
+  assetDetailRoute,
+  LIST_SEPARATOR
+} from '@/common/constants';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
@@ -269,7 +273,7 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
         description={
           heldPosition
             ? aliasesSummary
-              ? `${heldPosition.name} · ${aliasesSummary}`
+              ? `${heldPosition.name}${LIST_SEPARATOR}${aliasesSummary}`
               : heldPosition.name
             : undefined
         }

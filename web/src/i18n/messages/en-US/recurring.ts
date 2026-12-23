@@ -21,12 +21,12 @@ export default {
   count:
     '{count, plural, =0 {No recurring expenses} one {# recurring expense} other {# recurring expenses}}',
   row: {
-    meta: '{category} · {frequency}',
+    meta: '{category}\u00a0· {frequency}',
     noMoreBills: 'No upcoming bills',
     ended: 'Ended on <day></day>',
     noBillAhead: 'No bill scheduled',
     next: 'Next on <day></day>',
-    nextWithDistance: 'Next on <day></day> · {distance}',
+    nextWithDistance: 'Next on <day></day>\u00a0· {distance}',
     amount: '<money></money><muted> {period}</muted>',
     estimatedAmount:
       '<muted>about </muted><money></money><muted> {period}</muted>',

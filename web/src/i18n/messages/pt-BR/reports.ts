@@ -3,7 +3,7 @@ export default {
   period: '{kind, select, range {{from} a {to}} other {{from}}}',
   span: '{kind, select, range {de {from} a {to}} other {em {from}}}',
   comparedTo: '{kind, select, range {entre {from} e {to}} other {em {from}}}',
-  headerWithCurrency: '{period} · Valores em {currency}',
+  headerWithCurrency: '{period}\u00a0· Valores em {currency}',
   periodGroup: 'Período do relatório',
   from: 'De',
   to: 'Até',

@@ -38,7 +38,7 @@ describe('page navigation', () => {
       total: 1234
     });
 
-    assert.match(textOf(pageNavigation(2, range)), /Página 2 de 5 · /);
+    assert.match(textOf(pageNavigation(2, range)), /Página 2 de 5\u00a0· /);
     assert.ok(textOf(pageNavigation(2, range)).includes(range));
   });
 

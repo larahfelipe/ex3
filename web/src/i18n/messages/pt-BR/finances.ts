@@ -124,7 +124,7 @@ export default {
   display: {
     toPay: 'A pagar',
     toPayDue:
-      'Vencimento <day></day>{distance, select, none {} other { · {distance}}}',
+      'Vencimento <day></day>{distance, select, none {} other {\u00a0· {distance}}}',
     installmentsPaid: 'Parcelas pagas',
     progress: '{paid, number} de {count, number} pagas',
     installmentOf: 'Parcela {number, number} de {count, number}',
@@ -216,7 +216,8 @@ export default {
   cards: {
     digits: '<mask>•••• </mask><hidden>final </hidden>{lastFour}',
     removed: 'Excluído',
-    cycle: 'Fecha no dia {closingDay, number} · vence no dia {dueDay, number}',
+    cycle:
+      'Fecha no dia {closingDay, number}\u00a0· vence no dia {dueDay, number}',
     openBills:
       '{count, plural, =0 {Nenhuma conta em aberto} one {# conta em aberto} other {# contas em aberto}}',
     manage: {
@@ -270,12 +271,12 @@ export default {
     availableLimit: 'Limite disponível',
     availableLimitOf: 'Disponível: <amount></amount>',
     totalLimitOf: 'Limite: <amount></amount>',
-    statementsFor: 'Faturas · {card}',
+    statementsFor: 'Faturas\u00a0· {card}',
     payStatement: 'Pagar fatura',
     loading: 'Carregando faturas do cartão',
     loadFailed: 'Não foi possível carregar as faturas',
     emptyStatements: 'Nenhum lançamento encontrado neste cartão ainda.',
-    dates: 'Fechamento {closing} · Vencimento {due}',
+    dates: 'Fechamento {closing}\u00a0· Vencimento {due}',
     total: 'Total da fatura',
     paid: 'Já pago',
     outstanding: 'Saldo em aberto',
@@ -295,7 +296,7 @@ export default {
       amount: 'Valor'
     },
     payDialog: {
-      title: 'Pagar fatura · {card}',
+      title: 'Pagar fatura\u00a0· {card}',
       description:
         'Registra o pagamento integral dos {count, plural, one {# lançamento em aberto} other {# lançamentos em aberto}} da fatura de {month}.',
       amountToPay: 'Total a quitar',
@@ -385,7 +386,8 @@ export default {
       pages: 'Páginas de receitas',
       count:
         '{total, plural, =0 {Nenhuma receita} one {# receita} other {# receitas}}',
-      partialProgress: 'Recebido {received} de {total} · Restam {remaining}',
+      partialProgress:
+        'Recebido {received} de {total}\u00a0· Restam {remaining}',
       partialProgressLabel: 'Progresso do recebimento',
       receive: 'Registrar recebimento',
       receipts: 'Recibos / Estornar',
@@ -463,8 +465,8 @@ export default {
       failed: 'Não foi possível salvar a receita'
     },
     receiveDialog: {
-      title: 'Registrar recebimento · {name}',
-      viewTitle: 'Recibos · {name}',
+      title: 'Registrar recebimento\u00a0· {name}',
+      viewTitle: 'Recibos\u00a0· {name}',
       description: 'Confirme o valor recebido e a data efetiva da entrada.',
       viewDescription:
         'Consulte os recebimentos registrados e estorne lançamentos se necessário.',

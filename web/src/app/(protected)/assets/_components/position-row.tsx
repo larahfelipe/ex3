@@ -13,7 +13,11 @@ import { useTranslations } from 'use-intl';
 
 import type { FixedIncomeCurveStatus } from '@/app/api/v1/assets';
 import type { PortfolioPosition } from '@/app/api/v1/portfolio';
-import { assetDetailRoute, STATUS_TONES } from '@/common/constants';
+import {
+  assetDetailRoute,
+  LIST_SEPARATOR,
+  STATUS_TONES
+} from '@/common/constants';
 import {
   Money,
   Percentage,
@@ -104,7 +108,7 @@ const Holding: FC<
 
       {position.allocation !== undefined && (
         <span className={shareClassName}>
-          {' · '}
+          {LIST_SEPARATOR}
 
           <Percentage value={position.allocation} />
         </span>

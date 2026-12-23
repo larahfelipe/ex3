@@ -26,10 +26,10 @@ export default {
     pricesAsOf: 'Prices as of <quoted>{time}</quoted>'
   },
   overview: {
-    description: '{name} · Base currency {currency}',
+    description: '{name}\u00a0· Base currency {currency}',
     addAsset: 'Add asset',
     portfolio: 'Portfolio',
-    portfolioOption: '{name} · {currency}',
+    portfolioOption: '{name}\u00a0· {currency}',
     allPortfolios: 'All portfolios',
     consolidatedLink: 'Consolidated',
     gettingStarted: {
@@ -339,7 +339,7 @@ export default {
       editFailed: "Couldn't update the parameters",
       remuneration: 'Remuneration',
       rateCdiPercent: '{rate}% of CDI',
-      rateAnnual: '{indexer} · {rate}% p.a.',
+      rateAnnual: '{indexer}\u00a0· {rate}% p.a.',
       rateFormats: {
         CDI_PERCENT: '{rate}% of CDI',
         CDI_PLUS: 'CDI + {rate}% p.a.',
@@ -366,7 +366,7 @@ export default {
       taxation: 'Taxation',
       taxExempt: 'Income-tax exempt',
       taxRegressive: 'Regressive income tax (22.5% to 15%)',
-      taxRegressiveRate: 'Regressive income tax · {rate}',
+      taxRegressiveRate: 'Regressive income tax\u00a0· {rate}',
       holdingDays: 'Holding period',
       daysCount: '{count, plural, one {# day} other {# days}}',
       estimatedTax: 'Estimated tax on gain',
@@ -544,7 +544,7 @@ export default {
       portfolioTarget: '≈ <share></share> of the portfolio',
       noTarget: 'No target',
       classShare: '{share} of the portfolio',
-      classShareWithTarget: '{share} of the portfolio · target {target}',
+      classShareWithTarget: '{share} of the portfolio\u00a0· target {target}',
       classUnplanned: 'No asset targets',
       classIncomplete: 'Targets add up to {total}',
       incompleteNote:
@@ -811,7 +811,7 @@ export default {
     byPortfolioTitle: 'Share by portfolio',
     portfolioCol: 'Portfolio',
     portfolioMeta:
-      '{currency} · {count, plural, =0 {no positions} one {# position} other {# positions}}',
+      '{currency}\u00a0· {count, plural, =0 {no positions} one {# position} other {# positions}}',
     byTypeTitle: 'Consolidated allocation by class',
     mergedAssetsTitle: 'Unified assets',
     incomeTitle: 'Consolidated recorded income',
@@ -877,7 +877,7 @@ export default {
       failed: "Couldn't save the goal"
     },
     simulator: {
-      title: 'Contribution simulator · {name}',
+      title: 'Contribution simulator\u00a0· {name}',
       description:
         'Estimate how long it could take to reach this goal with steady monthly contributions.',
       monthlyContribution: 'Monthly contribution',

@@ -25,11 +25,12 @@ export default {
     previous: 'Previous page',
     next: 'Next page',
     position: 'Page {page, number} of {totalPages, number}',
-    positionWithDetail: 'Page {page, number} of {totalPages, number} · {detail}'
+    positionWithDetail:
+      'Page {page, number} of {totalPages, number}\u00a0· {detail}'
   },
   form: {
     optionalLabel: '<label></label><muted> (optional)</muted>',
-    optionalSectionTitle: '<title></title><muted> · Optional</muted>',
+    optionalSectionTitle: '<title></title><muted>\u00a0· Optional</muted>',
     datePlaceholder: 'Pick a date',
     currency: 'Currency',
     showPassword: 'Show password',

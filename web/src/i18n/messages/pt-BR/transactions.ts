@@ -93,7 +93,7 @@ export default {
     fractionProceedsHint:
       'No grupamento, a quantidade em carteira é arredondada para baixo em unidades inteiras. Informe o valor recebido no leilão de frações, se houver.',
     reverseSplitEffect: 'Leilão de frações líquido',
-    splitEffectDetail: 'Fator {factor} · sem fluxo de caixa',
+    splitEffectDetail: 'Fator {factor}\u00a0· sem fluxo de caixa',
     reverseSplitProceedsDetail: 'Valor do leilão de frações',
     reverseSplitSubmit: 'Registrar grupamento',
     transferOutHint:

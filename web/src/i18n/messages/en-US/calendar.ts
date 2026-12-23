@@ -39,7 +39,7 @@ export default {
     list: 'Bills due on {day}',
     pages: "Pages of the day's bills",
     count: '{count, plural, =0 {No bills} one {# bill} other {# bills}}',
-    meta: '{origin} · {category}',
+    meta: '{origin}\u00a0· {category}',
     outstanding: '{amount} outstanding'
   }
 } as const satisfies LocaleMessages<Messages['calendar']>;

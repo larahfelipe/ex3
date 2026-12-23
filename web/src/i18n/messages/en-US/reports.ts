@@ -6,7 +6,7 @@ export default {
   span: '{kind, select, range {from {from} to {to}} other {in {from}}}',
   comparedTo:
     '{kind, select, range {between {from} and {to}} other {in {from}}}',
-  headerWithCurrency: '{period} · Amounts in {currency}',
+  headerWithCurrency: '{period}\u00a0· Amounts in {currency}',
   periodGroup: 'Report period',
   from: 'From',
   to: 'To',

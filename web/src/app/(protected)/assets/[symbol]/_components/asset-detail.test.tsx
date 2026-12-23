@@ -110,13 +110,13 @@ describe('AssetDetail', () => {
     const ptMarkup = renderAsset(FIXED_INCOME_POSITION, 'pt-BR');
     const ptText = textOf(ptMarkup);
 
-    assert.ok(ptText.includes('IR regressivo · 20%'));
+    assert.ok(ptText.includes('IR regressivo\u00a0· 20%'));
     assert.ok(ptText.includes(nbsp('+R$ 0,00041')));
     assert.doesNotMatch(ptText, /Migrar ticker/);
 
     const enText = textOf(renderAsset(FIXED_INCOME_POSITION, 'en-US'));
 
-    assert.ok(enText.includes('Regressive income tax · 20%'));
+    assert.ok(enText.includes('Regressive income tax\u00a0· 20%'));
     assert.doesNotMatch(enText, /Migrate ticker/);
   });
 

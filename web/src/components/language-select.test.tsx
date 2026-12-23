@@ -77,7 +77,7 @@ const Formatted = () => {
         t('cancel'),
         formatMoney('1234.5', 'BRL'),
         formatCalendarDay('2026-10-28')
-      ].join(' · ')}
+      ].join('\u00a0· ')}
     </p>
   );
 };
@@ -111,13 +111,15 @@ describe('locale provider', () => {
     assert.deepEqual(shownLocalesOf(portuguese), ['pt-BR']);
     assert.ok(
       textOf(portuguese).includes(
-        `Cancelar · ${nbsp('R$ 1.234,50')} · 28/10/2026`
+        `Cancelar\u00a0· ${nbsp('R$ 1.234,50')}\u00a0· 28/10/2026`
       )
     );
     assert.match(portuguese, /value="1\.234,50"/);
 
     assert.deepEqual(shownLocalesOf(english), ['en-US']);
-    assert.ok(textOf(english).includes('Cancel · R$1,234.50 · 10/28/2026'));
+    assert.ok(
+      textOf(english).includes('Cancel\u00a0· R$1,234.50\u00a0· 10/28/2026')
+    );
     assert.match(english, /value="1,234\.50"/);
   });
 });

@@ -223,7 +223,7 @@ describe('income entries section', () => {
     );
 
     assert.match(markup, /aria-label="Páginas de receitas"/);
-    assert.ok(textOf(markup).includes('Página 1 de 3 · 45 receitas'));
+    assert.ok(textOf(markup).includes('Página 1 de 3\u00a0· 45 receitas'));
     assert.match(markup, /min-w-36/);
     assert.match(markup, /aria-label="Cancelar ocorrência"/);
     assert.match(markup, /aria-label="Recibos \/ Estornar"/);
@@ -231,7 +231,7 @@ describe('income entries section', () => {
     assert.match(markup, /role="progressbar"/);
     assert.ok(
       textOf(markup).includes(
-        `Recebido ${nbsp('R$ 1.500,00')} de ${nbsp('R$ 3.200,00')} · Restam ${nbsp('R$ 1.700,00')}`
+        `Recebido ${nbsp('R$ 1.500,00')} de ${nbsp('R$ 3.200,00')}\u00a0· Restam ${nbsp('R$ 1.700,00')}`
       )
     );
   });

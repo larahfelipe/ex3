@@ -18,6 +18,7 @@ import type {
   MarketSearchStatus,
   SearchInstrumentsResponseData
 } from '@/app/api/v1/instruments';
+import { LIST_SEPARATOR } from '@/common/constants';
 import { ErrorState } from '@/components/data-state';
 import { FixedIncomeFields } from '@/components/fixed-income-fields';
 import {
@@ -77,7 +78,9 @@ const venueOf = ({
   market,
   currency
 }: Record<'market' | 'currency', Maybe<string>>) =>
-  market !== null && currency !== null ? `${market} · ${currency}` : null;
+  market !== null && currency !== null
+    ? `${market}${LIST_SEPARATOR}${currency}`
+    : null;
 
 const choicesOf = (
   { instruments, listings }: SearchInstrumentsResponseData,

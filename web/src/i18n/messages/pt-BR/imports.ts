@@ -12,7 +12,7 @@ export default {
     startOver: 'Recomeçar',
     drop: 'Solte o arquivo aqui',
     reading: 'Lendo {name}',
-    chosen: '{name} · {size}',
+    chosen: '{name}\u00a0· {size}',
     unsupported: 'Escolha uma planilha XLSX ou um arquivo CSV.',
     tooLarge: 'O arquivo tem {size}, e o limite é {limit}.',
     empty: 'O arquivo está vazio.',
@@ -94,7 +94,7 @@ export default {
       'out-of-range':
         'A posição resultante excede o tamanho que o EX3 registra. Nenhuma linha deste ativo será importada.'
     },
-    rowReference: '{sheet} · linha {row, number}',
+    rowReference: '{sheet}\u00a0· linha {row, number}',
     rowReferenceWithoutSheet: 'linha {row, number}'
   },
   rows: {

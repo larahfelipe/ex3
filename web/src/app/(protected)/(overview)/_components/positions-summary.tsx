@@ -9,7 +9,8 @@ import type { Portfolio } from '@/app/api/v1/portfolios';
 import {
   ALL_POSITIONS_ROUTE,
   APP_ROUTES,
-  assetDetailRoute
+  assetDetailRoute,
+  LIST_SEPARATOR
 } from '@/common/constants';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import {
@@ -183,7 +184,7 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
 
                           {position.allocation !== undefined && (
                             <>
-                              {' · '}
+                              {LIST_SEPARATOR}
 
                               <Percentage value={position.allocation} />
                             </>

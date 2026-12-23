@@ -95,7 +95,7 @@ export default {
     fractionProceedsHint:
       'On a reverse split, held shares are rounded down to whole units. Enter the proceeds from the fraction auction, if any.',
     reverseSplitEffect: 'Net fraction auction proceeds',
-    splitEffectDetail: 'Factor {factor} · no cash flow',
+    splitEffectDetail: 'Factor {factor}\u00a0· no cash flow',
     reverseSplitProceedsDetail: 'Fraction auction proceeds',
     reverseSplitSubmit: 'Record reverse split',
     transferOutHint:

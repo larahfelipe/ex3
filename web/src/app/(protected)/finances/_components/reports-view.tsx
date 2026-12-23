@@ -13,7 +13,8 @@ import type {
 import {
   billDetailRoute,
   billsRouteFor,
-  FINANCE_LIMITS
+  FINANCE_LIMITS,
+  LIST_SEPARATOR
 } from '@/common/constants';
 import { updateUrlQuery } from '@/common/utils';
 import {
@@ -281,14 +282,14 @@ const PaymentRow: FC<Record<'payment', ListedPayment>> = ({ payment }) => {
             {tFinances(`categories.${category}`)}
 
             <span className="sm:hidden">
-              {' · '}
+              {LIST_SEPARATOR}
 
               <CalendarDayText day={paidOn} />
             </span>
 
             {method !== null && (
               <span className="md:hidden">
-                {' · '}
+                {LIST_SEPARATOR}
 
                 {tFinances(`paymentMethods.${method}`)}
               </span>

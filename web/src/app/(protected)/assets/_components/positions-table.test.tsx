@@ -143,10 +143,10 @@ describe('PositionsTable', () => {
     );
 
     assert.doesNotMatch(rowHeader, /R\$/);
-    assert.ok(textOf(rowHeader).endsWith('10 em carteira · 25%'));
+    assert.ok(textOf(rowHeader).endsWith('10 em carteira\u00a0· 25%'));
     assert.match(
       valueCell,
-      /R\$\s1\.000,00<\/span><span class="text-xs sm:hidden">.*\+R\$\s200,00.*\+25%.*<span class="[^"]*max-sm:hidden xl:hidden">10 em carteira<span class="md:hidden"> · 25%/
+      /R\$\s1\.000,00<\/span><span class="text-xs sm:hidden">.*\+R\$\s200,00.*\+25%.*<span class="[^"]*max-sm:hidden xl:hidden">10 em carteira<span class="md:hidden">\u00a0· 25%/
     );
   });
 

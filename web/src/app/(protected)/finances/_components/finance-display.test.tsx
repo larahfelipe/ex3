@@ -249,7 +249,7 @@ describe('finance labels', () => {
         ],
         format
       ),
-      `${nbsp('R$ 1.234,56')} · ${nbsp('US$ 10,00')}`
+      `${nbsp('R$ 1.234,56')}\u00a0· ${nbsp('US$ 10,00')}`
     );
   });
 

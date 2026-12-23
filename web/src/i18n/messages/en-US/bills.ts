@@ -32,7 +32,7 @@ export default {
   range:
     '{first, number}–{last, number} of {total, plural, one {# bill} other {# bills}}',
   dueOn: 'Due on <day></day>',
-  meta: '{origin} · {category}',
+  meta: '{origin}\u00a0· {category}',
   outstanding: '{amount} outstanding',
   pay: 'Pay',
   payBill: 'Pay {description}',
@@ -147,7 +147,7 @@ export default {
     viewPlan: 'View installment plan',
     viewSeries: 'View recurring expense',
     amount: 'Amount',
-    partlySettled: '{outstanding} outstanding · {settled} paid',
+    partlySettled: '{outstanding} outstanding\u00a0· {settled} paid',
     settledOn: 'Paid in full on <day></day>',
     dueDate: 'Due date',
     facts: 'Details',

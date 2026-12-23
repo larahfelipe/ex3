@@ -49,13 +49,13 @@ describe('a bill’s summary', () => {
     assert.deepEqual(metricsOf(markup), [
       [
         'Valor',
-        `${nbsp('R$ 1.500,00R$ 1.000,00')} em aberto · ${nbsp('R$ 500,00')} quitado`
+        `${nbsp('R$ 1.500,00R$ 1.000,00')} em aberto\u00a0· ${nbsp('R$ 500,00')} quitado`
       ],
       [
         'Pagamento no cartão',
         '14/11/2026Venceu há 2 diasConta vence em 10/11/2026'
       ],
-      ['Categoria', 'Moradia · Condomínio'],
+      ['Categoria', 'Moradia\u00a0· Condomínio'],
       ['Forma de pagamento', 'Cartão de créditoNubank•••• final 1234']
     ]);
     assert.match(

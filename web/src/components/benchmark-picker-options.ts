@@ -1,5 +1,5 @@
 import type { SearchInstrumentsResponseData } from '@/app/api/v1/instruments';
-import { INSTRUMENT_LIMITS } from '@/common/constants';
+import { INSTRUMENT_LIMITS, LIST_SEPARATOR } from '@/common/constants';
 import type { Translator } from '@/i18n/translator';
 import type { Maybe } from '@/types';
 
@@ -101,7 +101,7 @@ export const benchmarkLabelOf = (
 
   if (knownKey !== undefined) return t(`benchmarks.${knownKey}`);
 
-  return resolvedName ? `${value} · ${resolvedName}` : value;
+  return resolvedName ? `${value}${LIST_SEPARATOR}${resolvedName}` : value;
 };
 
 export const initialActiveIndexOf = (value: string | undefined) => {

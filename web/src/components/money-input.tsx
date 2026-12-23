@@ -9,7 +9,7 @@ import type {
 
 import { useTranslations } from 'use-intl';
 
-import { OFFERED_CURRENCIES } from '@/common/constants';
+import { LIST_SEPARATOR, OFFERED_CURRENCIES } from '@/common/constants';
 import {
   Input,
   Select,
@@ -214,7 +214,7 @@ export const CurrencySelect: FC<CurrencySelectProps> = ({
             <span className="ml-2 text-muted-foreground">
               {currencySymbolOf(currency)}
 
-              {' · '}
+              {LIST_SEPARATOR}
 
               {currencyNameOf(currency)}
             </span>

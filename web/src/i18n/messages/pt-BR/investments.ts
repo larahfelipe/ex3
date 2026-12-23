@@ -24,10 +24,10 @@ export default {
     pricesAsOf: 'Cotações de <quoted>{time}</quoted>'
   },
   overview: {
-    description: '{name} · Moeda-base {currency}',
+    description: '{name}\u00a0· Moeda-base {currency}',
     addAsset: 'Adicionar ativo',
     portfolio: 'Carteira',
-    portfolioOption: '{name} · {currency}',
+    portfolioOption: '{name}\u00a0· {currency}',
     allPortfolios: 'Todas as carteiras',
     consolidatedLink: 'Consolidado',
     gettingStarted: {
@@ -338,7 +338,7 @@ export default {
       editFailed: 'Não foi possível atualizar os parâmetros',
       remuneration: 'Remuneração',
       rateCdiPercent: '{rate}% do CDI',
-      rateAnnual: '{indexer} · {rate}% a.a.',
+      rateAnnual: '{indexer}\u00a0· {rate}% a.a.',
       rateFormats: {
         CDI_PERCENT: '{rate}% do CDI',
         CDI_PLUS: 'CDI + {rate}% a.a.',
@@ -364,7 +364,7 @@ export default {
       taxation: 'Tributação',
       taxExempt: 'Isento de IR',
       taxRegressive: 'IR regressivo (22,5% a 15%)',
-      taxRegressiveRate: 'IR regressivo · {rate}',
+      taxRegressiveRate: 'IR regressivo\u00a0· {rate}',
       holdingDays: 'Prazo corrido',
       daysCount: '{count, plural, one {# dia} other {# dias}}',
       estimatedTax: 'IR estimado sobre ganho',
@@ -544,7 +544,7 @@ export default {
       portfolioTarget: '≈ <share></share> da carteira',
       noTarget: 'Sem meta',
       classShare: '{share} da carteira',
-      classShareWithTarget: '{share} da carteira · meta {target}',
+      classShareWithTarget: '{share} da carteira\u00a0· meta {target}',
       classUnplanned: 'Sem metas por ativo',
       classIncomplete: 'Metas somam {total}',
       incompleteNote:
@@ -813,7 +813,7 @@ export default {
     byPortfolioTitle: 'Participação por carteira',
     portfolioCol: 'Carteira',
     portfolioMeta:
-      '{currency} · {count, plural, =0 {sem posições} one {# posição} other {# posições}}',
+      '{currency}\u00a0· {count, plural, =0 {sem posições} one {# posição} other {# posições}}',
     byTypeTitle: 'Alocação consolidada por classe',
     mergedAssetsTitle: 'Ativos unificados',
     incomeTitle: 'Proventos registrados consolidados',
@@ -880,7 +880,7 @@ export default {
       failed: 'Não foi possível salvar a meta'
     },
     simulator: {
-      title: 'Simulador de aportes · {name}',
+      title: 'Simulador de aportes\u00a0· {name}',
       description:
         'Simule em quanto tempo a carteira pode atingir a meta com aportes mensais constantes.',
       monthlyContribution: 'Aporte mensal',

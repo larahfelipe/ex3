@@ -89,6 +89,8 @@ export const APP_TITLE = 'EX3';
 
 export const APP_TITLE_TEMPLATE = `${APP_TITLE} | %s`;
 
+export const LIST_SEPARATOR = '\u00a0· ';
+
 export const OFFERED_CURRENCIES = ['BRL', 'USD', 'EUR'] as const;
 
 export const DEFAULT_CURRENCY =

@@ -124,7 +124,7 @@ export default {
   display: {
     toPay: 'To pay',
     toPayDue:
-      'Due <day></day>{distance, select, none {} other { · {distance}}}',
+      'Due <day></day>{distance, select, none {} other {\u00a0· {distance}}}',
     installmentsPaid: 'Installments paid',
     progress: '{paid, number} of {count, number} paid',
     installmentOf: 'Installment {number, number} of {count, number}',
@@ -217,7 +217,8 @@ export default {
   cards: {
     digits: '<mask>•••• </mask><hidden>ending in </hidden>{lastFour}',
     removed: 'Removed',
-    cycle: 'Closes on day {closingDay, number} · due on day {dueDay, number}',
+    cycle:
+      'Closes on day {closingDay, number}\u00a0· due on day {dueDay, number}',
     openBills:
       '{count, plural, =0 {No open bills} one {# open bill} other {# open bills}}',
     manage: {
@@ -270,12 +271,12 @@ export default {
     availableLimit: 'Available limit',
     availableLimitOf: 'Available: <amount></amount>',
     totalLimitOf: 'Limit: <amount></amount>',
-    statementsFor: 'Statements · {card}',
+    statementsFor: 'Statements\u00a0· {card}',
     payStatement: 'Pay statement',
     loading: 'Loading card statements',
     loadFailed: "Couldn't load the statements",
     emptyStatements: 'No charges found on this card yet.',
-    dates: 'Closes {closing} · Due {due}',
+    dates: 'Closes {closing}\u00a0· Due {due}',
     total: 'Statement total',
     paid: 'Already paid',
     outstanding: 'Outstanding balance',
@@ -295,7 +296,7 @@ export default {
       amount: 'Amount'
     },
     payDialog: {
-      title: 'Pay statement · {card}',
+      title: 'Pay statement\u00a0· {card}',
       description:
         'Marks all {count, plural, one {# open charge} other {# open charges}} on the {month} statement as paid in full.',
       amountToPay: 'Total to pay',
@@ -385,7 +386,7 @@ export default {
       pages: 'Income pages',
       count:
         '{total, plural, =0 {No income entries} one {# income entry} other {# income entries}}',
-      partialProgress: 'Received {received} of {total} · {remaining} left',
+      partialProgress: 'Received {received} of {total}\u00a0· {remaining} left',
       partialProgressLabel: 'Receipt progress',
       receive: 'Record receipt',
       receipts: 'Receipts / Void',
@@ -463,8 +464,8 @@ export default {
       failed: "Couldn't save the income"
     },
     receiveDialog: {
-      title: 'Record receipt · {name}',
-      viewTitle: 'Receipts · {name}',
+      title: 'Record receipt\u00a0· {name}',
+      viewTitle: 'Receipts\u00a0· {name}',
       description: 'Confirm the amount received and the actual receipt date.',
       viewDescription: 'Review recorded receipts and void entries if needed.',
       expected: 'Expected amount',

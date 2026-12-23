@@ -22,6 +22,7 @@ import { useTranslations } from 'use-intl';
 import {
   BOT_CHALLENGE,
   DEFAULT_CURRENCY,
+  LIST_SEPARATOR,
   OFFERED_CURRENCIES
 } from '@/common/constants';
 import {
@@ -436,7 +437,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
                       >
                         {currency}
 
-                        {' · '}
+                        {LIST_SEPARATOR}
 
                         {currencySymbolOf(currency)}
                       </SegmentedControlItem>

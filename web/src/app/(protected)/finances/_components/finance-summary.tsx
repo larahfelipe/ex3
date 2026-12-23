@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CircleAlert, Clock } from 'lucide-react';
 
 import type { Change, CurrencyAmount } from '@/app/api/v1/finances';
+import { LIST_SEPARATOR } from '@/common/constants';
 import { Card, CardContent } from '@/components/ui';
 import { useFormat, type Format } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
@@ -34,7 +35,7 @@ export const totalsText = (
 ) =>
   totals
     .map(({ amount, currency }) => formatMoney(amount, currency))
-    .join(' · ');
+    .join(LIST_SEPARATOR);
 
 export const AlertTotals: FC<
   Record<'tone', AlertTone> &

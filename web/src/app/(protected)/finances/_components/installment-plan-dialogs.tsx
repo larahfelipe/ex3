@@ -6,7 +6,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { Expense, InstallmentPlanDetail } from '@/app/api/v1/finances';
-import { billDetailRoute } from '@/common/constants';
+import { billDetailRoute, LIST_SEPARATOR } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { ErrorState, LoadingState } from '@/components/data-state';
 import {
@@ -298,7 +298,7 @@ const PlanDetails: FC<PlanDetailsProps> = ({ plan, onAction }) => {
                       <span
                         className={cn(nextDueDate < today && 'text-negative')}
                       >
-                        {' · '}
+                        {LIST_SEPARATOR}
 
                         {nextDistance}
                       </span>
@@ -409,7 +409,7 @@ const PlanDetails: FC<PlanDetailsProps> = ({ plan, onAction }) => {
 
               {subcategory !== null && (
                 <span className="text-muted-foreground">
-                  {' · '}
+                  {LIST_SEPARATOR}
 
                   {subcategory}
                 </span>

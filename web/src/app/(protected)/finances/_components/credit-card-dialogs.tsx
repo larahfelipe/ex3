@@ -14,7 +14,8 @@ import type { CreditCard, CreditCardFields } from '@/app/api/v1/finances';
 import {
   CARD_BRANDS,
   DEFAULT_CURRENCY,
-  FINANCE_LIMITS
+  FINANCE_LIMITS,
+  LIST_SEPARATOR
 } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
@@ -446,7 +447,7 @@ const CardRow: FC<
         <p className="text-sm text-muted-foreground">
           {t('cycle', { closingDay: card.closingDay, dueDay: card.dueDay })}
 
-          {' · '}
+          {LIST_SEPARATOR}
 
           {t('openBills', { count: card.unpaidBillCount })}
         </p>

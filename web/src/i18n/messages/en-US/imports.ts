@@ -14,7 +14,7 @@ export default {
     startOver: 'Start over',
     drop: 'Drop the file here',
     reading: 'Reading {name}',
-    chosen: '{name} · {size}',
+    chosen: '{name}\u00a0· {size}',
     unsupported: 'Choose an XLSX spreadsheet or a CSV file.',
     tooLarge: 'The file is {size}, and the limit is {limit}.',
     empty: 'The file is empty.',
@@ -96,7 +96,7 @@ export default {
       'out-of-range':
         'The resulting position exceeds the size EX3 records. No row of this asset will be imported.'
     },
-    rowReference: '{sheet} · row {row, number}',
+    rowReference: '{sheet}\u00a0· row {row, number}',
     rowReferenceWithoutSheet: 'row {row, number}'
   },
   rows: {

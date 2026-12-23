@@ -12,6 +12,7 @@ import type {
 } from '@/app/api/v1/finances';
 import {
   installmentPlanRoute,
+  LIST_SEPARATOR,
   recurringExpenseRoute
 } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
@@ -125,7 +126,7 @@ const PaymentRow: FC<
             notes
           ]
             .filter((detail) => detail !== null)
-            .join(' · ') || t('noDetails')}
+            .join(LIST_SEPARATOR) || t('noDetails')}
         </p>
       </div>
 
@@ -229,7 +230,7 @@ export const BillSummary: FC<Record<'expense', Expense>> = ({ expense }) => {
 
         {subcategory !== null && (
           <span className="text-muted-foreground">
-            {' · '}
+            {LIST_SEPARATOR}
 
             {subcategory}
           </span>

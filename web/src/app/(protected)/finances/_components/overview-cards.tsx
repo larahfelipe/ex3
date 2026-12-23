@@ -12,7 +12,12 @@ import type {
   FinanceSettings,
   GetFinanceSummaryResponseData
 } from '@/app/api/v1/finances';
-import { APP_ROUTES, billDetailRoute, billsRouteFor } from '@/common/constants';
+import {
+  APP_ROUTES,
+  billDetailRoute,
+  billsRouteFor,
+  LIST_SEPARATOR
+} from '@/common/constants';
 import { capitalizeFirst } from '@/common/utils';
 import { HEADLINE_VALUE_CLASS, Money } from '@/components/financial';
 import { SectionHeader } from '@/components/section-header';
@@ -168,7 +173,7 @@ const UpcomingBill: FC<
 
             {details.map((detail) => (
               <span key={detail}>
-                {' · '}
+                {LIST_SEPARATOR}
 
                 {detail}
               </span>
@@ -399,7 +404,7 @@ export const CommitmentSummaries: FC<
                     {series.description}
 
                     <span className="text-xs text-muted-foreground">
-                      {' · '}
+                      {LIST_SEPARATOR}
 
                       {tFinances(`frequencies.${series.frequency}`)}
                     </span>

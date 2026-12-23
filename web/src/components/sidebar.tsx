@@ -9,6 +9,7 @@ import {
   APP_ROUTES,
   APP_STORAGE_KEYS,
   APP_TITLE,
+  LIST_SEPARATOR,
   NAVIGATION_STATES
 } from '@/common/constants';
 import { AccountMenu } from '@/components/account-menu';
@@ -182,7 +183,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
               <TooltipContent side="right">
                 {tPalette('trigger')}
 
-                {' · '}
+                {LIST_SEPARATOR}
 
                 {tPalette('shortcut')}
               </TooltipContent>
@@ -219,7 +220,7 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
               <TooltipContent side="right">
                 {privacyFullLabel}
 
-                {' · '}
+                {LIST_SEPARATOR}
 
                 {tPrivacy('shortcut')}
               </TooltipContent>

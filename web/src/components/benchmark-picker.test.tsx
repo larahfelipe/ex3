@@ -85,7 +85,7 @@ describe('benchmark picker helpers', () => {
     assert.equal(benchmarkLabelOf('VOO', t), 'S&P 500 (VOO)');
     assert.equal(
       benchmarkLabelOf('PETR4', t, 'Petrobras'),
-      'PETR4 · Petrobras'
+      'PETR4\u00a0· Petrobras'
     );
     assert.equal(benchmarkLabelOf(undefined, t), 'Sem comparação');
   });
