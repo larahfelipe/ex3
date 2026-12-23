@@ -1,12 +1,3 @@
--- Moves referential integrity from Prisma's emulation (relationMode "prisma",
--- a leftover of the MySQL era) into the database: every relation becomes a
--- foreign key, including each record's owner in "users". Deleting a referenced
--- row is refused, as the emulation did for required relations; the application
--- already deletes children before their parents.
---
--- The check below refuses to start while any reference is dangling and lists
--- every affected relation with its count. Nothing is changed or deleted to make
--- it pass: dangling rows must be reviewed and fixed by hand first.
 DO $$
 DECLARE
   relation RECORD;
