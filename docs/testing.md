@@ -1308,6 +1308,7 @@ alone, and a password changed between the verification and the write.
 | `lib/transaction-effect.test.ts` | `TRANSFER_IN`/`TRANSFER_OUT`, reverse-split fraction proceeds and split ratio formatting |
 | `(overview)/_components/goal-form-schema.test.ts` | Goal annual return percent/fraction conversions, multi-currency validation and simulator schema |
 | `net-worth/_components/net-worth-view.test.tsx` | Verifies liability links render without `<dt>`/`<dd>` tags outside `<dl>`, and each kind's bill count under its name below `sm`, in its own column from `sm` |
+| `components/portfolio-slices-table.test.tsx` | Below `sm`, no amount under a portfolio's name, which carries its share when there is one, and the result under the value; from `sm`, the share and the result in their own columns |
 | `portfolios/consolidated/_components/consolidated-view.test.tsx` | A class's value under its share below `sm`, in its own column from `sm` |
 | `(overview)/_components/positions-summary.test.tsx`, `assets/_components/positions-table.test.tsx` | Below `sm`, no amount under the name, which carries the quantity and the share, and the result under the value |
 | `finances/_components/{income-view,budgets-view,cards-view}.test.tsx` | Income pagination, recurring cancel vs. delete, form field `aria-invalid` validation, budget `rolloverNegative` & `REACHED` rendering, pay-statement dialog semantic markup without stray `dt`/`dd` |

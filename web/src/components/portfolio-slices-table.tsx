@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type { ConsolidatedPortfolioSlice } from '@/app/api/v1/portfolio';
-import { APP_ROUTES } from '@/common/constants';
+import { APP_ROUTES, LIST_SEPARATOR } from '@/common/constants';
 import { Money, Percentage, ProfitLoss } from '@/components/financial';
 import { PortfolioColorDot } from '@/components/portfolio-color-dot';
 import {
@@ -88,14 +88,14 @@ export const PortfolioSlicesTable: FC<PortfolioSlicesTableProps> = ({
                     currency: slice.baseCurrency,
                     count: slice.heldPositionCount
                   })}
-                </span>
 
-                <span className="text-sm tabular-nums sm:hidden">
-                  <ProfitLoss
-                    value={slice.profitLoss}
-                    percent={slice.profitLossPercent}
-                    currency={currency}
-                  />
+                  {slice.allocation !== undefined && (
+                    <span className="tabular-nums sm:hidden">
+                      {LIST_SEPARATOR}
+
+                      <Percentage value={slice.allocation} />
+                    </span>
+                  )}
                 </span>
               </div>
             </TableRowHeader>
@@ -110,8 +110,12 @@ export const PortfolioSlicesTable: FC<PortfolioSlicesTableProps> = ({
                   <Money value={slice.totalValue} currency={currency} />
                 </span>
 
-                <span className="text-xs whitespace-nowrap text-muted-foreground sm:hidden">
-                  <Percentage value={slice.allocation} />
+                <span className="text-xs sm:hidden">
+                  <ProfitLoss
+                    value={slice.profitLoss}
+                    percent={slice.profitLossPercent}
+                    currency={currency}
+                  />
                 </span>
               </div>
             </TableCell>
