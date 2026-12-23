@@ -77,11 +77,11 @@ export const MonthMetrics: FC<Record<'summary', Summary>> = ({ summary }) => {
   const filters = { currency };
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5">
       <LinkedMetric
         label={t('outstanding')}
         href={billsRouteFor({ ...filters, status: 'OPEN' })}
-        className="sm:col-span-2 2xl:col-span-1"
+        className="min-[360px]:col-span-2 2xl:col-span-1"
         detail={
           outstanding.count === 0
             ? t('nothingOwed')
@@ -487,8 +487,8 @@ export const CashFlowAndBudgetsHighlights: FC<
   return (
     <div
       className={cn(
-        'grid gap-4',
-        hasCashFlow && hasBudgets && 'sm:grid-cols-2'
+        'grid grid-cols-1 gap-3 sm:gap-4',
+        hasCashFlow && hasBudgets && 'min-[360px]:grid-cols-2'
       )}
     >
       {hasCashFlow && currentCashFlow && (
