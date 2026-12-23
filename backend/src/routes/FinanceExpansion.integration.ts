@@ -331,6 +331,53 @@ describe('personal income, cash flow, category budgets and credit card statement
       );
     });
 
+    it('keeps investment withdrawals and refunds out of the earned income behind the savings rate', async () => {
+      const { accessToken } = await signInUser('savings-rate@ex3.app');
+      const expectedDate = formatCalendarDay(utcToday());
+      const incomes = [
+        { description: 'Salario', category: 'SALARY', amount: '10000' },
+        {
+          description: 'Resgate',
+          category: 'INVESTMENT_WITHDRAWAL',
+          amount: '5000'
+        },
+        { description: 'Estorno', category: 'REFUND', amount: '500' }
+      ];
+
+      for (const income of incomes) {
+        const created = await client
+          .post('/v1/finances/incomes')
+          .set(bearer(accessToken))
+          .send({ ...income, currency: 'BRL', expectedDate });
+
+        assert.equal(created.status, 201, JSON.stringify(created.body));
+      }
+
+      const expense = await client
+        .post('/v1/finances/expenses')
+        .set(bearer(accessToken))
+        .send({
+          description: 'Reforma',
+          category: 'HOUSING',
+          amount: '12000',
+          currency: 'BRL',
+          dueDate: expectedDate
+        });
+
+      assert.equal(expense.status, 201, JSON.stringify(expense.body));
+
+      const cashFlow = await client
+        .get('/v1/finances/cash-flow')
+        .query({ currency: 'BRL', months: 1 })
+        .set(bearer(accessToken));
+
+      assert.equal(cashFlow.status, 200, JSON.stringify(cashFlow.body));
+      assert.equal(cashFlow.body.months[0].plannedIncome, '15500');
+      assert.equal(cashFlow.body.months[0].netPlanned, '3500');
+      assert.equal(cashFlow.body.months[0].savingsRate, '-0.15');
+      assert.equal(cashFlow.body.totals.savingsRate, '-0.15');
+    });
+
     it('enforces validation, domain and conflict refusals, missing receipts and cross-user isolation on incomes', async () => {
       const owner = await signInUser('inc-owner@ex3.app');
       const intruder = await signInUser('inc-intruder@ex3.app');

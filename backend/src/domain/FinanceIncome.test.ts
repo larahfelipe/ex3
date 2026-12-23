@@ -6,7 +6,8 @@ import {
   incomeOutstandingOf,
   incomeStatusOf,
   projectCashFlow,
-  settleIncomeReceipts
+  settleIncomeReceipts,
+  type CashFlowIncomeRow
 } from './FinanceIncome';
 
 const day = (value: string) => parseCalendarDay(value) as Date;
@@ -102,14 +103,16 @@ describe('FinanceIncome', () => {
           receivedAmount: '10000',
           expectedDate: day('2026-12-05'),
           receivedOn: day('2026-12-05'),
-          cancelledAt: null
+          cancelledAt: null,
+          category: 'SALARY'
         },
         {
           amount: '10000',
           receivedAmount: '0',
           expectedDate: day('2027-01-05'),
           receivedOn: null,
-          cancelledAt: null
+          cancelledAt: null,
+          category: 'SALARY'
         }
       ],
       receipts: [{ amount: '10000', receivedOn: day('2026-12-05') }],
@@ -152,6 +155,82 @@ describe('FinanceIncome', () => {
     assert.equal(projection.totals.savingsRate, '0.3');
   });
 
+  it('leaves investment withdrawals out of the savings rate and counts refunds against spending', () => {
+    const incomeOf = (
+      amount: string,
+      category: CashFlowIncomeRow['category']
+    ): CashFlowIncomeRow => ({
+      amount,
+      receivedAmount: '0',
+      expectedDate: day('2026-12-05'),
+      receivedOn: null,
+      cancelledAt: null,
+      category
+    });
+    const projection = projectCashFlow({
+      currency: 'BRL',
+      today: day('2026-12-02'),
+      todayFormatted: '2026-12-02',
+      monthCount: 2,
+      incomes: [
+        incomeOf('10000', 'SALARY'),
+        incomeOf('5000', 'INVESTMENT_WITHDRAWAL'),
+        incomeOf('500', 'REFUND')
+      ],
+      receipts: [],
+      expenses: [
+        {
+          amount: '12000',
+          settledAmount: '0',
+          dueDate: day('2026-12-10'),
+          cancelledAt: null
+        }
+      ],
+      payments: []
+    });
+
+    assert.equal(projection.months[0].plannedIncome, '15500');
+    assert.equal(projection.months[0].netPlanned, '3500');
+    assert.equal(projection.months[0].savingsRate, '-0.15');
+    assert.equal(projection.months[1].savingsRate, null);
+    assert.equal(projection.totals.netPlanned, '3500');
+    assert.equal(projection.totals.savingsRate, '-0.15');
+  });
+
+  it('has no savings rate when the only income is a withdrawal or a refund', () => {
+    const projection = projectCashFlow({
+      currency: 'BRL',
+      today: day('2026-12-02'),
+      todayFormatted: '2026-12-02',
+      monthCount: 1,
+      incomes: [
+        {
+          amount: '2000',
+          receivedAmount: '0',
+          expectedDate: day('2026-12-05'),
+          receivedOn: null,
+          cancelledAt: null,
+          category: 'INVESTMENT_WITHDRAWAL'
+        },
+        {
+          amount: '100',
+          receivedAmount: '0',
+          expectedDate: day('2026-12-06'),
+          receivedOn: null,
+          cancelledAt: null,
+          category: 'REFUND'
+        }
+      ],
+      receipts: [],
+      expenses: [],
+      payments: []
+    });
+
+    assert.equal(projection.months[0].plannedIncome, '2100');
+    assert.equal(projection.months[0].savingsRate, null);
+    assert.equal(projection.totals.savingsRate, null);
+  });
+
   it('attributes partial income receipts to the calendar month each receipt was received', () => {
     const projection = projectCashFlow({
       currency: 'BRL',
@@ -164,7 +243,8 @@ describe('FinanceIncome', () => {
           receivedAmount: '3200',
           expectedDate: day('2026-11-15'),
           receivedOn: day('2026-12-05'),
-          cancelledAt: null
+          cancelledAt: null,
+          category: 'SALARY'
         }
       ],
       receipts: [
@@ -200,35 +280,40 @@ describe('FinanceIncome', () => {
           receivedAmount: '300',
           expectedDate: day('2026-11-15'),
           receivedOn: day('2026-11-15'),
-          cancelledAt: null
+          cancelledAt: null,
+          category: 'SALARY'
         },
         {
           amount: '500',
           receivedAmount: '500',
           expectedDate: day('2026-11-10'),
           receivedOn: day('2026-11-10'),
-          cancelledAt: null
+          cancelledAt: null,
+          category: 'SALARY'
         },
         {
           amount: '800',
           receivedAmount: '0',
           expectedDate: day('2026-11-20'),
           receivedOn: null,
-          cancelledAt: new Date('2026-11-21T00:00:00.000Z')
+          cancelledAt: new Date('2026-11-21T00:00:00.000Z'),
+          category: 'SALARY'
         },
         {
           amount: '5000',
           receivedAmount: '0',
           expectedDate: day('2026-12-10'),
           receivedOn: null,
-          cancelledAt: null
+          cancelledAt: null,
+          category: 'SALARY'
         },
         {
           amount: '5000',
           receivedAmount: '0',
           expectedDate: day('2027-01-10'),
           receivedOn: null,
-          cancelledAt: null
+          cancelledAt: null,
+          category: 'SALARY'
         }
       ],
       receipts: [],
