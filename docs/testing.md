@@ -1279,6 +1279,19 @@ checks the snapshot (amounts in their shortest form, the time in UTC, from a
 request or a stored row) and the changes (each changed field with its old and
 new value and no other, and none between two spellings of the same values).
 
+On the web, `assets/[symbol]/_components/asset-history.test.tsx` renders the
+history in both locales: every event newest first under its own title and day;
+an import and its undo with the count and the file; what an added or deleted
+transaction was, with its fees, taxes and broker; an edit's fields in the
+form's order whatever order they were stored in, a split's quantity as its
+factor, the price labelled after the type, and each side of a change in its
+own currency; every amount and unit price masked in privacy mode; why the
+history can be empty; and the other pages. The checks of the fields' order,
+the split factor, the fees, each side's currency, the masking and the
+description were each seen to fail with that behaviour removed.
+`finance-display.test.tsx` still covers the finance history after it moved onto
+the shared timeline.
+
 ## Timing
 
 `Authentication.integration.ts` compares the median of 15 unknown-email sign-ins

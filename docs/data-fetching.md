@@ -45,6 +45,7 @@ arrived without a status and every error became a 500 on the client.
 | `usePosition` | `GET /v1/portfolio/positions/:symbol` | `[...portfolio, 'position', symbol]` | Asset detail | One position with the breakdown the listing does not carry |
 | `usePerformance` | `GET /v1/portfolio/performance` | `[...portfolio, 'performance', params]` | The Overview and detail charts | A time series per period; switching period is another key, fetched once and served from cache on later switches. A benchmark chosen in the URL (`?benchmark=`) goes into the same request in both views, so switching between value and return reads one response; a benchmark the catalog lacks answers `404`, and the series is then asked for without it |
 | `useTransactions` | `GET /v1/transactions` | `[...portfolio, 'transactions', filters]` | Overview (last 5) and asset detail (paginated by symbol) | Distinct cuts of the same listing; neither derives from the other. The Overview page and `RecentTransactions` share `RECENT_TRANSACTIONS_PAGE`, so the page reads the listing's `total` from the same request to choose between the sections and the getting-started guide |
+| `useTransactionEvents` | `GET /v1/transaction-events` | `[...portfolio, 'transaction-events', filters]` | `AssetHistory` on the asset detail | One position's change history, by `symbol` and page; inside the portfolio's scope, so a transaction write, an import or an undo refreshes it with the rest; keeps the previous page while the next loads |
 | `useTransactionImports` | `GET /v1/transaction-imports` | `[...portfolio, 'transaction-imports', page]` | The import history on `/assets/import` | Inside the portfolio's scope, so an import or an undo refreshes it with the rest; keeps the previous page while the next loads. The preview, the import and the undo are mutations (`usePreviewTransactionImport`, `useCreateTransactionImport`, `useUndoTransactionImport`), and the preview is never cached: it answers for a file and a selection, not for a key |
 | `useFinanceAlerts` | `GET /v1/finances/alerts` | `['finances', 'alerts', today]` | `sidebar.tsx` on every protected screen; the Bills page | The overdue count on the Finances badge and the due-soon list; a failure leaves the badge out, and the finance pages show the same count with their own error state |
 | `useFinanceNotifications` | `GET /v1/finances/notifications` | `['finances', 'notifications', today]` | `NotificationsPopover`, from the rail and the phone's top bar, on every protected screen | The notices with their read state and the unread count on the *Alerts* badge. The one finance query that refetches on window focus (`refreshesOnFocus`): a notice can go stale while the app sits in another tab, and the focus refetch is a single cheap read |
@@ -80,8 +81,9 @@ the list has reloaded with it.
 Every portfolio-scoped query uses `skipToken` until the portfolio has arrived:
 none of them fires with an undefined `portfolioId`.
 
-`usePositions`, `usePerformance` and `useTransactions` keep the previous page
-visible while the requested one loads: paginating, sorting or switching period
+`usePositions`, `usePerformance`, `useTransactions`, `useTransactionImports` and
+`useTransactionEvents` keep the previous page visible while the requested one
+loads: paginating, sorting or switching period
 remains **one** request per parameter change, not two. The placeholder applies
 within the same portfolio only (`partialMatchKey` against
 `['portfolio', id]`), so switching the active portfolio shows the loading
@@ -126,8 +128,8 @@ navigation. Removing it depends on the API delivering the primary portfolio
 alongside the session, recorded as TD-055.
 
 No screen chains a second level: the asset detail's `usePosition`,
-`usePerformance` and `useTransactions` all start from the same portfolio and
-run together.
+`usePerformance`, `useTransactions` and `useTransactionEvents` all start from
+the same portfolio and run together.
 
 ## What the audit looked for and did not find
 

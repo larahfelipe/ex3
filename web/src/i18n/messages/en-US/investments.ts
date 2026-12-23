@@ -496,6 +496,31 @@ export default {
       emptyPage: 'There are no transactions on page {page, number}',
       goToPage: 'Go to page {page, number}',
       pages: 'Transaction pages'
+    },
+    history: {
+      title: 'Change history',
+      description:
+        "Each transaction added, edited, deleted or imported for this asset, newest first. Transactions recorded before this history began don't appear.",
+      loadFailed: "Couldn't load the change history",
+      loading: 'Loading the change history',
+      empty:
+        "No changes recorded for this asset yet. Adding, editing, deleting or importing a transaction records the change here; transactions recorded before this history began don't appear.",
+      emptyPage: 'There are no changes on page {page, number}',
+      goToPage: 'Go to page {page, number}',
+      pages: 'Change history pages',
+      events: {
+        CREATED: 'Transaction added',
+        UPDATED: 'Transaction edited',
+        DELETED: 'Transaction deleted',
+        IMPORTED: 'File imported',
+        IMPORT_UNDONE: 'Import undone'
+      },
+      snapshot: '<type></type> on <day></day>',
+      imported:
+        '{count, plural, one {# transaction} other {# transactions}} imported from <file></file>',
+      importUndone:
+        '{count, plural, one {# transaction} other {# transactions}} from <file></file> removed',
+      none: 'none'
     }
   },
   allocation: {

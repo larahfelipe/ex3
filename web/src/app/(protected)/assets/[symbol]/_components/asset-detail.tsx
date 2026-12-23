@@ -49,6 +49,7 @@ import { isNotFoundError } from '@/lib/axios';
 import type { Maybe } from '@/types';
 
 import { FundamentalsSection } from './asset-fundamentals';
+import { AssetHistory } from './asset-history';
 import { MarketSection } from './asset-market';
 import { AssetTransactions } from './asset-transactions';
 import {
@@ -468,6 +469,8 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
               heldPosition ? () => setIsAddingTransaction(true) : undefined
             }
           />
+
+          <AssetHistory portfolio={portfolio} symbol={resolvedSymbol} />
         </>
       )}
     </div>

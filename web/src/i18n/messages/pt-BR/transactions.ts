@@ -40,6 +40,7 @@ export default {
     unitPrice: 'Preço unitário',
     fees: 'Taxas',
     taxes: 'Impostos',
+    currency: 'Moeda',
     broker: 'Corretora',
     notes: 'Observações'
   },

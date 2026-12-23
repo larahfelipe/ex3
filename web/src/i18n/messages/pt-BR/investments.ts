@@ -496,6 +496,31 @@ export default {
       emptyPage: 'Não há transações na página {page, number}',
       goToPage: 'Ir para a página {page, number}',
       pages: 'Páginas de transações'
+    },
+    history: {
+      title: 'Histórico de alterações',
+      description:
+        'Cada transação adicionada, editada, excluída ou importada neste ativo, da mais recente para a mais antiga. Transações registradas antes da criação deste histórico não aparecem.',
+      loadFailed: 'Não foi possível carregar o histórico de alterações',
+      loading: 'Carregando o histórico de alterações',
+      empty:
+        'Ainda não há alterações registradas neste ativo. Adicionar, editar, excluir ou importar uma transação registra a alteração aqui; transações registradas antes da criação deste histórico não aparecem.',
+      emptyPage: 'Não há alterações na página {page, number}',
+      goToPage: 'Ir para a página {page, number}',
+      pages: 'Páginas do histórico de alterações',
+      events: {
+        CREATED: 'Transação adicionada',
+        UPDATED: 'Transação editada',
+        DELETED: 'Transação excluída',
+        IMPORTED: 'Arquivo importado',
+        IMPORT_UNDONE: 'Importação desfeita'
+      },
+      snapshot: '<type></type> em <day></day>',
+      imported:
+        '{count, plural, one {# transação importada} other {# transações importadas}} de <file></file>',
+      importUndone:
+        '{count, plural, one {# transação} other {# transações}} de <file></file> {count, plural, one {removida} other {removidas}}',
+      none: 'nenhuma'
     }
   },
   allocation: {

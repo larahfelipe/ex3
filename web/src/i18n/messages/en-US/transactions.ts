@@ -42,6 +42,7 @@ export default {
     unitPrice: 'Unit price',
     fees: 'Fees',
     taxes: 'Taxes',
+    currency: 'Currency',
     broker: 'Broker',
     notes: 'Notes'
   },

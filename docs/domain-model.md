@@ -356,7 +356,8 @@ refuses a row whose columns do not match its type.
   records no `IMPORT_UNDONE` there.
 * **Start:** the history begins when migration
   `20261223010000_transaction_events` is applied. Transactions recorded before
-  it have no `CREATED` event, and none is made up for them.
+  it have no `CREATED` event, and none is made up for them; the asset screen
+  says so.
 
 `GET /v1/transaction-events` (query `portfolioId`, `symbol`, `page`,
 `pageSize`) lists one position's events, newest first, as
