@@ -980,8 +980,11 @@ the entities expanded alongside investments are summarized here:
 
 ## Open decisions
 
-* **Cash.** Whether a purchase and a sale move a portfolio's cash balance, which
-  makes `DEPOSIT` and `WITHDRAWAL` a prerequisite for a purchase, or whether
-  contributions and withdrawals are a record of flow alone.
+* **Cash.** Decided on 2026-12-22: cash stays optional. A purchase never
+  requires a prior `DEPOSIT`, and a portfolio with no cash record keeps working
+  as it does today, with contributions and withdrawals as a record of flow.
+  Still open: how a portfolio that does keep cash records `DEPOSIT` and
+  `WITHDRAWAL`, and whether its purchases and sales then move that balance.
+  Until that is decided, the API keeps refusing both types.
 * **`ADJUSTMENT`.** What may be adjusted and with what effect on quantity and
   cost.
