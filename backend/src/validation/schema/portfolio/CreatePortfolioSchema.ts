@@ -38,5 +38,6 @@ export const CreatePortfolioSchema = z.object({
   description: PortfolioDescriptionSchema.default(null),
   color: PortfolioColorSchema.default(null),
   hideClosedPositions: z.boolean().default(false),
-  includeInConsolidated: z.boolean().default(true)
+  includeInConsolidated: z.boolean().default(true),
+  isMain: z.boolean().default(false)
 });

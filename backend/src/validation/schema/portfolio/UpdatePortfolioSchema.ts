@@ -14,7 +14,13 @@ const PortfolioChangesSchema = z.object({
   description: PortfolioDescriptionSchema.optional(),
   color: PortfolioColorSchema.optional(),
   hideClosedPositions: z.boolean().optional(),
-  includeInConsolidated: z.boolean().optional()
+  includeInConsolidated: z.boolean().optional(),
+  isMain: z
+    .literal(
+      true,
+      'A portfolio stops being the main one only when another one becomes it'
+    )
+    .optional()
 });
 
 export const UpdatePortfolioSchema = z
@@ -29,7 +35,8 @@ export const UpdatePortfolioSchema = z
       description,
       color,
       hideClosedPositions,
-      includeInConsolidated
+      includeInConsolidated,
+      isMain
     }) =>
       [
         name,
@@ -37,7 +44,8 @@ export const UpdatePortfolioSchema = z
         description,
         color,
         hideClosedPositions,
-        includeInConsolidated
+        includeInConsolidated,
+        isMain
       ].some((change) => change !== undefined),
     'At least one portfolio attribute must be provided'
   );

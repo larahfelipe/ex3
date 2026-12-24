@@ -37,7 +37,7 @@ export class CreatePortfolioService {
 
 namespace CreatePortfolioService {
   export type DTO = Pick<Portfolio, 'userId' | 'name' | 'baseCurrency'> &
-    Partial<PortfolioSettings>;
+    Partial<PortfolioSettings & Pick<Portfolio, 'isMain'>>;
   export type Result = {
     portfolio: Omit<Portfolio, 'positions'>;
     message: string;

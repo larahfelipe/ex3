@@ -80,7 +80,11 @@ export class UserRepository {
           ...account,
           password: hashedPassword,
           portfolios: {
-            create: { ...portfolio, nameKey: portfolioNameKey(portfolio.name) }
+            create: {
+              ...portfolio,
+              nameKey: portfolioNameKey(portfolio.name),
+              isMain: true
+            }
           }
         },
         omit: { password: true, isAdmin: true }

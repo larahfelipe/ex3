@@ -156,9 +156,29 @@ web, so the API keeps listing every
 position the request asks for. The database enforces the description length and
 the colour list with `CHECK` constraints, besides the request validation.
 
+**Main portfolio.** Each account has one main portfolio (`isMain`), the one
+the web opens while no choice is stored:
+
+* The sign-up's portfolio is the main one, and so is a portfolio created while
+  the account has none.
+* `isMain: true` on `POST /v1/portfolio` or `PATCH /v1/portfolio` gives the role
+  to that portfolio and takes it from the previous one in the same serializable
+  transaction; a portfolio that already holds it stays as it is. `isMain: false`
+  answers `400`: the role only moves by going to another portfolio.
+* Deleting the main portfolio gives the role to the first remaining one in the
+  listing order, in the same transaction, and the response names it in
+  `newMainPortfolio`, which is `null` when the role did not move.
+* `GET /v1/portfolios` lists the main portfolio first, then the others in
+  creation order.
+* The partial unique index `portfolios_one_main_per_user` lets the database hold
+  at most one per user, and the writes above keep at least one. Migration
+  `20261223020000_main_portfolio` made each account's oldest portfolio, the one
+  the web opened by default until then, its main one, so no account's default
+  changed.
+
 **Active portfolio.** The web operates one portfolio at a time: the one chosen
 on the portfolios screen, kept in the browser's `localStorage`
-(`ex3:active-portfolio`), or the oldest while no choice exists. A choice the API
+(`ex3:active-portfolio`), or the main one while no choice exists. A choice the API
 no longer resolves, because the portfolio was deleted or belongs to another
 account, is discarded, and sign-out clears it. The choice is a display
 preference only: the API resolves each portfolio through the authenticated user.

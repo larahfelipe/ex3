@@ -11,6 +11,7 @@ import {
   PortfolioMessages
 } from '@/config';
 import type { Instrument, Position } from '@/domain/models';
+import { violatedConstraintOf } from '@/infra/database/DatabaseErrors';
 import { PrismaClient } from '@/infra/database/PrismaClient';
 import { YahooFinanceProvider } from '@/infra/market-data';
 import {
@@ -778,6 +779,214 @@ describe('portfolios', () => {
       }
 
       assert.equal(await prismaClient.portfolio.count(), 1);
+    });
+  });
+
+  describe('main portfolio', () => {
+    const requestCreation = (accessToken: string, attributes: object) =>
+      client
+        .post(PORTFOLIO_ROUTE)
+        .set(bearer(accessToken))
+        .send({ baseCurrency: 'BRL', ...attributes });
+
+    const requestUpdate = (accessToken: string, attributes: object) =>
+      client.patch(PORTFOLIO_ROUTE).set(bearer(accessToken)).send(attributes);
+
+    const requestDeletion = (accessToken: string, portfolioId: string) =>
+      client
+        .delete(PORTFOLIO_ROUTE)
+        .query({ portfolioId })
+        .set(bearer(accessToken));
+
+    const storedMainNames = async (userId: string) =>
+      namesOf(
+        await prismaClient.portfolio.findMany({
+          where: { userId, isMain: true },
+          select: { name: true }
+        })
+      );
+
+    const holdMainAmong = async (userId: string, mainName: string) => {
+      const created = [];
+
+      for (const [index, name] of HELD_PORTFOLIO_NAMES.entries())
+        created.push(
+          await createPortfolio(userId, {
+            name,
+            isMain: name === mainName,
+            createdAt: new Date(FIRST_CREATION_EPOCH_MS + index * DAY_MS)
+          })
+        );
+
+      return created;
+    };
+
+    it('makes the first portfolio of an account its main one, and a later one only when asked, taking the role from the previous one', async () => {
+      const { user, accessToken } = await signInUser();
+
+      const responses = [
+        await requestCreation(accessToken, { name: 'First' }),
+        await requestCreation(accessToken, { name: 'Second', isMain: false }),
+        await requestCreation(accessToken, { name: 'Third', isMain: true })
+      ];
+
+      assert.deepEqual(
+        responses.map(({ status, body }) => [status, body.portfolio.isMain]),
+        [
+          [201, true],
+          [201, false],
+          [201, true]
+        ]
+      );
+      assert.deepEqual(await storedMainNames(user.id), ['Third']);
+    });
+
+    it('keeps the main portfolio when a creation asking for the role fails on a taken name', async () => {
+      const { user, accessToken } = await signInUser();
+
+      await requestCreation(accessToken, { name: 'First' });
+
+      const res = await requestCreation(accessToken, {
+        name: 'first',
+        isMain: true
+      });
+
+      assert.equal(res.status, Errors.CONFLICT.status);
+      assert.deepEqual(res.body, NAME_TAKEN_BODY);
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+    });
+
+    it('lists the main portfolio first, then the others in the order they were created', async () => {
+      const { user, accessToken } = await signInUser();
+      await holdMainAmong(user.id, 'Second');
+
+      const res = await client.get(PORTFOLIOS_ROUTE).set(bearer(accessToken));
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(namesOf(res.body.portfolios), [
+        'Second',
+        'First',
+        'Third'
+      ]);
+      assert.deepEqual(
+        res.body.portfolios.map(
+          ({ isMain }: Record<'isMain', boolean>) => isMain
+        ),
+        [true, false, false]
+      );
+    });
+
+    it('gives the role to a portfolio, taking it from the previous one, and leaves the main one as it is when asked again', async () => {
+      const { user, accessToken } = await signInUser();
+      const [, second] = await holdMainAmong(user.id, 'First');
+
+      for (const attempt of ['takes the role', 'already holds it']) {
+        const res = await requestUpdate(accessToken, {
+          portfolioId: second.id,
+          isMain: true
+        });
+
+        assert.equal(res.status, 200, attempt);
+        assert.equal(res.body.portfolio.isMain, true, attempt);
+        assert.deepEqual(await storedMainNames(user.id), ['Second'], attempt);
+      }
+    });
+
+    it('refuses to take the role from a portfolio without giving it to another, changing nothing', async () => {
+      const { user, accessToken } = await signInUser();
+      const [first] = await holdMainAmong(user.id, 'First');
+
+      const res = await requestUpdate(accessToken, {
+        portfolioId: first.id,
+        isMain: false
+      });
+
+      assert.equal(res.status, Errors.VALIDATION.status);
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+    });
+
+    it("refuses to give the role to another user's portfolio, changing neither account", async () => {
+      const { user, accessToken } = await signInUser();
+      const other = await createUser({ email: OTHER_USER_EMAIL });
+      await holdMainAmong(user.id, 'First');
+      const [foreign] = await holdMainAmong(other.id, 'Second');
+
+      const res = await requestUpdate(accessToken, {
+        portfolioId: foreign.id,
+        isMain: true
+      });
+
+      assert.equal(res.status, Errors.NOT_FOUND.status);
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+      assert.deepEqual(await storedMainNames(other.id), ['Second']);
+    });
+
+    it('keeps one main portfolio when two portfolios take the role at once', async () => {
+      const { user, accessToken } = await signInUser();
+      const [, second, third] = await holdMainAmong(user.id, 'First');
+
+      const responses = await Promise.all(
+        [second, third].map(({ id }) =>
+          requestUpdate(accessToken, { portfolioId: id, isMain: true })
+        )
+      );
+
+      assert.deepEqual(
+        responses.map(({ status }) => status),
+        [200, 200]
+      );
+
+      const mains = await storedMainNames(user.id);
+
+      assert.equal(mains.length, 1);
+      assert.ok(['Second', 'Third'].includes(mains[0] ?? ''), mains[0]);
+    });
+
+    it('lets the database hold at most one main portfolio per user', async () => {
+      const { user } = await signInUser();
+      const other = await createUser({ email: OTHER_USER_EMAIL });
+      const [, second] = await holdMainAmong(user.id, 'First');
+
+      await createPortfolio(other.id, { isMain: true });
+
+      await assert.rejects(
+        prismaClient.portfolio.update({
+          where: { id: second.id },
+          data: { isMain: true }
+        }),
+        (error) =>
+          PrismaClient.isUniqueConstraintViolation(error) &&
+          violatedConstraintOf(error) === 'portfolios_one_main_per_user'
+      );
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+    });
+
+    it('hands the role to the first remaining portfolio in the listing order when the main one is deleted, and names it', async () => {
+      const { user, accessToken } = await signInUser();
+      const [first, second] = await holdMainAmong(user.id, 'Second');
+
+      const res = await requestDeletion(accessToken, second.id);
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, {
+        message: PortfolioMessages.DELETED,
+        newMainPortfolio: { id: first.id, name: 'First' }
+      });
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+    });
+
+    it('keeps the main portfolio when another one is deleted', async () => {
+      const { user, accessToken } = await signInUser();
+      const [first] = await holdMainAmong(user.id, 'Second');
+
+      const res = await requestDeletion(accessToken, first.id);
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, {
+        message: PortfolioMessages.DELETED,
+        newMainPortfolio: null
+      });
+      assert.deepEqual(await storedMainNames(user.id), ['Second']);
     });
   });
 

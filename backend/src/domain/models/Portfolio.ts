@@ -29,6 +29,7 @@ export type Portfolio = PortfolioSettings & {
   id: string;
   name: string;
   baseCurrency: string;
+  isMain: boolean;
   positions: Array<Position>;
   userId: string;
   createdAt: Date;

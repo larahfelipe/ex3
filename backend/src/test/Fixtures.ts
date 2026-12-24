@@ -55,7 +55,7 @@ export const createUser = async (
 export const createPortfolio = async (
   userId: string,
   overrides: Partial<
-    Pick<Portfolio, 'name' | 'baseCurrency' | 'createdAt'>
+    Pick<Portfolio, 'name' | 'baseCurrency' | 'createdAt' | 'isMain'>
   > = {}
 ) => {
   const { name = FIXTURE_PORTFOLIO_NAME, ...attributes } = overrides;

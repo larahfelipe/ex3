@@ -144,7 +144,7 @@ describe('authentication', () => {
     client.post(SIGN_UP_ROUTE).send({ ...NEW_USER, password });
 
   describe('sign-up', () => {
-    it('creates an account whose token authenticates immediately, holding one portfolio in the chosen currency', async () => {
+    it('creates an account whose token authenticates immediately, holding one portfolio in the chosen currency as its main one', async () => {
       const res = await client.post(SIGN_UP_ROUTE).send(NEW_USER);
 
       assert.equal(res.status, 201);
@@ -163,13 +163,22 @@ describe('authentication', () => {
         listed.body.portfolios.map(
           ({
             name,
-            baseCurrency
-          }: Record<'name' | 'baseCurrency', string>) => ({
+            baseCurrency,
+            isMain
+          }: Record<'name' | 'baseCurrency', string> &
+            Record<'isMain', boolean>) => ({
             name,
-            baseCurrency
+            baseCurrency,
+            isMain
           })
         ),
-        [{ name: FIRST_PORTFOLIO_NAME, baseCurrency: NEW_USER.baseCurrency }]
+        [
+          {
+            name: FIRST_PORTFOLIO_NAME,
+            baseCurrency: NEW_USER.baseCurrency,
+            isMain: true
+          }
+        ]
       );
     });
 

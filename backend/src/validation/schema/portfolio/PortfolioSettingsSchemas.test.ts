@@ -10,13 +10,14 @@ const PORTFOLIO_ID = 'c0ffee00-0000-4000-8000-000000000001';
 const VALID = { name: 'Retirement', baseCurrency: 'BRL' };
 
 describe('portfolio settings schemas', () => {
-  it('defaults a new portfolio to no description or colour, listing closed positions and joining the consolidation', () => {
+  it('defaults a new portfolio to no description or colour, listing closed positions, joining the consolidation and leaving the main one as it is', () => {
     assert.deepEqual(CreatePortfolioSchema.parse(VALID), {
       ...VALID,
       description: null,
       color: null,
       hideClosedPositions: false,
-      includeInConsolidated: true
+      includeInConsolidated: true,
+      isMain: false
     });
   });
 
@@ -76,6 +77,25 @@ describe('portfolio settings schemas', () => {
       }),
       { portfolioId: PORTFOLIO_ID, description: null, color: null }
     );
+  });
+
+  it('takes the main role on creation or update, and never gives it up on an update', () => {
+    assert.equal(
+      CreatePortfolioSchema.parse({ ...VALID, isMain: true }).isMain,
+      true
+    );
+    assert.deepEqual(
+      UpdatePortfolioSchema.parse({ portfolioId: PORTFOLIO_ID, isMain: true }),
+      { portfolioId: PORTFOLIO_ID, isMain: true }
+    );
+
+    for (const isMain of [false, 'true', null])
+      assert.equal(
+        UpdatePortfolioSchema.safeParse({ portfolioId: PORTFOLIO_ID, isMain })
+          .success,
+        false,
+        String(isMain)
+      );
   });
 
   it('treats a false setting as a change and refuses an update without any attribute', () => {

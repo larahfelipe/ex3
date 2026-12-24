@@ -444,6 +444,32 @@ locale, `lower()` would lower ASCII only, and the key written by the migration
 would diverge from the one the API computes for names with accents.
 `prisma migrate diff`, over the migrated test database, reports no difference.
 
+**Main portfolio.** The `main portfolio` block of `Portfolios.integration.ts`
+and the sign-up test in `Authentication.integration.ts` check that:
+
+* the sign-up's portfolio and an account's first created one are main, a later
+  one only with `isMain: true`, which takes the role from the previous one;
+* a creation asking for the role that fails on a taken name leaves the main one
+  as it was;
+* the listing puts the main portfolio first, stored neither first nor last;
+* `isMain: false` gets 400, and another user's portfolio 404, changing neither
+  account;
+* two portfolios taking the role at once both get 200 and leave one main;
+* the database refuses a second main portfolio for one user by the index
+  `portfolios_one_main_per_user`;
+* deleting the main portfolio hands the role to the oldest remaining one and
+  names it, and deleting another one moves nothing.
+
+Removing the release of the previous main one, the hand-over on deletion, or
+the check that a unique violation is on the name index made these tests fail.
+
+**Main-portfolio migration.** `20261223020000_main_portfolio` was checked on
+2026-12-23 over a scratch database with the previous migrations: of three
+portfolios stored out of creation order, the oldest became main; of two created
+at the same instant, the one with the lower `id`; and an account without
+portfolios got none. The index was in place afterwards, and
+`prisma migrate diff`, over the migrated test database, reports no difference.
+
 ## Position rebuilt from the ledger
 
 `Position` (table `positions`) keeps `quantity`, `averageCost` and

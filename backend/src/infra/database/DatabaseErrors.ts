@@ -62,7 +62,9 @@ const rawQueryFailedWith = (
   error.code === RAW_QUERY_FAILED && adapterErrorCauseOf(error)?.kind === kind;
 
 /** True for a unique index refusing a row, from the typed API or raw SQL. */
-export const isUniqueConstraintViolation = (error: unknown) =>
+export const isUniqueConstraintViolation = (
+  error: unknown
+): error is Prisma.PrismaClientKnownRequestError =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   (error.code === UNIQUE_CONSTRAINT_VIOLATION ||
     rawQueryFailedWith(error, ADAPTER_UNIQUE_CONSTRAINT_VIOLATION));

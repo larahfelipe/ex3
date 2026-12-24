@@ -13,9 +13,31 @@ import type {
 } from '@/domain/models';
 import { portfolioNameKey } from '@/domain/PortfolioName';
 
+import { violatedConstraintOf } from './DatabaseErrors';
 import { PrismaClient } from './PrismaClient';
 
 const NAME_KEY_COLUMN = { nameKey: true } as const;
+
+const NAME_KEY_INDEX = 'portfolios_userId_nameKey_key';
+
+const LISTING_ORDER = [
+  { isMain: 'desc' },
+  { createdAt: 'asc' },
+  { id: 'asc' }
+] as const satisfies Array<Prisma.PortfolioOrderByWithRelationInput>;
+
+const isNameTaken = (error: unknown) =>
+  PrismaClient.isUniqueConstraintViolation(error) &&
+  violatedConstraintOf(error) === NAME_KEY_INDEX;
+
+const releaseMain = (
+  transactionClient: Prisma.TransactionClient,
+  userId: string
+) =>
+  transactionClient.portfolio.updateMany({
+    where: { userId, isMain: true },
+    data: { isMain: false }
+  });
 
 const TARGET_COLUMNS = { type: true, share: true, tolerance: true } as const;
 
@@ -94,7 +116,7 @@ export class PortfolioRepository {
       this.prismaClient.portfolio.findMany({
         where: { userId },
         omit: NAME_KEY_COLUMN,
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        orderBy: LISTING_ORDER,
         take: limit,
         skip: (page - 1) * limit
       })
@@ -110,7 +132,7 @@ export class PortfolioRepository {
     return this.prismaClient.portfolio.findMany({
       where: { userId },
       omit: NAME_KEY_COLUMN,
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]
+      orderBy: LISTING_ORDER
     });
   }
 
@@ -127,19 +149,40 @@ export class PortfolioRepository {
     params: PortfolioRepository.AddParams
   ): Promise<PortfolioRepository.AddOutcome> {
     try {
-      return {
-        outcome: 'created',
-        portfolio: await this.prismaClient.portfolio.create({
-          data: { ...params, nameKey: portfolioNameKey(params.name) },
-          omit: NAME_KEY_COLUMN
-        })
-      };
+      return await this.addOwned(params);
     } catch (error) {
-      if (PrismaClient.isUniqueConstraintViolation(error))
-        return { outcome: 'name-taken' };
+      if (isNameTaken(error)) return { outcome: 'name-taken' };
 
       throw error;
     }
+  }
+
+  private async addOwned({
+    isMain: takesMain = false,
+    ...attributes
+  }: PortfolioRepository.AddParams): Promise<PortfolioRepository.AddOutcome> {
+    const { userId } = attributes;
+
+    return this.prismaClient.runSerializable(async (transactionClient) => {
+      const hasMain =
+        (await transactionClient.portfolio.count({
+          where: { userId, isMain: true }
+        })) > 0;
+
+      if (takesMain && hasMain) await releaseMain(transactionClient, userId);
+
+      return {
+        outcome: 'created',
+        portfolio: await transactionClient.portfolio.create({
+          data: {
+            ...attributes,
+            isMain: takesMain || !hasMain,
+            nameKey: portfolioNameKey(attributes.name)
+          },
+          omit: NAME_KEY_COLUMN
+        })
+      };
+    });
   }
 
   async update(
@@ -148,8 +191,7 @@ export class PortfolioRepository {
     try {
       return await this.updateOwned(params);
     } catch (error) {
-      if (PrismaClient.isUniqueConstraintViolation(error))
-        return { outcome: 'name-taken' };
+      if (isNameTaken(error)) return { outcome: 'name-taken' };
 
       throw error;
     }
@@ -160,6 +202,7 @@ export class PortfolioRepository {
     userId,
     name,
     baseCurrency,
+    isMain,
     ...settings
   }: PortfolioRepository.UpdateParams): Promise<PortfolioRepository.UpdateOutcome> {
     return this.prismaClient.runSerializable(async (transactionClient) => {
@@ -168,6 +211,8 @@ export class PortfolioRepository {
       });
 
       if (!portfolio) return { outcome: 'not-found' };
+
+      const takesMain = isMain === true && !portfolio.isMain;
 
       const changesBaseCurrency =
         baseCurrency !== undefined && baseCurrency !== portfolio.baseCurrency;
@@ -180,12 +225,15 @@ export class PortfolioRepository {
       )
         return { outcome: 'base-currency-locked' };
 
+      if (takesMain) await releaseMain(transactionClient, userId);
+
       return {
         outcome: 'updated',
         portfolio: await transactionClient.portfolio.update({
           where: { id },
           data: {
             ...settings,
+            ...(takesMain && { isMain: true }),
             name,
             nameKey: name === undefined ? undefined : portfolioNameKey(name),
             baseCurrency
@@ -237,7 +285,22 @@ export class PortfolioRepository {
       });
       await transactionClient.portfolio.delete({ where: { id } });
 
-      return { outcome: 'deleted' };
+      if (!portfolio.isMain) return { outcome: 'deleted', newMain: null };
+
+      const successor = await transactionClient.portfolio.findFirstOrThrow({
+        where: { userId },
+        orderBy: LISTING_ORDER,
+        select: { id: true }
+      });
+
+      return {
+        outcome: 'deleted',
+        newMain: await transactionClient.portfolio.update({
+          where: { id: successor.id },
+          data: { isMain: true },
+          select: { id: true, name: true }
+        })
+      };
     });
   }
 
@@ -382,12 +445,16 @@ namespace PortfolioRepository {
     Record<'page' | 'limit', number>;
   export type GetByIdParams = Pick<Portfolio, 'id' | 'userId'>;
   export type AddParams = Pick<Portfolio, 'userId' | 'name' | 'baseCurrency'> &
-    Partial<PortfolioSettings>;
+    Partial<PortfolioSettings & Pick<Portfolio, 'isMain'>>;
   export type AddOutcome =
     | { outcome: 'created'; portfolio: Omit<Portfolio, 'positions'> }
     | { outcome: 'name-taken' };
   export type UpdateParams = GetByIdParams &
-    Partial<Pick<Portfolio, 'name' | 'baseCurrency'> & PortfolioSettings>;
+    Partial<
+      Pick<Portfolio, 'name' | 'baseCurrency'> &
+        PortfolioSettings &
+        Record<'isMain', true>
+    >;
   export type UpdateOutcome =
     | { outcome: 'updated'; portfolio: Omit<Portfolio, 'positions'> }
     | { outcome: 'not-found' }
@@ -416,7 +483,10 @@ namespace PortfolioRepository {
     | { outcome: 'asset-not-found'; symbol: string }
     | { outcome: 'class-not-whole'; classes: Array<AssetTargetClass> };
   export type DeleteOutcome =
-    | { outcome: 'deleted' }
+    | {
+        outcome: 'deleted';
+        newMain: Pick<Portfolio, 'id' | 'name'> | null;
+      }
     | { outcome: 'not-found' }
     | { outcome: 'last-portfolio' };
 }

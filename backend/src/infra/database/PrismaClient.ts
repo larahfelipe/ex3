@@ -40,7 +40,9 @@ export class PrismaClient extends _PrismaClient {
     return PrismaClient.INSTANCE;
   }
 
-  static isUniqueConstraintViolation(error: unknown) {
+  static isUniqueConstraintViolation(
+    error: unknown
+  ): error is Prisma.PrismaClientKnownRequestError {
     return isUniqueConstraintViolation(error);
   }
 

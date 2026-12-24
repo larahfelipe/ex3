@@ -49,7 +49,11 @@ export class UpdatePortfolioService {
 
 namespace UpdatePortfolioService {
   export type DTO = PortfolioScope &
-    Partial<Pick<Portfolio, 'name' | 'baseCurrency'> & PortfolioSettings>;
+    Partial<
+      Pick<Portfolio, 'name' | 'baseCurrency'> &
+        PortfolioSettings &
+        Record<'isMain', true>
+    >;
   export type Result = {
     portfolio: Omit<Portfolio, 'positions'>;
     message: string;
