@@ -910,7 +910,9 @@ ordering by a value both ways before paginating, with the position missing the
 value last and every filtered position quoted; search by symbol and name
 without distinguishing case, class and status, alone and combined, with `total`
 and `totalPages` covering only the filtered positions and a search with no match
-as an empty page; items without the fields that depend on a quote with the
+as an empty page; a holding of the smallest storable quantity listed and counted
+as open, and only one of exactly zero units as closed, which a threshold above
+zero failed; items without the fields that depend on a quote with the
 provider unavailable; an empty portfolio as an empty page at the largest
 `pageSize`; another user's portfolio the same as a non-existent one; a
 `portfolioId`, `page`, `pageSize`, `sortBy`, `sortOrder`, `search`, `type` or

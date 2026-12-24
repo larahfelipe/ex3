@@ -1878,6 +1878,52 @@ describe('portfolios', () => {
       }
     });
 
+    it('counts a position as closed only at exactly zero units, however small the holding', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await holdPosition(portfolio.id, PETR4, {
+        quantity: COLUMN_UNIT,
+        averageCost: '30',
+        investedValue: '0',
+        ledgerCurrency: 'BRL'
+      });
+      await createInstrument(OIBR3);
+      await createAsset({
+        portfolioId: portfolio.id,
+        symbol: OIBR3.symbol,
+        quantity: '0',
+        averageCost: '0',
+        investedValue: '0'
+      });
+      quoteFrom(t, pricedMarket());
+
+      const listings = await Promise.all(
+        (['open', 'closed'] as const).map((status) =>
+          requestPositions(accessToken, { portfolioId: portfolio.id, status })
+        )
+      );
+
+      assert.deepEqual(
+        listings.map(({ status, body }) => ({
+          status,
+          symbols: body.items.map(({ symbol }: { symbol: string }) => symbol),
+          statusCounts: body.statusCounts
+        })),
+        [
+          {
+            status: 200,
+            symbols: ['PETR4'],
+            statusCounts: { open: 1, closed: 1 }
+          },
+          {
+            status: 200,
+            symbols: ['OIBR3'],
+            statusCounts: { open: 1, closed: 1 }
+          }
+        ]
+      );
+    });
+
     it('lists the positions without the values that need a quote the provider could not give', async (t) => {
       const { user, accessToken } = await signInUser();
       const portfolio = await createPortfolio(user.id);
