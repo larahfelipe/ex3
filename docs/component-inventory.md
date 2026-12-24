@@ -310,8 +310,10 @@ registered. An error that lands on a field from another step — the `409` on th
 email, an API `path` or a cross-step rule — brings its step back with the field
 focused. The step's header, in `aria-live`, says the title and "Step N of 3",
 and the progress bar (`role="progressbar"`, 1 to 3) is a `--muted` track with
-the `--primary` fill offset by `translateX` over 500 ms, with no transition
-under `prefers-reduced-motion`. Each step's fields change through
+an ember gradient fill offset by `translateX` over 500 ms, with no transition
+under `prefers-reduced-motion`. Below it, the names of the three steps: the ones
+already done carry a check. From 360 px "Back" and "Continue" share the row's
+width; below that they stack, each at its full height. Each step's fields change through
 `SlideTransition`: moving forward brings the step in from the right, going back
 from the left, and the form follows the new step's height. `goToStep` writes the
 direction and the step in the same `flushSync`, because focus goes to the step's
