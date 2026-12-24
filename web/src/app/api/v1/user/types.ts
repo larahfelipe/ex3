@@ -14,6 +14,11 @@ export type UpdateLocaleRequestPayload = Record<'locale', Locale>;
 
 export type UpdateThemeRequestPayload = Record<'theme', ThemePreference>;
 
+export type DismissGettingStartedRequestPayload = Record<
+  'gettingStartedDismissed',
+  true
+>;
+
 export type ChangePasswordRequestPayload = Record<
   'oldPassword' | 'newPassword',
   string

@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useId,
   useRef,
@@ -14,6 +13,7 @@ import {
 import Link from 'next/link';
 
 import { Check, Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type { GetPortfolioPositionsResponseData } from '@/app/api/v1/portfolio';
@@ -23,6 +23,7 @@ import { ErrorState } from '@/components/data-state';
 import { SectionHeader } from '@/components/section-header';
 import { Button, Card, CardContent } from '@/components/ui';
 import { usePositions } from '@/hooks/use-portfolio';
+import { useCurrentUser, useDismissGettingStarted } from '@/hooks/use-user';
 import { APPEAR_CLASS } from '@/lib/motion';
 import { FIRST_PAGE } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
@@ -72,57 +73,71 @@ const MARKER_CLASSES: Readonly<Record<StepStatus, string>> = {
   upcoming: 'text-muted-foreground'
 };
 
-const dismissalSubscribers = new Set<VoidFunction>();
-
-let isDismissedForVisit = false;
-
-const readIsDismissed = () => {
-  if (isDismissedForVisit) return true;
-
+const deviceStorage = () => {
   try {
-    return (
-      localStorage.getItem(APP_STORAGE_KEYS.GettingStartedDismissed) !== null
-    );
+    return window.localStorage;
   } catch {
-    return false;
+    return null;
   }
 };
 
-const subscribeToDismissal = (onChange: VoidFunction) => {
+const readDeviceDismissal = () =>
+  (deviceStorage()?.getItem(APP_STORAGE_KEYS.GettingStartedDismissed) ??
+    null) !== null;
+
+const forgetDeviceDismissal = () =>
+  deviceStorage()?.removeItem(APP_STORAGE_KEYS.GettingStartedDismissed);
+
+const subscribeToDeviceDismissal = (onChange: VoidFunction) => {
   const onStorageChange = ({ key }: StorageEvent) => {
     if (key === null || key === APP_STORAGE_KEYS.GettingStartedDismissed)
       onChange();
   };
 
-  dismissalSubscribers.add(onChange);
   window.addEventListener('storage', onStorageChange);
 
-  return () => {
-    dismissalSubscribers.delete(onChange);
-    window.removeEventListener('storage', onStorageChange);
-  };
+  return () => window.removeEventListener('storage', onStorageChange);
 };
 
 export const useGettingStartedDismissal = () => {
-  const isDismissed = useSyncExternalStore(
-    subscribeToDismissal,
-    readIsDismissed,
+  const t = useTranslations('investments.overview.gettingStarted');
+  const { data: user, isPending } = useCurrentUser();
+  const { mutate: saveDismissal } = useDismissGettingStarted();
+  const [isDismissedNow, setIsDismissedNow] = useState(false);
+  const hasCarriedOverRef = useRef(false);
+  const hasDeviceDismissal = useSyncExternalStore(
+    subscribeToDeviceDismissal,
+    readDeviceDismissal,
     () => false
   );
 
-  const dismiss = useCallback(() => {
-    isDismissedForVisit = true;
+  useEffect(() => {
+    if (!hasDeviceDismissal || !user || hasCarriedOverRef.current) return;
 
-    try {
-      localStorage.setItem(APP_STORAGE_KEYS.GettingStartedDismissed, 'true');
-    } catch {
-      // Blocked storage leaves the dismissal to `isDismissedForVisit`.
-    }
+    hasCarriedOverRef.current = true;
 
-    dismissalSubscribers.forEach((notify) => notify());
-  }, []);
+    if (user.gettingStartedDismissed) forgetDeviceDismissal();
+    else saveDismissal(undefined, { onSuccess: forgetDeviceDismissal });
+  }, [hasDeviceDismissal, user, saveDismissal]);
 
-  return [isDismissed, dismiss] as const;
+  const dismiss = () => {
+    setIsDismissedNow(true);
+    saveDismissal(undefined, {
+      onError: () => {
+        setIsDismissedNow(false);
+        toast.error(t('dismissFailed'));
+      }
+    });
+  };
+
+  return {
+    isDismissed:
+      isDismissedNow ||
+      hasDeviceDismissal ||
+      user?.gettingStartedDismissed === true,
+    isPending,
+    dismiss
+  };
 };
 
 export const nextGettingStartedStage = (

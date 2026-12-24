@@ -38,6 +38,7 @@ export default {
         'Transação registrada. A visão geral agora mostra o valor, o desempenho e a alocação da carteira.',
       done: 'concluído',
       dismiss: 'Ocultar guia',
+      dismissFailed: 'Não foi possível ocultar o guia. Tente de novo.',
       loadFailed: 'Não foi possível verificar os ativos desta carteira',
       portfolio: {
         title: 'Confira a carteira',

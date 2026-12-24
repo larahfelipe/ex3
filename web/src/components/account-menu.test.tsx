@@ -22,6 +22,7 @@ const userOf = (
     name: [firstName, lastName].filter(Boolean).join(' ') || null,
     locale: 'pt-BR',
     theme: 'light',
+    gettingStartedDismissed: false,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z'
   }
