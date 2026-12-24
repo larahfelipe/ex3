@@ -68,6 +68,9 @@ export default {
     baseCurrency: 'Moeda-base',
     baseCurrencyLockedHint:
       'As posições e transações são avaliadas nesta moeda. Ela só pode mudar enquanto a carteira não tiver transações.',
+    benchmark: 'Comparação padrão',
+    benchmarkHint:
+      'O gráfico de desempenho da carteira e dos ativos dela compara com este índice enquanto você não escolher outro.',
     isMain: 'Carteira principal',
     isMainHint:
       'Abre por padrão e vem primeiro em todas as listas. Só uma carteira é a principal.',

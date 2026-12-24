@@ -518,7 +518,9 @@ export const useDeletePortfolio = () => {
   });
 };
 
-export type PortfolioPreferenceChange = Pick<Portfolio, 'hideClosedPositions'>;
+export type PortfolioPreferenceChange = Partial<
+  Pick<Portfolio, 'hideClosedPositions' | 'benchmark'>
+>;
 
 export type PortfolioCacheSnapshot = Array<[QueryKey, unknown]>;
 

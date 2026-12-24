@@ -620,7 +620,9 @@ finance and cross-cutting UX surfaces:
   navigation (`ArrowDown`, `ArrowUp`, `Home`, `End`, `PageUp`, `PageDown`,
   `Enter`, `Tab`), selectable items use `div[role="option"][aria-selected]`
   inside `div[role="group"][aria-labelledby]` sections, and searching/empty
-  messages render outside the listbox.
+  messages render outside the listbox. The trigger takes an
+  `aria-describedby`: the settings form's hint, or the chart's "Portfolio
+  default".
 - **Metrics outside `<dl>` (`components/financial.tsx`).** `Metric` keeps
   `<dt>`/`<dd>` by default when inside a `<dl>` and offers `as="div"`
   (`<p>`/`<div>`) for standalone cards inside `<Link>` elements (Net Worth

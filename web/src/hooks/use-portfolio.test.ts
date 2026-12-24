@@ -493,4 +493,25 @@ describe('saving a portfolio preference', () => {
       false
     );
   });
+
+  it('shows a new default comparison at once and keeps the settings it does not name', async () => {
+    const queryClient = cachedPortfolios();
+    const seenBySave: Array<unknown> = [];
+    const save = () => Promise.resolve({ status: 200 });
+
+    await mutationOf(queryClient, save).mutate({ hideClosedPositions: true });
+    await mutationOf(queryClient, (change) => {
+      seenBySave.push(
+        change,
+        queryClient.getQueryData<{ data: Portfolio }>(DETAILS_KEY)?.data
+      );
+
+      return save();
+    }).mutate({ benchmark: 'series:CDI' });
+
+    assert.deepEqual(seenBySave, [
+      { benchmark: 'series:CDI' },
+      { ...RETIREMENT, hideClosedPositions: true, benchmark: 'series:CDI' }
+    ]);
+  });
 });

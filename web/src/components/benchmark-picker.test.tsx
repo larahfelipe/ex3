@@ -13,6 +13,7 @@ import {
   BenchmarkPicker,
   BenchmarkPickerPanel,
   benchmarkSymbolOf,
+  chosenBenchmarkOf,
   knownBenchmarkKeyOf,
   NO_BENCHMARK
 } from './benchmark-picker';
@@ -73,6 +74,14 @@ describe('benchmark picker helpers', () => {
     assert.equal(benchmarkSymbolOf('^bvsp'), '^BVSP');
     assert.equal(benchmarkSymbolOf('none'), undefined);
     assert.equal(benchmarkSymbolOf('  '), undefined);
+  });
+
+  it('compares with the benchmark the address names, and with the portfolio default only when it names none', () => {
+    assert.equal(chosenBenchmarkOf(null, 'series:CDI'), 'series:CDI');
+    assert.equal(chosenBenchmarkOf(null, null), undefined);
+    assert.equal(chosenBenchmarkOf('bova11', 'series:CDI'), 'BOVA11');
+    assert.equal(chosenBenchmarkOf(NO_BENCHMARK, 'series:CDI'), undefined);
+    assert.equal(chosenBenchmarkOf('series:ipca', null), 'series:IPCA');
   });
 
   it('resolves known labels for both series: and bare economic keys as well as custom tickers', () => {
@@ -190,6 +199,7 @@ describe('BenchmarkPicker WAI-ARIA 1.2 markup', () => {
         [],
         <BenchmarkPicker
           id="benchmark-select"
+          aria-describedby="benchmark-hint"
           value="series:CDI"
           onChange={noop}
         />
@@ -199,6 +209,10 @@ describe('BenchmarkPicker WAI-ARIA 1.2 markup', () => {
     assert.match(
       markup,
       /<button[^>]*id="benchmark-select"[^>]*role="combobox"[^>]*aria-haspopup="listbox"[^>]*aria-expanded="false"/
+    );
+    assert.match(
+      markup,
+      /<button[^>]*role="combobox"[^>]*aria-describedby="benchmark-hint"/
     );
     assert.match(markup, /CDI \(BCB\)/);
     assert.match(markup, /aria-label="Remover comparação"/);

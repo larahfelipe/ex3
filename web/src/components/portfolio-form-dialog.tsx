@@ -21,6 +21,11 @@ import {
   PORTFOLIO_COLORS,
   PORTFOLIO_DESCRIPTION_MAX_LENGTH
 } from '@/common/constants';
+import {
+  BenchmarkPicker,
+  benchmarkSymbolOf,
+  NO_BENCHMARK
+} from '@/components/benchmark-picker';
 import { ChoiceField, FormField, FormSection } from '@/components/form-field';
 import { SubmitButton } from '@/components/submit-button';
 import {
@@ -99,6 +104,9 @@ export const portfolioFormSchemaFor = (t: Translator<'validation'>) =>
     baseCurrency: z
       .string()
       .regex(CURRENCY_CODE_PATTERN, t('currency.required')),
+    benchmark: z
+      .string()
+      .transform((benchmark) => benchmarkSymbolOf(benchmark) ?? null),
     isMain: z.boolean(),
     hideClosedPositions: z.boolean(),
     includeInConsolidated: z.boolean()
@@ -109,6 +117,7 @@ const PORTFOLIO_FORM_FIELDS = [
   'description',
   'color',
   'baseCurrency',
+  'benchmark',
   'isMain',
   'hideClosedPositions',
   'includeInConsolidated'
@@ -120,6 +129,32 @@ type PreferenceSwitchProps = Record<
 > &
   Record<'label' | 'hint', string> &
   Record<'control', Control<PortfolioFormInput, unknown, PortfolioDraft>>;
+
+type DefaultBenchmarkFieldProps = Record<'label' | 'hint', string> &
+  Record<'control', Control<PortfolioFormInput, unknown, PortfolioDraft>> &
+  Partial<Record<'error', string>>;
+
+const DefaultBenchmarkField: FC<DefaultBenchmarkFieldProps> = ({
+  label,
+  hint,
+  error,
+  control
+}) => {
+  const { field } = useController({ name: 'benchmark', control });
+
+  return (
+    <FormField label={label} isOptional hint={hint} error={error}>
+      {({ id, 'aria-describedby': describedBy }) => (
+        <BenchmarkPicker
+          id={id ?? field.name}
+          aria-describedby={describedBy}
+          value={benchmarkSymbolOf(field.value)}
+          onChange={field.onChange}
+        />
+      )}
+    </FormField>
+  );
+};
 
 const PreferenceSwitch: FC<PreferenceSwitchProps> = ({
   name,
@@ -169,6 +204,7 @@ export const portfolioFormDefaultsOf = (
         description: target.portfolio.description ?? '',
         color: target.portfolio.color ?? NO_PORTFOLIO_COLOR,
         baseCurrency: target.portfolio.baseCurrency,
+        benchmark: target.portfolio.benchmark ?? NO_BENCHMARK,
         isMain: target.portfolio.isMain,
         hideClosedPositions: target.portfolio.hideClosedPositions,
         includeInConsolidated: target.portfolio.includeInConsolidated
@@ -178,6 +214,7 @@ export const portfolioFormDefaultsOf = (
         description: '',
         color: suggestedColor ?? NO_PORTFOLIO_COLOR,
         baseCurrency: DEFAULT_CURRENCY,
+        benchmark: NO_BENCHMARK,
         isMain: false,
         hideClosedPositions: false,
         includeInConsolidated: true
@@ -377,6 +414,13 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
                     ))}
                   </SegmentedControl>
                 </ChoiceField>
+
+                <DefaultBenchmarkField
+                  label={t('benchmark')}
+                  hint={t('benchmarkHint')}
+                  error={errors.benchmark?.message}
+                  control={formControl}
+                />
               </FormSection>
 
               <FormSection title={t('sections.preferences')}>

@@ -763,6 +763,14 @@ export default {
     benchmarkWithoutCloses:
       "{benchmark} can't be compared in this period: the market-data source has no prices or exchange rates for it, or didn't respond. Refreshing later may help.",
     benchmarkNotFound: "{benchmark} isn't available to compare with right now.",
+    portfolioBenchmarkNotFound:
+      "This portfolio's default comparison, {benchmark}, isn't available right now.",
+    useAsDefault: 'Use as default',
+    useAsDefaultFor: 'Use as default for {portfolio}',
+    portfolioDefault: 'Portfolio default',
+    portfolioBenchmarkSaved:
+      '{portfolio} now compares with {benchmark} by default',
+    portfolioBenchmarkCleared: '{portfolio} now opens with no comparison',
     gapsExplanation:
       'A day on which a held asset has no closing price or exchange rate, such as a holiday in one of its markets, is left out rather than valued in part.',
     returnTip: 'About this return',

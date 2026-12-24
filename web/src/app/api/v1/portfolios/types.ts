@@ -28,6 +28,7 @@ export type PortfolioSettings = {
   color: Maybe<PortfolioColor>;
   hideClosedPositions: boolean;
   includeInConsolidated: boolean;
+  benchmark: Maybe<string>;
 };
 
 export type Portfolio = WithId &

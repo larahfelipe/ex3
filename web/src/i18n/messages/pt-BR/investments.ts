@@ -765,6 +765,14 @@ export default {
       'Não é possível comparar com {benchmark} neste período: a fonte de dados de mercado não tem cotações ou câmbio para ele, ou não respondeu. Atualizar mais tarde pode resolver.',
     benchmarkNotFound:
       '{benchmark} não está disponível para comparação no momento.',
+    portfolioBenchmarkNotFound:
+      'A comparação padrão desta carteira, {benchmark}, não está disponível no momento.',
+    useAsDefault: 'Usar como padrão',
+    useAsDefaultFor: 'Usar como padrão de {portfolio}',
+    portfolioDefault: 'Padrão da carteira',
+    portfolioBenchmarkSaved:
+      '{portfolio} agora compara com {benchmark} por padrão',
+    portfolioBenchmarkCleared: '{portfolio} agora abre sem comparação',
     gapsExplanation:
       'Um dia em que algum ativo da carteira não tem preço de fechamento ou câmbio, como um feriado em um dos mercados dele, fica de fora em vez de ser avaliado pela metade.',
     returnTip: 'Sobre esta rentabilidade',

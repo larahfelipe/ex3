@@ -90,6 +90,11 @@ export const benchmarkSymbolOf = (symbol: Maybe<string>) => {
   return trimmed.toUpperCase();
 };
 
+export const chosenBenchmarkOf = (
+  param: Maybe<string>,
+  portfolioBenchmark: Maybe<string>
+) => benchmarkSymbolOf(param ?? portfolioBenchmark);
+
 export const benchmarkLabelOf = (
   value: Maybe<string>,
   t: Translator<'investments.performance'>,

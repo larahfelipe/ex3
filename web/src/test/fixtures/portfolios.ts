@@ -6,5 +6,6 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings & Pick<Portfolio, 'isMain'> =
     color: null,
     hideClosedPositions: false,
     includeInConsolidated: true,
+    benchmark: null,
     isMain: false
   };

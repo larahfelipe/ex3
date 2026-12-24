@@ -158,7 +158,12 @@ position the request asks for, and the performance endpoint compares only with
 the benchmark the request names, whatever the stored `benchmark`. The API checks
 the benchmark's format, not that a quote exists for it. The database enforces
 the description length, the colour list and the benchmark length with `CHECK`
-constraints, besides the request validation.
+constraints, besides the request validation. On the web, the return view of the
+portfolio's performance chart, and of its assets', compares with the stored
+`benchmark` while the address names none; `benchmark=none` in the address shows
+no comparison instead. The settings dialog and "Use as default" beside the
+chart's picker set it, and a default with no quotes draws the portfolio alone
+with a note.
 
 **Main portfolio.** Each account has one main portfolio (`isMain`), the one
 the web opens while no choice is stored:

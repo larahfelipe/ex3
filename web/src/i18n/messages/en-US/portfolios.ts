@@ -70,6 +70,9 @@ export default {
     baseCurrency: 'Base currency',
     baseCurrencyLockedHint:
       'Positions and transactions are valued in this currency. It can change only while the portfolio has no transactions.',
+    benchmark: 'Default comparison',
+    benchmarkHint:
+      'The performance chart of the portfolio and its assets compares with this index until you choose another.',
     isMain: 'Main portfolio',
     isMainHint:
       'Opens by default and comes first in every list. Only one portfolio is main at a time.',

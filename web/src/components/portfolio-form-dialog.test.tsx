@@ -29,12 +29,13 @@ const schema = portfolioFormSchemaFor(translatorOf('pt-BR', 'validation'));
 const VALID_INPUT = portfolioFormDefaultsOf({ kind: 'create' }, null);
 
 describe('portfolio settings form', () => {
-  it('starts a new portfolio with the suggested colour, not main, the closed positions shown and inside the consolidation', () => {
+  it('starts a new portfolio with the suggested colour, no default comparison, not main, the closed positions shown and inside the consolidation', () => {
     assert.deepEqual(portfolioFormDefaultsOf({ kind: 'create' }, 'teal'), {
       name: '',
       description: '',
       color: 'teal',
       baseCurrency: 'BRL',
+      benchmark: 'none',
       isMain: false,
       hideClosedPositions: false,
       includeInConsolidated: true
@@ -46,7 +47,7 @@ describe('portfolio settings form', () => {
     );
   });
 
-  it('edits a portfolio from its saved settings, with an empty description and no colour when none is saved', () => {
+  it('edits a portfolio from its saved settings, with an empty description, no colour and no comparison when none is saved', () => {
     assert.deepEqual(
       portfolioFormDefaultsOf({ kind: 'edit', portfolio: PORTFOLIO }, 'teal'),
       {
@@ -54,6 +55,7 @@ describe('portfolio settings form', () => {
         description: '',
         color: 'none',
         baseCurrency: 'BRL',
+        benchmark: 'none',
         isMain: false,
         hideClosedPositions: false,
         includeInConsolidated: true
@@ -68,6 +70,7 @@ describe('portfolio settings form', () => {
             ...PORTFOLIO,
             description: 'Longo prazo',
             color: 'violet',
+            benchmark: 'series:CDI',
             isMain: true,
             hideClosedPositions: true,
             includeInConsolidated: false
@@ -80,6 +83,7 @@ describe('portfolio settings form', () => {
         description: 'Longo prazo',
         color: 'violet',
         baseCurrency: 'BRL',
+        benchmark: 'series:CDI',
         isMain: true,
         hideClosedPositions: true,
         includeInConsolidated: false
@@ -106,6 +110,7 @@ describe('portfolio settings form', () => {
       description: null,
       color: null,
       baseCurrency: 'BRL',
+      benchmark: null,
       hideClosedPositions: false,
       includeInConsolidated: true
     });
@@ -147,6 +152,16 @@ describe('portfolio settings form', () => {
     assert.equal(colorOf('fuchsia'), 'fuchsia');
     assert.equal(colorOf('none'), null);
     assert.equal(colorOf('crimson'), null);
+  });
+
+  it('sends the default comparison in the API format, and none to clear it', () => {
+    const benchmarkOf = (benchmark: string) =>
+      schema.parse({ ...VALID_INPUT, name: 'Reserva', benchmark }).benchmark;
+
+    assert.equal(benchmarkOf('series:cdi'), 'series:CDI');
+    assert.equal(benchmarkOf('bova11'), 'BOVA11');
+    assert.equal(benchmarkOf('none'), null);
+    assert.equal(benchmarkOf(''), null);
   });
 });
 
