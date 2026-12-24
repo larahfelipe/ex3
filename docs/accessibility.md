@@ -280,6 +280,51 @@ card, the focus ring 5.70:1 and the first chart colour 4.71:1. The figures in
 the contrast table above are updated to match. The values were sampled from the
 screenshot and checked by calculation; no browser rendered the palette.
 
+### Palette revision — 2026-12-24 (Ember)
+
+The owner chose the "Ember" identity: the sign-in page's ember light grown
+into the whole product, on warm graphite in the dark theme and warm paper in
+the light one, with the orange kept as the accent and gains and losses kept
+green and red.
+
+| Change | Reason |
+| --- | --- |
+| Light: `--background` `#faf8f5` (warm paper), cards a near-white `40 40% 99.6%`, the neutrals (`--secondary`, `--muted`, `--accent`, `--border`, `--input`) moved to hue 25–36 | a warm page with near-white sheets on it instead of white on white; the card is cut out by `shadow-sheet`'s 1 px ring and long shadow, not a border |
+| Dark: `--background` `#0d0b0a`, `--surface` `#161312`, `--surface-elevated` `#1c1918`, `--popover` `#221f1d`, hue 20 | the levels of the 2026-11-16 revision, a card about 5 L* above the page, in warm graphite instead of neutral grey |
+| Light `--primary` 21 100% 35%, dark 21 100% 52% | the same orange in both, tuned per palette so a primary button's label and orange text pass 4.5:1 |
+| The tones (`--positive`, `--negative`, `--warning`, `--info`, `--destructive`) re-tuned for the warm surfaces; light `--chart-9` 35% → 33% | light `--chart-9` measured 3.00:1 over the card, on the threshold, and now 3.34:1 |
+| Card: no `border`, `shadow-sheet` with the new `--sheet-edge` | the ring is decorative, as the border was; every control keeps its own `--input` border |
+| The account menu's initials over `--primary` at 12% instead of 15% | axe flagged the light pair at 4.39:1 in the browser; at 12% it measures 4.60:1 light and 5.72:1 dark |
+| `APP_THEME_COLOR` `#faf8f5` light, `#0d0b0a` dark | follows `--background` |
+
+All 95 pairs the contrast script measures pass in the light palette. The
+lowest are `--negative` over `bg-negative/10` on the page, 4.66:1, `--primary`
+over `bg-primary/10` on the page, 4.74:1, a primary button's label on hover,
+4.79:1, `--destructive` over `bg-destructive/10` on the page, 4.77:1, the
+field border at rest, 4.46:1 over the page and 4.70:1 over a card, and
+`--chart-5`, 3.13:1 over the card.
+
+In the dark palette 92 of 95 pass. The three below are the field border at
+rest, the exception C2 records, kept at 32% lightness: 2.49:1 over the page,
+2.34:1 over a card and 2.21:1 over a dialog (2.13:1 before). Under the
+pointer `--input-hover` gives 3.68:1, 3.46:1 and 3.26:1. Muted text measures
+8.13:1 over the page and 7.64:1 over a card, `--primary` 4.83:1 over
+`--accent`, its lowest, and the focus ring 5.39:1 over a popover.
+
+The values in the table above are from earlier revisions; these are the
+current ones. They were computed from the tokens, and the overview was
+rendered in Chromium at 1440 px (light and dark), 390 and 320 px: axe found no
+contrast violation.
+
+**The ember plate.** `EmberPlate` is dark in both themes. Its text uses the
+dark palette over the glow, a background image, which axe does not measure.
+So each line of text on the overview's plate was measured against the
+brightest pixel behind it, sampled from a screenshot with the text hidden, at
+1440, 768, 390 and 320 px. Every line passes its threshold; the lowest is the
+quote time, 4.62:1 at 320 px. The glow is capped in height, dimmer below `sm`,
+and the plate keeps a band without text along its bottom edge, where the glow
+is brightest.
+
 ## Automated audit — TASK 20.6
 
 Run on 2026-09-20 against the production build served by `next start`, with the

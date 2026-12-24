@@ -5,10 +5,11 @@ import { useTranslations } from 'use-intl';
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import {
-  HEADLINE_VALUE_CLASS,
+  HERO_VALUE_CLASS,
   Metric,
   METRIC_ROW_CLASS,
   Money,
+  MoneyFigure,
   ProfitLoss,
   PROMINENT_VALUE_CLASS
 } from '@/components/financial';
@@ -19,6 +20,7 @@ import { RefreshPortfolioButton } from '@/components/refresh-portfolio-button';
 import { Skeleton } from '@/components/ui';
 import { usePortfolioOverview } from '@/hooks/use-portfolio';
 import { useFormat } from '@/i18n/format';
+import { cn } from '@/lib/utils';
 
 type PortfolioValueCardProps = Record<'portfolio', Portfolio>;
 
@@ -33,6 +35,7 @@ export const PortfolioValueCard: FC<PortfolioValueCardProps> = ({
     <QuerySection
       title={t('overview.value.title')}
       action={<RefreshPortfolioButton portfolio={portfolio} />}
+      isHero
       query={overviewQuery}
       errorMessage={t('overview.value.loadFailed')}
       loading={
@@ -59,19 +62,20 @@ export const PortfolioValueCard: FC<PortfolioValueCardProps> = ({
         heldPositionCount,
         marketData
       }) => (
-        <div className="space-y-5">
-          <dl className={METRIC_ROW_CLASS}>
+        <div className="space-y-6">
+          <dl>
             <Metric
               label={t('metrics.totalValue')}
               info={t('overview.value.definitions.totalValue', {
                 currency: baseCurrency
               })}
-              className="max-sm:basis-full"
-              valueClassName={HEADLINE_VALUE_CLASS}
+              valueClassName={HERO_VALUE_CLASS}
             >
-              <Money value={totalValue} currency={baseCurrency} />
+              <MoneyFigure value={totalValue} currency={baseCurrency} />
             </Metric>
+          </dl>
 
+          <dl className={cn(METRIC_ROW_CLASS, 'border-t pt-5')}>
             <Metric
               label={t('metrics.dayChange')}
               info={t('overview.value.definitions.dayChange')}

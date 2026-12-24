@@ -8,7 +8,7 @@ import {
   APP_TITLE_TEMPLATE,
   NONCE_HEADER
 } from '@/common/constants';
-import { inter, raleway } from '@/common/fonts';
+import { bricolage, inter } from '@/common/fonts';
 import { MESSAGES } from '@/i18n/messages';
 import { getRequestLocale, getServerTranslator } from '@/i18n/server';
 import {
@@ -60,7 +60,7 @@ export default async function RootLayout({ children }: Children) {
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${htmlThemeClass} ${inter.variable} ${raleway.variable}`.trim()}
+      className={`${htmlThemeClass} ${inter.variable} ${bricolage.variable}`.trim()}
     >
       {theme === 'system' && (
         <head>

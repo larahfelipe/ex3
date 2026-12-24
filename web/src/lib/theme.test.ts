@@ -80,11 +80,11 @@ describe('theme helpers', () => {
   it('builds media-qualified theme-color entries for system preference and single hex values otherwise', () => {
     assert.equal(themeColorOf('dark'), THEME_COLORS.dark);
     assert.equal(themeColorOf('light'), THEME_COLORS.light);
-    assert.equal(THEME_COLORS.dark, '#0a0a0a');
-    assert.equal(THEME_COLORS.light, '#ffffff');
+    assert.equal(THEME_COLORS.dark, '#0d0b0a');
+    assert.equal(THEME_COLORS.light, '#faf8f5');
     assert.deepEqual(themeColorOf('system'), [
-      { media: LIGHT_MEDIA_QUERY, color: '#ffffff' },
-      { media: DARK_MEDIA_QUERY, color: '#0a0a0a' }
+      { media: LIGHT_MEDIA_QUERY, color: '#faf8f5' },
+      { media: DARK_MEDIA_QUERY, color: '#0d0b0a' }
     ]);
   });
 

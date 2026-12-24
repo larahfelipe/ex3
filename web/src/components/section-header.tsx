@@ -26,7 +26,7 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
         ref={ref}
         id={id}
         tabIndex={-1}
-        className="rounded-sm text-base leading-snug font-semibold tracking-tight wrap-anywhere ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+        className="rounded-sm font-display text-[1.0625rem] leading-snug font-semibold tracking-[-0.01em] wrap-anywhere ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
       >
         {title}
       </h2>

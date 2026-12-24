@@ -3,7 +3,12 @@ import type { FC, ReactNode } from 'react';
 import { TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
-import { signedValueTone, signOf, type ValueSign } from '@/common/utils';
+import {
+  signedValueTone,
+  signOf,
+  type MoneyPartRole,
+  type ValueSign
+} from '@/common/utils';
 import { TextWithInfoTip } from '@/components/info-tip';
 import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
@@ -34,9 +39,13 @@ type MetricProps = Children &
 const NO_VALUE = '—';
 
 export const HEADLINE_VALUE_CLASS =
-  'text-2xl font-bold tracking-tight tabular-nums sm:text-3xl';
+  'font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums sm:text-[2rem]';
 
-export const PROMINENT_VALUE_CLASS = 'text-lg font-semibold tabular-nums';
+export const HERO_VALUE_CLASS =
+  'font-display text-[2.75rem] leading-none font-semibold tracking-[-0.035em] tabular-nums sm:text-[3.5rem]';
+
+export const PROMINENT_VALUE_CLASS =
+  'font-display text-lg leading-snug font-semibold tracking-[-0.01em] tabular-nums';
 
 export const METRIC_ROW_CLASS =
   'flex flex-wrap items-baseline gap-x-6 gap-y-4 sm:gap-x-10';
@@ -98,6 +107,32 @@ export const Money: FC<MoneyProps> = ({ value, currency, signed }) => {
   if (isPrivate) return <MaskedValue />;
 
   return formatMoney(value, currency, signed ? SIGNED_FORMAT : undefined);
+};
+
+const MONEY_PART_CLASSES: Readonly<Record<MoneyPartRole, string>> = {
+  unit: 'mr-[0.12em] align-[0.62em] text-[0.42em] font-medium tracking-normal text-current/55',
+  whole: '',
+  fraction: 'text-[0.55em] tracking-normal text-current/55'
+};
+
+export const MoneyFigure: FC<CurrencyValueProps> = ({ value, currency }) => {
+  const { formatMoneyParts } = useFormat();
+  const { isPrivate } = usePrivacy();
+
+  if (value === undefined || currency === undefined)
+    return <UnavailableValue />;
+
+  if (isPrivate) return <MaskedValue />;
+
+  return (
+    <span className="whitespace-nowrap">
+      {formatMoneyParts(value, currency).map(({ role, text }, index) => (
+        <span key={index} className={MONEY_PART_CLASSES[role]}>
+          {text}
+        </span>
+      ))}
+    </span>
+  );
 };
 
 export const Price: FC<PriceProps> = ({

@@ -72,6 +72,43 @@ export const formatMoney = (
   options?: Intl.NumberFormatOptions
 ) => formatNumber(locale, value, { style: 'currency', currency, ...options });
 
+export type MoneyPartRole = 'unit' | 'whole' | 'fraction';
+
+export type MoneyPart = Record<'role', MoneyPartRole> & Record<'text', string>;
+
+const MONEY_PART_ROLES: Partial<
+  Record<Intl.NumberFormatPartTypes, MoneyPartRole>
+> = { currency: 'unit', decimal: 'fraction', fraction: 'fraction' };
+
+export const formatMoneyParts = (
+  locale: Locale,
+  value: DecimalString,
+  currency: string
+): Array<MoneyPart> => {
+  const parts = numberFormatOf(locale, { style: 'currency', currency })
+    .formatToParts(value)
+    .map(({ type, value: text }, index, all) => {
+      const nextToCurrency = [all[index - 1], all[index + 1]].some(
+        (part) => part?.type === 'currency'
+      );
+      const role =
+        type === 'literal' && nextToCurrency
+          ? 'unit'
+          : (MONEY_PART_ROLES[type] ?? 'whole');
+
+      return { role, text };
+    });
+
+  return parts.reduce<Array<MoneyPart>>((merged, part) => {
+    const last = merged.at(-1);
+
+    if (last?.role === part.role) last.text += part.text;
+    else merged.push({ ...part });
+
+    return merged;
+  }, []);
+};
+
 export const formatCompactMoney = (
   locale: Locale,
   value: number | DecimalString,

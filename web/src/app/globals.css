@@ -65,7 +65,7 @@
   background-size: 180px;
 }
 
-@theme {
+@theme inline {
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-input-hover: hsl(var(--input-hover));
@@ -126,7 +126,7 @@
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display:
-    var(--font-raleway), var(--font-inter), ui-sans-serif, sans-serif;
+    var(--font-bricolage), var(--font-inter), ui-sans-serif, sans-serif;
 
   --spacing: 0.25rem;
 
@@ -135,6 +135,10 @@
   --radius-sm: calc(var(--radius) - 4px);
 
   --shadow-surface: 0 1px 2px 0 hsl(var(--surface-shade));
+  --shadow-sheet:
+    inset 0 1px 0 0 hsl(var(--surface-highlight)),
+    0 0 0 1px hsl(var(--sheet-edge)), 0 1px 2px 0 hsl(var(--surface-shade)),
+    0 16px 32px -24px hsl(var(--surface-shade));
   --shadow-elevated:
     inset 0 1px 0 0 hsl(var(--surface-highlight)),
     0 12px 32px -12px hsl(0 0% 0% / 0.55);
@@ -151,38 +155,39 @@
 @layer base {
   :root {
     color-scheme: light;
-    --background: 0 0% 100%;
-    --foreground: 224 71.4% 4.1%;
-    --surface: 0 0% 100%;
-    --surface-foreground: 224 71.4% 4.1%;
-    --surface-elevated: 0 0% 100%;
-    --surface-elevated-foreground: 224 71.4% 4.1%;
+    --background: 36 30% 97%;
+    --foreground: 20 16% 9%;
+    --surface: 40 40% 99.6%;
+    --surface-foreground: 20 16% 9%;
+    --surface-elevated: 40 40% 99.6%;
+    --surface-elevated-foreground: 20 16% 9%;
     --surface-highlight: 0 0% 100% / 0;
-    --surface-shade: 0 0% 0% / 0.05;
-    --popover: 0 0% 100%;
+    --surface-shade: 24 30% 18% / 0.07;
+    --sheet-edge: 24 30% 18% / 0.08;
+    --popover: 40 40% 99.6%;
     --primary: 21 100% 35%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 220 14.3% 95.9%;
-    --secondary-foreground: 220.9 39.3% 11%;
-    --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 8.9% 43%;
-    --accent: 220 14.3% 95.9%;
-    --accent-foreground: 220.9 39.3% 11%;
-    --destructive: 0 74% 45%;
-    --destructive-foreground: 210 20% 98%;
-    --positive: 163 94% 23%;
-    --positive-foreground: 0 0% 98%;
-    --negative: 0 72% 47%;
-    --negative-foreground: 0 0% 98%;
-    --warning: 26 90% 34%;
-    --warning-foreground: 0 0% 98%;
-    --info: 201 96% 32%;
-    --info-foreground: 0 0% 98%;
-    --border: 220 13% 89%;
-    --input: 220 9% 46%;
-    --input-hover: 220 9% 36%;
-    --focus: 224 71.4% 4.1%;
-    --scrim: 224 71.4% 4.1%;
+    --primary-foreground: 40 40% 99%;
+    --secondary: 34 24% 92.5%;
+    --secondary-foreground: 20 16% 12%;
+    --muted: 34 24% 93%;
+    --muted-foreground: 24 9% 37%;
+    --accent: 34 24% 91%;
+    --accent-foreground: 20 16% 12%;
+    --destructive: 0 74% 44%;
+    --destructive-foreground: 40 40% 99%;
+    --positive: 163 94% 22%;
+    --positive-foreground: 40 40% 99%;
+    --negative: 0 72% 45%;
+    --negative-foreground: 40 40% 99%;
+    --warning: 26 90% 32%;
+    --warning-foreground: 40 40% 99%;
+    --info: 201 96% 30%;
+    --info-foreground: 40 40% 99%;
+    --border: 30 18% 87%;
+    --input: 25 9% 45%;
+    --input-hover: 25 9% 35%;
+    --focus: 20 16% 9%;
+    --scrim: 20 16% 9%;
     --radius: 0.75rem;
     --chart-1: 21 100% 40%;
     --chart-2: 201 96% 32%;
@@ -192,9 +197,9 @@
     --chart-6: 347 77% 50%;
     --chart-7: 175 84% 32%;
     --chart-8: 243 75% 59%;
-    --chart-9: 85 85% 35%;
+    --chart-9: 85 85% 33%;
     --chart-10: 293 69% 49%;
-    --brand-glow-base: 240 40% 98%;
+    --brand-glow-base: 36 30% 97%;
     --brand-glow-core: 40 100% 99%;
     --brand-glow-highlight: 36 100% 70%;
     --brand-glow-warm: 21 100% 62%;
@@ -203,37 +208,38 @@
 
   .dark {
     color-scheme: dark;
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --surface: 0 0% 9%;
-    --surface-foreground: 0 0% 98%;
-    --surface-elevated: 0 0% 11.6%;
-    --surface-elevated-foreground: 0 0% 98%;
-    --surface-highlight: 0 0% 100% / 0.05;
-    --surface-shade: 0 0% 0% / 0.4;
-    --popover: 0 0% 14.3%;
-    --primary: 21 100% 50%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 18.1%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 18.1%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 20.2%;
-    --accent-foreground: 0 0% 98%;
+    --background: 20 12% 4.5%;
+    --foreground: 32 30% 95%;
+    --surface: 20 9% 7.8%;
+    --surface-foreground: 32 30% 95%;
+    --surface-elevated: 20 8% 10.2%;
+    --surface-elevated-foreground: 32 30% 95%;
+    --surface-highlight: 32 60% 96% / 0.05;
+    --surface-shade: 0 0% 0% / 0.45;
+    --sheet-edge: 32 40% 96% / 0.07;
+    --popover: 20 8% 12.5%;
+    --primary: 21 100% 52%;
+    --primary-foreground: 20 14% 7%;
+    --secondary: 20 7% 15%;
+    --secondary-foreground: 32 30% 95%;
+    --muted: 20 7% 13.5%;
+    --muted-foreground: 28 10% 65%;
+    --accent: 20 7% 16%;
+    --accent-foreground: 32 30% 95%;
     --destructive: 0 91% 71%;
-    --destructive-foreground: 0 0% 9%;
+    --destructive-foreground: 20 14% 7%;
     --positive: 158 64% 52%;
-    --positive-foreground: 0 0% 9%;
+    --positive-foreground: 20 14% 7%;
     --negative: 0 91% 71%;
-    --negative-foreground: 0 0% 9%;
+    --negative-foreground: 20 14% 7%;
     --warning: 43 96% 56%;
-    --warning-foreground: 0 0% 9%;
+    --warning-foreground: 20 14% 7%;
     --info: 198 93% 60%;
-    --info-foreground: 0 0% 9%;
-    --border: 0 0% 18%;
-    --input: 0 0% 32%;
-    --input-hover: 0 0% 42%;
-    --focus: 21 100% 50%;
+    --info-foreground: 20 14% 7%;
+    --border: 20 8% 15.5%;
+    --input: 22 7% 32%;
+    --input-hover: 22 7% 42%;
+    --focus: 21 100% 52%;
     --scrim: 0 0% 0%;
     --chart-1: 21 100% 45%;
     --chart-2: 198 93% 60%;
@@ -245,7 +251,7 @@
     --chart-8: 234 89% 74%;
     --chart-9: 82 85% 67%;
     --chart-10: 292 91% 73%;
-    --brand-glow-base: 0 0% 3.9%;
+    --brand-glow-base: 20 12% 4.5%;
     --brand-glow-core: 40 100% 96%;
     --brand-glow-highlight: 32 100% 62%;
     --brand-glow-warm: 21 100% 50%;

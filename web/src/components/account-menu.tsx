@@ -76,7 +76,7 @@ const Avatar: FC<AvatarProps> = ({ initials, className }) => (
   <span
     aria-hidden="true"
     className={cn(
-      'flex size-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-primary)_15%,var(--color-background))] text-[0.6875rem] leading-none font-semibold tracking-wide text-primary',
+      'flex size-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-primary)_12%,var(--color-background))] text-[0.6875rem] leading-none font-semibold tracking-wide text-primary',
       className
     )}
   >

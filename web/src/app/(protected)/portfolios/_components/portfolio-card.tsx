@@ -65,7 +65,7 @@ export const PortfolioCard: FC<PortfolioCardProps> = ({
   const tActions = useTranslations('common.actions');
 
   return (
-    <li className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface text-surface-foreground shadow-surface">
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-surface text-surface-foreground shadow-sheet">
       <span
         aria-hidden="true"
         className={cn(

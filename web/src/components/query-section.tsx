@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { ErrorState, StaleState } from '@/components/data-state';
+import { EmberPlate } from '@/components/ember-plate';
 import { SectionHeader } from '@/components/section-header';
 import { Card, CardContent } from '@/components/ui';
 import type { ApiProxyErrorData } from '@/lib/axios';
@@ -13,6 +14,7 @@ type QuerySectionProps<Content> = {
   title: string;
   action?: ReactNode;
   className?: string;
+  isHero?: boolean;
   query: Pick<
     UseQueryResult<Content, ApiProxyErrorData>,
     'data' | 'isError' | 'isRefetchError' | 'isFetching' | 'refetch'
@@ -28,6 +30,7 @@ export const QuerySection = <Content,>({
   title,
   action,
   className,
+  isHero = false,
   query,
   errorMessage,
   loading,
@@ -41,6 +44,7 @@ export const QuerySection = <Content,>({
   const { data, isError, isRefetchError, isFetching, refetch } = query;
 
   const isLoading = data === undefined && !isError;
+  const Surface = isHero ? EmberPlate : Card;
   const shownContent = data !== undefined && !isEmpty(data) ? data : undefined;
   const previousShownContent = useRef(shownContent);
 
@@ -70,7 +74,7 @@ export const QuerySection = <Content,>({
         if (relatedTarget !== null) hasFocusWithin.current = false;
       }}
     >
-      <Card className="h-full">
+      <Surface className="h-full">
         <SectionHeader
           ref={headingRef}
           id={headingId}
@@ -98,7 +102,7 @@ export const QuerySection = <Content,>({
               <div className={APPEAR_CLASS}>{children(data)}</div>
             ))}
         </CardContent>
-      </Card>
+      </Surface>
     </section>
   );
 };

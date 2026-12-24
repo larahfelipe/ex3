@@ -586,3 +586,16 @@ As in the sections above, nothing here was measured in a browser.
 
 Measured on the production build's files; as in the sections above, nothing
 here was measured in a browser.
+
+## Display font — 2026-12-24
+
+Raleway gave way to Bricolage Grotesque as the display face, for the page
+titles, section titles and the large figures, loaded with its `opsz` axis so
+the figures take its display cut. The preloaded Latin file grows from 43,120
+bytes (Raleway) to 77,280; its other two subsets, Latin Extended (30,748) and
+Vietnamese (12,996), load only for characters in their ranges. Inter's
+preloaded Latin file measures 48,260 bytes in this build. A build without the
+`opsz` axis was not measured for comparison.
+
+Measured on the production build's files; nothing here was measured in a
+browser.
