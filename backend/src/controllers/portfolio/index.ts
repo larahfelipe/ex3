@@ -35,6 +35,7 @@ import {
   GetPositionFundamentalsService,
   GetPositionIndicatorsService,
   PortfolioGoalService,
+  ReorderPortfoliosService,
   UpdateAllocationTargetsService,
   UpdateAssetAllocationTargetsService,
   UpdatePortfolioService
@@ -62,6 +63,7 @@ import {
   SimulatePortfolioGoalController,
   UpdatePortfolioGoalController
 } from './PortfolioGoalControllers';
+import { ReorderPortfoliosController } from './ReorderPortfoliosController';
 import { UpdateAllocationTargetsController } from './UpdateAllocationTargetsController';
 import { UpdateAssetAllocationTargetsController } from './UpdateAssetAllocationTargetsController';
 import { UpdatePortfolioController } from './UpdatePortfolioController';
@@ -112,6 +114,22 @@ export const deletePortfolioControllerHandler = (
   );
 
   return deletePortfolioController.handle(req, res);
+};
+
+export const reorderPortfoliosControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const portfolioRepository = PortfolioRepository.getInstance();
+
+  const reorderPortfoliosService =
+    ReorderPortfoliosService.getInstance(portfolioRepository);
+
+  const reorderPortfoliosController = ReorderPortfoliosController.getInstance(
+    reorderPortfoliosService
+  );
+
+  return reorderPortfoliosController.handle(req, res);
 };
 
 export const getAllPortfoliosControllerHandler = (

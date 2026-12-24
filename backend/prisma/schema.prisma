@@ -54,6 +54,8 @@ model Portfolio {
   includeInConsolidated Boolean                 @default(true)
   /// The account's default portfolio, at most one per user (portfolios_one_main_per_user).
   isMain                Boolean                 @default(false)
+  /// Place in the owner's listing after the main portfolio; ties fall back to creation order.
+  displayOrder          Int                     @default(0)
   positions             Position[]
   transactions          Transaction[]
   imports               TransactionImport[]

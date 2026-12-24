@@ -168,13 +168,25 @@ the web opens while no choice is stored:
 * Deleting the main portfolio gives the role to the first remaining one in the
   listing order, in the same transaction, and the response names it in
   `newMainPortfolio`, which is `null` when the role did not move.
-* `GET /v1/portfolios` lists the main portfolio first, then the others in
-  creation order.
+* `GET /v1/portfolios` lists the main portfolio first, then the others in the
+  owner's order (below).
 * The partial unique index `portfolios_one_main_per_user` lets the database hold
   at most one per user, and the writes above keep at least one. Migration
   `20261223020000_main_portfolio` made each account's oldest portfolio, the one
   the web opened by default until then, its main one, so no account's default
   changed.
+
+**Order.** The owner arranges their portfolios with `PUT /v1/portfolios/order`
+(`{ portfolioIds }`), which must list each of their portfolios exactly once: a
+list that leaves one out, as one read before another tab created a portfolio
+would, or that names another user's, answers `409` and changes nothing. Each
+portfolio keeps its place in `displayOrder`, internal to the API, and the
+listing, the consolidated view and the net worth follow it, with the main
+portfolio always first; a portfolio that stops being main returns to its place.
+A new portfolio goes to the end. Migration
+`20261223030000_portfolio_display_order` numbered each account's portfolios in
+creation order, the order they were listed in until then; places that tie fall
+back to creation order.
 
 **Active portfolio.** The web operates one portfolio at a time: the one chosen
 on the portfolios screen, kept in the browser's `localStorage`

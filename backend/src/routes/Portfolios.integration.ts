@@ -990,6 +990,182 @@ describe('portfolios', () => {
     });
   });
 
+  describe('order', () => {
+    const PORTFOLIOS_ORDER_ROUTE = '/v1/portfolios/order';
+
+    const ORDER_MISMATCH_BODY = {
+      code: Errors.CONFLICT.code,
+      message: PortfolioMessages.ORDER_MISMATCH,
+      details: [
+        { path: 'portfolioIds', message: PortfolioMessages.ORDER_MISMATCH }
+      ]
+    };
+
+    const requestOrder = (accessToken: string, portfolioIds: unknown) =>
+      client
+        .put(PORTFOLIOS_ORDER_ROUTE)
+        .set(bearer(accessToken))
+        .send({ portfolioIds });
+
+    const holdByApi = async (accessToken: string, names: Array<string>) => {
+      const byName = new Map<string, string>();
+
+      for (const name of names) {
+        const res = await client
+          .post(PORTFOLIO_ROUTE)
+          .set(bearer(accessToken))
+          .send({ name, baseCurrency: 'BRL' });
+
+        assert.equal(res.status, 201, JSON.stringify(res.body));
+        byName.set(name, res.body.portfolio.id);
+      }
+
+      return (...ordered: Array<string>) =>
+        ordered.map((name) => byName.get(name) ?? MISSING_PORTFOLIO_ID);
+    };
+
+    const listedNames = async (accessToken: string) =>
+      namesOf(
+        (await client.get(PORTFOLIOS_ROUTE).set(bearer(accessToken))).body
+          .portfolios
+      );
+
+    it('lists the portfolios in the saved order after the main one, and keeps it out of the responses', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B', 'C']);
+
+      const res = await requestOrder(accessToken, idsOf('Main', 'C', 'A', 'B'));
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, { message: PortfolioMessages.ORDER_SAVED });
+
+      const listing = await client
+        .get(PORTFOLIOS_ROUTE)
+        .set(bearer(accessToken));
+
+      assert.deepEqual(namesOf(listing.body.portfolios), [
+        'Main',
+        'C',
+        'A',
+        'B'
+      ]);
+      assert.equal('displayOrder' in listing.body.portfolios[0], false);
+    });
+
+    it('keeps the main portfolio first wherever the order puts it, and returns it to its place once another one takes the role', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B']);
+
+      await requestOrder(accessToken, idsOf('A', 'B', 'Main'));
+
+      assert.deepEqual(await listedNames(accessToken), ['Main', 'A', 'B']);
+
+      await client
+        .patch(PORTFOLIO_ROUTE)
+        .set(bearer(accessToken))
+        .send({ portfolioId: idsOf('B')[0], isMain: true });
+
+      assert.deepEqual(await listedNames(accessToken), ['B', 'A', 'Main']);
+    });
+
+    it('puts a new portfolio at the end of the saved order', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B']);
+
+      await requestOrder(accessToken, idsOf('Main', 'B', 'A'));
+      await holdByApi(accessToken, ['C']);
+
+      assert.deepEqual(await listedNames(accessToken), ['Main', 'B', 'A', 'C']);
+    });
+
+    it('hands the main role to the first portfolio of the saved order when the main one is deleted', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B', 'C']);
+
+      await requestOrder(accessToken, idsOf('Main', 'C', 'A', 'B'));
+
+      const [mainId] = idsOf('Main');
+      const res = await client
+        .delete(PORTFOLIO_ROUTE)
+        .query({ portfolioId: mainId })
+        .set(bearer(accessToken));
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body.newMainPortfolio, {
+        id: idsOf('C')[0],
+        name: 'C'
+      });
+      assert.deepEqual(await listedNames(accessToken), ['C', 'A', 'B']);
+    });
+
+    it('lists the portfolios of the consolidated view in the saved order', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B']);
+
+      await requestOrder(accessToken, idsOf('Main', 'B', 'A'));
+
+      const res = await client
+        .get('/v1/portfolios/consolidated')
+        .set(bearer(accessToken));
+
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.deepEqual(namesOf(res.body.byPortfolio), ['Main', 'B', 'A']);
+    });
+
+    it("refuses an order that leaves out a portfolio or names another user's, changing neither account", async () => {
+      const { accessToken } = await signInUser();
+      const other = await signInUser(OTHER_USER_EMAIL);
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B']);
+      const foreignIdsOf = await holdByApi(other.accessToken, ['X', 'Y']);
+
+      for (const portfolioIds of [
+        idsOf('Main', 'B'),
+        [...idsOf('Main', 'B', 'A'), ...foreignIdsOf('X')],
+        [...idsOf('Main', 'B'), ...foreignIdsOf('X')],
+        [...idsOf('Main', 'B'), MISSING_PORTFOLIO_ID]
+      ]) {
+        const res = await requestOrder(accessToken, portfolioIds);
+
+        assert.equal(res.status, Errors.CONFLICT.status);
+        assert.deepEqual(res.body, ORDER_MISMATCH_BODY);
+      }
+
+      assert.deepEqual(await listedNames(accessToken), ['Main', 'A', 'B']);
+      assert.deepEqual(await listedNames(other.accessToken), ['X', 'Y']);
+    });
+
+    it('rejects an empty, repeated or malformed order, changing nothing', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A']);
+
+      for (const portfolioIds of [
+        [],
+        idsOf('Main', 'A', 'A'),
+        ['not-a-uuid', ...idsOf('A')],
+        'Main',
+        undefined
+      ]) {
+        const res = await requestOrder(accessToken, portfolioIds);
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(portfolioIds)
+        );
+      }
+
+      assert.deepEqual(await listedNames(accessToken), ['Main', 'A']);
+    });
+
+    it('requires authentication', async () => {
+      const res = await client
+        .put(PORTFOLIOS_ORDER_ROUTE)
+        .send({ portfolioIds: [MISSING_PORTFOLIO_ID] });
+
+      assert.equal(res.status, Errors.AUTHENTICATION.status);
+    });
+  });
+
   const OBSERVED_AT = new Date('2026-09-11T19:55:00.000Z');
   const EARLIER = new Date('2026-09-11T19:50:00.000Z');
 

@@ -5,6 +5,7 @@ export * from './GetNetWorthSchema';
 export * from './GetPortfolioPerformanceSchema';
 export * from './GetPortfolioPositionsSchema';
 export * from './PortfolioGoalSchemas';
+export * from './ReorderPortfoliosSchema';
 export * from './UpdateAllocationTargetsSchema';
 export * from './UpdateAssetAllocationTargetsSchema';
 export * from './UpdatePortfolioSchema';

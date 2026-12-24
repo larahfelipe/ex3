@@ -16,12 +16,13 @@ import { portfolioNameKey } from '@/domain/PortfolioName';
 import { violatedConstraintOf } from './DatabaseErrors';
 import { PrismaClient } from './PrismaClient';
 
-const NAME_KEY_COLUMN = { nameKey: true } as const;
+const INTERNAL_COLUMNS = { nameKey: true, displayOrder: true } as const;
 
 const NAME_KEY_INDEX = 'portfolios_userId_nameKey_key';
 
 const LISTING_ORDER = [
   { isMain: 'desc' },
+  { displayOrder: 'asc' },
   { createdAt: 'asc' },
   { id: 'asc' }
 ] as const satisfies Array<Prisma.PortfolioOrderByWithRelationInput>;
@@ -115,7 +116,7 @@ export class PortfolioRepository {
       this.prismaClient.portfolio.count({ where: { userId } }),
       this.prismaClient.portfolio.findMany({
         where: { userId },
-        omit: NAME_KEY_COLUMN,
+        omit: INTERNAL_COLUMNS,
         orderBy: LISTING_ORDER,
         take: limit,
         skip: (page - 1) * limit
@@ -131,7 +132,7 @@ export class PortfolioRepository {
   async getAllByUser(userId: string) {
     return this.prismaClient.portfolio.findMany({
       where: { userId },
-      omit: NAME_KEY_COLUMN,
+      omit: INTERNAL_COLUMNS,
       orderBy: LISTING_ORDER
     });
   }
@@ -141,7 +142,7 @@ export class PortfolioRepository {
 
     return this.prismaClient.portfolio.findFirst({
       where: { id, userId },
-      omit: NAME_KEY_COLUMN
+      omit: INTERNAL_COLUMNS
     });
   }
 
@@ -168,6 +169,12 @@ export class PortfolioRepository {
         (await transactionClient.portfolio.count({
           where: { userId, isMain: true }
         })) > 0;
+      const {
+        _max: { displayOrder: lastPlace }
+      } = await transactionClient.portfolio.aggregate({
+        where: { userId },
+        _max: { displayOrder: true }
+      });
 
       if (takesMain && hasMain) await releaseMain(transactionClient, userId);
 
@@ -177,9 +184,10 @@ export class PortfolioRepository {
           data: {
             ...attributes,
             isMain: takesMain || !hasMain,
+            displayOrder: lastPlace === null ? 0 : lastPlace + 1,
             nameKey: portfolioNameKey(attributes.name)
           },
-          omit: NAME_KEY_COLUMN
+          omit: INTERNAL_COLUMNS
         })
       };
     });
@@ -238,7 +246,7 @@ export class PortfolioRepository {
             nameKey: name === undefined ? undefined : portfolioNameKey(name),
             baseCurrency
           },
-          omit: NAME_KEY_COLUMN
+          omit: INTERNAL_COLUMNS
         })
       };
     });
@@ -301,6 +309,37 @@ export class PortfolioRepository {
           select: { id: true, name: true }
         })
       };
+    });
+  }
+
+  async reorder({
+    userId,
+    portfolioIds
+  }: PortfolioRepository.ReorderParams): Promise<PortfolioRepository.ReorderOutcome> {
+    return this.prismaClient.runSerializable(async (transactionClient) => {
+      const owned = await transactionClient.portfolio.findMany({
+        where: { userId },
+        select: { id: true, displayOrder: true }
+      });
+      const placeOf = new Map(portfolioIds.map((id, place) => [id, place]));
+
+      if (
+        owned.length !== portfolioIds.length ||
+        owned.some(({ id }) => !placeOf.has(id))
+      )
+        return { outcome: 'mismatch' };
+
+      for (const { id, displayOrder } of owned) {
+        const place = placeOf.get(id);
+
+        if (place !== displayOrder)
+          await transactionClient.portfolio.update({
+            where: { id },
+            data: { displayOrder: place }
+          });
+      }
+
+      return { outcome: 'reordered' };
     });
   }
 
@@ -489,4 +528,8 @@ namespace PortfolioRepository {
       }
     | { outcome: 'not-found' }
     | { outcome: 'last-portfolio' };
+  export type ReorderParams = Pick<Portfolio, 'userId'> &
+    Record<'portfolioIds', ReadonlyArray<string>>;
+  export type ReorderOutcome =
+    { outcome: 'reordered' } | { outcome: 'mismatch' };
 }

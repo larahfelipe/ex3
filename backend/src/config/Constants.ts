@@ -216,6 +216,8 @@ export const PortfolioMessages = {
   CREATED: 'Portfolio created successfully',
   UPDATED: 'Portfolio updated successfully',
   DELETED: 'Portfolio deleted successfully',
+  ORDER_SAVED: 'Portfolio order saved successfully',
+  ORDER_MISMATCH: 'The order must list each of your portfolios exactly once',
   TARGETS_SAVED: 'Target allocation saved successfully',
   TARGETS_CLEARED: 'Target allocation removed successfully',
   TARGETS_REQUIRED:

@@ -470,6 +470,22 @@ at the same instant, the one with the lower `id`; and an account without
 portfolios got none. The index was in place afterwards, and
 `prisma migrate diff`, over the migrated test database, reports no difference.
 
+**Order.** The `order` block of `Portfolios.integration.ts` checks that the
+saved order rules the listing and the consolidated view's `byPortfolio`, with
+the main portfolio first wherever the order puts it and back in its place once
+another one takes the role; that a new portfolio goes to the end; that deleting
+the main portfolio hands the role to the first of the order; that a list leaving
+one out or naming another user's or a missing portfolio gets 409, changing
+neither account; that an empty, repeated or malformed list gets 400; and that
+the route needs authentication. Dropping the place from the listing's sort,
+creating every portfolio at place 0, or checking only the list's length made
+these tests fail.
+
+**Order migration.** `20261223030000_portfolio_display_order` was checked on
+2026-12-23 over a scratch database with the previous migrations: three
+portfolios stored out of creation order got places 0, 1 and 2 by creation, the
+main one among them, and two created at the same instant were placed by `id`.
+
 ## Position rebuilt from the ledger
 
 `Position` (table `positions`) keeps `quantity`, `averageCost` and
