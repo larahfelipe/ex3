@@ -23,6 +23,7 @@ import {
   useActivePortfolio,
   useCreatePortfolio,
   useDeletePortfolio,
+  useMakeMainPortfolio,
   usePortfolios,
   useUpdatePortfolio
 } from '@/hooks/use-portfolio';
@@ -30,7 +31,11 @@ import { FIRST_PAGE } from '@/lib/pagination';
 import type { Maybe } from '@/types';
 
 import { PortfolioCard } from './_components/portfolio-card';
-import { PortfolioFormDialog } from './_components/portfolio-form-dialog';
+import { deletionConsequenceOf } from './_components/portfolio-deletion';
+import {
+  PortfolioFormDialog,
+  portfolioUpdateOf
+} from './_components/portfolio-form-dialog';
 
 type PortfolioDialog =
   | { kind: 'create' }
@@ -59,6 +64,7 @@ export default function Portfolios() {
   const { mutateAsync: createPortfolio } = useCreatePortfolio();
   const { mutateAsync: updatePortfolio } = useUpdatePortfolio();
   const { mutateAsync: deletePortfolio } = useDeletePortfolio();
+  const { mutate: makeMainPortfolio } = useMakeMainPortfolio();
 
   const listedPortfolios = portfoliosQuery.data?.portfolios;
   const totalPortfolios = portfoliosQuery.data?.pagination.total ?? 0;
@@ -86,6 +92,30 @@ export default function Portfolios() {
   );
   const suggestedColor =
     PORTFOLIO_COLORS.find((color) => !listedColors.has(color)) ?? null;
+
+  const deletionSentenceOf = (portfolio: Portfolio) => {
+    const consequence = deletionConsequenceOf(
+      portfolio,
+      listedPortfolios ?? [],
+      activePortfolio?.id
+    );
+
+    if (consequence === null) return null;
+    if (consequence.kind === 'mainSuccessor')
+      return t(
+        consequence.isShownNext
+          ? 'deletion.mainSuccessorShown'
+          : 'deletion.mainSuccessor',
+        { name: consequence.name }
+      );
+
+    return consequence.name === null
+      ? t('deletion.activeFallbackUnlisted')
+      : t('deletion.activeFallback', { name: consequence.name });
+  };
+
+  const deletionSentence =
+    dialog?.kind === 'delete' ? deletionSentenceOf(dialog.portfolio) : null;
 
   const closeDialog = () => setDialog(null);
 
@@ -173,6 +203,7 @@ export default function Portfolios() {
                     soleNoteId={solePortfolioNoteId}
                     onActivate={() => activatePortfolio(portfolio)}
                     onConfigure={() => setDialog({ kind: 'edit', portfolio })}
+                    onMakeMain={() => makeMainPortfolio(portfolio)}
                     onDelete={() => setDialog({ kind: 'delete', portfolio })}
                   />
                 ))}
@@ -217,10 +248,7 @@ export default function Portfolios() {
             takenNames={namesOtherThan(dialog.portfolio.id)}
             onCancel={closeDialog}
             onSubmit={async (draft) => {
-              await updatePortfolio({
-                ...draft,
-                portfolioId: dialog.portfolio.id
-              });
+              await updatePortfolio(portfolioUpdateOf(draft, dialog.portfolio));
               closeDialog();
             }}
           />
@@ -238,8 +266,7 @@ export default function Portfolios() {
                   {t('deletion.permanent')}
                 </strong>
 
-                {dialog.portfolio.id === activePortfolio?.id &&
-                  ` ${t('deletion.activeFallback')}`}
+                {deletionSentence !== null && ` ${deletionSentence}`}
               </>
             }
             confirmLabel={t('deletion.confirm')}

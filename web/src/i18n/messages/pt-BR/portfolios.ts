@@ -1,5 +1,6 @@
 export default {
-  description: 'A carteira ativa é a que aparece na visão geral e nos ativos',
+  description:
+    'A carteira principal abre por padrão; a ativa é a que aparece agora na visão geral e nos ativos',
   newPortfolio: 'Nova carteira',
   consolidatedView: 'Visão consolidada',
   listTitle: 'Suas carteiras',
@@ -12,11 +13,13 @@ export default {
   emptyPage: 'Nenhuma carteira na página {page, number}',
   goToPage: 'Ir para a página {page, number}',
   active: 'Ativa',
+  main: 'Principal',
+  makeMain: 'Tornar principal',
+  actions: 'Ações',
+  actionsFor: 'Ações de {name}',
   baseCurrency: 'Moeda-base {currency}',
   use: 'Usar',
   useNamed: 'Usar {name}',
-  configureNamed: 'Configurar {name}',
-  deleteNamed: 'Excluir {name}',
   activeHint: 'Em uso na visão geral e nos ativos',
   settingsSummary: 'Configurações de {name}',
   closedHidden: 'Encerradas ocultas',
@@ -32,7 +35,11 @@ export default {
     description:
       'Todos os ativos e transações de {name} são excluídos junto com ela.',
     permanent: 'Esta ação é permanente e não pode ser desfeita.',
-    activeFallback: 'Depois, o app mostra sua carteira mais antiga.',
+    mainSuccessor: '{name} passa a ser a sua carteira principal.',
+    mainSuccessorShown:
+      '{name} passa a ser a sua carteira principal, e o app a mostra em seguida.',
+    activeFallback: 'Depois, o app mostra a sua carteira principal, {name}.',
+    activeFallbackUnlisted: 'Depois, o app mostra a sua carteira principal.',
     confirm: 'Excluir carteira',
     failed: 'Não foi possível excluir a carteira'
   },
@@ -58,6 +65,11 @@ export default {
     baseCurrency: 'Moeda-base',
     baseCurrencyLockedHint:
       'As posições e transações são avaliadas nesta moeda. Ela só pode mudar enquanto a carteira não tiver transações.',
+    isMain: 'Carteira principal',
+    isMainHint:
+      'Abre por padrão e vem primeiro em todas as listas. Só uma carteira é a principal.',
+    isMainLocked:
+      'Esta é a sua carteira principal. Para mudar, torne outra carteira a principal.',
     hideClosedPositions: 'Ocultar posições encerradas',
     hideClosedPositionsHint:
       'Ativos vendidos por completo saem da lista de ativos e da visão geral. Eles continuam no histórico e nos cálculos, e você pode exibi-los quando quiser.',
@@ -105,6 +117,9 @@ export default {
     updated: 'Carteira atualizada',
     deleted: 'Carteira excluída',
     preferenceFailed:
-      'Não foi possível salvar a preferência, então ela voltou ao que era'
+      'Não foi possível salvar a preferência, então ela voltou ao que era',
+    madeMain: '{name} agora é a sua carteira principal',
+    makeMainFailed: 'Não foi possível tornar a carteira principal',
+    newMain: '{name} agora é a sua carteira principal.'
   }
 } as const;

@@ -33,7 +33,8 @@ export type PortfolioSettings = {
 export type Portfolio = WithId &
   WithTimestamps &
   PortfolioProperties &
-  PortfolioSettings;
+  PortfolioSettings &
+  Record<'isMain', boolean>;
 
 export type GetPortfoliosRequestParams = {
   page?: number;
@@ -46,7 +47,7 @@ export type GetPortfoliosResponseData = {
 };
 
 export type CreatePortfolioRequestPayload = PortfolioProperties &
-  Partial<PortfolioSettings>;
+  Partial<PortfolioSettings & Pick<Portfolio, 'isMain'>>;
 
 export type CreatePortfolioResponseData = WithMessage &
   Record<'portfolio', Portfolio>;
@@ -55,11 +56,12 @@ export type UpdatePortfolioRequestPayload = Record<
   'portfolioId',
   Portfolio['id']
 > &
-  Partial<PortfolioProperties & PortfolioSettings>;
+  Partial<PortfolioProperties & PortfolioSettings & Record<'isMain', true>>;
 
 export type UpdatePortfolioResponseData = WithMessage &
   Record<'portfolio', Portfolio>;
 
 export type GetPortfolioResponseData = Portfolio;
 
-export type DeletePortfolioResponseData = WithMessage;
+export type DeletePortfolioResponseData = WithMessage &
+  Record<'newMainPortfolio', Maybe<Pick<Portfolio, 'id' | 'name'>>>;

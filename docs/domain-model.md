@@ -194,7 +194,8 @@ back to creation order.
 
 **Active portfolio.** The web operates one portfolio at a time: the one chosen
 on the portfolios screen, kept in the browser's `localStorage`
-(`ex3:active-portfolio`), or the main one while no choice exists. A choice the API
+(`ex3:active-portfolio`), or the main one while no choice exists, so making
+another portfolio main moves the default but not a choice already stored. A choice the API
 no longer resolves, because the portfolio was deleted or belongs to another
 account, is discarded, and sign-out clears it. The choice is a display
 preference only: the API resolves each portfolio through the authenticated user.

@@ -11,7 +11,7 @@ import type {
 import { LISTED_PORTFOLIOS_PAGE } from '@/hooks/use-portfolio';
 import type { Locale } from '@/i18n/config';
 import { queryKeys } from '@/lib/react-query';
-import { DEFAULT_PORTFOLIO_SETTINGS } from '@/test/fixtures/portfolios';
+import { PORTFOLIO_DEFAULTS } from '@/test/fixtures/portfolios';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import { withRouter } from '@/test/router';
@@ -22,7 +22,7 @@ const PORTFOLIO: Portfolio = {
   id: 'portfolio-1',
   name: 'Principal',
   baseCurrency: 'BRL',
-  ...DEFAULT_PORTFOLIO_SETTINGS,
+  ...PORTFOLIO_DEFAULTS,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z'
 };

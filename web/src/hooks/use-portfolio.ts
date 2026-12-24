@@ -69,7 +69,7 @@ import { isReloadable, queryKeys } from '@/lib/react-query';
 import { toastLifetimeOf } from '@/lib/toast-lifetime';
 import type { DecimalString, Maybe } from '@/types';
 
-// The oldest-portfolio fallback and the portfolio switcher read the same page,
+// The main-portfolio fallback and the portfolio switcher read the same page,
 // so a screen showing both asks for the portfolios once.
 export const LISTED_PORTFOLIOS_PAGE: GetPortfoliosRequestParams = {
   page: FIRST_PAGE,
@@ -262,6 +262,9 @@ export const listedPortfolioOf = (
   return undefined;
 };
 
+export const mainPortfolioOf = (portfolios: ReadonlyArray<Portfolio>) =>
+  portfolios.find(({ isMain }) => isMain) ?? portfolios.at(0);
+
 export const useActivePortfolio = () => {
   const queryClient = useQueryClient();
   const activePortfolioId = useSyncExternalStore(
@@ -293,7 +296,7 @@ export const useActivePortfolio = () => {
     error !== null && (isNotFoundError(error) || isValidationError(error));
   const isChoiceUsable = !!activePortfolioId && !isChoiceLost;
 
-  const oldestPortfolioQuery = useQuery<
+  const mainPortfolioQuery = useQuery<
     AxiosResponse<GetPortfoliosResponseData>,
     ApiProxyErrorData,
     Maybe<Portfolio>
@@ -306,14 +309,14 @@ export const useActivePortfolio = () => {
               .getInstance()
               .get('/v1/portfolios', { params: LISTED_PORTFOLIOS_PAGE })
         : skipToken,
-    select: ({ data }) => data.portfolios.at(0)
+    select: ({ data }) => mainPortfolioOf(data.portfolios)
   });
 
   useEffect(() => {
     if (isChoiceLost) selectActivePortfolio(null);
   }, [isChoiceLost]);
 
-  return isChoiceUsable ? chosenPortfolioQuery : oldestPortfolioQuery;
+  return isChoiceUsable ? chosenPortfolioQuery : mainPortfolioQuery;
 };
 
 export const usePortfolios = (requestedPage: GetPortfoliosRequestParams) =>
@@ -335,13 +338,16 @@ const useAnnouncePortfoliosChange = (
   const queryClient = useQueryClient();
   const t = useTranslations('portfolios.notifications');
 
-  return useCallback(async () => {
-    toast.success(t(change));
-    void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
-    await queryClient.invalidateQueries({
-      queryKey: queryKeys.portfolios()
-    });
-  }, [queryClient, change, t]);
+  return useCallback(
+    async (description?: string) => {
+      toast.success(t(change), { description });
+      void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolios()
+      });
+    },
+    [queryClient, change, t]
+  );
 };
 
 export const useCreatePortfolio = () => {
@@ -390,9 +396,32 @@ export const useUpdatePortfolio = () => {
   });
 };
 
+export const useMakeMainPortfolio = () => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('portfolios.notifications');
+
+  return useMutation<
+    AxiosResponse<UpdatePortfolioResponseData>,
+    ApiProxyErrorData,
+    Pick<Portfolio, 'id' | 'name'>
+  >({
+    mutationFn: ({ id }) =>
+      api.getInstance().patch('/v1/portfolio', {
+        portfolioId: id,
+        isMain: true
+      } satisfies UpdatePortfolioRequestPayload),
+    onSuccess: async (_response, { name }) => {
+      toast.success(t('madeMain', { name }));
+      await queryClient.invalidateQueries({ queryKey: queryKeys.portfolios() });
+    },
+    onError: () => toast.error(t('makeMainFailed'))
+  });
+};
+
 export const useDeletePortfolio = () => {
   const queryClient = useQueryClient();
   const announceChange = useAnnouncePortfoliosChange('deleted');
+  const t = useTranslations('portfolios.notifications');
 
   return useMutation<
     AxiosResponse<DeletePortfolioResponseData>,
@@ -403,7 +432,7 @@ export const useDeletePortfolio = () => {
       api.getInstance().delete('/v1/portfolio', {
         params: params satisfies PortfolioScopeParams
       }),
-    onSuccess: async (_response, { portfolioId }) => {
+    onSuccess: async ({ data: { newMainPortfolio } }, { portfolioId }) => {
       if (readActivePortfolioId() === portfolioId) selectActivePortfolio(null);
 
       queryClient.removeQueries({ queryKey: queryKeys.portfolio(portfolioId) });
@@ -411,7 +440,11 @@ export const useDeletePortfolio = () => {
         queryKey: queryKeys.portfolioDetails(portfolioId)
       });
 
-      await announceChange();
+      await announceChange(
+        newMainPortfolio
+          ? t('newMain', { name: newMainPortfolio.name })
+          : undefined
+      );
     }
   });
 };

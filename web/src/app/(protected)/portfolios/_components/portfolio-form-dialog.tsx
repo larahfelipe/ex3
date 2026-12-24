@@ -7,9 +7,14 @@ import {
 } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Star } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
-import type { Portfolio, PortfolioColor } from '@/app/api/v1/portfolios';
+import type {
+  Portfolio,
+  PortfolioColor,
+  UpdatePortfolioRequestPayload
+} from '@/app/api/v1/portfolios';
 import {
   DEFAULT_CURRENCY,
   OFFERED_CURRENCIES,
@@ -94,6 +99,7 @@ export const portfolioFormSchemaFor = (t: Translator<'validation'>) =>
     baseCurrency: z
       .string()
       .regex(CURRENCY_CODE_PATTERN, t('currency.required')),
+    isMain: z.boolean(),
     hideClosedPositions: z.boolean(),
     includeInConsolidated: z.boolean()
   });
@@ -103,13 +109,14 @@ const PORTFOLIO_FORM_FIELDS = [
   'description',
   'color',
   'baseCurrency',
+  'isMain',
   'hideClosedPositions',
   'includeInConsolidated'
 ] as const satisfies ReadonlyArray<PortfolioFormField>;
 
 type PreferenceSwitchProps = Record<
   'name',
-  'hideClosedPositions' | 'includeInConsolidated'
+  'isMain' | 'hideClosedPositions' | 'includeInConsolidated'
 > &
   Record<'label' | 'hint', string> &
   Record<'control', Control<PortfolioFormInput, unknown, PortfolioDraft>>;
@@ -162,6 +169,7 @@ export const portfolioFormDefaultsOf = (
         description: target.portfolio.description ?? '',
         color: target.portfolio.color ?? NO_PORTFOLIO_COLOR,
         baseCurrency: target.portfolio.baseCurrency,
+        isMain: target.portfolio.isMain,
         hideClosedPositions: target.portfolio.hideClosedPositions,
         includeInConsolidated: target.portfolio.includeInConsolidated
       }
@@ -170,9 +178,37 @@ export const portfolioFormDefaultsOf = (
         description: '',
         color: suggestedColor ?? NO_PORTFOLIO_COLOR,
         baseCurrency: DEFAULT_CURRENCY,
+        isMain: false,
         hideClosedPositions: false,
         includeInConsolidated: true
       };
+
+export const portfolioUpdateOf = (
+  { isMain, ...draft }: PortfolioDraft,
+  portfolio: Portfolio
+): UpdatePortfolioRequestPayload => ({
+  ...draft,
+  portfolioId: portfolio.id,
+  ...(isMain && !portfolio.isMain && { isMain })
+});
+
+const MainPortfolioNote: FC<Record<'label' | 'hint', string>> = ({
+  label,
+  hint
+}) => (
+  <div className="flex items-start gap-3 rounded-lg border p-3">
+    <Star
+      aria-hidden="true"
+      className="mt-0.5 size-4 shrink-0 fill-current text-primary"
+    />
+
+    <span className="min-w-0 space-y-1">
+      <span className="block text-sm leading-snug font-medium">{label}</span>
+
+      <span className="block text-sm text-muted-foreground">{hint}</span>
+    </span>
+  </div>
+);
 
 export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
   target,
@@ -344,6 +380,20 @@ export const PortfolioFormDialog: FC<PortfolioFormDialogProps> = ({
               </FormSection>
 
               <FormSection title={t('sections.preferences')}>
+                {isEditing && target.portfolio.isMain ? (
+                  <MainPortfolioNote
+                    label={t('isMain')}
+                    hint={t('isMainLocked')}
+                  />
+                ) : (
+                  <PreferenceSwitch
+                    name="isMain"
+                    label={t('isMain')}
+                    hint={t('isMainHint')}
+                    control={formControl}
+                  />
+                )}
+
                 <PreferenceSwitch
                   name="hideClosedPositions"
                   label={t('hideClosedPositions')}

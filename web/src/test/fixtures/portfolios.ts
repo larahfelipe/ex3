@@ -1,8 +1,10 @@
-import type { PortfolioSettings } from '@/app/api/v1/portfolios';
+import type { Portfolio, PortfolioSettings } from '@/app/api/v1/portfolios';
 
-export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
-  description: null,
-  color: null,
-  hideClosedPositions: false,
-  includeInConsolidated: true
-};
+export const PORTFOLIO_DEFAULTS: PortfolioSettings & Pick<Portfolio, 'isMain'> =
+  {
+    description: null,
+    color: null,
+    hideClosedPositions: false,
+    includeInConsolidated: true,
+    isMain: false
+  };

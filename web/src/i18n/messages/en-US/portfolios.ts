@@ -2,7 +2,7 @@ import type { LocaleMessages, Messages } from '../catalog';
 
 export default {
   description:
-    'The active portfolio is the one the overview and the assets show',
+    'The main portfolio opens by default; the active one is the one the overview and the assets show now',
   newPortfolio: 'New portfolio',
   consolidatedView: 'Consolidated view',
   listTitle: 'Your portfolios',
@@ -15,11 +15,13 @@ export default {
   emptyPage: 'No portfolios on page {page, number}',
   goToPage: 'Go to page {page, number}',
   active: 'Active',
+  main: 'Main',
+  makeMain: 'Make main',
+  actions: 'Actions',
+  actionsFor: 'Actions for {name}',
   baseCurrency: 'Base currency {currency}',
   use: 'Use',
   useNamed: 'Use {name}',
-  configureNamed: 'Configure {name}',
-  deleteNamed: 'Delete {name}',
   activeHint: 'In use on the overview and the assets',
   settingsSummary: 'Settings of {name}',
   closedHidden: 'Closed hidden',
@@ -35,7 +37,11 @@ export default {
     description:
       'Every asset and transaction in {name} is deleted along with it.',
     permanent: "This is permanent and can't be undone.",
-    activeFallback: 'Afterwards, the app shows your oldest portfolio.',
+    mainSuccessor: '{name} becomes your main portfolio.',
+    mainSuccessorShown:
+      '{name} becomes your main portfolio, and the app shows it next.',
+    activeFallback: 'Afterwards, the app shows your main portfolio, {name}.',
+    activeFallbackUnlisted: 'Afterwards, the app shows your main portfolio.',
     confirm: 'Delete portfolio',
     failed: "Couldn't delete the portfolio"
   },
@@ -61,6 +67,11 @@ export default {
     baseCurrency: 'Base currency',
     baseCurrencyLockedHint:
       'Positions and transactions are valued in this currency. It can change only while the portfolio has no transactions.',
+    isMain: 'Main portfolio',
+    isMainHint:
+      'Opens by default and comes first in every list. Only one portfolio is main at a time.',
+    isMainLocked:
+      'This is your main portfolio. To change it, make another portfolio main.',
     hideClosedPositions: 'Hide closed positions',
     hideClosedPositionsHint:
       'Assets sold in full leave the assets list and the overview. They stay in the history and the calculations, and you can show them at any time.',
@@ -107,6 +118,9 @@ export default {
     created: 'Portfolio created',
     updated: 'Portfolio updated',
     deleted: 'Portfolio deleted',
-    preferenceFailed: "Couldn't save the preference, so it's back as it was"
+    preferenceFailed: "Couldn't save the preference, so it's back as it was",
+    madeMain: '{name} is now your main portfolio',
+    makeMainFailed: "Couldn't make the portfolio your main one",
+    newMain: '{name} is now your main portfolio.'
   }
 } as const satisfies LocaleMessages<Messages['portfolios']>;

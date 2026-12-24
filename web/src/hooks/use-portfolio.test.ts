@@ -17,10 +17,11 @@ import type {
 } from '@/app/api/v1/portfolios';
 import { ApiProxyError } from '@/lib/axios';
 import { queryKeys } from '@/lib/react-query';
-import { DEFAULT_PORTFOLIO_SETTINGS } from '@/test/fixtures/portfolios';
+import { PORTFOLIO_DEFAULTS } from '@/test/fixtures/portfolios';
 
 import {
   listedPortfolioOf,
+  mainPortfolioOf,
   portfolioPreferenceMutation,
   previousPageOfPortfolio,
   refreshPortfolioScope,
@@ -31,7 +32,7 @@ const portfolioNamed = (id: string, name: string): Portfolio => ({
   id,
   name,
   baseCurrency: 'BRL',
-  ...DEFAULT_PORTFOLIO_SETTINGS,
+  ...PORTFOLIO_DEFAULTS,
   createdAt: '2026-01-02T12:00:00.000Z',
   updatedAt: '2026-01-02T12:00:00.000Z'
 });
@@ -252,6 +253,16 @@ describe('refreshing a portfolio', () => {
     assert.equal(await failingWith(503), 'failed');
     assert.equal(await failingWith(429), 'failed');
     assert.equal(await failingWith(404), 'reloaded');
+  });
+});
+
+describe('mainPortfolioOf', () => {
+  it('opens the main portfolio wherever the page lists it, and the first one if none is marked', () => {
+    const main = { ...TRADING, isMain: true };
+
+    assert.equal(mainPortfolioOf([RETIREMENT, main]), main);
+    assert.equal(mainPortfolioOf([RETIREMENT, TRADING]), RETIREMENT);
+    assert.equal(mainPortfolioOf([]), undefined);
   });
 });
 

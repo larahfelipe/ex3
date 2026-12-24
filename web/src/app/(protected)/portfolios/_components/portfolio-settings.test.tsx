@@ -5,7 +5,7 @@ import type { GetPortfolioOverviewResponseData } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { translatorOf } from '@/i18n/translator';
 import { queryKeys } from '@/lib/react-query';
-import { DEFAULT_PORTFOLIO_SETTINGS } from '@/test/fixtures/portfolios';
+import { PORTFOLIO_DEFAULTS } from '@/test/fixtures/portfolios';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import { withRouter } from '@/test/router';
@@ -14,14 +14,15 @@ import { PortfolioCard } from './portfolio-card';
 import { PortfolioColorPicker } from './portfolio-color-picker';
 import {
   portfolioFormDefaultsOf,
-  portfolioFormSchemaFor
+  portfolioFormSchemaFor,
+  portfolioUpdateOf
 } from './portfolio-form-dialog';
 
 const PORTFOLIO: Portfolio = {
   id: 'portfolio-1',
   name: 'Aposentadoria',
   baseCurrency: 'BRL',
-  ...DEFAULT_PORTFOLIO_SETTINGS,
+  ...PORTFOLIO_DEFAULTS,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z'
 };
@@ -51,12 +52,13 @@ const schema = portfolioFormSchemaFor(translatorOf('pt-BR', 'validation'));
 const VALID_INPUT = portfolioFormDefaultsOf({ kind: 'create' }, null);
 
 describe('portfolio settings form', () => {
-  it('starts a new portfolio with the suggested colour, the closed positions shown and inside the consolidation', () => {
+  it('starts a new portfolio with the suggested colour, not main, the closed positions shown and inside the consolidation', () => {
     assert.deepEqual(portfolioFormDefaultsOf({ kind: 'create' }, 'teal'), {
       name: '',
       description: '',
       color: 'teal',
       baseCurrency: 'BRL',
+      isMain: false,
       hideClosedPositions: false,
       includeInConsolidated: true
     });
@@ -75,6 +77,7 @@ describe('portfolio settings form', () => {
         description: '',
         color: 'none',
         baseCurrency: 'BRL',
+        isMain: false,
         hideClosedPositions: false,
         includeInConsolidated: true
       }
@@ -88,6 +91,7 @@ describe('portfolio settings form', () => {
             ...PORTFOLIO,
             description: 'Longo prazo',
             color: 'violet',
+            isMain: true,
             hideClosedPositions: true,
             includeInConsolidated: false
           }
@@ -99,10 +103,35 @@ describe('portfolio settings form', () => {
         description: 'Longo prazo',
         color: 'violet',
         baseCurrency: 'BRL',
+        isMain: true,
         hideClosedPositions: true,
         includeInConsolidated: false
       }
     );
+  });
+
+  it('asks for the main role only when an edit gives it to a portfolio that lacks it', () => {
+    const draft = schema.parse({ ...VALID_INPUT, name: 'Aposentadoria' });
+    const MAIN = { ...PORTFOLIO, isMain: true };
+
+    assert.equal('isMain' in portfolioUpdateOf(draft, PORTFOLIO), false);
+    assert.equal(
+      portfolioUpdateOf({ ...draft, isMain: true }, PORTFOLIO).isMain,
+      true
+    );
+    assert.equal(
+      'isMain' in portfolioUpdateOf({ ...draft, isMain: true }, MAIN),
+      false
+    );
+    assert.deepEqual(portfolioUpdateOf(draft, PORTFOLIO), {
+      portfolioId: 'portfolio-1',
+      name: 'Aposentadoria',
+      description: null,
+      color: null,
+      baseCurrency: 'BRL',
+      hideClosedPositions: false,
+      includeInConsolidated: true
+    });
   });
 
   it('sends a trimmed description, and none for a blank one', () => {
@@ -217,6 +246,7 @@ describe('PortfolioCard', () => {
               soleNoteId="sole-note"
               onActivate={noop}
               onConfigure={noop}
+              onMakeMain={noop}
               onDelete={noop}
             />
           </ul>
@@ -281,15 +311,23 @@ describe('PortfolioCard', () => {
     assert.ok(textOf(active).includes('Em uso na visão geral e nos ativos'));
   });
 
-  it('names the settings and deletion buttons after the portfolio and blocks deleting the only one', () => {
+  it('marks the main portfolio with a starred badge and leaves the others unmarked', () => {
+    const main = render({ ...PORTFOLIO, isMain: true });
+
+    assert.match(
+      main,
+      /<span class="[^"]*text-primary"><svg[^>]*lucide-star[^>]*>.*?<\/svg>Principal<\/span>/
+    );
+    assert.ok(!textOf(render(PORTFOLIO)).includes('Principal'));
+  });
+
+  it("gathers the portfolio's actions in one menu named after it", () => {
     const markup = render(PORTFOLIO);
 
-    assert.match(markup, /aria-label="Configurar Aposentadoria"/);
-    assert.match(markup, /aria-label="Excluir Aposentadoria"/);
-    assert.doesNotMatch(markup, /aria-disabled="true"/);
-
-    const sole = render(PORTFOLIO, { isSole: true });
-
-    assert.match(sole, /aria-disabled="true"[^>]*aria-describedby="sole-note"/);
+    assert.match(
+      markup,
+      /<button[^>]*aria-label="Ações de Aposentadoria"[^>]*aria-haspopup="menu"|<button[^>]*aria-haspopup="menu"[^>]*aria-label="Ações de Aposentadoria"/
+    );
+    assert.doesNotMatch(markup, /aria-label="Configurar Aposentadoria"/);
   });
 });

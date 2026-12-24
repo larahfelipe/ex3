@@ -1,6 +1,13 @@
 import type { FC } from 'react';
 
-import { EyeOff, Layers, Settings2, Trash2 } from 'lucide-react';
+import {
+  Ellipsis,
+  EyeOff,
+  Layers,
+  Settings2,
+  Star,
+  Trash2
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
@@ -10,7 +17,17 @@ import {
   PortfolioColorDot,
   portfolioSwatchOf
 } from '@/components/portfolio-color-dot';
-import { Button, IconButton } from '@/components/ui';
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui';
 import { selectActivePortfolio } from '@/hooks/use-portfolio';
 import { cn } from '@/lib/utils';
 import { OptimisticLink } from '@/providers/navigation-provider';
@@ -24,6 +41,7 @@ type PortfolioCardProps = {
   soleNoteId: string;
   onActivate: VoidFunction;
   onConfigure: VoidFunction;
+  onMakeMain: VoidFunction;
   onDelete: VoidFunction;
 };
 
@@ -39,6 +57,7 @@ export const PortfolioCard: FC<PortfolioCardProps> = ({
   soleNoteId,
   onActivate,
   onConfigure,
+  onMakeMain,
   onDelete
 }) => {
   const t = useTranslations('portfolios');
@@ -71,6 +90,14 @@ export const PortfolioCard: FC<PortfolioCardProps> = ({
                 {portfolio.name}
               </OptimisticLink>
 
+              {portfolio.isMain && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                  <Star aria-hidden="true" className="size-3 fill-current" />
+
+                  {t('main')}
+                </span>
+              )}
+
               {isActive && (
                 <span
                   className={cn(
@@ -90,26 +117,59 @@ export const PortfolioCard: FC<PortfolioCardProps> = ({
             )}
           </div>
 
-          <div className="-mt-1 -mr-1 flex shrink-0 items-center gap-1">
-            <IconButton
-              icon={Settings2}
-              label={tActions('settings')}
-              aria-label={t('configureNamed', { name: portfolio.name })}
-              onClick={onConfigure}
-            />
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="-mt-1 -mr-1 shrink-0"
+                    aria-label={t('actionsFor', { name: portfolio.name })}
+                  >
+                    <Ellipsis aria-hidden="true" className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
 
-            <IconButton
-              icon={Trash2}
-              variant="ghost-destructive"
-              label={tActions('delete')}
-              aria-disabled={isSole}
-              aria-describedby={isSole ? soleNoteId : undefined}
-              aria-label={t('deleteNamed', { name: portfolio.name })}
-              onClick={() => {
-                if (!isSole) onDelete();
-              }}
-            />
-          </div>
+              <TooltipContent>{t('actions')}</TooltipContent>
+            </Tooltip>
+
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onSelect={onConfigure}>
+                <Settings2
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
+
+                {tActions('settings')}
+              </DropdownMenuItem>
+
+              {!portfolio.isMain && (
+                <DropdownMenuItem onSelect={onMakeMain}>
+                  <Star
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground"
+                  />
+
+                  {t('makeMain')}
+                </DropdownMenuItem>
+              )}
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                disabled={isSole}
+                aria-describedby={isSole ? soleNoteId : undefined}
+                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                onSelect={onDelete}
+              >
+                <Trash2 aria-hidden="true" className="size-4" />
+
+                {tActions('delete')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <PortfolioSnapshot portfolio={portfolio} />
