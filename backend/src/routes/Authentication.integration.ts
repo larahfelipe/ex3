@@ -1084,6 +1084,7 @@ describe('authentication', () => {
           email: stored.email,
           locale: null,
           theme: null,
+          gettingStartedDismissed: false,
           createdAt: stored.createdAt.toISOString(),
           updatedAt: stored.updatedAt.toISOString()
         }
@@ -1262,6 +1263,81 @@ describe('authentication', () => {
       assert.equal(res.status, 200);
       assert.equal(res.body.user.locale, 'en-US');
       assert.equal(await storedLocale(), 'en-US');
+    });
+  });
+
+  describe('getting started guide', () => {
+    const signInFixtureUser = async () => {
+      const { user } = await seedPortfolio();
+
+      return signIn({ email: user.email, password: FIXTURE_PASSWORD });
+    };
+
+    const changeAccount = async (accessToken: string, change: object) =>
+      client.patch(ACCOUNT_ROUTE).set(bearer(accessToken)).send(change);
+
+    const storedDismissal = async () =>
+      (
+        await prismaClient.user.findUniqueOrThrow({
+          where: { email: FIXTURE_USER_EMAIL },
+          select: { gettingStartedDismissed: true }
+        })
+      ).gettingStartedDismissed;
+
+    it('saves the dismissal, keeps the names and the session, and returns it with the profile and at sign-in', async () => {
+      const accessToken = await signInFixtureUser();
+
+      const res = await changeAccount(accessToken, {
+        gettingStartedDismissed: true
+      });
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.user.gettingStartedDismissed, true);
+      assert.equal(res.body.user.name, 'Fixture Holder');
+      assert.equal(await storedDismissal(), true);
+
+      const profile = await client.get(ACCOUNT_ROUTE).set(bearer(accessToken));
+
+      assert.equal(profile.status, 200);
+      assert.equal(profile.body.user.gettingStartedDismissed, true);
+
+      const signedIn = await client
+        .post(SIGN_IN_ROUTE)
+        .send({ email: FIXTURE_USER_EMAIL, password: FIXTURE_PASSWORD });
+
+      assert.equal(signedIn.status, 200);
+      assert.equal(signedIn.body.gettingStartedDismissed, true);
+    });
+
+    it('takes no value but true and keeps the guide as it was', async () => {
+      const accessToken = await signInFixtureUser();
+
+      for (const gettingStartedDismissed of [false, 'true', 1, null]) {
+        const res = await changeAccount(accessToken, {
+          gettingStartedDismissed
+        });
+
+        assert.equal(res.status, Errors.VALIDATION.status);
+        assert.deepEqual(res.body.details, [
+          {
+            path: 'gettingStartedDismissed',
+            message: 'gettingStartedDismissed can only be true'
+          }
+        ]);
+      }
+
+      assert.equal(await storedDismissal(), false);
+    });
+
+    it('keeps the dismissal when a change carries none', async () => {
+      const accessToken = await signInFixtureUser();
+      await changeAccount(accessToken, { gettingStartedDismissed: true });
+
+      const res = await changeAccount(accessToken, { locale: 'en-US' });
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.user.gettingStartedDismissed, true);
+      assert.equal(await storedDismissal(), true);
     });
   });
 

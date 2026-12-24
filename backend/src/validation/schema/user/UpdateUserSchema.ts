@@ -11,6 +11,9 @@ export const UpdateUserSchema = z
     lastName: LastNameSchema.optional(),
     locale: LocaleSchema.optional(),
     theme: ThemeSchema.optional(),
+    gettingStartedDismissed: z
+      .literal(true, { error: 'gettingStartedDismissed can only be true' })
+      .optional(),
     oldPassword: SubmittedPasswordSchema.optional(),
     newPassword: NewPasswordSchema.optional()
   })
@@ -20,11 +23,20 @@ export const UpdateUserSchema = z
     'Changing the password requires both oldPassword and newPassword'
   )
   .transform(
-    ({ firstName, lastName, locale, theme, oldPassword, newPassword }) => ({
+    ({
       firstName,
       lastName,
       locale,
       theme,
+      gettingStartedDismissed,
+      oldPassword,
+      newPassword
+    }) => ({
+      firstName,
+      lastName,
+      locale,
+      theme,
+      gettingStartedDismissed,
       passwordChange:
         oldPassword !== undefined && newPassword !== undefined
           ? { oldPassword, newPassword }

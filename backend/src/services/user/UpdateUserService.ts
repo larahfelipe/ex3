@@ -34,6 +34,7 @@ export class UpdateUserService {
     lastName,
     locale,
     theme,
+    gettingStartedDismissed,
     passwordChange
   }: UpdateUserService.DTO): Promise<UpdateUserService.Result> {
     if (passwordChange) {
@@ -65,6 +66,7 @@ export class UpdateUserService {
             ),
       locale: locale ?? null,
       theme: theme ?? null,
+      gettingStartedDismissed: gettingStartedDismissed ?? null,
       password: passwordChange?.newPassword ?? null
     });
 
@@ -82,6 +84,7 @@ namespace UpdateUserService {
     lastName?: string | null;
     locale?: Locale;
     theme?: Theme;
+    gettingStartedDismissed?: true;
     passwordChange?: Record<'oldPassword' | 'newPassword', string>;
   };
   export type Result = {

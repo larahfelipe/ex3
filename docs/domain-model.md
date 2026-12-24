@@ -114,6 +114,14 @@ until they pick one; sign-up sets none. A `PATCH /v1/user` that carries no
 `theme` keeps the saved value, nothing clears it, and any value outside the
 three (including `null`) answers `400`. Every user response carries `theme`.
 
+**The getting-started guide, hidden once.** `gettingStartedDismissed` starts
+`false` and turns `true` when the person hides the overview's getting-started
+guide; a `PATCH /v1/user` takes only `true`, so nothing in the API shows the
+guide again, and a change that carries none keeps it. The migration
+`20261224000000_user_getting_started_dismissed` adds it as `false` to every
+account; a dismissal the web kept in the browser before it moves to the account
+the next time that browser opens the overview.
+
 ## Portfolio
 
 Every account has at least one portfolio: sign-up creates the first, with the
