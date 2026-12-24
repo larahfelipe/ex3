@@ -435,7 +435,6 @@ export const useDeletePortfolio = () => {
     onSuccess: async ({ data: { newMainPortfolio } }, { portfolioId }) => {
       if (readActivePortfolioId() === portfolioId) selectActivePortfolio(null);
 
-      queryClient.removeQueries({ queryKey: queryKeys.portfolio(portfolioId) });
       queryClient.removeQueries({
         queryKey: queryKeys.portfolioDetails(portfolioId)
       });
@@ -445,6 +444,8 @@ export const useDeletePortfolio = () => {
           ? t('newMain', { name: newMainPortfolio.name })
           : undefined
       );
+
+      queryClient.removeQueries({ queryKey: queryKeys.portfolio(portfolioId) });
     }
   });
 };
