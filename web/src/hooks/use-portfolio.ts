@@ -8,6 +8,7 @@ import {
   useQuery,
   useQueryClient,
   type InvalidateOptions,
+  type MutationOptions,
   type Query,
   type QueryClient,
   type QueryKey
@@ -413,6 +414,108 @@ export const useDeletePortfolio = () => {
       await announceChange();
     }
   });
+};
+
+export type PortfolioPreferenceChange = Pick<Portfolio, 'hideClosedPositions'>;
+
+export type PortfolioCacheSnapshot = Array<[QueryKey, unknown]>;
+
+export const applyPortfolioChange = (
+  queryClient: QueryClient,
+  portfolioId: Portfolio['id'],
+  change: Partial<Portfolio>
+): PortfolioCacheSnapshot => {
+  const detailsKey = queryKeys.portfolioDetails(portfolioId);
+  const snapshot: PortfolioCacheSnapshot = [
+    ...queryClient.getQueriesData({ queryKey: detailsKey }),
+    ...queryClient.getQueriesData({ queryKey: queryKeys.portfolioPages() })
+  ];
+
+  queryClient.setQueryData<AxiosResponse<GetPortfolioResponseData>>(
+    detailsKey,
+    (current) => current && { ...current, data: { ...current.data, ...change } }
+  );
+  queryClient.setQueriesData<AxiosResponse<GetPortfoliosResponseData>>(
+    { queryKey: queryKeys.portfolioPages() },
+    (current) =>
+      current?.data.portfolios.some(({ id }) => id === portfolioId)
+        ? {
+            ...current,
+            data: {
+              ...current.data,
+              portfolios: current.data.portfolios.map((listed) =>
+                listed.id === portfolioId ? { ...listed, ...change } : listed
+              )
+            }
+          }
+        : current
+  );
+
+  return snapshot;
+};
+
+export const restorePortfolioCache = (
+  queryClient: QueryClient,
+  snapshot: PortfolioCacheSnapshot
+) => {
+  for (const [queryKey, data] of snapshot)
+    queryClient.setQueryData(queryKey, data);
+};
+
+export const portfolioPreferenceMutation = (
+  queryClient: QueryClient,
+  portfolioId: Portfolio['id'],
+  {
+    save,
+    onFailure
+  }: Record<'save', (change: PortfolioPreferenceChange) => Promise<unknown>> &
+    Record<'onFailure', VoidFunction>
+): MutationOptions<
+  unknown,
+  ApiProxyErrorData,
+  PortfolioPreferenceChange,
+  PortfolioCacheSnapshot
+> => ({
+  scope: { id: `portfolio-preferences:${portfolioId}` },
+  mutationFn: save,
+  onMutate: async (change) => {
+    await Promise.all([
+      queryClient.cancelQueries({
+        queryKey: queryKeys.portfolioDetails(portfolioId)
+      }),
+      queryClient.cancelQueries({ queryKey: queryKeys.portfolioPages() })
+    ]);
+
+    return applyPortfolioChange(queryClient, portfolioId, change);
+  },
+  onError: (_error, _change, snapshot) => {
+    if (snapshot) restorePortfolioCache(queryClient, snapshot);
+
+    onFailure();
+  },
+  onSettled: () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolioDetails(portfolioId)
+      }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.portfolioPages() })
+    ])
+});
+
+export const useSavePortfolioPreference = (portfolio: Portfolio) => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('portfolios.notifications');
+
+  return useMutation(
+    portfolioPreferenceMutation(queryClient, portfolio.id, {
+      save: (change) =>
+        api.getInstance().patch('/v1/portfolio', {
+          portfolioId: portfolio.id,
+          ...change
+        } satisfies UpdatePortfolioRequestPayload),
+      onFailure: () => toast.error(t('preferenceFailed'))
+    })
+  );
 };
 
 export const usePortfolioOverview = (portfolio: Maybe<Portfolio>) =>

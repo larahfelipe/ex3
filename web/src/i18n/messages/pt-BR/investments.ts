@@ -159,10 +159,11 @@ export default {
     noResults: 'Nenhuma posição corresponde à busca e aos filtros',
     allClosedTitle: 'Todas as posições estão encerradas',
     allClosed:
-      '{count, plural, one {A posição encerrada está oculta} other {As # posições encerradas estão ocultas}} pelas configurações da carteira. Elas continuam no histórico e nos cálculos.',
+      '{count, plural, one {A posição encerrada está oculta. Ela continua no histórico e nos cálculos.} other {As # posições encerradas estão ocultas. Elas continuam no histórico e nos cálculos.}}',
     closedHidden:
-      '{count, plural, one {# posição encerrada oculta} other {# posições encerradas ocultas}} pelas configurações da carteira',
-    showClosed: 'Mostrar encerradas',
+      '{count, plural, one {# posição encerrada oculta. Ela continua no histórico e nos cálculos.} other {# posições encerradas ocultas. Elas continuam no histórico e nos cálculos.}}',
+    showClosed: 'Mostrar posições encerradas',
+    hideClosed: 'Ocultar posições encerradas',
     emptyPage: 'Não há posições na página {page, number}',
     goToPage: 'Ir para a página {page, number}',
     filter: 'Filtrar posições',
@@ -170,12 +171,6 @@ export default {
     searchPlaceholder: 'Buscar por ticker ou nome',
     type: 'Classe',
     allTypes: 'Todas as classes',
-    status: 'Situação',
-    allStatuses: 'Todas as posições',
-    statuses: {
-      open: 'Posições abertas',
-      closed: 'Posições encerradas'
-    },
     clear: 'Limpar',
     sort: 'Ordenar posições',
     sortBy: 'Ordenar por',

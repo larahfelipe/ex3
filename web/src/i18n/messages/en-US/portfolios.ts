@@ -106,6 +106,7 @@ export default {
   notifications: {
     created: 'Portfolio created',
     updated: 'Portfolio updated',
-    deleted: 'Portfolio deleted'
+    deleted: 'Portfolio deleted',
+    preferenceFailed: "Couldn't save the preference, so it's back as it was"
   }
 } as const satisfies LocaleMessages<Messages['portfolios']>;

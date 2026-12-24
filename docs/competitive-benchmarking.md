@@ -148,7 +148,7 @@ from their own pages. As above, a claim is only what the page says.
 
 | Pattern | In ex3 | Why |
 | --- | --- | --- |
-| Hide closed positions | A per-portfolio setting, off by default; the assets screen and the Overview say how many they hide and show them in one click, with `status=all` in the URL | Stockopedia's checkbox, per portfolio rather than global, because a trading portfolio and a long-term one want different lists; saying the count avoids Gorila's silent disappearance |
+| Hide closed positions | A per-portfolio setting, off by default, with a switch on the assets screen and the Overview's positions card that saves it in one click; both say how many positions it hides | Stockopedia's checkbox, per portfolio rather than global, because a trading portfolio and a long-term one want different lists; saying the count avoids Gorila's silent disappearance |
 | Hiding changes no figure | Totals, allocation, performance and transactions ignore the setting | Delta's rule; a closed position is already worth zero, and its realized history must stay |
 | Excluding sold positions from performance (Sharesight) | **Not adopted** | The TWR is computed over the portfolio's cash flows; dropping a sold position would change past returns |
 | Description and colour per portfolio | A description up to 280 characters and one of ten colours, named in the picker so colour is never the only cue, carried to the switcher, the consolidated view and the net worth | Telling portfolios apart at a glance; none of the pages lists it, so ex3 differentiates |

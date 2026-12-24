@@ -1,4 +1,5 @@
 import {
+  MutationObserver,
   QueryClient,
   QueryObserver,
   type QueryKey
@@ -20,8 +21,10 @@ import { DEFAULT_PORTFOLIO_SETTINGS } from '@/test/fixtures/portfolios';
 
 import {
   listedPortfolioOf,
+  portfolioPreferenceMutation,
   previousPageOfPortfolio,
-  refreshPortfolioScope
+  refreshPortfolioScope,
+  type PortfolioPreferenceChange
 } from './use-portfolio';
 
 const portfolioNamed = (id: string, name: string): Portfolio => ({
@@ -249,5 +252,143 @@ describe('refreshing a portfolio', () => {
     assert.equal(await failingWith(503), 'failed');
     assert.equal(await failingWith(429), 'failed');
     assert.equal(await failingWith(404), 'reloaded');
+  });
+});
+
+describe('saving a portfolio preference', () => {
+  const OTHER = portfolioNamed('5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a', 'C');
+  const FIRST_PAGE_KEY = queryKeys.portfolioPage({ page: 1, limit: 100 });
+  const SECOND_PAGE_KEY = queryKeys.portfolioPage({ page: 2, limit: 100 });
+  const DETAILS_KEY = queryKeys.portfolioDetails(RETIREMENT.id);
+
+  const cachedPortfolios = () => {
+    const queryClient = newQueryClient();
+
+    queryClient.setQueryData(DETAILS_KEY, { data: RETIREMENT, status: 200 });
+    queryClient.setQueryData(FIRST_PAGE_KEY, {
+      data: {
+        portfolios: [RETIREMENT, TRADING],
+        pagination: { page: 1, limit: 100, total: 3, totalPages: 2 }
+      },
+      status: 200
+    });
+    queryClient.setQueryData(SECOND_PAGE_KEY, {
+      data: {
+        portfolios: [OTHER],
+        pagination: { page: 2, limit: 100, total: 3, totalPages: 2 }
+      },
+      status: 200
+    });
+
+    return queryClient;
+  };
+
+  const cacheOf = (queryClient: QueryClient) =>
+    [DETAILS_KEY, FIRST_PAGE_KEY, SECOND_PAGE_KEY].map((queryKey) =>
+      queryClient.getQueryData(queryKey)
+    );
+
+  const deferred = () => {
+    const outcome = Promise.withResolvers<unknown>();
+
+    return { ...outcome, save: () => outcome.promise };
+  };
+
+  const mutationOf = (
+    queryClient: QueryClient,
+    save: (change: PortfolioPreferenceChange) => Promise<unknown>,
+    onFailure: VoidFunction = () => undefined
+  ) =>
+    new MutationObserver(
+      queryClient,
+      portfolioPreferenceMutation(queryClient, RETIREMENT.id, {
+        save,
+        onFailure
+      })
+    );
+
+  it('shows the change at once in the portfolio and in every listed page that has it', async () => {
+    const queryClient = cachedPortfolios();
+    const [, , secondPage] = cacheOf(queryClient);
+    const seenBySave: Array<unknown> = [];
+
+    await mutationOf(queryClient, (change) => {
+      seenBySave.push(change, ...cacheOf(queryClient));
+
+      return Promise.resolve({ status: 200 });
+    }).mutate({ hideClosedPositions: true });
+
+    const [change, details, firstPage, secondPageWhileSaving] = seenBySave;
+    const changed = { ...RETIREMENT, hideClosedPositions: true };
+
+    assert.deepEqual(change, { hideClosedPositions: true });
+    assert.deepEqual(details, { data: changed, status: 200 });
+    assert.deepEqual(firstPage, {
+      data: {
+        portfolios: [changed, TRADING],
+        pagination: { page: 1, limit: 100, total: 3, totalPages: 2 }
+      },
+      status: 200
+    });
+    assert.equal(secondPageWhileSaving, secondPage);
+    assert.ok(queryClient.getQueryState(DETAILS_KEY)?.isInvalidated);
+    assert.ok(queryClient.getQueryState(FIRST_PAGE_KEY)?.isInvalidated);
+  });
+
+  it('puts every page back as it was and warns once when the API refuses the change', async () => {
+    const queryClient = cachedPortfolios();
+    const before = structuredClone(cacheOf(queryClient));
+    let failures = 0;
+
+    await assert.rejects(
+      mutationOf(
+        queryClient,
+        () =>
+          Promise.reject(
+            new ApiProxyError('Unexpected error', { status: 500 })
+          ),
+        () => {
+          failures += 1;
+        }
+      ).mutate({ hideClosedPositions: true })
+    );
+
+    assert.deepEqual(cacheOf(queryClient), before);
+    assert.equal(failures, 1);
+    assert.ok(queryClient.getQueryState(DETAILS_KEY)?.isInvalidated);
+  });
+
+  it('sends one change of a portfolio at a time, in the order they were made', async () => {
+    const queryClient = cachedPortfolios();
+    const first = deferred();
+    const sent: Array<PortfolioPreferenceChange> = [];
+
+    const firstSave = mutationOf(queryClient, (change) => {
+      sent.push(change);
+
+      return first.save();
+    }).mutate({ hideClosedPositions: true });
+    const secondSave = mutationOf(queryClient, (change) => {
+      sent.push(change);
+
+      return Promise.resolve({ status: 200 });
+    }).mutate({ hideClosedPositions: false });
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    assert.deepEqual(sent, [{ hideClosedPositions: true }]);
+
+    first.resolve({ status: 200 });
+    await Promise.all([firstSave, secondSave]);
+
+    assert.deepEqual(sent, [
+      { hideClosedPositions: true },
+      { hideClosedPositions: false }
+    ]);
+    assert.equal(
+      queryClient.getQueryData<{ data: Portfolio }>(DETAILS_KEY)?.data
+        .hideClosedPositions,
+      false
+    );
   });
 });

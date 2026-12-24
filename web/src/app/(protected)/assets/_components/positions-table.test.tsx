@@ -13,7 +13,7 @@ import { renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import { withRouter } from '@/test/router';
 
-import { PositionsTable, positionStatusOf } from './positions-table';
+import { PositionsTable } from './positions-table';
 
 const PORTFOLIO: Portfolio = {
   id: 'portfolio-1',
@@ -99,43 +99,6 @@ const render = (
     )
   );
 
-describe('positionStatusOf', () => {
-  it('lists every position by default while the portfolio shows the closed ones', () => {
-    const status = positionStatusOf(undefined, false);
-
-    assert.equal(status.choice, 'all');
-    assert.equal(status.filter, undefined);
-    assert.equal(status.isRefined, false);
-    assert.equal(status.paramFor('all'), undefined);
-    assert.equal(status.paramFor('open'), 'open');
-  });
-
-  it('lists the open positions by default while the portfolio hides the closed ones', () => {
-    const status = positionStatusOf(undefined, true);
-
-    assert.equal(status.choice, 'open');
-    assert.equal(status.filter, 'open');
-    assert.equal(status.isRefined, false);
-    assert.equal(status.paramFor('open'), undefined);
-    assert.equal(status.paramFor('all'), 'all');
-  });
-
-  it('follows an explicit choice over the portfolio default', () => {
-    const all = positionStatusOf('all', true);
-
-    assert.equal(all.filter, undefined);
-    assert.equal(all.isRefined, true);
-
-    const closed = positionStatusOf('closed', true);
-
-    assert.equal(closed.filter, 'closed');
-    assert.equal(closed.isRefined, true);
-
-    assert.equal(positionStatusOf('open', true).isRefined, false);
-    assert.equal(positionStatusOf('all', false).isRefined, false);
-  });
-});
-
 describe('PositionsTable', () => {
   it('keeps every amount in the value column below sm, the quantity and share under the name', () => {
     const { rowHeader, valueCell } = narrowCellsOf(
@@ -150,7 +113,7 @@ describe('PositionsTable', () => {
     );
   });
 
-  it('asks for the open positions and says how many closed ones the settings hide', () => {
+  it('asks for the open positions with the switch on, and says how many closed ones it hides', () => {
     const markup = render(
       PORTFOLIO,
       '',
@@ -162,53 +125,58 @@ describe('PositionsTable', () => {
     assert.ok(text.includes('AAAA3'));
     assert.ok(
       text.includes(
-        '2 posições encerradas ocultas pelas configurações da carteira'
+        '2 posições encerradas ocultas. Elas continuam no histórico e nos cálculos.'
       )
     );
-    assert.ok(text.includes('Mostrar encerradas'));
+    assert.match(
+      markup,
+      /<button type="button" role="switch" aria-checked="true"[^>]*id="([^"]+)"[^>]*>.*<label[^>]*for="\1"[^>]*>Ocultar posições encerradas<\/label>/
+    );
     assert.ok(!text.includes('Limpar'));
   });
 
-  it('shows every position once the closed ones are asked for, without the note', () => {
-    const text = textOf(
-      render(
-        PORTFOLIO,
-        'status=all',
-        LISTING,
-        pageOf(['AAAA3', 'BBBB4', 'CCCC3'], { open: 1, closed: 2 })
-      )
-    );
+  it('follows the saved switch over a status left in an old link', () => {
+    for (const search of ['status=all', 'status=closed']) {
+      const text = textOf(
+        render(
+          PORTFOLIO,
+          search,
+          { ...LISTING, status: 'open' },
+          pageOf(['AAAA3'], { open: 1, closed: 2 })
+        )
+      );
 
-    assert.ok(text.includes('BBBB4'));
-    assert.ok(!text.includes('ocultas'));
-    assert.ok(text.includes('Limpar'));
+      assert.ok(text.includes('AAAA3'), search);
+      assert.ok(text.includes('2 posições encerradas ocultas'), search);
+      assert.ok(!text.includes('Limpar'), search);
+    }
   });
 
-  it('explains that every position is closed instead of calling the portfolio empty', () => {
-    const text = textOf(
-      render(
-        PORTFOLIO,
-        '',
-        { ...LISTING, status: 'open' },
-        pageOf([], { open: 0, closed: 3 })
-      )
+  it('explains that every position is closed and offers to show them, instead of calling the portfolio empty', () => {
+    const markup = render(
+      PORTFOLIO,
+      '',
+      { ...LISTING, status: 'open' },
+      pageOf([], { open: 0, closed: 3 })
     );
+    const text = textOf(markup);
 
     assert.ok(text.includes('Todas as posições estão encerradas'));
     assert.ok(!text.includes('Nenhum ativo nesta carteira'));
+    assert.match(markup, /<button[^>]*>Mostrar posições encerradas<\/button>/);
   });
 
-  it('keeps listing everything for a portfolio that shows its closed positions', () => {
-    const text = textOf(
-      render(
-        { ...PORTFOLIO, hideClosedPositions: false },
-        '',
-        LISTING,
-        pageOf(['AAAA3', 'BBBB4'], { open: 1, closed: 1 })
-      )
+  it('keeps listing everything, with the switch off, for a portfolio that shows its closed positions', () => {
+    const markup = render(
+      { ...PORTFOLIO, hideClosedPositions: false },
+      '',
+      LISTING,
+      pageOf(['AAAA3', 'BBBB4'], { open: 1, closed: 1 })
     );
+    const text = textOf(markup);
 
     assert.ok(text.includes('BBBB4'));
     assert.ok(!text.includes('ocultas'));
+    assert.match(markup, /role="switch" aria-checked="false"/);
   });
 });

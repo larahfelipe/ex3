@@ -147,7 +147,7 @@ clears the optional ones):
 | --- | --- | --- | --- |
 | `description` | 1 to 280 characters, trimmed, or `null` | `null` | Shown on the portfolio's card and in the overview's switcher |
 | `color` | one of `orange`, `sky`, `emerald`, `violet`, `amber`, `rose`, `teal`, `indigo`, `lime`, `fuchsia`, or `null` | `null` | Marks the portfolio in the list, the consolidated view and the net worth; the web draws it with the chart tokens `chart-1`…`chart-10` |
-| `hideClosedPositions` | boolean | `false` | The web lists only the positions with units on the assets screen and the overview, unless the user asks for the others |
+| `hideClosedPositions` | boolean | `false` | The web lists only the positions with units on the assets screen and the overview; a switch on both, "Hide closed positions", saves this setting as soon as it is flipped |
 | `includeInConsolidated` | boolean | `true` | `false` leaves the portfolio out of the consolidated view and the net worth |
 | `benchmark` | a market symbol of up to 16 characters, upper-cased, or `series:CDI`, `series:SELIC` or `series:IPCA`, or `null` | `null` | The portfolio's default benchmark for the performance chart; the format and normalization are those of the performance endpoint's `benchmark` |
 
@@ -563,9 +563,8 @@ values in its `baseCurrency`, also in
 * `statusCounts` (`{ open, closed }`) counts the positions that match `search`
   and `type` by status, ignoring `status`, so a screen filtered to the open
   positions knows how many closed ones it leaves out. With
-  `hideClosedPositions`, the web asks for `status=open` by default, says how
-  many closed positions it hides, and `status=all` in the assets screen's URL
-  lists every position.
+  `hideClosedPositions`, the web asks for `status=open` and says how many closed
+  positions it hides; turning the setting off lists every position again.
 * Values and fractions are truncated toward zero at 18 places, and the result is
   the exact difference.
 

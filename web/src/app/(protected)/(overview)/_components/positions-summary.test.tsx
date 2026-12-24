@@ -104,7 +104,7 @@ describe('PositionsSummary', () => {
     );
   });
 
-  it('lists every position, closed ones included, while the portfolio shows them', () => {
+  it('lists every position, closed ones included, with the switch off, while the portfolio shows them', () => {
     const markup = render(
       PORTFOLIO,
       undefined,
@@ -114,7 +114,11 @@ describe('PositionsSummary', () => {
 
     assert.ok(text.includes('AAAA3'));
     assert.ok(text.includes('BBBB4'));
-    assert.ok(!text.includes('ocult'));
+    assert.ok(!text.includes('ocultas.'));
+    assert.match(
+      markup,
+      /<button type="button" role="switch" aria-checked="false"[^>]*id="([^"]+)"[^>]*>.*<label[^>]*for="\1"[^>]*>Ocultar posições encerradas<\/label>/
+    );
   });
 
   it('asks for the open positions only and says how many closed ones it hides', () => {
@@ -128,21 +132,21 @@ describe('PositionsSummary', () => {
     assert.ok(text.includes('AAAA3'));
     assert.ok(
       text.includes(
-        '2 posições encerradas ocultas pelas configurações da carteira'
+        '2 posições encerradas ocultas. Elas continuam no histórico e nos cálculos.'
       )
     );
-    assert.match(
-      markup,
-      /<a [^>]*href="\/assets\?status=all"[^>]*>Mostrar encerradas<\/a>/
-    );
+    assert.match(markup, /role="switch" aria-checked="true"/);
   });
 
-  it('does not mention hidden positions when none is closed', () => {
-    const text = textOf(
-      render(HIDING, 'open', pageOf(['AAAA3'], { open: 1, closed: 0 }))
+  it('leaves the switch out and says nothing about hiding while no position is closed', () => {
+    const markup = render(
+      HIDING,
+      'open',
+      pageOf(['AAAA3'], { open: 1, closed: 0 })
     );
 
-    assert.ok(!text.includes('ocult'));
+    assert.ok(!textOf(markup).includes('ocult'));
+    assert.doesNotMatch(markup, /role="switch"/);
   });
 
   it('explains that every position is closed instead of calling the portfolio empty', () => {
@@ -151,14 +155,12 @@ describe('PositionsSummary', () => {
 
     assert.ok(
       text.includes(
-        'As 3 posições encerradas estão ocultas pelas configurações da carteira.'
+        'As 3 posições encerradas estão ocultas. Elas continuam no histórico e nos cálculos.'
       )
     );
     assert.ok(!text.includes('Adicionar ativo'));
-    assert.match(
-      markup,
-      /<a [^>]*href="\/assets\?status=all"[^>]*>Mostrar encerradas<\/a>/
-    );
+    assert.match(markup, /<button[^>]*>Mostrar posições encerradas<\/button>/);
+    assert.doesNotMatch(markup, /status=all/);
   });
 
   it('still offers to add an asset to a portfolio with no position at all', () => {

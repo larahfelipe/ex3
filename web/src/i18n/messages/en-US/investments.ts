@@ -161,10 +161,11 @@ export default {
     noResults: 'No position matches the search and filters',
     allClosedTitle: 'Every position is closed',
     allClosed:
-      "{count, plural, one {The closed position is} other {The # closed positions are}} hidden by the portfolio's settings. They stay in the history and the calculations.",
+      '{count, plural, one {The closed position is hidden. It stays in the history and the calculations.} other {The # closed positions are hidden. They stay in the history and the calculations.}}',
     closedHidden:
-      "{count, plural, one {# closed position hidden} other {# closed positions hidden}} by the portfolio's settings",
-    showClosed: 'Show closed',
+      '{count, plural, one {# closed position hidden. It stays in the history and the calculations.} other {# closed positions hidden. They stay in the history and the calculations.}}',
+    showClosed: 'Show closed positions',
+    hideClosed: 'Hide closed positions',
     emptyPage: 'There are no positions on page {page, number}',
     goToPage: 'Go to page {page, number}',
     filter: 'Filter positions',
@@ -172,12 +173,6 @@ export default {
     searchPlaceholder: 'Search by ticker or name',
     type: 'Class',
     allTypes: 'All classes',
-    status: 'Status',
-    allStatuses: 'All positions',
-    statuses: {
-      open: 'Open positions',
-      closed: 'Closed positions'
-    },
     clear: 'Clear',
     sort: 'Sort positions',
     sortBy: 'Sort by',

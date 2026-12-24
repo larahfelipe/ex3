@@ -7,11 +7,11 @@ import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import {
-  ALL_POSITIONS_ROUTE,
   APP_ROUTES,
   assetDetailRoute,
   LIST_SEPARATOR
 } from '@/common/constants';
+import { ClosedPositionsSwitch } from '@/components/closed-positions-switch';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import {
   Money,
@@ -34,7 +34,10 @@ import {
   TruncatedText
 } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
-import { usePositions } from '@/hooks/use-portfolio';
+import {
+  usePositions,
+  useSavePortfolioPreference
+} from '@/hooks/use-portfolio';
 import { FIRST_PAGE } from '@/lib/pagination';
 
 type PositionsSummaryProps = Record<'portfolio', Portfolio> &
@@ -48,14 +51,10 @@ const HiddenClosedPositionsNote: FC<Record<'count', number>> = ({ count }) => {
   const t = useTranslations('investments.positions');
 
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-      <EyeOff aria-hidden="true" className="size-4 shrink-0" />
+    <p className="flex items-start gap-2 text-sm text-pretty text-muted-foreground">
+      <EyeOff aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
 
       {t('closedHidden', { count })}
-
-      <Button asChild variant="link" size="xxs" className="px-0">
-        <Link href={ALL_POSITIONS_ROUTE}>{t('showClosed')}</Link>
-      </Button>
     </p>
   );
 };
@@ -71,6 +70,8 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
     pageSize: POSITIONS_PAGE_SIZE,
     status: portfolio.hideClosedPositions ? 'open' : undefined
   });
+  const { mutate: savePreference } = useSavePortfolioPreference(portfolio);
+  const closedCount = positionsQuery.data?.statusCounts.closed ?? 0;
   const t = useTranslations('investments');
 
   return (
@@ -95,16 +96,20 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
         />
       }
       action={
-        <Button
-          asChild
-          variant="link"
-          size="sm"
-          className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
-        >
-          <Link href={APP_ROUTES.Protected.Assets}>
-            {t('overview.positions.manage')}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 max-sm:w-full sm:justify-end">
+          {closedCount > 0 && <ClosedPositionsSwitch portfolio={portfolio} />}
+
+          <Button
+            asChild
+            variant="link"
+            size="sm"
+            className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
+          >
+            <Link href={APP_ROUTES.Protected.Assets}>
+              {t('overview.positions.manage')}
+            </Link>
+          </Button>
+        </div>
       }
     >
       {({ items, page, total, totalPages, statusCounts }) =>
@@ -114,7 +119,7 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
             message={t('positions.allClosed', { count: statusCounts.closed })}
             action={{
               label: t('positions.showClosed'),
-              href: ALL_POSITIONS_ROUTE
+              onSelect: () => savePreference({ hideClosedPositions: false })
             }}
           />
         ) : items.length === 0 ? (

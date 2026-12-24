@@ -103,6 +103,8 @@ export default {
   notifications: {
     created: 'Carteira criada',
     updated: 'Carteira atualizada',
-    deleted: 'Carteira excluída'
+    deleted: 'Carteira excluída',
+    preferenceFailed:
+      'Não foi possível salvar a preferência, então ela voltou ao que era'
   }
 } as const;
