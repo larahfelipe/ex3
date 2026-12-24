@@ -18,20 +18,12 @@ import {
   DisplayCurrencySelect,
   useDisplayCurrencyParam
 } from '@/components/display-currency-select';
+import { EmberPlate } from '@/components/ember-plate';
 import { ExcludedPortfoliosNote } from '@/components/excluded-portfolios-note';
-import {
-  HEADLINE_VALUE_CLASS,
-  Metric,
-  METRIC_ROW_CLASS,
-  Money,
-  Percentage,
-  ProfitLoss,
-  PROMINENT_VALUE_CLASS
-} from '@/components/financial';
-import { InfoTip } from '@/components/info-tip';
-import { MarketDataNotice } from '@/components/market-data-notice';
+import { Money, Percentage } from '@/components/financial';
 import { PageHeader } from '@/components/page-header';
 import { PortfolioSlicesTable } from '@/components/portfolio-slices-table';
+import { PortfolioValueSummary } from '@/components/portfolio-value-summary';
 import { SectionHeader } from '@/components/section-header';
 import {
   Button,
@@ -49,7 +41,6 @@ import {
   TableRowHeader
 } from '@/components/ui';
 import { useConsolidatedPortfolio } from '@/hooks/use-portfolio';
-import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 
 import { ConcentrationCard } from './concentration-card';
@@ -61,7 +52,6 @@ export const ConsolidatedView: FC = () => {
   const tConsolidated = useTranslations('investments.consolidated');
   const tNav = useTranslations('navigation.pages');
   const tExclusion = useTranslations('portfolios.exclusion');
-  const { formatQuoteTime } = useFormat();
   const summaryHeadingId = useId();
   const byPortfolioHeadingId = useId();
   const byTypeHeadingId = useId();
@@ -190,93 +180,20 @@ export const ConsolidatedView: FC = () => {
             )}
           >
             <section aria-labelledby={summaryHeadingId} className="min-w-0">
-              <Card className="min-w-0">
+              <EmberPlate>
                 <SectionHeader
                   id={summaryHeadingId}
                   title={tConsolidated('summaryTitle')}
                 />
 
-                <CardContent className="min-w-0 space-y-5">
-                  <dl className={METRIC_ROW_CLASS}>
-                    <Metric
-                      label={t('metrics.totalValue')}
-                      info={t('overview.value.definitions.totalValue', {
-                        currency: consolidated.overview.baseCurrency
-                      })}
-                      className="max-sm:basis-full"
-                      valueClassName={HEADLINE_VALUE_CLASS}
-                    >
-                      <Money
-                        value={consolidated.overview.totalValue}
-                        currency={consolidated.overview.baseCurrency}
-                      />
-                    </Metric>
-
-                    <Metric
-                      label={t('metrics.dayChange')}
-                      info={t('overview.value.definitions.dayChange')}
-                      valueClassName={PROMINENT_VALUE_CLASS}
-                    >
-                      <ProfitLoss
-                        value={consolidated.overview.dayChange}
-                        percent={consolidated.overview.dayChangePercent}
-                        currency={consolidated.overview.baseCurrency}
-                      />
-                    </Metric>
-
-                    <Metric
-                      label={t('metrics.invested')}
-                      info={t('overview.value.definitions.invested', {
-                        currency: consolidated.overview.baseCurrency
-                      })}
-                      valueClassName={PROMINENT_VALUE_CLASS}
-                    >
-                      <Money
-                        value={consolidated.overview.investedValue}
-                        currency={consolidated.overview.baseCurrency}
-                      />
-                    </Metric>
-
-                    <Metric
-                      label={t('metrics.profitLoss')}
-                      info={t('overview.value.definitions.profitLoss')}
-                      valueClassName={PROMINENT_VALUE_CLASS}
-                    >
-                      <ProfitLoss
-                        value={consolidated.overview.profitLoss}
-                        percent={consolidated.overview.profitLossPercent}
-                        currency={consolidated.overview.baseCurrency}
-                      />
-                    </Metric>
-                  </dl>
-
-                  <MarketDataNotice
+                <CardContent>
+                  <PortfolioValueSummary
+                    overview={consolidated.overview}
                     marketData={consolidated.marketData}
-                    heldPositionCount={consolidated.overview.heldPositionCount}
-                    baseCurrency={consolidated.overview.baseCurrency}
                     linkSymbols={false}
                   />
-
-                  {consolidated.overview.quotedAt && (
-                    <p className="flex items-start gap-0.5 text-sm text-muted-foreground">
-                      <span>
-                        {t.rich('metrics.pricesAsOf', {
-                          time: formatQuoteTime(consolidated.overview.quotedAt),
-                          quoted: (chunks) => (
-                            <time dateTime={consolidated.overview.quotedAt}>
-                              {chunks}
-                            </time>
-                          )
-                        })}
-                      </span>
-
-                      <InfoTip label={t('overview.value.pricesTip')}>
-                        {t('overview.value.pricesExplanation')}
-                      </InfoTip>
-                    </p>
-                  )}
                 </CardContent>
-              </Card>
+              </EmberPlate>
             </section>
 
             <ConcentrationCard concentration={consolidated.concentration} />
