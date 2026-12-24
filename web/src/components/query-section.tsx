@@ -3,20 +3,18 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { ErrorState, StaleState } from '@/components/data-state';
-import { EmberPlate } from '@/components/ember-plate';
+import { SectionSurface, type SectionSurfaceKind } from '@/components/section';
 import { SectionHeader } from '@/components/section-header';
-import { Card, CardContent, type CardFrame } from '@/components/ui';
+import { CardContent } from '@/components/ui';
 import type { ApiProxyErrorData } from '@/lib/axios';
 import { APPEAR_CLASS } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-
-type QuerySectionSurface = CardFrame | 'plate';
 
 type QuerySectionProps<Content> = {
   title: string;
   action?: ReactNode;
   className?: string;
-  surface?: QuerySectionSurface;
+  surface?: SectionSurfaceKind;
   query: Pick<
     UseQueryResult<Content, ApiProxyErrorData>,
     'data' | 'isError' | 'isRefetchError' | 'isFetching' | 'refetch'
@@ -75,7 +73,7 @@ export const QuerySection = <Content,>({
         if (relatedTarget !== null) hasFocusWithin.current = false;
       }}
     >
-      <QuerySectionSurface surface={surface}>
+      <SectionSurface surface={surface}>
         <SectionHeader
           ref={headingRef}
           id={headingId}
@@ -103,19 +101,7 @@ export const QuerySection = <Content,>({
               <div className={APPEAR_CLASS}>{children(data)}</div>
             ))}
         </CardContent>
-      </QuerySectionSurface>
+      </SectionSurface>
     </section>
   );
 };
-
-const QuerySectionSurface = ({
-  surface,
-  children
-}: Record<'surface', QuerySectionSurface> & Record<'children', ReactNode>) =>
-  surface === 'plate' ? (
-    <EmberPlate className="h-full">{children}</EmberPlate>
-  ) : (
-    <Card frame={surface} className="h-full">
-      {children}
-    </Card>
-  );
