@@ -139,7 +139,7 @@ one's own name in another case keeps the key and passes. Before sending, the web
 checks the names of the portfolios the screen loaded and those the API has
 already refused in the open dialog; the rest only the API knows.
 
-**Settings.** Each portfolio carries four settings, chosen on creation and
+**Settings.** Each portfolio carries five settings, chosen on creation and
 changed at any time by `PATCH /v1/portfolio` (one field alone is enough; `null`
 clears the optional ones):
 
@@ -149,12 +149,16 @@ clears the optional ones):
 | `color` | one of `orange`, `sky`, `emerald`, `violet`, `amber`, `rose`, `teal`, `indigo`, `lime`, `fuchsia`, or `null` | `null` | Marks the portfolio in the list, the consolidated view and the net worth; the web draws it with the chart tokens `chart-1`…`chart-10` |
 | `hideClosedPositions` | boolean | `false` | The web lists only the positions with units on the assets screen and the overview, unless the user asks for the others |
 | `includeInConsolidated` | boolean | `true` | `false` leaves the portfolio out of the consolidated view and the net worth |
+| `benchmark` | a market symbol of up to 16 characters, upper-cased, or `series:CDI`, `series:SELIC` or `series:IPCA`, or `null` | `null` | The portfolio's default benchmark for the performance chart; the format and normalization are those of the performance endpoint's `benchmark` |
 
 The settings are presentation and aggregation choices: none changes a
 transaction, a position or a valuation. `hideClosedPositions` is applied by the
 web, so the API keeps listing every
-position the request asks for. The database enforces the description length and
-the colour list with `CHECK` constraints, besides the request validation.
+position the request asks for, and the performance endpoint compares only with
+the benchmark the request names, whatever the stored `benchmark`. The API checks
+the benchmark's format, not that a quote exists for it. The database enforces
+the description length, the colour list and the benchmark length with `CHECK`
+constraints, besides the request validation.
 
 **Main portfolio.** Each account has one main portfolio (`isMain`), the one
 the web opens while no choice is stored:

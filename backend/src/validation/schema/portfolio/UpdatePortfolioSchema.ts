@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { PortfolioScopeSchema } from '../PortfolioScopeSchema';
 import {
   PortfolioBaseCurrencySchema,
+  PortfolioBenchmarkSchema,
   PortfolioColorSchema,
   PortfolioDescriptionSchema,
   PortfolioNameSchema
@@ -15,6 +16,7 @@ const PortfolioChangesSchema = z.object({
   color: PortfolioColorSchema.optional(),
   hideClosedPositions: z.boolean().optional(),
   includeInConsolidated: z.boolean().optional(),
+  benchmark: PortfolioBenchmarkSchema.optional(),
   isMain: z
     .literal(
       true,
@@ -36,6 +38,7 @@ export const UpdatePortfolioSchema = z
       color,
       hideClosedPositions,
       includeInConsolidated,
+      benchmark,
       isMain
     }) =>
       [
@@ -45,6 +48,7 @@ export const UpdatePortfolioSchema = z
         color,
         hideClosedPositions,
         includeInConsolidated,
+        benchmark,
         isMain
       ].some((change) => change !== undefined),
     'At least one portfolio attribute must be provided'

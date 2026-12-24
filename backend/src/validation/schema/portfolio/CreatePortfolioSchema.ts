@@ -8,6 +8,7 @@ import { normalizePortfolioName } from '@/domain/PortfolioName';
 
 import { boundedTextSchema } from '../BoundedTextSchema';
 import { currencyCodeSchema } from '../CurrencyCodeSchema';
+import { BenchmarkSymbolSchema } from './BenchmarkSymbolSchema';
 
 const NAME_MAX_LENGTH = 60;
 
@@ -28,6 +29,8 @@ export const PortfolioColorSchema = z
   )
   .nullable();
 
+export const PortfolioBenchmarkSchema = BenchmarkSymbolSchema.nullable();
+
 export const PortfolioBaseCurrencySchema = currencyCodeSchema(
   'Portfolio base currency'
 );
@@ -39,5 +42,6 @@ export const CreatePortfolioSchema = z.object({
   color: PortfolioColorSchema.default(null),
   hideClosedPositions: z.boolean().default(false),
   includeInConsolidated: z.boolean().default(true),
+  benchmark: PortfolioBenchmarkSchema.default(null),
   isMain: z.boolean().default(false)
 });

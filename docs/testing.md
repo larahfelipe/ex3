@@ -486,6 +486,16 @@ these tests fail.
 portfolios stored out of creation order got places 0, 1 and 2 by creation, the
 main one among them, and two created at the same instant were placed by `id`.
 
+**Default benchmark.** The `default benchmark` block of
+`Portfolios.integration.ts` and `PortfolioSettingsSchemas.test.ts` check that a
+benchmark chosen on creation or update is stored as the performance chart sends
+it (`series:cdi` becomes `series:CDI`, ` ^bvsp ` becomes `^BVSP`), that a
+portfolio starts with none, that `null` clears it and leaves the other settings
+alone, that an unsupported series, a symbol over 16 characters and a blank or
+non-text value get 400 without changing it, and that the database refuses a
+blank or too long one by `portfolios_benchmark_check`. Dropping the constraint
+or the upper-casing made these tests fail.
+
 ## Position rebuilt from the ledger
 
 `Position` (table `positions`) keeps `quantity`, `averageCost` and

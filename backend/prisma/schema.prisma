@@ -52,6 +52,8 @@ model Portfolio {
   hideClosedPositions   Boolean                 @default(false)
   /// Counts in the consolidated view and the net worth.
   includeInConsolidated Boolean                 @default(true)
+  /// The performance chart's benchmark while none is chosen (portfolios_benchmark_check).
+  benchmark             String?
   /// The account's default portfolio, at most one per user (portfolios_one_main_per_user).
   isMain                Boolean                 @default(false)
   /// Place in the owner's listing after the main portfolio; ties fall back to creation order.

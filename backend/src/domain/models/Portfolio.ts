@@ -23,6 +23,7 @@ export type PortfolioSettings = {
   color: string | null;
   hideClosedPositions: boolean;
   includeInConsolidated: boolean;
+  benchmark: string | null;
 };
 
 export type Portfolio = PortfolioSettings & {

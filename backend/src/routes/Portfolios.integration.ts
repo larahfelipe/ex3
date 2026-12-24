@@ -1166,6 +1166,133 @@ describe('portfolios', () => {
     });
   });
 
+  describe('default benchmark', () => {
+    const BENCHMARK_MAX_LENGTH =
+      InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH;
+
+    const requestCreation = (accessToken: string, attributes: object) =>
+      client
+        .post(PORTFOLIO_ROUTE)
+        .set(bearer(accessToken))
+        .send({ baseCurrency: 'BRL', ...attributes });
+
+    const storedBenchmark = async (portfolioId: string) =>
+      (
+        await prismaClient.portfolio.findUniqueOrThrow({
+          where: { id: portfolioId },
+          select: { benchmark: true }
+        })
+      ).benchmark;
+
+    it('stores a benchmark chosen on creation in the performance chart format, and none by default', async () => {
+      const { accessToken } = await signInUser();
+
+      const responses = [
+        await requestCreation(accessToken, {
+          name: 'Income',
+          benchmark: 'series:cdi'
+        }),
+        await requestCreation(accessToken, {
+          name: 'Growth',
+          benchmark: ' ^bvsp '
+        }),
+        await requestCreation(accessToken, { name: 'Plain' })
+      ];
+
+      assert.deepEqual(
+        responses.map(({ status, body }) => [status, body.portfolio.benchmark]),
+        [
+          [201, 'series:CDI'],
+          [201, '^BVSP'],
+          [201, null]
+        ]
+      );
+
+      const [income] = responses;
+      const fetched = await client
+        .get(PORTFOLIO_ROUTE)
+        .query({ portfolioId: income?.body.portfolio.id })
+        .set(bearer(accessToken));
+
+      assert.equal(fetched.body.benchmark, 'series:CDI');
+    });
+
+    it('changes the benchmark on its own, keeping the other settings, and clears it with null', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+
+      for (const [benchmark, expected] of [
+        ['bova11', 'BOVA11'],
+        ['series:IPCA', 'series:IPCA'],
+        [null, null]
+      ] as const) {
+        const res = await client
+          .patch(PORTFOLIO_ROUTE)
+          .set(bearer(accessToken))
+          .send({ portfolioId: portfolio.id, benchmark });
+
+        assert.equal(res.status, 200, String(benchmark));
+        assert.equal(res.body.portfolio.benchmark, expected);
+        assert.equal(await storedBenchmark(portfolio.id), expected);
+      }
+
+      assert.deepEqual(
+        await prismaClient.portfolio.findUniqueOrThrow({
+          where: { id: portfolio.id },
+          select: { name: true, hideClosedPositions: true, isMain: true }
+        }),
+        {
+          name: portfolio.name,
+          hideClosedPositions: false,
+          isMain: portfolio.isMain
+        }
+      );
+    });
+
+    it('rejects an unsupported series, a too long symbol or a blank benchmark, changing nothing', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+
+      await client
+        .patch(PORTFOLIO_ROUTE)
+        .set(bearer(accessToken))
+        .send({ portfolioId: portfolio.id, benchmark: 'IVVB11' });
+
+      for (const benchmark of [
+        'series:GOLD',
+        'B'.repeat(BENCHMARK_MAX_LENGTH + 1),
+        '   ',
+        7
+      ]) {
+        const res = await client
+          .patch(PORTFOLIO_ROUTE)
+          .set(bearer(accessToken))
+          .send({ portfolioId: portfolio.id, benchmark });
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(benchmark)
+        );
+      }
+
+      assert.equal(await storedBenchmark(portfolio.id), 'IVVB11');
+    });
+
+    it('lets the database hold no blank or too long benchmark', async () => {
+      const { portfolio } = await signInWithPortfolio();
+
+      for (const benchmark of ['', 'B'.repeat(BENCHMARK_MAX_LENGTH + 1)])
+        await assert.rejects(
+          prismaClient.portfolio.update({
+            where: { id: portfolio.id },
+            data: { benchmark }
+          }),
+          /portfolios_benchmark_check/
+        );
+
+      assert.equal(await storedBenchmark(portfolio.id), null);
+    });
+  });
+
   const OBSERVED_AT = new Date('2026-09-11T19:55:00.000Z');
   const EARLIER = new Date('2026-09-11T19:50:00.000Z');
 

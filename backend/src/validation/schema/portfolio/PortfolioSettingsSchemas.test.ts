@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { InstrumentLimits } from '@/config/Constants';
 import { PORTFOLIO_DESCRIPTION_MAX_LENGTH } from '@/domain/models';
 
 import { CreatePortfolioSchema } from './CreatePortfolioSchema';
@@ -10,13 +11,14 @@ const PORTFOLIO_ID = 'c0ffee00-0000-4000-8000-000000000001';
 const VALID = { name: 'Retirement', baseCurrency: 'BRL' };
 
 describe('portfolio settings schemas', () => {
-  it('defaults a new portfolio to no description or colour, listing closed positions, joining the consolidation and leaving the main one as it is', () => {
+  it('defaults a new portfolio to no description, colour or benchmark, listing closed positions, joining the consolidation and leaving the main one as it is', () => {
     assert.deepEqual(CreatePortfolioSchema.parse(VALID), {
       ...VALID,
       description: null,
       color: null,
       hideClosedPositions: false,
       includeInConsolidated: true,
+      benchmark: null,
       isMain: false
     });
   });
@@ -95,6 +97,44 @@ describe('portfolio settings schemas', () => {
           .success,
         false,
         String(isMain)
+      );
+  });
+
+  it('stores the benchmark as the performance chart sends it, and clears it with null', () => {
+    for (const [benchmark, expected] of [
+      ['series:cdi', 'series:CDI'],
+      [' ^bvsp ', '^BVSP'],
+      [
+        'B'.repeat(InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH),
+        'B'.repeat(InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH)
+      ]
+    ])
+      assert.equal(
+        CreatePortfolioSchema.parse({ ...VALID, benchmark }).benchmark,
+        expected
+      );
+
+    assert.deepEqual(
+      UpdatePortfolioSchema.parse({
+        portfolioId: PORTFOLIO_ID,
+        benchmark: null
+      }),
+      { portfolioId: PORTFOLIO_ID, benchmark: null }
+    );
+
+    for (const benchmark of [
+      'series:GOLD',
+      'B'.repeat(InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH + 1),
+      '',
+      7
+    ])
+      assert.equal(
+        UpdatePortfolioSchema.safeParse({
+          portfolioId: PORTFOLIO_ID,
+          benchmark
+        }).success,
+        false,
+        JSON.stringify(benchmark)
       );
   });
 
