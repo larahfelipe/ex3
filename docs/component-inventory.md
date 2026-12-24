@@ -421,7 +421,7 @@ not carry the user. On the server every render gets its own `QueryClient`
 
 | Item | Assessment |
 | --- | --- |
-| `app/not-found.tsx` | **New.** The 404 of any address no route serves, in the visitor's language, with its own page title and a link to the Overview. Only a signed-in visitor reaches it: the proxy sends anyone else to sign in |
+| `app/not-found.tsx` | **New.** The 404 of any address no route serves, in the visitor's language, with its own page title and a link to the Overview, on an `EmberPlate`. Only a signed-in visitor reaches it: the proxy sends anyone else to sign in |
 | `app/(protected)/error.tsx` | **New.** A page that fails to render is replaced inside the layout, so the navigation stays. Its heading takes focus, since the content that held focus is gone, and "Try again" calls Next's `retry`. The app-wide `ErrorBoundary` still catches what fails outside a page |
 | `providers/app-provider.tsx` | **Keep** — QueryClient (`getQueryClient`), theme, toaster, progress bar, error boundary, inside `LocaleProvider`. The toaster is `components/toaster.tsx` |
 | `providers/locale-provider.tsx` | **New.** `LocaleProvider`, the interface's language: seeded by the root layout with the request's locale and its catalog only, it renders `IntlProvider` and holds the active catalog, so a switch renders the tree again in place without remounting it. `useLocaleSwitch` gives every selector the locale, the one loading and `switchLocale`, which runs `runLocaleSwitch` (`i18n/switch-locale.ts`): it loads the catalog's chunk, shows it, saves the cookie and refreshes the server's render; the last choice wins. It keeps `<html lang>` in step |
