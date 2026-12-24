@@ -336,7 +336,7 @@ decisions, and what has already been fixed, are in
 
 ## Known limits
 
-* Routes register their handlers with `as Application` in 99 places, 53 of
+* Routes register their handlers with `as Application` in 101 places, 53 of
   them in `FinanceRoutes.ts`, which follows the existing routes: the
   controllers return `Promise<Response>`, and the Express 5 signature expects
   `void`. `HealthRoutes.ts` shows the way without the cast — respond and return

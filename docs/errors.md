@@ -15,7 +15,7 @@ branches on and what groups a log by what happened.
 | `NOT_FOUND` | 404 | nothing the caller may see answers for that address | `NotFoundError` |
 | `CONFLICT` | 409 | the request is valid and collides with what is already stored, or with a concurrent change a foreign key refused | `ConflictError` |
 | `DOMAIN` | 422 | every field is valid and a domain rule refuses the operation | `DomainError` |
-| `INFRASTRUCTURE` | 429 | capacity limit: the caller exceeded the window's budget | — (`RateLimitMiddleware`) |
+| `INFRASTRUCTURE` | 429 | capacity limit: the caller exceeded the window's budget, or already has `ImportLimits.PENDING_READS_PER_USER` file reads waiting or running | `ThrottledError` (`RateLimitMiddleware` answers its own) |
 | `INFRASTRUCTURE` | 503 | a dependency is not answering: readiness refusing the instance, a request the database could not serve, or an unavailable provider | `UnavailableError` (`/ready` answers its own) |
 | `INTERNAL` | 500 | unforeseen failure, reported without internal detail | — (error boundary) |
 

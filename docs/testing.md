@@ -457,8 +457,8 @@ and the sign-up test in `Authentication.integration.ts` check that:
 * two portfolios taking the role at once both get 200 and leave one main;
 * the database refuses a second main portfolio for one user by the index
   `portfolios_one_main_per_user`;
-* deleting the main portfolio hands the role to the oldest remaining one and
-  names it, and deleting another one moves nothing.
+* deleting the main portfolio hands the role to the first remaining one in the
+  listing order and names it, and deleting another one moves nothing.
 
 Removing the release of the previous main one, the hand-over on deletion, or
 the check that a unique violation is on the name index made these tests fail.
