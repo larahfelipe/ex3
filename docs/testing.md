@@ -1305,8 +1305,9 @@ every status, reason, warning and problem in both locales, the rows' filter
 as a segmented control from `md` up and a labelled select below it, checkboxes
 only for selectable rows, the original cells collapsed, a rejected row without invented
 values, an asset's figures beside their previous values with the refusal
-that cleared it, and the settlement-date note only for a file with a movement
-statement. `api-proxy.test.ts` covers the payload bound (counted in
+that cleared it, the settlement-date note only for a file with a movement
+statement, and each table's label apart from its section's title in both
+locales, which the rows table's old label failed. `api-proxy.test.ts` covers the payload bound (counted in
 bytes, refused unread when the declared length is past it, cancelled when a
 stream runs past it), and `api-error-message.test.ts` that each import refusal
 gets its own message.

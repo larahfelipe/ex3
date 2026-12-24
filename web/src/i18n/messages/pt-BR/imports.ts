@@ -102,7 +102,7 @@ export default {
     title: 'Linhas do arquivo',
     description:
       'Marque o que entra. As prontas já vêm marcadas; possíveis duplicatas e linhas para revisar, só se você marcar.',
-    label: 'Linhas do arquivo',
+    label: 'Situação de cada linha do arquivo',
     caption: 'Linhas do arquivo, na ordem em que aparecem',
     pages: 'Páginas das linhas',
     filters: {

@@ -104,7 +104,7 @@ export default {
     title: 'Rows of the file',
     description:
       'Check what goes in. Ready rows come checked; possible duplicates and rows to review only if you check them.',
-    label: 'Rows of the file',
+    label: 'Status of each row of the file',
     caption: 'Rows of the file, in the order they appear',
     pages: 'Pages of rows',
     filters: {

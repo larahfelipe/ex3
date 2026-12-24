@@ -395,3 +395,18 @@ describe('the summary of a preview', () => {
     assert.ok(!summaryOf(['ex3-template']).includes(note));
   });
 });
+
+describe('the tables of the import screen', () => {
+  it('are named apart from the sections around them, so their scroll regions never repeat a name', () => {
+    for (const locale of LOCALES)
+      for (const scope of [
+        'imports.rows',
+        'imports.assets',
+        'imports.history'
+      ] as const) {
+        const t = translatorOf(locale, scope);
+
+        assert.notEqual(t('label'), t('title'), `${locale} ${scope}`);
+      }
+  });
+});

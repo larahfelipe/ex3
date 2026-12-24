@@ -689,6 +689,13 @@ menu. With the menu closed, and inside the menu itself, axe reports nothing.
 Checked in Chromium against the test backend, at 320, 390 and 1440 px, in
 both themes:
 
+- **Import rows table.** At 320 px the table of the file's rows scrolls
+  sideways, so its region becomes focusable and named. It was named "Linhas do
+  arquivo", like the section around it, and axe reported `landmark-unique`
+  (1.3.1, 2.4.1), the same finding the positions table once had. It is now
+  "Situação de cada linha do arquivo" ("Status of each row of the file"). A
+  test checks that each import table's label differs from its section's title
+  in both locales.
 - **Locked portfolio switcher.** While an import is in progress the switcher
   is a disabled `button`, out of the tab order. The reason is visible text
   under it, and the select's `aria-describedby` points to it (3.3.2, 4.1.2).
