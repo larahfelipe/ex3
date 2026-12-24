@@ -5,13 +5,19 @@ import { useState, type FC } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { ChevronLeft, ChevronRight, Copy, Gauge, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type { EvaluatedBudget } from '@/app/api/v1/finances';
 import { DEFAULT_CURRENCY, OFFERED_CURRENCIES } from '@/common/constants';
-import { capitalizeFirst } from '@/common/utils';
+import { capitalizeFirst, signOf, updateUrlQuery } from '@/common/utils';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
-import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StaleState
+} from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
   Metric,
@@ -40,12 +46,14 @@ import {
   useUpsertBudget
 } from '@/hooks/use-finances';
 import { useFormat } from '@/i18n/format';
+import { apiErrorMessageOf } from '@/lib/api-error-message';
 import {
   calendarMonthOfDay,
   daySpanOfCalendarMonth,
   isCalendarMonth,
   shiftCalendarMonth
 } from '@/lib/dates';
+import { cn } from '@/lib/utils';
 import type { Maybe } from '@/types';
 
 import { BudgetCard } from './budget-card';
@@ -60,23 +68,55 @@ export const BudgetsView: FC = () => {
   const t = useTranslations('finances.budgets');
   const tCategories = useTranslations('finances.categories');
   const tActions = useTranslations('common.actions');
+  const tErrors = useTranslations('errors');
   const { formatLongCalendarMonth } = useFormat();
   const today = useReferenceDay();
 
   const currentMonth = calendarMonthOfDay(today) ?? today.slice(0, 7);
-  const initialMonth = searchParams.get('month');
-  const initialCurrency = searchParams.get('currency');
+  const requestedMonth = searchParams?.get('month');
+  const requestedCurrency = searchParams?.get('currency')?.toUpperCase();
 
-  const [month, setMonth] = useState(
-    initialMonth && isCalendarMonth(initialMonth) ? initialMonth : currentMonth
-  );
-  const [currency, setCurrency] = useState(initialCurrency || DEFAULT_CURRENCY);
+  const month =
+    requestedMonth && isCalendarMonth(requestedMonth)
+      ? requestedMonth
+      : currentMonth;
+  const currency =
+    OFFERED_CURRENCIES.find((code) => code === requestedCurrency) ??
+    DEFAULT_CURRENCY;
   const [dialog, setDialog] = useState<Maybe<BudgetDialogState>>(null);
 
   const budgetsQuery = useBudgets({ month, currency });
   const { mutateAsync: upsertBudget } = useUpsertBudget();
   const { mutateAsync: deleteBudget } = useDeleteBudget();
   const { mutateAsync: copyBudgets, isPending: isCopying } = useCopyBudgets();
+
+  const updateParams = (updates: { month?: string; currency?: string }) => {
+    const params = new URLSearchParams(searchParams ?? undefined);
+    const nextMonth = updates.month ?? month;
+    const nextCurrency = updates.currency ?? currency;
+
+    if (nextMonth === currentMonth) params.delete('month');
+    else params.set('month', nextMonth);
+
+    if (nextCurrency === DEFAULT_CURRENCY) params.delete('currency');
+    else params.set('currency', nextCurrency);
+
+    updateUrlQuery(params);
+  };
+
+  const handleCopyPrevious = async () => {
+    if (!previousMonth || isCopying) return;
+
+    try {
+      await copyBudgets({
+        fromMonth: previousMonth,
+        toMonth: month,
+        currency
+      });
+    } catch (error) {
+      toast.error(apiErrorMessageOf(error, tErrors, t('copyFailed')));
+    }
+  };
 
   const data = budgetsQuery.data;
   const previousMonth = shiftCalendarMonth(month, -1);
@@ -92,7 +132,10 @@ export const BudgetsView: FC = () => {
         description={t('description')}
         action={
           <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-            <Select value={currency} onValueChange={setCurrency}>
+            <Select
+              value={currency}
+              onValueChange={(next) => updateParams({ currency: next })}
+            >
               <SelectTrigger
                 aria-label={t('currencyLabel')}
                 className="h-(--control-height) w-24"
@@ -114,14 +157,8 @@ export const BudgetsView: FC = () => {
                 variant="outline"
                 size="sm"
                 className="gap-1.5"
-                disabled={isCopying}
-                onClick={() =>
-                  void copyBudgets({
-                    fromMonth: previousMonth,
-                    toMonth: month,
-                    currency
-                  })
-                }
+                aria-disabled={isCopying}
+                onClick={() => void handleCopyPrevious()}
               >
                 <Copy size={15} aria-hidden="true" />
 
@@ -142,24 +179,36 @@ export const BudgetsView: FC = () => {
         }
       />
 
-      <div className="flex items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 sm:w-fit sm:gap-3">
-        <IconButton
-          icon={ChevronLeft}
-          label={t('previousMonth')}
-          onClick={() => {
-            if (previousMonth) setMonth(previousMonth);
-          }}
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 max-sm:flex-1 sm:w-fit sm:gap-3">
+          <IconButton
+            icon={ChevronLeft}
+            label={t('previousMonth')}
+            onClick={() => {
+              if (previousMonth) updateParams({ month: previousMonth });
+            }}
+          />
 
-        <span className="text-sm font-semibold">{monthLabel}</span>
+          <span className="text-sm font-semibold">{monthLabel}</span>
 
-        <IconButton
-          icon={ChevronRight}
-          label={t('nextMonth')}
-          onClick={() => {
-            if (nextMonth) setMonth(nextMonth);
-          }}
-        />
+          <IconButton
+            icon={ChevronRight}
+            label={t('nextMonth')}
+            onClick={() => {
+              if (nextMonth) updateParams({ month: nextMonth });
+            }}
+          />
+        </div>
+
+        {month !== currentMonth && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => updateParams({ month: currentMonth })}
+          >
+            {t('thisMonth')}
+          </Button>
+        )}
       </div>
 
       {budgetsQuery.isPending && !data && (
@@ -171,6 +220,13 @@ export const BudgetsView: FC = () => {
       {budgetsQuery.isError && !data && (
         <ErrorState
           message={t('loadFailed')}
+          onRetry={() => void budgetsQuery.refetch()}
+        />
+      )}
+
+      {budgetsQuery.isRefetchError && (
+        <StaleState
+          isRetrying={budgetsQuery.isFetching}
           onRetry={() => void budgetsQuery.refetch()}
         />
       )}
@@ -187,7 +243,13 @@ export const BudgetsView: FC = () => {
       )}
 
       {data && data.budgets.length > 0 && (
-        <>
+        <div
+          aria-busy={budgetsQuery.isPlaceholderData}
+          className={cn(
+            'space-y-6 transition-opacity',
+            budgetsQuery.isPlaceholderData && 'opacity-60'
+          )}
+        >
           <Card>
             <CardContent className="pt-4 sm:pt-5">
               <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -208,7 +270,11 @@ export const BudgetsView: FC = () => {
 
                 <Metric
                   label={t('totals.remaining')}
-                  valueClassName={PROMINENT_VALUE_CLASS}
+                  valueClassName={cn(
+                    PROMINENT_VALUE_CLASS,
+                    signOf(data.totals.remaining) === 'negative' &&
+                      'text-negative'
+                  )}
                 >
                   <Money value={data.totals.remaining} currency={currency} />
                 </Metric>
@@ -232,7 +298,7 @@ export const BudgetsView: FC = () => {
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
 
       <DialogPresence>

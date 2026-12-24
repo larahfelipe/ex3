@@ -205,7 +205,7 @@ describe('finance labels', () => {
     );
   });
 
-  it('words a change against the last period without a sign', () => {
+  it('words a change against the last period without a sign, with its percentage only up to 100%', () => {
     const summary = translatorOf('pt-BR', 'finances.summary');
 
     assert.equal(
@@ -230,6 +230,46 @@ describe('finance labels', () => {
     );
     assert.equal(
       changeTextOf(
+        { amount: '520', percent: '1' },
+        'BRL',
+        'lastMonth',
+        summary,
+        format
+      ),
+      `${nbsp('R$ 520,00')} (100%) a mais que no mês passado`
+    );
+    assert.equal(
+      changeTextOf(
+        { amount: '-520', percent: '-1' },
+        'BRL',
+        'lastMonth',
+        summary,
+        format
+      ),
+      `${nbsp('R$ 520,00')} (100%) a menos que no mês passado`
+    );
+    assert.equal(
+      changeTextOf(
+        { amount: '520', percent: '6.2022' },
+        'BRL',
+        'lastMonth',
+        summary,
+        format
+      ),
+      `${nbsp('R$ 520,00')} a mais que no mês passado`
+    );
+    assert.equal(
+      changeTextOf(
+        { amount: '0.01', percent: '1.000000000000000001' },
+        'BRL',
+        'lastMonth',
+        summary,
+        format
+      ),
+      `${nbsp('R$ 0,01')} a mais que no mês passado`
+    );
+    assert.equal(
+      changeTextOf(
         { amount: '0', percent: '0' },
         'BRL',
         'lastMonth',
@@ -249,7 +289,7 @@ describe('finance labels', () => {
         ],
         format
       ),
-      `${nbsp('R$ 1.234,56')} · ${nbsp('US$ 10,00')}`
+      `${nbsp('R$ 1.234,56')}\u00a0· ${nbsp('US$ 10,00')}`
     );
   });
 

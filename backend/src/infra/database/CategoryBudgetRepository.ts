@@ -90,56 +90,68 @@ export class CategoryBudgetRepository {
   }): Promise<BudgetEvaluationInputs> {
     const { userId, month, currency } = params;
     const targetMonthStart = parseCalendarMonth(month) as Date;
-    const earliestLookbackMonth = formatCalendarMonth(
-      addMonths(targetMonthStart, -MAX_ROLLOVER_LOOKBACK_MONTHS)
-    );
 
-    const allRows = await this.prismaClient.categoryBudget.findMany({
+    const currentRows = await this.prismaClient.categoryBudget.findMany({
       where: {
         userId,
-        month: { gte: earliestLookbackMonth, lte: month },
+        month,
         ...(currency !== undefined && { currency })
       },
-      orderBy: [{ month: 'asc' }, { currency: 'asc' }, { category: 'asc' }]
+      orderBy: [{ currency: 'asc' }, { category: 'asc' }]
     });
 
-    const allBudgets = allRows.map(toCategoryBudget);
-    const budgets = allBudgets.filter((row) => row.month === month);
-
-    if (budgets.length === 0)
+    if (currentRows.length === 0)
       return { budgets: [], currentExpenses: [], history: [] };
 
-    const priorBudgetsByMonth = Map.groupBy(
-      allBudgets.filter((row) => row.month < month),
-      (row) => row.month
-    );
-    const priorLookupByMonth = new Map(
-      [...priorBudgetsByMonth].map(([m, monthBudgets]) => [
-        m,
-        new Map(
-          monthBudgets.map((row) => [`${row.category}:${row.currency}`, row])
-        )
-      ])
-    );
+    const budgets = currentRows.map(toCategoryBudget);
+    const hasRollover = budgets.some(({ rollover }) => rollover);
 
+    let priorBudgetsByMonth = new Map<CalendarMonth, Array<CategoryBudget>>();
     const neededMonths = new Set<CalendarMonth>();
 
-    for (const budget of budgets) {
-      if (!budget.rollover) continue;
+    if (hasRollover) {
+      const earliestLookbackMonth = formatCalendarMonth(
+        addMonths(targetMonthStart, -MAX_ROLLOVER_LOOKBACK_MONTHS)
+      );
+      const priorRows = await this.prismaClient.categoryBudget.findMany({
+        where: {
+          userId,
+          month: { gte: earliestLookbackMonth, lt: month },
+          ...(currency !== undefined && { currency })
+        },
+        orderBy: [{ month: 'asc' }, { currency: 'asc' }, { category: 'asc' }]
+      });
 
-      const key = `${budget.category}:${budget.currency}`;
-      let cursor = previousCalendarMonth(month);
+      priorBudgetsByMonth = Map.groupBy(
+        priorRows.map(toCategoryBudget),
+        (row) => row.month
+      );
+      const priorLookupByMonth = new Map(
+        [...priorBudgetsByMonth].map(([m, monthBudgets]) => [
+          m,
+          new Map(
+            monthBudgets.map((row) => [`${row.category}:${row.currency}`, row])
+          )
+        ])
+      );
 
-      while (true) {
-        const priorBudget = priorLookupByMonth.get(cursor)?.get(key);
+      for (const budget of budgets) {
+        if (!budget.rollover) continue;
 
-        if (priorBudget === undefined) break;
+        const key = `${budget.category}:${budget.currency}`;
+        let cursor = previousCalendarMonth(month);
 
-        neededMonths.add(cursor);
+        while (true) {
+          const priorBudget = priorLookupByMonth.get(cursor)?.get(key);
 
-        if (!priorBudget.rollover) break;
+          if (priorBudget === undefined) break;
 
-        cursor = previousCalendarMonth(cursor);
+          neededMonths.add(cursor);
+
+          if (!priorBudget.rollover) break;
+
+          cursor = previousCalendarMonth(cursor);
+        }
       }
     }
 

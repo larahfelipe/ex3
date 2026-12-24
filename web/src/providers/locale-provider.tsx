@@ -38,6 +38,8 @@ type ActiveCatalog = Record<'locale', Locale> & Record<'messages', Messages>;
 
 export const LocaleSwitchContext = createContext<LocaleSwitch | null>(null);
 
+export const useOptionalLocaleSwitch = () => use(LocaleSwitchContext);
+
 export const useLocaleSwitch = () => {
   const localeSwitch = use(LocaleSwitchContext);
 

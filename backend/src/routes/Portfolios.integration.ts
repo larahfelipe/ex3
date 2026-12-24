@@ -11,6 +11,7 @@ import {
   PortfolioMessages
 } from '@/config';
 import type { Instrument, Position } from '@/domain/models';
+import { violatedConstraintOf } from '@/infra/database/DatabaseErrors';
 import { PrismaClient } from '@/infra/database/PrismaClient';
 import { YahooFinanceProvider } from '@/infra/market-data';
 import {
@@ -51,6 +52,7 @@ const positionFundamentalsRoute = (symbol: string) =>
 const PORTFOLIOS_ROUTE = '/v1/portfolios';
 
 const NAME_MAX_LENGTH = 60;
+const DESCRIPTION_MAX_LENGTH = 280;
 const DEFAULT_PAGE_LIMIT = 10;
 const MAX_PAGE_LIMIT = 100;
 
@@ -202,6 +204,80 @@ describe('portfolios', () => {
         { ...valid, baseCurrency: 'US' },
         { ...valid, baseCurrency: 'ZZZ' },
         { ...valid, baseCurrency: 986 }
+      ]) {
+        const res = await requestCreation(accessToken, attributes);
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(attributes)
+        );
+      }
+
+      assert.equal(await prismaClient.portfolio.count(), 0);
+    });
+
+    it('creates a portfolio with its settings, or with closed positions listed and consolidated by default', async () => {
+      const { accessToken } = await signInUser();
+
+      const configured = await requestCreation(accessToken, {
+        name: 'Children',
+        baseCurrency: 'BRL',
+        description: '  Savings for the kids  ',
+        color: 'teal',
+        hideClosedPositions: true,
+        includeInConsolidated: false
+      });
+      const plain = await requestCreation(accessToken, {
+        name: 'Retirement',
+        baseCurrency: 'BRL'
+      });
+
+      assert.equal(configured.status, 201);
+      assert.equal(plain.status, 201);
+      assert.deepEqual(
+        await prismaClient.portfolio.findMany({
+          orderBy: { name: 'asc' },
+          select: {
+            name: true,
+            description: true,
+            color: true,
+            hideClosedPositions: true,
+            includeInConsolidated: true
+          }
+        }),
+        [
+          {
+            name: 'Children',
+            description: 'Savings for the kids',
+            color: 'teal',
+            hideClosedPositions: true,
+            includeInConsolidated: false
+          },
+          {
+            name: 'Retirement',
+            description: null,
+            color: null,
+            hideClosedPositions: false,
+            includeInConsolidated: true
+          }
+        ]
+      );
+      assert.equal(configured.body.portfolio.color, 'teal');
+      assert.equal(plain.body.portfolio.includeInConsolidated, true);
+    });
+
+    it('rejects an invalid description, colour or setting and creates nothing', async () => {
+      const { accessToken } = await signInUser();
+      const valid = { name: 'Retirement', baseCurrency: 'BRL' };
+
+      for (const attributes of [
+        { ...valid, description: '   ' },
+        { ...valid, description: 'd'.repeat(DESCRIPTION_MAX_LENGTH + 1) },
+        { ...valid, color: 'red' },
+        { ...valid, color: '#ff0000' },
+        { ...valid, hideClosedPositions: 'yes' },
+        { ...valid, includeInConsolidated: 1 }
       ]) {
         const res = await requestCreation(accessToken, attributes);
 
@@ -484,6 +560,111 @@ describe('portfolios', () => {
         baseCurrency: portfolio.baseCurrency
       });
     });
+
+    it('changes each setting on its own, keeping the others, and clears the description with null', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+      const storedSettings = () =>
+        prismaClient.portfolio.findUniqueOrThrow({
+          where: { id: portfolio.id },
+          select: {
+            name: true,
+            description: true,
+            color: true,
+            hideClosedPositions: true,
+            includeInConsolidated: true
+          }
+        });
+
+      for (const [change, expected] of [
+        [
+          { description: 'Long term', color: 'violet' },
+          {
+            description: 'Long term',
+            color: 'violet',
+            hideClosedPositions: false,
+            includeInConsolidated: true
+          }
+        ],
+        [
+          { hideClosedPositions: true },
+          {
+            description: 'Long term',
+            color: 'violet',
+            hideClosedPositions: true,
+            includeInConsolidated: true
+          }
+        ],
+        [
+          { includeInConsolidated: false },
+          {
+            description: 'Long term',
+            color: 'violet',
+            hideClosedPositions: true,
+            includeInConsolidated: false
+          }
+        ],
+        [
+          { description: null, color: null },
+          {
+            description: null,
+            color: null,
+            hideClosedPositions: true,
+            includeInConsolidated: false
+          }
+        ]
+      ] as const) {
+        const res = await requestUpdate(accessToken, {
+          portfolioId: portfolio.id,
+          ...change
+        });
+
+        assert.equal(res.status, 200, JSON.stringify(change));
+        assert.deepEqual(
+          await storedSettings(),
+          { name: portfolio.name, ...expected },
+          JSON.stringify(change)
+        );
+      }
+    });
+
+    it('rejects an invalid setting, changing nothing', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+      const portfolioId = portfolio.id;
+
+      for (const attributes of [
+        { portfolioId, description: '' },
+        { portfolioId, description: 'd'.repeat(DESCRIPTION_MAX_LENGTH + 1) },
+        { portfolioId, color: 'red' },
+        { portfolioId, hideClosedPositions: null },
+        { portfolioId, includeInConsolidated: 'false' }
+      ]) {
+        const res = await requestUpdate(accessToken, attributes);
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(attributes)
+        );
+      }
+
+      assert.deepEqual(
+        await prismaClient.portfolio.findUniqueOrThrow({
+          where: { id: portfolioId },
+          select: {
+            description: true,
+            color: true,
+            hideClosedPositions: true,
+            includeInConsolidated: true
+          }
+        }),
+        {
+          description: null,
+          color: null,
+          hideClosedPositions: false,
+          includeInConsolidated: true
+        }
+      );
+    });
   });
 
   describe('delete', () => {
@@ -598,6 +779,517 @@ describe('portfolios', () => {
       }
 
       assert.equal(await prismaClient.portfolio.count(), 1);
+    });
+  });
+
+  describe('main portfolio', () => {
+    const requestCreation = (accessToken: string, attributes: object) =>
+      client
+        .post(PORTFOLIO_ROUTE)
+        .set(bearer(accessToken))
+        .send({ baseCurrency: 'BRL', ...attributes });
+
+    const requestUpdate = (accessToken: string, attributes: object) =>
+      client.patch(PORTFOLIO_ROUTE).set(bearer(accessToken)).send(attributes);
+
+    const requestDeletion = (accessToken: string, portfolioId: string) =>
+      client
+        .delete(PORTFOLIO_ROUTE)
+        .query({ portfolioId })
+        .set(bearer(accessToken));
+
+    const storedMainNames = async (userId: string) =>
+      namesOf(
+        await prismaClient.portfolio.findMany({
+          where: { userId, isMain: true },
+          select: { name: true }
+        })
+      );
+
+    const holdMainAmong = async (userId: string, mainName: string) => {
+      const created = [];
+
+      for (const [index, name] of HELD_PORTFOLIO_NAMES.entries())
+        created.push(
+          await createPortfolio(userId, {
+            name,
+            isMain: name === mainName,
+            createdAt: new Date(FIRST_CREATION_EPOCH_MS + index * DAY_MS)
+          })
+        );
+
+      return created;
+    };
+
+    it('makes the first portfolio of an account its main one, and a later one only when asked, taking the role from the previous one', async () => {
+      const { user, accessToken } = await signInUser();
+
+      const responses = [
+        await requestCreation(accessToken, { name: 'First' }),
+        await requestCreation(accessToken, { name: 'Second', isMain: false }),
+        await requestCreation(accessToken, { name: 'Third', isMain: true })
+      ];
+
+      assert.deepEqual(
+        responses.map(({ status, body }) => [status, body.portfolio.isMain]),
+        [
+          [201, true],
+          [201, false],
+          [201, true]
+        ]
+      );
+      assert.deepEqual(await storedMainNames(user.id), ['Third']);
+    });
+
+    it('keeps the main portfolio when a creation asking for the role fails on a taken name', async () => {
+      const { user, accessToken } = await signInUser();
+
+      await requestCreation(accessToken, { name: 'First' });
+
+      const res = await requestCreation(accessToken, {
+        name: 'first',
+        isMain: true
+      });
+
+      assert.equal(res.status, Errors.CONFLICT.status);
+      assert.deepEqual(res.body, NAME_TAKEN_BODY);
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+    });
+
+    it('lists the main portfolio first, then the others in the order they were created', async () => {
+      const { user, accessToken } = await signInUser();
+      await holdMainAmong(user.id, 'Second');
+
+      const res = await client.get(PORTFOLIOS_ROUTE).set(bearer(accessToken));
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(namesOf(res.body.portfolios), [
+        'Second',
+        'First',
+        'Third'
+      ]);
+      assert.deepEqual(
+        res.body.portfolios.map(
+          ({ isMain }: Record<'isMain', boolean>) => isMain
+        ),
+        [true, false, false]
+      );
+    });
+
+    it('gives the role to a portfolio, taking it from the previous one, and leaves the main one as it is when asked again', async () => {
+      const { user, accessToken } = await signInUser();
+      const [, second] = await holdMainAmong(user.id, 'First');
+
+      for (const attempt of ['takes the role', 'already holds it']) {
+        const res = await requestUpdate(accessToken, {
+          portfolioId: second.id,
+          isMain: true
+        });
+
+        assert.equal(res.status, 200, attempt);
+        assert.equal(res.body.portfolio.isMain, true, attempt);
+        assert.deepEqual(await storedMainNames(user.id), ['Second'], attempt);
+      }
+    });
+
+    it('refuses to take the role from a portfolio without giving it to another, changing nothing', async () => {
+      const { user, accessToken } = await signInUser();
+      const [first] = await holdMainAmong(user.id, 'First');
+
+      const res = await requestUpdate(accessToken, {
+        portfolioId: first.id,
+        isMain: false
+      });
+
+      assert.equal(res.status, Errors.VALIDATION.status);
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+    });
+
+    it("refuses to give the role to another user's portfolio, changing neither account", async () => {
+      const { user, accessToken } = await signInUser();
+      const other = await createUser({ email: OTHER_USER_EMAIL });
+      await holdMainAmong(user.id, 'First');
+      const [foreign] = await holdMainAmong(other.id, 'Second');
+
+      const res = await requestUpdate(accessToken, {
+        portfolioId: foreign.id,
+        isMain: true
+      });
+
+      assert.equal(res.status, Errors.NOT_FOUND.status);
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+      assert.deepEqual(await storedMainNames(other.id), ['Second']);
+    });
+
+    it('keeps one main portfolio when two portfolios take the role at once', async () => {
+      const { user, accessToken } = await signInUser();
+      const [, second, third] = await holdMainAmong(user.id, 'First');
+
+      const responses = await Promise.all(
+        [second, third].map(({ id }) =>
+          requestUpdate(accessToken, { portfolioId: id, isMain: true })
+        )
+      );
+
+      assert.deepEqual(
+        responses.map(({ status }) => status),
+        [200, 200]
+      );
+
+      const mains = await storedMainNames(user.id);
+
+      assert.equal(mains.length, 1);
+      assert.ok(['Second', 'Third'].includes(mains[0] ?? ''), mains[0]);
+    });
+
+    it('lets the database hold at most one main portfolio per user', async () => {
+      const { user } = await signInUser();
+      const other = await createUser({ email: OTHER_USER_EMAIL });
+      const [, second] = await holdMainAmong(user.id, 'First');
+
+      await createPortfolio(other.id, { isMain: true });
+
+      await assert.rejects(
+        prismaClient.portfolio.update({
+          where: { id: second.id },
+          data: { isMain: true }
+        }),
+        (error) =>
+          PrismaClient.isUniqueConstraintViolation(error) &&
+          violatedConstraintOf(error) === 'portfolios_one_main_per_user'
+      );
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+    });
+
+    it('hands the role to the first remaining portfolio in the listing order when the main one is deleted, and names it', async () => {
+      const { user, accessToken } = await signInUser();
+      const [first, second] = await holdMainAmong(user.id, 'Second');
+
+      const res = await requestDeletion(accessToken, second.id);
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, {
+        message: PortfolioMessages.DELETED,
+        newMainPortfolio: { id: first.id, name: 'First' }
+      });
+      assert.deepEqual(await storedMainNames(user.id), ['First']);
+    });
+
+    it('keeps the main portfolio when another one is deleted', async () => {
+      const { user, accessToken } = await signInUser();
+      const [first] = await holdMainAmong(user.id, 'Second');
+
+      const res = await requestDeletion(accessToken, first.id);
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, {
+        message: PortfolioMessages.DELETED,
+        newMainPortfolio: null
+      });
+      assert.deepEqual(await storedMainNames(user.id), ['Second']);
+    });
+  });
+
+  describe('order', () => {
+    const PORTFOLIOS_ORDER_ROUTE = '/v1/portfolios/order';
+
+    const ORDER_MISMATCH_BODY = {
+      code: Errors.CONFLICT.code,
+      message: PortfolioMessages.ORDER_MISMATCH,
+      details: [
+        { path: 'portfolioIds', message: PortfolioMessages.ORDER_MISMATCH }
+      ]
+    };
+
+    const requestOrder = (accessToken: string, portfolioIds: unknown) =>
+      client
+        .put(PORTFOLIOS_ORDER_ROUTE)
+        .set(bearer(accessToken))
+        .send({ portfolioIds });
+
+    const holdByApi = async (accessToken: string, names: Array<string>) => {
+      const byName = new Map<string, string>();
+
+      for (const name of names) {
+        const res = await client
+          .post(PORTFOLIO_ROUTE)
+          .set(bearer(accessToken))
+          .send({ name, baseCurrency: 'BRL' });
+
+        assert.equal(res.status, 201, JSON.stringify(res.body));
+        byName.set(name, res.body.portfolio.id);
+      }
+
+      return (...ordered: Array<string>) =>
+        ordered.map((name) => byName.get(name) ?? MISSING_PORTFOLIO_ID);
+    };
+
+    const listedNames = async (accessToken: string) =>
+      namesOf(
+        (await client.get(PORTFOLIOS_ROUTE).set(bearer(accessToken))).body
+          .portfolios
+      );
+
+    it('lists the portfolios in the saved order after the main one, and keeps it out of the responses', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B', 'C']);
+
+      const res = await requestOrder(accessToken, idsOf('Main', 'C', 'A', 'B'));
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, { message: PortfolioMessages.ORDER_SAVED });
+
+      const listing = await client
+        .get(PORTFOLIOS_ROUTE)
+        .set(bearer(accessToken));
+
+      assert.deepEqual(namesOf(listing.body.portfolios), [
+        'Main',
+        'C',
+        'A',
+        'B'
+      ]);
+      assert.equal('displayOrder' in listing.body.portfolios[0], false);
+    });
+
+    it('keeps the main portfolio first wherever the order puts it, and returns it to its place once another one takes the role', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B']);
+
+      await requestOrder(accessToken, idsOf('A', 'B', 'Main'));
+
+      assert.deepEqual(await listedNames(accessToken), ['Main', 'A', 'B']);
+
+      await client
+        .patch(PORTFOLIO_ROUTE)
+        .set(bearer(accessToken))
+        .send({ portfolioId: idsOf('B')[0], isMain: true });
+
+      assert.deepEqual(await listedNames(accessToken), ['B', 'A', 'Main']);
+    });
+
+    it('puts a new portfolio at the end of the saved order', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B']);
+
+      await requestOrder(accessToken, idsOf('Main', 'B', 'A'));
+      await holdByApi(accessToken, ['C']);
+
+      assert.deepEqual(await listedNames(accessToken), ['Main', 'B', 'A', 'C']);
+    });
+
+    it('hands the main role to the first portfolio of the saved order when the main one is deleted', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B', 'C']);
+
+      await requestOrder(accessToken, idsOf('Main', 'C', 'A', 'B'));
+
+      const [mainId] = idsOf('Main');
+      const res = await client
+        .delete(PORTFOLIO_ROUTE)
+        .query({ portfolioId: mainId })
+        .set(bearer(accessToken));
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body.newMainPortfolio, {
+        id: idsOf('C')[0],
+        name: 'C'
+      });
+      assert.deepEqual(await listedNames(accessToken), ['C', 'A', 'B']);
+    });
+
+    it('lists the portfolios of the consolidated view in the saved order', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B']);
+
+      await requestOrder(accessToken, idsOf('Main', 'B', 'A'));
+
+      const res = await client
+        .get('/v1/portfolios/consolidated')
+        .set(bearer(accessToken));
+
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.deepEqual(namesOf(res.body.byPortfolio), ['Main', 'B', 'A']);
+    });
+
+    it("refuses an order that leaves out a portfolio or names another user's, changing neither account", async () => {
+      const { accessToken } = await signInUser();
+      const other = await signInUser(OTHER_USER_EMAIL);
+      const idsOf = await holdByApi(accessToken, ['Main', 'A', 'B']);
+      const foreignIdsOf = await holdByApi(other.accessToken, ['X', 'Y']);
+
+      for (const portfolioIds of [
+        idsOf('Main', 'B'),
+        [...idsOf('Main', 'B', 'A'), ...foreignIdsOf('X')],
+        [...idsOf('Main', 'B'), ...foreignIdsOf('X')],
+        [...idsOf('Main', 'B'), MISSING_PORTFOLIO_ID]
+      ]) {
+        const res = await requestOrder(accessToken, portfolioIds);
+
+        assert.equal(res.status, Errors.CONFLICT.status);
+        assert.deepEqual(res.body, ORDER_MISMATCH_BODY);
+      }
+
+      assert.deepEqual(await listedNames(accessToken), ['Main', 'A', 'B']);
+      assert.deepEqual(await listedNames(other.accessToken), ['X', 'Y']);
+    });
+
+    it('rejects an empty, repeated or malformed order, changing nothing', async () => {
+      const { accessToken } = await signInUser();
+      const idsOf = await holdByApi(accessToken, ['Main', 'A']);
+
+      for (const portfolioIds of [
+        [],
+        idsOf('Main', 'A', 'A'),
+        ['not-a-uuid', ...idsOf('A')],
+        'Main',
+        undefined
+      ]) {
+        const res = await requestOrder(accessToken, portfolioIds);
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(portfolioIds)
+        );
+      }
+
+      assert.deepEqual(await listedNames(accessToken), ['Main', 'A']);
+    });
+
+    it('requires authentication', async () => {
+      const res = await client
+        .put(PORTFOLIOS_ORDER_ROUTE)
+        .send({ portfolioIds: [MISSING_PORTFOLIO_ID] });
+
+      assert.equal(res.status, Errors.AUTHENTICATION.status);
+    });
+  });
+
+  describe('default benchmark', () => {
+    const BENCHMARK_MAX_LENGTH =
+      InstrumentLimits.FIXED_INCOME_SYMBOL_MAX_LENGTH;
+
+    const requestCreation = (accessToken: string, attributes: object) =>
+      client
+        .post(PORTFOLIO_ROUTE)
+        .set(bearer(accessToken))
+        .send({ baseCurrency: 'BRL', ...attributes });
+
+    const storedBenchmark = async (portfolioId: string) =>
+      (
+        await prismaClient.portfolio.findUniqueOrThrow({
+          where: { id: portfolioId },
+          select: { benchmark: true }
+        })
+      ).benchmark;
+
+    it('stores a benchmark chosen on creation in the performance chart format, and none by default', async () => {
+      const { accessToken } = await signInUser();
+
+      const responses = [
+        await requestCreation(accessToken, {
+          name: 'Income',
+          benchmark: 'series:cdi'
+        }),
+        await requestCreation(accessToken, {
+          name: 'Growth',
+          benchmark: ' ^bvsp '
+        }),
+        await requestCreation(accessToken, { name: 'Plain' })
+      ];
+
+      assert.deepEqual(
+        responses.map(({ status, body }) => [status, body.portfolio.benchmark]),
+        [
+          [201, 'series:CDI'],
+          [201, '^BVSP'],
+          [201, null]
+        ]
+      );
+
+      const [income] = responses;
+      const fetched = await client
+        .get(PORTFOLIO_ROUTE)
+        .query({ portfolioId: income?.body.portfolio.id })
+        .set(bearer(accessToken));
+
+      assert.equal(fetched.body.benchmark, 'series:CDI');
+    });
+
+    it('changes the benchmark on its own, keeping the other settings, and clears it with null', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+
+      for (const [benchmark, expected] of [
+        ['bova11', 'BOVA11'],
+        ['series:IPCA', 'series:IPCA'],
+        [null, null]
+      ] as const) {
+        const res = await client
+          .patch(PORTFOLIO_ROUTE)
+          .set(bearer(accessToken))
+          .send({ portfolioId: portfolio.id, benchmark });
+
+        assert.equal(res.status, 200, String(benchmark));
+        assert.equal(res.body.portfolio.benchmark, expected);
+        assert.equal(await storedBenchmark(portfolio.id), expected);
+      }
+
+      assert.deepEqual(
+        await prismaClient.portfolio.findUniqueOrThrow({
+          where: { id: portfolio.id },
+          select: { name: true, hideClosedPositions: true, isMain: true }
+        }),
+        {
+          name: portfolio.name,
+          hideClosedPositions: false,
+          isMain: portfolio.isMain
+        }
+      );
+    });
+
+    it('rejects an unsupported series, a too long symbol or a blank benchmark, changing nothing', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+
+      await client
+        .patch(PORTFOLIO_ROUTE)
+        .set(bearer(accessToken))
+        .send({ portfolioId: portfolio.id, benchmark: 'IVVB11' });
+
+      for (const benchmark of [
+        'series:GOLD',
+        'B'.repeat(BENCHMARK_MAX_LENGTH + 1),
+        '   ',
+        7
+      ]) {
+        const res = await client
+          .patch(PORTFOLIO_ROUTE)
+          .set(bearer(accessToken))
+          .send({ portfolioId: portfolio.id, benchmark });
+
+        assert.equal(
+          res.status,
+          Errors.VALIDATION.status,
+          JSON.stringify(benchmark)
+        );
+      }
+
+      assert.equal(await storedBenchmark(portfolio.id), 'IVVB11');
+    });
+
+    it('lets the database hold no blank or too long benchmark', async () => {
+      const { portfolio } = await signInWithPortfolio();
+
+      for (const benchmark of ['', 'B'.repeat(BENCHMARK_MAX_LENGTH + 1)])
+        await assert.rejects(
+          prismaClient.portfolio.update({
+            where: { id: portfolio.id },
+            data: { benchmark }
+          }),
+          /portfolios_benchmark_check/
+        );
+
+      assert.equal(await storedBenchmark(portfolio.id), null);
     });
   });
 
@@ -980,7 +1672,8 @@ describe('portfolios', () => {
         page: 1,
         pageSize: DEFAULT_PAGE_LIMIT,
         total: 3,
-        totalPages: 1
+        totalPages: 1,
+        statusCounts: { open: 2, closed: 1 }
       });
       assert.deepEqual(quotedSymbols(getQuotes), [['AAPL', 'OIBR3', 'PETR4']]);
       assert.deepEqual(
@@ -1012,7 +1705,8 @@ describe('portfolios', () => {
         page: 2,
         pageSize: 2,
         total: 3,
-        totalPages: 2
+        totalPages: 2,
+        statusCounts: { open: 2, closed: 1 }
       });
       assert.equal(beyondLastPage.status, 200);
       assert.deepEqual(beyondLastPage.body, {
@@ -1020,7 +1714,8 @@ describe('portfolios', () => {
         page: 3,
         pageSize: 2,
         total: 3,
-        totalPages: 2
+        totalPages: 2,
+        statusCounts: { open: 2, closed: 1 }
       });
       assert.deepEqual(quotedSymbols(getQuotes), [
         ['AAPL', 'PETR4'],
@@ -1079,7 +1774,8 @@ describe('portfolios', () => {
         page: 1,
         pageSize: 2,
         total: 3,
-        totalPages: 2
+        totalPages: 2,
+        statusCounts: { open: 2, closed: 1 }
       });
       assert.equal(byReturn.status, 200);
       assert.deepEqual(byReturn.body.items, [
@@ -1093,7 +1789,7 @@ describe('portfolios', () => {
       ]);
     });
 
-    it('filters the positions by a search, their type and whether they hold units, counting only those that match', async (t) => {
+    it('filters the positions by a search, their type and whether they hold units, counting only those that match and, apart from the status, how many are open and closed', async (t) => {
       const { user, accessToken } = await signInUser();
       const portfolio = await createPortfolio(user.id);
       await holdListedPositions(portfolio.id);
@@ -1116,23 +1812,50 @@ describe('portfolios', () => {
       quoteFrom(t, pricedMarket());
 
       for (const [filter, expected] of [
-        [{ search: 'BRAS' }, { symbols: ['PETR4'], total: 1, totalPages: 1 }],
-        [{ search: 'oi' }, { symbols: ['OIBR3'], total: 1, totalPages: 1 }],
-        [{ type: 'ETF' }, { symbols: ['BOVA11'], total: 1, totalPages: 1 }],
+        [
+          { search: 'BRAS' },
+          { symbols: ['PETR4'], total: 1, totalPages: 1, open: 1, closed: 0 }
+        ],
+        [
+          { search: 'oi' },
+          { symbols: ['OIBR3'], total: 1, totalPages: 1, open: 0, closed: 1 }
+        ],
+        [
+          { type: 'ETF' },
+          { symbols: ['BOVA11'], total: 1, totalPages: 1, open: 1, closed: 0 }
+        ],
         [
           { type: 'STOCK' },
-          { symbols: ['AAPL', 'OIBR3', 'PETR4'], total: 3, totalPages: 1 }
+          {
+            symbols: ['AAPL', 'OIBR3', 'PETR4'],
+            total: 3,
+            totalPages: 1,
+            open: 2,
+            closed: 1
+          }
         ],
         [
           { status: 'open' },
-          { symbols: ['AAPL', 'BOVA11', 'PETR4'], total: 3, totalPages: 1 }
+          {
+            symbols: ['AAPL', 'BOVA11', 'PETR4'],
+            total: 3,
+            totalPages: 1,
+            open: 3,
+            closed: 1
+          }
         ],
-        [{ status: 'closed' }, { symbols: ['OIBR3'], total: 1, totalPages: 1 }],
+        [
+          { status: 'closed' },
+          { symbols: ['OIBR3'], total: 1, totalPages: 1, open: 3, closed: 1 }
+        ],
         [
           { type: 'STOCK', status: 'open', pageSize: 1 },
-          { symbols: ['AAPL'], total: 2, totalPages: 2 }
+          { symbols: ['AAPL'], total: 2, totalPages: 2, open: 2, closed: 1 }
         ],
-        [{ search: 'VALE' }, { symbols: [], total: 0, totalPages: 0 }]
+        [
+          { search: 'VALE' },
+          { symbols: [], total: 0, totalPages: 0, open: 0, closed: 0 }
+        ]
       ] as const) {
         const res = await requestPositions(accessToken, {
           portfolioId: portfolio.id,
@@ -1146,12 +1869,59 @@ describe('portfolios', () => {
               ({ symbol }: { symbol: string }) => symbol
             ),
             total: res.body.total,
-            totalPages: res.body.totalPages
+            totalPages: res.body.totalPages,
+            ...res.body.statusCounts
           },
           expected,
           JSON.stringify(filter)
         );
       }
+    });
+
+    it('counts a position as closed only at exactly zero units, however small the holding', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await holdPosition(portfolio.id, PETR4, {
+        quantity: COLUMN_UNIT,
+        averageCost: '30',
+        investedValue: '0',
+        ledgerCurrency: 'BRL'
+      });
+      await createInstrument(OIBR3);
+      await createAsset({
+        portfolioId: portfolio.id,
+        symbol: OIBR3.symbol,
+        quantity: '0',
+        averageCost: '0',
+        investedValue: '0'
+      });
+      quoteFrom(t, pricedMarket());
+
+      const listings = await Promise.all(
+        (['open', 'closed'] as const).map((status) =>
+          requestPositions(accessToken, { portfolioId: portfolio.id, status })
+        )
+      );
+
+      assert.deepEqual(
+        listings.map(({ status, body }) => ({
+          status,
+          symbols: body.items.map(({ symbol }: { symbol: string }) => symbol),
+          statusCounts: body.statusCounts
+        })),
+        [
+          {
+            status: 200,
+            symbols: ['PETR4'],
+            statusCounts: { open: 1, closed: 1 }
+          },
+          {
+            status: 200,
+            symbols: ['OIBR3'],
+            statusCounts: { open: 1, closed: 1 }
+          }
+        ]
+      );
     });
 
     it('lists the positions without the values that need a quote the provider could not give', async (t) => {
@@ -1178,7 +1948,8 @@ describe('portfolios', () => {
         page: 1,
         pageSize: DEFAULT_PAGE_LIMIT,
         total: 1,
-        totalPages: 1
+        totalPages: 1,
+        statusCounts: { open: 1, closed: 0 }
       });
     });
 
@@ -1198,7 +1969,8 @@ describe('portfolios', () => {
         page: 1,
         pageSize: MAX_PAGE_LIMIT,
         total: 0,
-        totalPages: 0
+        totalPages: 0,
+        statusCounts: { open: 0, closed: 0 }
       });
     });
 
@@ -1557,18 +2329,21 @@ describe('portfolios', () => {
           {
             symbol: 'AAPL',
             name: 'Apple',
+            type: 'STOCK',
             marketValue: '4000',
             allocation: '0.4'
           },
           {
             symbol: 'PETR4',
             name: 'Petrobras',
+            type: 'STOCK',
             marketValue: '5000',
             allocation: '0.5'
           },
           {
             symbol: 'XPML11',
             name: 'XP Malls',
+            type: 'REIT',
             marketValue: '1000',
             allocation: '0.1'
           }
@@ -1612,7 +2387,7 @@ describe('portfolios', () => {
       assert.equal(res.status, 200);
       assert.deepEqual(res.body, {
         baseCurrency: 'BRL',
-        byAsset: [{ symbol: 'PETR4', name: 'Petrobras' }],
+        byAsset: [{ symbol: 'PETR4', name: 'Petrobras', type: 'STOCK' }],
         byType: [{ type: 'STOCK' }],
         bySector: [{ sector: 'Energy' }],
         byCurrency: [{ currency: 'BRL' }]
@@ -2228,7 +3003,16 @@ describe('portfolios', () => {
           valueChange: '500',
           valueChangePercent: '0.1',
           netContribution: '0',
+          investmentGain: '500',
           twr: '0.1'
+        },
+        statistics: {
+          drawdown: { max: '0', current: '0' },
+          moneyWeighted: {
+            since: closedOn(2).toISOString(),
+            days: 1,
+            periodReturn: '0.1'
+          }
         }
       });
       assert.deepEqual(getHistoricalPrices.mock.calls[0].arguments[1], {
@@ -2314,6 +3098,38 @@ describe('portfolios', () => {
           { date: closedOn(1).toISOString(), close: '132', twr: '0.1' }
         ]
       });
+    });
+
+    it('compares only with the benchmark the request names, whatever the portfolio stores', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await prismaClient.portfolio.update({
+        where: { id: portfolio.id },
+        data: { benchmark: BENCHMARK.symbol }
+      });
+      await holdPosition(portfolio.id, PETR4, PETR4_POSITION);
+      await createInstrument(BENCHMARK);
+      const { getHistoricalPrices } = historyFrom(
+        t,
+        new FakeMarketDataProvider({
+          PETR4: closesOf('BRL', '50', '55'),
+          BOVA11: closesOf('BRL', '120', '132')
+        })
+      );
+
+      const res = await requestPerformance(accessToken, {
+        portfolioId: portfolio.id,
+        range: '1M'
+      });
+
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.equal('benchmark' in res.body, false);
+      assert.deepEqual(
+        getHistoricalPrices.mock.calls.map(
+          ({ arguments: [instrument] }) => instrument.symbol
+        ),
+        ['PETR4']
+      );
     });
 
     it('returns a benchmark quoted in another currency in the base currency, at the rate of each day', async (t) => {

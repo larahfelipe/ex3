@@ -2,6 +2,7 @@ export default {
   description:
     'Traga o histórico da B3 ou de outra corretora para {name}. Nada é registrado antes de você revisar a prévia.',
   back: 'Voltar para ativos',
+  switchLocked: 'Para trocar de carteira, conclua a importação ou recomece.',
   open: 'Importar',
   file: {
     title: 'Arquivo',
@@ -9,9 +10,10 @@ export default {
       'Extratos da Área do Investidor da B3 ou o modelo do EX3, em XLSX ou CSV, até {size}.',
     choose: 'Escolher arquivo',
     change: 'Escolher outro arquivo',
+    startOver: 'Recomeçar',
     drop: 'Solte o arquivo aqui',
     reading: 'Lendo {name}',
-    chosen: '{name} · {size}',
+    chosen: '{name}\u00a0· {size}',
     unsupported: 'Escolha uma planilha XLSX ou um arquivo CSV.',
     tooLarge: 'O arquivo tem {size}, e o limite é {limit}.',
     empty: 'O arquivo está vazio.',
@@ -85,22 +87,22 @@ export default {
     },
     refusals: {
       oversold:
-        'A linha {row} venderia mais unidades do que haveria em carteira em {date}. Inclua a compra anterior ou desmarque a venda.',
+        'A linha {row} venderia mais unidades do que haveria em carteira em {date}. Inclua ou registre antes a compra, bonificação, desdobramento ou transferência que trouxe essas unidades, ou desmarque a venda.',
       oversoldUndated:
-        'Uma venda selecionada excede as unidades em carteira. Inclua a compra anterior ou desmarque a venda.',
+        'Uma venda selecionada excede as unidades em carteira. Inclua ou registre antes a compra, bonificação, desdobramento ou transferência que trouxe essas unidades, ou desmarque a venda.',
       'currency-mismatch':
         'As transações desta posição estão em outra moeda. Nenhuma linha deste ativo será importada.',
       'out-of-range':
         'A posição resultante excede o tamanho que o EX3 registra. Nenhuma linha deste ativo será importada.'
     },
-    rowReference: '{sheet} · linha {row, number}',
+    rowReference: '{sheet}\u00a0· linha {row, number}',
     rowReferenceWithoutSheet: 'linha {row, number}'
   },
   rows: {
     title: 'Linhas do arquivo',
     description:
       'Marque o que entra. As prontas já vêm marcadas; possíveis duplicatas e linhas para revisar, só se você marcar.',
-    label: 'Linhas do arquivo',
+    label: 'Situação de cada linha do arquivo',
     caption: 'Linhas do arquivo, na ordem em que aparecem',
     pages: 'Páginas das linhas',
     filters: {
@@ -127,6 +129,7 @@ export default {
     showOriginal: 'Ver a linha {row} como está no arquivo',
     hideOriginal: 'Ocultar a linha {row} como está no arquivo',
     original: 'Linha original',
+    costsInline: '+ {costs} custos',
     emptyCell: 'vazio',
     statuses: {
       ready: 'Pronta',
@@ -148,6 +151,8 @@ export default {
         'Desdobramento: as unidades creditadas entram como bonificação sem custo. Confira a quantidade antes de incluir.',
       'transferred-income':
         'Provento marcado pela B3 como transferido: confira se ele não está também em outra linha.',
+      'value-mismatch':
+        'O valor total difere de quantidade × preço. Confira a linha no arquivo antes de incluir: o EX3 usa o preço.',
       'not-listed': 'O provedor de cotações não lista este ativo na B3.',
       'not-found': 'Nenhum ativo do EX3 tem este código.',
       'market-data-unavailable':
@@ -212,6 +217,7 @@ export default {
     submit:
       '{count, plural, =0 {Nenhuma linha selecionada} one {Importar # transação} other {Importar # transações}}',
     pending: 'Atualizando a prévia',
+    retryPreview: 'Atualizar prévia',
     importing: 'Importando',
     failed: 'Não foi possível importar as transações',
     note: 'A importação é registrada de uma vez: ou todas as linhas selecionadas entram, ou nenhuma.'

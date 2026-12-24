@@ -27,14 +27,20 @@ import { ImportRowsSection } from './import-rows-section';
 import { ImportSourcesCard } from './import-sources-card';
 import { ImportConfirmBar, ImportSummary } from './import-summary';
 
-type ImportWorkspaceProps = Record<'portfolio', Portfolio>;
+export type ImportStage = 'idle' | 'in-progress' | 'finished';
+
+type ImportWorkspaceProps = Record<'portfolio', Portfolio> &
+  Record<'onStageChange', (stage: ImportStage) => void>;
 
 const payloadOf = ({ name, content }: ChosenImportFile): ImportFilePayload => ({
   name,
   content
 });
 
-export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
+export const ImportWorkspace: FC<ImportWorkspaceProps> = ({
+  portfolio,
+  onStageChange
+}) => {
   const t = useTranslations('imports');
   const tErrors = useTranslations('errors');
   const [file, setFile] = useState<ChosenImportFile | null>(null);
@@ -84,6 +90,7 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
 
       setPreview(data.preview);
       setSelection(new Set(data.preview.selectedKeys));
+      setImportError(null);
     } catch (error) {
       if (!isLatest()) return;
 
@@ -100,7 +107,7 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
     }
   };
 
-  const reset = () => {
+  const clear = () => {
     discardPendingPlan();
     setFile(null);
     setPreview(null);
@@ -111,11 +118,17 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
     setResult(null);
   };
 
+  const reset = () => {
+    clear();
+    onStageChange('idle');
+  };
+
   const chooseFile = (chosen: ChosenImportFile) => {
     if (isImporting) return;
 
-    reset();
+    clear();
     setFile(chosen);
+    onStageChange('in-progress');
     void plan(chosen);
   };
 
@@ -153,6 +166,7 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
       });
 
       setResult(data);
+      onStageChange('finished');
     } catch (error) {
       setImportError(apiErrorMessageOf(error, tErrors, t('confirm.failed')));
 
@@ -170,9 +184,11 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
           <div className="grid min-w-0 gap-6 xl:grid-cols-[3fr_2fr]">
             <ImportFileCard
               isReading={isPlanning && preview === null}
+              isLocked={isImporting}
               file={file}
               error={fileError}
               onFileChosen={chooseFile}
+              onReset={file !== null ? reset : undefined}
             />
 
             <ImportSourcesCard />
@@ -197,6 +213,7 @@ export const ImportWorkspace: FC<ImportWorkspaceProps> = ({ portfolio }) => {
                 selectedCount={selection.size}
                 isReplanning={isReplanning}
                 isImporting={isImporting}
+                hasPlanError={planError !== null}
                 error={planError ?? importError}
                 onConfirm={() => void confirmImport()}
               />

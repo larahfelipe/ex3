@@ -1,7 +1,8 @@
-import { config } from 'dotenv';
 import { defineConfig } from 'prisma/config';
 
-if (process.env.NODE_ENV !== 'test') config({ quiet: true });
+import { loadLocalEnvFile } from './src/config/LocalEnvFile';
+
+if (process.env.NODE_ENV !== 'test') loadLocalEnvFile();
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',

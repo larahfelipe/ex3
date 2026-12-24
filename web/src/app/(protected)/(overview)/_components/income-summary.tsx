@@ -96,7 +96,7 @@ const CurrencyIncomeSummary: FC<CurrencyIncomeSummaryProps> = ({
 
                 <TableCell className="text-right whitespace-nowrap tabular-nums">
                   <div className="flex flex-col items-end gap-0.5">
-                    <span>
+                    <span className="font-medium">
                       <Money
                         value={typeIncome.trailingTotal}
                         currency={currency}

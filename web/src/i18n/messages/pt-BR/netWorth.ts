@@ -1,12 +1,17 @@
 export default {
   title: 'Patrimônio líquido',
   description:
-    'Visão somente leitura que combina todas as carteiras de investimento e desconta compromissos financeiros em aberto, sem acoplar lançamentos entre os dois módulos.',
+    'Combine todas as suas carteiras de investimento e desconte os compromissos financeiros em aberto em uma única moeda.',
   currencyLabel: 'Moeda de exibição',
+  refresh: 'Atualizar',
   loading: 'Carregando patrimônio líquido',
   loadFailed: 'Não foi possível carregar o patrimônio líquido',
   incompleteWarning:
     'O total pode estar incompleto: {missingQuotes, plural, =0 {sem cotações ausentes} one {# cotação ou câmbio ausente} other {# cotações ou câmbios ausentes}} e {unpricedLiabilities, plural, =0 {nenhum passivo sem conversão} one {# passivo sem câmbio} other {# passivos sem câmbio}}.',
+  unpricedCurrenciesNote: 'Sem câmbio disponível para {currencies}.',
+  proportionLabel: 'Proporção entre ativos e passivos',
+  assetsShare: 'Ativos {share}',
+  liabilitiesShare: 'Passivos {share}',
   metrics: {
     netWorth: 'Patrimônio líquido',
     netWorthInfo:
@@ -21,7 +26,7 @@ export default {
   assets: {
     title: 'Investimentos por carteira',
     description:
-      '{portfolios, plural, =0 {Nenhuma carteira} one {# carteira} other {# carteiras}} · {positions, plural, =0 {sem posições abertas} one {# posição aberta} other {# posições abertas}}',
+      '{portfolios, plural, =0 {Nenhuma carteira} one {# carteira} other {# carteiras}}\u00a0· {positions, plural, =0 {sem posições abertas} one {# posição aberta} other {# posições abertas}}',
     viewConsolidated: 'Ver consolidado',
     empty: 'Você ainda não possui posições abertas em investimentos.',
     managePortfolios: 'Gerenciar carteiras',
@@ -39,12 +44,18 @@ export default {
     viewBills: 'Ver contas',
     empty: 'Nenhum passivo em aberto registrado nas suas finanças pessoais.',
     overdue: 'Vencidos',
+    overdueCount:
+      '{count, plural, =0 {Nenhuma vencida} one {# conta vencida} other {# contas vencidas}}',
     creditCards: 'Em cartões de crédito',
+    creditCardsCount:
+      '{count, plural, =0 {Nenhuma conta aberta} one {# conta em cartões} other {# contas em cartões}}',
     columns: {
       kind: 'Natureza',
       bills: 'Contas',
       amount: 'Saldo em aberto'
     },
+    billCount:
+      '{count, plural, =0 {Nenhuma conta} one {# conta} other {# contas}}',
     kinds: {
       oneTime: 'Contas avulsas',
       installments: 'Parcelamentos',

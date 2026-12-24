@@ -116,6 +116,7 @@ export const DatePicker: FC<DatePickerProps> = ({
 
       <PopoverContent
         align="start"
+        aria-label={t('calendar.dialog')}
         className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-2.5 sm:p-3"
       >
         <Calendar

@@ -11,6 +11,7 @@ import type {
 import { LISTED_PORTFOLIOS_PAGE } from '@/hooks/use-portfolio';
 import type { Locale } from '@/i18n/config';
 import { queryKeys } from '@/lib/react-query';
+import { PORTFOLIO_DEFAULTS } from '@/test/fixtures/portfolios';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import { withRouter } from '@/test/router';
@@ -21,6 +22,7 @@ const PORTFOLIO: Portfolio = {
   id: 'portfolio-1',
   name: 'Principal',
   baseCurrency: 'BRL',
+  ...PORTFOLIO_DEFAULTS,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z'
 };
@@ -108,13 +110,13 @@ describe('AssetDetail', () => {
     const ptMarkup = renderAsset(FIXED_INCOME_POSITION, 'pt-BR');
     const ptText = textOf(ptMarkup);
 
-    assert.ok(ptText.includes('IR regressivo · 20%'));
+    assert.ok(ptText.includes('IR regressivo\u00a0· 20%'));
     assert.ok(ptText.includes(nbsp('+R$ 0,00041')));
     assert.doesNotMatch(ptText, /Migrar ticker/);
 
     const enText = textOf(renderAsset(FIXED_INCOME_POSITION, 'en-US'));
 
-    assert.ok(enText.includes('Regressive income tax · 20%'));
+    assert.ok(enText.includes('Regressive income tax\u00a0· 20%'));
     assert.doesNotMatch(enText, /Migrate ticker/);
   });
 

@@ -6,6 +6,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui';
 
 type InfoTipProps = Record<'label', string> & Record<'children', ReactNode>;
 
+type TextWithInfoTipProps = InfoTipProps & Record<'text', string>;
+
+const lastSpaceOf = (text: string) => text.search(/\s\S*$/);
+
 export const InfoTip: FC<InfoTipProps> = ({ label, children }) => (
   <Popover>
     <PopoverTrigger
@@ -22,4 +26,22 @@ export const InfoTip: FC<InfoTipProps> = ({ label, children }) => (
       {children}
     </PopoverContent>
   </Popover>
+);
+
+export const TextWithInfoTip: FC<TextWithInfoTipProps> = ({
+  text,
+  label,
+  children
+}) => (
+  <>
+    {text.slice(0, lastSpaceOf(text) + 1)}
+
+    <span className="whitespace-nowrap">
+      {text.slice(lastSpaceOf(text) + 1)}
+
+      <span className="ml-0.5 inline-flex align-middle">
+        <InfoTip label={label}>{children}</InfoTip>
+      </span>
+    </span>
+  </>
 );

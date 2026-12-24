@@ -9,12 +9,23 @@ import { useTranslations } from 'use-intl';
 
 import { APP_ROUTES } from '@/common/constants';
 import { AssetDialogs, type AssetDialog } from '@/components/asset-dialogs';
-import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StaleState
+} from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
 import { PerformanceChart } from '@/components/performance-chart';
+import { PortfolioSettingsButton } from '@/components/portfolio-settings-button';
+import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { Button } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
-import { useActivePortfolio } from '@/hooks/use-portfolio';
+import {
+  LISTED_PORTFOLIOS_PAGE,
+  useActivePortfolio,
+  usePortfolios
+} from '@/hooks/use-portfolio';
 import { useTransactions } from '@/hooks/use-transactions';
 import { FIRST_PAGE } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
@@ -28,7 +39,6 @@ import {
 } from './_components/getting-started';
 import { IncomeSummary } from './_components/income-summary';
 import { PortfolioGoalsCard } from './_components/portfolio-goals-card';
-import { PortfolioSwitcher } from './_components/portfolio-switcher';
 import { PortfolioValueCard } from './_components/portfolio-value-card';
 import {
   POSITIONS_PAGE_PARAM,
@@ -51,19 +61,30 @@ export default function Overview() {
     data: portfolio,
     isPending,
     isError,
+    isRefetchError,
+    isFetching,
     isSuccess,
     refetch
   } = useActivePortfolio();
+  const { data: listedPortfolios } = usePortfolios(LISTED_PORTFOLIOS_PAGE);
+  const hasMultiplePortfolios = (listedPortfolios?.pagination.total ?? 0) > 1;
 
-  const { data: recentTransactions } = useTransactions(
+  const recentTransactionsQuery = useTransactions(
     portfolio,
     RECENT_TRANSACTIONS_PAGE
   );
+  const recentTransactions = recentTransactionsQuery.data;
   const guideStage = useGettingStartedStage(
     portfolio?.id,
     recentTransactions?.total,
     addAssetButtonRef
   );
+  const isResolvingGuide =
+    !isGuideDismissed &&
+    portfolio !== undefined &&
+    portfolio !== null &&
+    recentTransactions === undefined &&
+    !recentTransactionsQuery.isError;
   const isGuideShown =
     !isGuideDismissed &&
     (guideStage === 'open' ||
@@ -92,24 +113,31 @@ export default function Overview() {
         action={
           portfolio && (
             <div className="flex flex-wrap items-center gap-2 max-sm:w-full sm:gap-3">
-              <PortfolioSwitcher
-                portfolio={portfolio}
-                onSwitch={resetPositionsPage}
-              />
+              <div className="flex min-w-0 items-center gap-2 max-sm:has-[[role=combobox]]:w-full">
+                <PortfolioSwitcher
+                  portfolio={portfolio}
+                  onSwitch={resetPositionsPage}
+                  className="min-w-0 max-sm:w-auto max-sm:flex-1"
+                />
 
-              <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5 max-sm:flex-1"
-                >
-                  <Link href={APP_ROUTES.Protected.Consolidated}>
-                    <Layers size={16} aria-hidden="true" />
+                <PortfolioSettingsButton portfolio={portfolio} />
+              </div>
 
-                    {t('consolidatedLink')}
-                  </Link>
-                </Button>
+              <div className="flex flex-wrap items-center gap-2 max-sm:contents">
+                {hasMultiplePortfolios && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 max-sm:flex-1"
+                  >
+                    <Link href={APP_ROUTES.Protected.Consolidated}>
+                      <Layers size={16} aria-hidden="true" />
+
+                      {t('consolidatedLink')}
+                    </Link>
+                  </Button>
+                )}
 
                 <Button
                   ref={addAssetButtonRef}
@@ -135,6 +163,10 @@ export default function Overview() {
         <ErrorState message={t('loadFailed')} onRetry={refetch} />
       )}
 
+      {isRefetchError && (
+        <StaleState isRetrying={isFetching} onRetry={refetch} />
+      )}
+
       {isSuccess && !portfolio && (
         <EmptyState
           icon={Wallet}
@@ -149,7 +181,9 @@ export default function Overview() {
 
       {portfolio && (
         <>
-          {isGuideShown ? (
+          {isResolvingGuide ? (
+            <LoadingState label={t('loading')} className="h-64 rounded-2xl" />
+          ) : isGuideShown ? (
             <GettingStarted
               portfolio={portfolio}
               isComplete={guideStage !== 'open'}

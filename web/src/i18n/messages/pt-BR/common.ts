@@ -4,13 +4,15 @@ export default {
     cancel: 'Cancelar',
     clearAll: 'Limpar tudo',
     clearRefinements: 'Limpar busca e filtros',
+    clearSearch: 'Limpar busca',
     close: 'Fechar',
     delete: 'Excluir',
     edit: 'Editar',
     refresh: 'Atualizar',
     retry: 'Tentar novamente',
     save: 'Salvar',
-    saveChanges: 'Salvar alterações'
+    saveChanges: 'Salvar alterações',
+    settings: 'Configurações'
   },
   states: {
     loading: 'Carregando',
@@ -23,11 +25,11 @@ export default {
     next: 'Próxima página',
     position: 'Página {page, number} de {totalPages, number}',
     positionWithDetail:
-      'Página {page, number} de {totalPages, number} · {detail}'
+      'Página {page, number} de {totalPages, number}\u00a0· {detail}'
   },
   form: {
     optionalLabel: '<label></label><muted> (opcional)</muted>',
-    optionalSectionTitle: '<title></title><muted> · Opcional</muted>',
+    optionalSectionTitle: '<title></title><muted>\u00a0· Opcional</muted>',
     datePlaceholder: 'Selecione uma data',
     currency: 'Moeda',
     showPassword: 'Mostrar senha',
@@ -51,7 +53,12 @@ export default {
   metric: {
     about: 'Sobre: {label}'
   },
+  history: {
+    changeValue:
+      '<from></from><hidden> passou para </hidden><arrow></arrow><to></to>'
+  },
   calendar: {
+    dialog: 'Escolher data',
     month: 'Mês',
     year: 'Ano',
     today: 'Hoje'
@@ -100,7 +107,17 @@ export default {
     shortcut: 'Ctrl+K',
     placeholder: 'Ir para página, ativo, conta ou ação...',
     empty: 'Nenhum resultado para “{query}”',
+    results:
+      '{count, plural, =0 {Nenhum resultado} one {# resultado} other {# resultados}}',
+    loadingMore: 'Carregando ativos e contas...',
+    current: 'Atual',
     switchTheme: 'Usar tema {theme}',
+    switchLanguage: 'Usar idioma {language}',
+    hints: {
+      navigate: 'navegar',
+      open: 'abrir',
+      close: 'fechar'
+    },
     groups: {
       navigation: 'Navegação',
       positions: 'Ativos em carteira',

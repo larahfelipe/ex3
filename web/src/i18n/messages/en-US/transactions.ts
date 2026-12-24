@@ -42,6 +42,7 @@ export default {
     unitPrice: 'Unit price',
     fees: 'Fees',
     taxes: 'Taxes',
+    currency: 'Currency',
     broker: 'Broker',
     notes: 'Notes'
   },
@@ -62,6 +63,8 @@ export default {
     title: 'Delete this transaction?',
     description:
       "{type} of {quantity} {symbol} on {date}. The position is recalculated without it, and this can't be undone.",
+    splitDescription:
+      "{type} for {symbol} on {date}. The position is recalculated without it, and this can't be undone.",
     confirm: 'Delete transaction',
     failed: "Couldn't delete the transaction"
   },
@@ -93,9 +96,11 @@ export default {
     fractionProceedsHint:
       'On a reverse split, held shares are rounded down to whole units. Enter the proceeds from the fraction auction, if any.',
     reverseSplitEffect: 'Net fraction auction proceeds',
-    splitEffectDetail: 'Factor {factor} · no cash flow',
+    splitEffectDetail: 'Factor {factor}\u00a0· no cash flow',
     reverseSplitProceedsDetail: 'Fraction auction proceeds',
     reverseSplitSubmit: 'Record reverse split',
+    transferOutHint:
+      'Transfers out remove units at the current average cost, with no unit price.',
     marketPrice: 'Market price',
     marketPriceAsOf: 'Market price as of {time}',
     useHeld: 'Use {quantity} held',

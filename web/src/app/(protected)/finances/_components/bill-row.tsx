@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { useTranslations } from 'use-intl';
 
 import type { Expense } from '@/app/api/v1/finances';
+import { LIST_SEPARATOR } from '@/common/constants';
 import { Money } from '@/components/financial';
 import { Button, TableCell, TableRow, TableRowHeader } from '@/components/ui';
 import { useFormat } from '@/i18n/format';
@@ -111,7 +112,7 @@ export const BillRow: FC<
                     : 'text-muted-foreground'
                 )}
               >
-                {' · '}
+                {LIST_SEPARATOR}
 
                 {dueDistance}
               </span>

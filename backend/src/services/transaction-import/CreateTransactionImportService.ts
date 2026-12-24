@@ -59,9 +59,10 @@ export class CreateTransactionImportService {
       portfolioId
     });
 
-    const importFile = readImportFile({
+    const importFile = await readImportFile({
       name: file.name,
-      content: Buffer.from(file.content, 'base64')
+      content: Buffer.from(file.content, 'base64'),
+      userId
     });
     const { rows } = importFile;
     const selection = new Set(selectedKeys);

@@ -9,14 +9,13 @@ import {
   Trash2
 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { CreditCard, CreditCardFields } from '@/app/api/v1/finances';
 import {
   CARD_BRANDS,
   DEFAULT_CURRENCY,
   FINANCE_LIMITS,
-  OFFERED_CURRENCIES
+  LIST_SEPARATOR
 } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
@@ -35,12 +34,7 @@ import {
   DialogPresence,
   DialogTitle,
   IconButton,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
+  Input
 } from '@/components/ui';
 import {
   useCreateCreditCard,
@@ -49,16 +43,21 @@ import {
   useUpdateCreditCard
 } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
-import { useFormat } from '@/i18n/format';
+import { decimalLimitsIssueOf } from '@/lib/amount-issues';
+import { isNonzeroDecimal, isStorableDecimal } from '@/lib/decimal';
 import { presentSubmitError } from '@/lib/submit-error';
 import { cn } from '@/lib/utils';
+import * as z from '@/lib/zod';
 import type { DecimalString } from '@/types';
 
 import { CardBrandLogo, CardLabel } from './credit-card-display';
 import {
   fieldOfPath,
   FormRootError,
+  MoneyField,
   requiredTextFieldFor,
+  requireMinorUnitsOf,
+  useSubmitter,
   type ValidationTranslator
 } from './finance-form';
 
@@ -109,12 +108,37 @@ export const creditCardFormSchemaFor = (t: ValidationTranslator) =>
       brand: z.enum(CARD_BRANDS),
       closingDay: cardDayFieldFor(t),
       dueDay: cardDayFieldFor(t),
-      creditLimit: z.string().optional(),
+      creditLimit: z
+        .string()
+        .optional()
+        .refine(
+          (value) =>
+            value === undefined || value === '' || isStorableDecimal(value),
+          decimalLimitsIssueOf(t)
+        )
+        .refine(
+          (value) =>
+            value === undefined || value === '' || isNonzeroDecimal(value),
+          t('amount.notPositive')
+        ),
       currency: z.string().optional()
     })
-    .refine(({ closingDay, dueDay }) => closingDay !== dueDay, {
-      path: ['dueDay'],
-      message: t('card.sameDays')
+    .superRefine((values, ctx) => {
+      if (values.closingDay === values.dueDay)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['dueDay'],
+          message: t('card.sameDays')
+        });
+
+      if (values.creditLimit !== undefined && values.creditLimit !== '')
+        requireMinorUnitsOf(['creditLimit'], t)(
+          {
+            creditLimit: values.creditLimit,
+            currency: values.currency || DEFAULT_CURRENCY
+          },
+          ctx
+        );
     });
 
 const CARD_FORM_FIELDS = [
@@ -160,9 +184,8 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
   const tValidation = useTranslations('validation');
   const tErrors = useTranslations('errors');
   const tActions = useTranslations('common.actions');
-  const { readDecimal } = useFormat();
   const formId = useId();
-  const [isSaving, setIsSaving] = useState(false);
+  const isEditing = target.kind === 'edit';
   const schema = useMemo(
     () => creditCardFormSchemaFor(tValidation),
     [tValidation]
@@ -186,7 +209,7 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
     setValue,
     handleSubmit,
     setError,
-    formState: { errors, isDirty, isSubmitting }
+    formState: { errors, isDirty }
   } = methods;
 
   const [closingDay, dueDay, selectedBrand, selectedCurrency] = useWatch({
@@ -200,45 +223,29 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
       ? target.card.unpaidBillCount
       : 0;
 
-  const submitCard = async (card: CreditCardFormParsed) => {
-    let parsedLimit: DecimalString | null = null;
-    const rawLimit = card.creditLimit?.trim() ?? '';
+  const { isSaving, submit } = useSubmitter(
+    onSubmit,
+    (card: CreditCardFormParsed) => {
+      const rawLimit = card.creditLimit?.trim() ?? '';
 
-    if (rawLimit !== '') {
-      const reading = readDecimal(rawLimit);
-
-      if (reading.outcome !== 'read' || Number(reading.value) <= 0) {
-        setError('creditLimit', { message: tValidation('amount.notPositive') });
-
-        return;
-      }
-
-      parsedLimit = reading.value;
-    }
-
-    setIsSaving(true);
-
-    try {
-      await onSubmit({
+      return {
         name: card.name,
         lastFourDigits: card.lastFourDigits,
         brand: card.brand,
         closingDay: card.closingDay,
         dueDay: card.dueDay,
-        creditLimit: parsedLimit,
+        creditLimit: rawLimit === '' ? null : (rawLimit as DecimalString),
         currency: card.currency || DEFAULT_CURRENCY
-      });
-    } catch (error) {
+      };
+    },
+    (error) =>
       presentSubmitError(error, {
         setError,
         fieldOf: cardFieldOf,
         t: tErrors,
         fallbackMessage: t('failed')
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+      })
+  );
 
   return (
     <Dialog
@@ -266,7 +273,7 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
               className="grid gap-6"
               onSubmit={(event) => {
                 event.stopPropagation();
-                void handleSubmit(submitCard)(event);
+                void handleSubmit(submit)(event);
               }}
             >
               <InfoNote>{t('privacy')}</InfoNote>
@@ -365,43 +372,14 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
                   )}
                 </FormField>
 
-                <FormField
+                <MoneyField
                   isOptional
+                  name="creditLimit"
                   label={t('creditLimit')}
-                  error={errors.creditLimit?.message}
-                >
-                  {(fieldControl) => (
-                    <NumberInput
-                      {...fieldControl}
-                      allowsDecimals
-                      className="tabular-nums"
-                      {...register('creditLimit')}
-                    />
-                  )}
-                </FormField>
-
-                <FormField isOptional label={t('currency')}>
-                  {(fieldControl) => (
-                    <Select
-                      value={selectedCurrency || DEFAULT_CURRENCY}
-                      onValueChange={(value) =>
-                        setValue('currency', value, { shouldDirty: true })
-                      }
-                    >
-                      <SelectTrigger {...fieldControl}>
-                        <SelectValue />
-                      </SelectTrigger>
-
-                      <SelectContent>
-                        {OFFERED_CURRENCIES.map((code) => (
-                          <SelectItem key={code} value={code}>
-                            {code}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </FormField>
+                  currency={selectedCurrency || DEFAULT_CURRENCY}
+                  currencyName="currency"
+                  className="sm:col-span-2"
+                />
               </div>
 
               {movedBillCount > 0 && (
@@ -416,11 +394,15 @@ export const CreditCardFormDialog: FC<CreditCardFormDialogProps> = ({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          <Button variant="outline" disabled={isSaving} onClick={onCancel}>
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={isSubmitting}>
+          <SubmitButton
+            form={formId}
+            isPending={isSaving}
+            disabled={isEditing && !isDirty}
+          >
             {target.kind === 'create'
               ? t('submitAdd')
               : tActions('saveChanges')}
@@ -465,7 +447,7 @@ const CardRow: FC<
         <p className="text-sm text-muted-foreground">
           {t('cycle', { closingDay: card.closingDay, dueDay: card.dueDay })}
 
-          {' · '}
+          {LIST_SEPARATOR}
 
           {t('openBills', { count: card.unpaidBillCount })}
         </p>

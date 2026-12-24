@@ -4,6 +4,7 @@ import {
   compareWithTargets,
   splitContribution,
   splitContributionByAsset,
+  sumAssetTargetsByClass,
   type ContributionSplit
 } from '@/domain/AllocationTargets';
 import { fitsMinorUnits } from '@/domain/FinanceMoney';
@@ -79,42 +80,40 @@ export class GetAllocationContributionService {
       now: this.now()
     };
 
-    if (scope === 'asset') {
-      const assetTargets =
-        await this.portfolioRepository.getAssetAllocationTargets({
-          portfolioId
-        });
-
-      if (assetTargets.length === 0)
-        throw new DomainError(PortfolioMessages.ASSET_TARGETS_REQUIRED);
-
-      const allocation = allocatePortfolio(
-        await quoteHoldings(this.marketDataProvider, holdings, quoteOptions)
-      );
-
-      return splitContributionByAsset(
-        compareWithAssetTargets(allocation, assetTargets),
-        allocation,
-        amount
-      );
-    }
-
-    const targets = await this.portfolioRepository.getAllocationTargets({
-      portfolioId
-    });
+    const [targets, assetTargets] = await Promise.all([
+      this.portfolioRepository.getAllocationTargets({ portfolioId }),
+      scope === 'asset'
+        ? this.portfolioRepository.getAssetAllocationTargets({ portfolioId })
+        : []
+    ]);
 
     if (targets.length === 0)
       throw new DomainError(PortfolioMessages.TARGETS_REQUIRED);
 
+    if (scope === 'asset' && assetTargets.length === 0)
+      throw new DomainError(PortfolioMessages.ASSET_TARGETS_REQUIRED);
+
+    if (
+      sumAssetTargetsByClass(assetTargets).some(
+        ({ addsUpToWhole }) => !addsUpToWhole
+      )
+    )
+      throw new DomainError(PortfolioMessages.ASSET_TARGETS_INCOMPLETE);
+
     const allocation = allocatePortfolio(
       await quoteHoldings(this.marketDataProvider, holdings, quoteOptions)
     );
+    const classComparison = compareWithTargets(allocation, targets);
 
-    return splitContribution(
-      compareWithTargets(allocation, targets),
-      allocation,
-      amount
-    );
+    return scope === 'asset'
+      ? splitContributionByAsset(
+          classComparison,
+          compareWithAssetTargets(allocation, assetTargets, targets)
+            .assetTargets,
+          allocation,
+          amount
+        )
+      : splitContribution(classComparison, allocation, amount);
   }
 }
 

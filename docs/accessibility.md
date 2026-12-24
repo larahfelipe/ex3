@@ -533,7 +533,7 @@ tests render static markup.
 | Change | Accessibility |
 | --- | --- |
 | Edit, delete, correct, void, page steps, month steps, sort order and clear-day are `IconButton`s | the label is the accessible name and the tooltip, so what is seen is what is announced (2.5.3); a name that adds the item starts with the label ("Delete Nubank"); the icon is `aria-hidden`; a deletion is told apart by its icon and colour, never colour alone, and still confirms (3.3.4) |
-| Tooltips replace every `title` attribute on a control | a `title` never shows on touch or keyboard focus; the tooltip shows on hover and on `:focus-visible`, and never after focus returns from a dialog the pointer opened |
+| Tooltips replace every `title` attribute on a control | a `title` never shows on touch or keyboard focus; the tooltip shows on hover and on `:focus-visible`, and never after focus returns from a dialog the pointer opened. Since 2026-12-24 it also shows on a long press on touch (see [Import, calendar and touch labels](#import-calendar-and-touch-labels--2026-12-24)) |
 | Clipped text shows whole in a tooltip while clipped (`TruncatedText`) | on hover, on keyboard focus — clipped text outside a control becomes a tab stop — and on a tap; a screen reader reads the whole text regardless (1.4.10, 1.4.13: the tooltip is hoverable and dismissed with Escape, from Radix) |
 | The *Notifications* popover | a button with `aria-haspopup="dialog"`, its name carrying the unread count ("Notifications, 3 unread"); the panel is labelled by its title and takes focus on open, so Tab leads into the list; an unread notice says "Unread" before its bill; mark-read and dismiss are named with the bill; Escape and a press outside close it, returning focus to the trigger |
 | The phone's top bar | a `header` with the wordmark link and the bell, 44 px targets; the bottom bar stays navigation only |
@@ -620,7 +620,9 @@ finance and cross-cutting UX surfaces:
   navigation (`ArrowDown`, `ArrowUp`, `Home`, `End`, `PageUp`, `PageDown`,
   `Enter`, `Tab`), selectable items use `div[role="option"][aria-selected]`
   inside `div[role="group"][aria-labelledby]` sections, and searching/empty
-  messages render outside the listbox.
+  messages render outside the listbox. The trigger takes an
+  `aria-describedby`: the settings form's hint, or the chart's "Portfolio
+  default".
 - **Metrics outside `<dl>` (`components/financial.tsx`).** `Metric` keeps
   `<dt>`/`<dd>` by default when inside a `<dl>` and offers `as="div"`
   (`<p>`/`<div>`) for standalone cards inside `<Link>` elements (Net Worth
@@ -649,3 +651,73 @@ finance and cross-cutting UX surfaces:
   paint.
 
 
+
+## Account menu — 2026-12-23
+
+The rail's Account, Theme, Language and Sign out items, and the phone top
+bar's Account link and Sign out button, became one `AccountMenu`
+(`components/account-menu.tsx`). Checked in Chromium against the test backend,
+at 320, 390, 768, 1024 and 1440 px, in both themes:
+
+- **Name and role.** The trigger is a `button` with `aria-haspopup="menu"`,
+  named "Account" by its visible label in the rail and by hidden text in the
+  top bar (2.5.3, 4.1.2). The initials are `aria-hidden`.
+- **Keyboard.** `Enter` opens the menu on its first item, the arrows move
+  through it, `Esc` closes it and returns focus to the trigger (2.1.1, 2.4.3).
+- **Groups.** *Theme* and *Language* are each a `group` labelled by its
+  heading (`aria-labelledby`), of `menuitemradio`s with `aria-checked`, and
+  `aria-busy` while the choice saves (1.3.1, 4.1.2). Each language keeps its
+  `lang` (3.1.2).
+- **Contrast.** The avatar's tint was translucent, so its initials measured
+  4.09:1 on the popover in the dark theme, and less on the hover and open
+  states. It is now mixed against `--background`, which gives the same colour
+  on every surface: about 5.4:1 dark and 4.6:1 light (1.4.3). Axe reports no
+  colour-contrast violation with the menu open or the trigger hovered.
+- **Sign out.** It sits inside the menu, so a stray tap on the phone's top bar
+  no longer ends the session. It stays open with a spinner and `aria-disabled`
+  while it runs, and a second press does nothing.
+
+While any Radix menu or dialog is open, an axe run over the whole document
+reports `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one` and
+`region`. Radix marks the rest of the page `aria-hidden` behind the open layer,
+and axe then sees the page without its `main` and `h1`. This happens with
+every menu and dialog the app already had, and it is not a defect of this
+menu. With the menu closed, and inside the menu itself, axe reports nothing.
+
+## Import, calendar and touch labels — 2026-12-24
+
+Checked in Chromium against the test backend, at 320, 390 and 1440 px, in
+both themes:
+
+- **Import rows table.** At 320 px the table of the file's rows scrolls
+  sideways, so its region becomes focusable and named. It was named "Linhas do
+  arquivo", like the section around it, and axe reported `landmark-unique`
+  (1.3.1, 2.4.1), the same finding the positions table once had. It is now
+  "Situação de cada linha do arquivo" ("Status of each row of the file"). A
+  test checks that each import table's label differs from its section's title
+  in both locales.
+- **Locked portfolio switcher.** While an import is in progress the switcher
+  is a disabled `button`, out of the tab order. The reason is visible text
+  under it, and the select's `aria-describedby` points to it (3.3.2, 4.1.2).
+- **Calendar days.** Each day of the bills calendar is a button named with its
+  full date and what falls due ("quinta-feira, 10 de dezembro de 2026: 1 conta
+  vencida"), but the counts ("1 vencida", or "1" on a phone) were inside it,
+  so its visible text was not in its name word for word, and axe's
+  experimental `label-content-name-mismatch` (2.5.3) flagged every day with
+  bills. The counts are now drawn over the button, in an `aria-hidden` layer
+  the pointer passes through: the button's text is only the day number, which
+  its name contains, it looks the same, and a tap on the counts still picks
+  the day. A test renders a day and finds only its number in the button.
+- **Date picker.** The popover holding the calendar was a `dialog` with no
+  name, which axe reports as `aria-dialog-name`. It is now named "Escolher
+  data" ("Choose a date") (4.1.2).
+- **Tooltips on touch.** A tooltip never showed on a touch screen, so an icon
+  button's name reached only screen readers. Holding a tooltip's trigger for
+  half a second now shows the tooltip without pressing the control: the click
+  that follows the press is swallowed, and the tooltip stays 1.5 s after the
+  finger lifts. Moving the finger more than 10 px first, as a scroll does,
+  cancels it, and a quick tap acts as before. A trigger whose menu opens on
+  the press itself, as the actions menus do, shows its menu and no tooltip,
+  and a tooltip its caller controls (clipped text, the expanded rail, the open
+  notifications) is left to that caller. Checked with Chromium's touch
+  emulation, not on a phone.

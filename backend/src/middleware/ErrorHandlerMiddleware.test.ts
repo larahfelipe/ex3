@@ -1,8 +1,13 @@
+import { Prisma } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { Errors, MarketDataMessages } from '@/config/Constants';
+import {
+  DatabaseMessages,
+  Errors,
+  MarketDataMessages
+} from '@/config/Constants';
 import { UnavailableError, ValidationError } from '@/errors';
 import type { LogEntry } from '@/infra/observability';
 
@@ -113,6 +118,75 @@ describe('errorHandlerMiddleware', () => {
     ]);
     assert.equal(req.errorCode, Errors.UNAVAILABLE.code);
     assert.deepEqual(entries, []);
+  });
+
+  it('answers a database that gave no connection as unavailable and logs the dependency', () => {
+    const { sent, req, entries } = run(
+      new Error('timeout exceeded when trying to connect')
+    );
+
+    assert.deepEqual(sent, [
+      {
+        status: Errors.UNAVAILABLE.status,
+        body: {
+          code: Errors.UNAVAILABLE.code,
+          message: Errors.UNAVAILABLE.message,
+          details: []
+        }
+      }
+    ]);
+    assert.equal(req.errorCode, Errors.UNAVAILABLE.code);
+    assert.deepEqual(entries, [
+      {
+        severity: 'ERROR',
+        event: 'dependency_unavailable',
+        dependency: 'database',
+        reason: 'timeout exceeded when trying to connect',
+        requestId: REQUEST_ID
+      }
+    ]);
+  });
+
+  it('answers a foreign key refusal as a conflict and logs the constraint, not a failure', () => {
+    const refusal = new Prisma.PrismaClientKnownRequestError(
+      'Foreign key constraint violated',
+      {
+        code: 'P2003',
+        clientVersion: '7.10.1',
+        meta: {
+          driverAdapterError: {
+            name: 'DriverAdapterError',
+            cause: {
+              kind: 'ForeignKeyConstraintViolation',
+              originalCode: '23503',
+              constraint: { index: 'portfolio_goals_portfolioId_fkey' }
+            }
+          }
+        }
+      }
+    );
+
+    const { sent, req, entries } = run(refusal);
+
+    assert.deepEqual(sent, [
+      {
+        status: Errors.CONFLICT.status,
+        body: {
+          code: Errors.CONFLICT.code,
+          message: DatabaseMessages.REFERENCE_CHANGED,
+          details: []
+        }
+      }
+    ]);
+    assert.equal(req.errorCode, Errors.CONFLICT.code);
+    assert.deepEqual(entries, [
+      {
+        severity: 'WARNING',
+        event: 'foreign_key_conflict',
+        constraint: 'portfolio_goals_portfolioId_fkey',
+        requestId: REQUEST_ID
+      }
+    ]);
   });
 
   it('describes a throw that is not an error', () => {

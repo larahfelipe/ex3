@@ -37,7 +37,7 @@ export default {
     list: 'Contas com vencimento em {day}',
     pages: 'Páginas de contas do dia',
     count: '{count, plural, =0 {Nenhuma conta} one {# conta} other {# contas}}',
-    meta: '{origin} · {category}',
+    meta: '{origin}\u00a0· {category}',
     outstanding: '{amount} em aberto'
   }
 } as const;

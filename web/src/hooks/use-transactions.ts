@@ -4,6 +4,11 @@ import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import type {
+  GetTransactionEventsRequestParams,
+  GetTransactionEventsResponseData,
+  TransactionEventFilters
+} from '@/app/api/v1/transaction-events';
+import type {
   CreateTransactionRequestPayload,
   CreateTransactionResponseData,
   DeleteTransactionResponseData,
@@ -38,6 +43,23 @@ export const useTransactions = (
           ...filters,
           portfolioId
         } satisfies GetTransactionsRequestParams
+      }),
+    keepsPreviousPage: true
+  });
+
+export const useTransactionEvents = (
+  portfolio: Maybe<Portfolio>,
+  filters: TransactionEventFilters
+) =>
+  usePortfolioScopedQuery<GetTransactionEventsResponseData>({
+    queryKey: queryKeys.transactionEvents(portfolio?.id, filters),
+    portfolio,
+    request: (portfolioId) =>
+      api.getInstance().get('/v1/transaction-events', {
+        params: {
+          ...filters,
+          portfolioId
+        } satisfies GetTransactionEventsRequestParams
       }),
     keepsPreviousPage: true
   });

@@ -40,6 +40,7 @@ export default {
     unitPrice: 'Preço unitário',
     fees: 'Taxas',
     taxes: 'Impostos',
+    currency: 'Moeda',
     broker: 'Corretora',
     notes: 'Observações'
   },
@@ -60,6 +61,8 @@ export default {
     title: 'Excluir esta transação?',
     description:
       '{type} de {quantity} {symbol} em {date}. A posição é recalculada sem ela, e isso não pode ser desfeito.',
+    splitDescription:
+      '{type} de {symbol} em {date}. A posição é recalculada sem ele, e isso não pode ser desfeito.',
     confirm: 'Excluir transação',
     failed: 'Não foi possível excluir a transação'
   },
@@ -91,9 +94,11 @@ export default {
     fractionProceedsHint:
       'No grupamento, a quantidade em carteira é arredondada para baixo em unidades inteiras. Informe o valor recebido no leilão de frações, se houver.',
     reverseSplitEffect: 'Leilão de frações líquido',
-    splitEffectDetail: 'Fator {factor} · sem fluxo de caixa',
+    splitEffectDetail: 'Fator {factor}\u00a0· sem fluxo de caixa',
     reverseSplitProceedsDetail: 'Valor do leilão de frações',
     reverseSplitSubmit: 'Registrar grupamento',
+    transferOutHint:
+      'Transferências de saída removem unidades pelo custo médio atual, sem preço unitário.',
     marketPrice: 'Preço de mercado',
     marketPriceAsOf: 'Preço de mercado de {time}',
     useHeld: 'Usar {quantity} em carteira',

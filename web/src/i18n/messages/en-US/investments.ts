@@ -26,10 +26,10 @@ export default {
     pricesAsOf: 'Prices as of <quoted>{time}</quoted>'
   },
   overview: {
-    description: '{name} · Base currency {currency}',
+    description: '{name}\u00a0· Base currency {currency}',
     addAsset: 'Add asset',
     portfolio: 'Portfolio',
-    portfolioOption: '{name} · {currency}',
+    portfolioOption: '{name}\u00a0· {currency}',
     allPortfolios: 'All portfolios',
     consolidatedLink: 'Consolidated',
     gettingStarted: {
@@ -40,6 +40,7 @@ export default {
         "Transaction recorded. The overview now shows the portfolio's value, performance and allocation.",
       done: 'done',
       dismiss: 'Hide guide',
+      loadFailed: "Couldn't check this portfolio's assets",
       portfolio: {
         title: 'Check the portfolio',
         description:
@@ -122,11 +123,11 @@ export default {
       manage: 'Manage assets',
       table: 'Positions summary',
       caption: 'Positions valued in {currency}',
-      shareOfPortfolio: '<share></share> of the portfolio',
       pages: 'Position pages'
     },
     recentTransactions: {
       title: 'Recent transactions',
+      viewAll: 'View assets',
       loadFailed: "Couldn't load the recent transactions",
       loading: 'Loading the recent transactions',
       empty:
@@ -158,6 +159,13 @@ export default {
       'Add one to record its transactions and follow its value, cost and result here.',
     addAsset: 'Add asset',
     noResults: 'No position matches the search and filters',
+    allClosedTitle: 'Every position is closed',
+    allClosed:
+      '{count, plural, one {The closed position is hidden. It stays in the history and the calculations.} other {The # closed positions are hidden. They stay in the history and the calculations.}}',
+    closedHidden:
+      '{count, plural, one {# closed position hidden. It stays in the history and the calculations.} other {# closed positions hidden. They stay in the history and the calculations.}}',
+    showClosed: 'Show closed positions',
+    hideClosed: 'Hide closed positions',
     emptyPage: 'There are no positions on page {page, number}',
     goToPage: 'Go to page {page, number}',
     filter: 'Filter positions',
@@ -165,15 +173,10 @@ export default {
     searchPlaceholder: 'Search by ticker or name',
     type: 'Class',
     allTypes: 'All classes',
-    status: 'Status',
-    allStatuses: 'All positions',
-    statuses: {
-      open: 'Open positions',
-      closed: 'Closed positions'
-    },
     clear: 'Clear',
     sort: 'Sort positions',
     sortBy: 'Sort by',
+    ascending: 'Ascending order',
     descending: 'Descending order',
     sortFields: {
       symbol: 'Ticker',
@@ -214,10 +217,12 @@ export default {
       title: 'Add asset',
       description:
         'Search by ticker to add any listed instrument, or by name among the ones you already track.',
+      fixedIncomeDescription:
+        'Register Brazilian fixed income securities (CDB, LCI, LCA, Treasury) marked to curve using official Central Bank series.',
       search: 'Ticker or name',
       searchPlaceholder: 'PETR4, AAPL, BTC…',
       searchPattern:
-        "The search accepts only letters, digits, spaces and . & ' -",
+        "The search accepts only letters, digits, spaces and . & ' - ^ /",
       searching: 'Searching…',
       found:
         '{count, plural, =0 {No instruments found} one {# instrument found} other {# instruments found}}',
@@ -244,6 +249,11 @@ export default {
         fixedIncome: 'Brazilian fixed income'
       },
       fixedIncome: {
+        sections: {
+          identification: 'Identification',
+          remuneration: 'Yield and taxation',
+          optionalDetails: 'Maturity, application and liquidity'
+        },
         symbol: 'Internal code',
         symbolHint: 'Up to 16 letters or digits (e.g. CDB01, TSEL2029)',
         symbolPlaceholder: 'CDB01',
@@ -324,7 +334,7 @@ export default {
       editFailed: "Couldn't update the parameters",
       remuneration: 'Remuneration',
       rateCdiPercent: '{rate}% of CDI',
-      rateAnnual: '{indexer} · {rate}% p.a.',
+      rateAnnual: '{indexer}\u00a0· {rate}% p.a.',
       rateFormats: {
         CDI_PERCENT: '{rate}% of CDI',
         CDI_PLUS: 'CDI + {rate}% p.a.',
@@ -351,7 +361,7 @@ export default {
       taxation: 'Taxation',
       taxExempt: 'Income-tax exempt',
       taxRegressive: 'Regressive income tax (22.5% to 15%)',
-      taxRegressiveRate: 'Regressive income tax · {rate}',
+      taxRegressiveRate: 'Regressive income tax\u00a0· {rate}',
       holdingDays: 'Holding period',
       daysCount: '{count, plural, one {# day} other {# days}}',
       estimatedTax: 'Estimated tax on gain',
@@ -365,6 +375,8 @@ export default {
       newSymbol: 'New ticker',
       placeholder: 'NEW3',
       confirm: 'Confirm migration',
+      required: 'Enter the new ticker',
+      sameAsCurrent: 'The new ticker must differ from {symbol}',
       invalid: 'Enter a valid new ticker different from the current one',
       failed: "Couldn't migrate the ticker"
     },
@@ -382,6 +394,7 @@ export default {
       historyLoading: 'Loading the price history',
       priceChange: 'Price change',
       yearRange: '52-week range',
+      yearRangePosition: 'Latest close at {percent} of the 52-week range',
       yearLow: 'Low',
       yearHigh: 'High',
       chartLabel: 'Daily closes',
@@ -478,6 +491,31 @@ export default {
       emptyPage: 'There are no transactions on page {page, number}',
       goToPage: 'Go to page {page, number}',
       pages: 'Transaction pages'
+    },
+    history: {
+      title: 'Change history',
+      description:
+        "Each transaction added, edited, deleted or imported for this asset, newest first. Transactions recorded before this history began don't appear.",
+      loadFailed: "Couldn't load the change history",
+      loading: 'Loading the change history',
+      empty:
+        "No changes recorded for this asset yet. Adding, editing, deleting or importing a transaction records the change here; transactions recorded before this history began don't appear.",
+      emptyPage: 'There are no changes on page {page, number}',
+      goToPage: 'Go to page {page, number}',
+      pages: 'Change history pages',
+      events: {
+        CREATED: 'Transaction added',
+        UPDATED: 'Transaction edited',
+        DELETED: 'Transaction deleted',
+        IMPORTED: 'File imported',
+        IMPORT_UNDONE: 'Import undone'
+      },
+      snapshot: '<type></type> on <day></day>',
+      imported:
+        '{count, plural, one {# transaction} other {# transactions}} imported from <file></file>',
+      importUndone:
+        '{count, plural, one {# transaction} other {# transactions}} from <file></file> removed',
+      none: 'none'
     }
   },
   allocation: {
@@ -518,6 +556,21 @@ export default {
       points: '{points} pp',
       gapNote:
         "Gap is the target minus the current share, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. A class you hold outside the plan has a target of 0%.",
+      gapNoteByAsset:
+        "Each asset's target is a slice of its class. Gap is that target minus the asset's current share of the class, in percentage points, with the amount that would close it at today's value: positive below target, negative above it. An asset you hold in a planned class but outside the plan has a target of 0%.",
+      shareOfPortfolio: '<share></share> of the portfolio',
+      shareNowOfClass: 'Now <share></share> of {type}',
+      targetOfClass: 'Target <share></share> of {type}',
+      portfolioTarget: '≈ <share></share> of the portfolio',
+      noTarget: 'No target',
+      classShare: '{share} of the portfolio',
+      classShareWithTarget: '{share} of the portfolio\u00a0· target {target}',
+      classUnplanned: 'No asset targets',
+      classIncomplete: 'Targets add up to {total}',
+      incompleteNote:
+        "The asset targets of {classes} don't add up to 100%, so splitting a contribution by asset is unavailable. This happens when an asset changes class: adjust the asset targets.",
+      assetSplitNeedsClassTargets:
+        'To split a contribution by asset, set class targets too: the amount goes across the classes first, then across the assets of each.',
       set: 'Set targets',
       edit: 'Edit targets',
       setAsset: 'Set asset targets',
@@ -536,7 +589,8 @@ export default {
         percentSign: '%',
         classColumn: 'Class',
         targetColumn: 'Target (%)',
-        toleranceColumn: 'Band (±)',
+        toleranceColumn: 'Band (±, opt.)',
+        clearAll: 'Clear all',
         toleranceAria: 'Tolerance for {type} in percentage points',
         tolerancePlaceholder: '±',
         current: 'Now {share}',
@@ -553,12 +607,26 @@ export default {
       assetForm: {
         title: 'Asset targets',
         description:
-          'Set the target share and optional tolerance band (± pp) for each asset in this portfolio. Targets must add up to 100%; clear all to remove them.',
+          'The target share of each asset within its class, in percent, with an optional tolerance band (± pp). In each class with targets they must add up to 100%; leave a class empty to leave it unplanned.',
         assetColumn: 'Asset',
         targetColumn: 'Target (%)',
-        toleranceColumn: 'Band (±)',
-        current: 'Now {share}',
-        targetAria: 'Target for {symbol} in percent',
+        toleranceColumn: 'Band (±, opt.)',
+        currentOfClass: 'Now {share} of {type}',
+        notHeld: 'Not held',
+        targetAria: 'Target for {symbol} in percent of {type}',
+        splitEvenly: 'Split evenly',
+        splitEvenlyAria: 'Split 100% evenly across the assets of {type}',
+        clearClass: 'Clear',
+        clearClassAria: 'Clear the targets of {type}',
+        classStatus: {
+          unplanned: 'No targets in this class'
+        },
+        status: {
+          empty: 'Fill in the targets of at least one class',
+          whole:
+            '{count, plural, one {The class with targets adds up to {whole}} other {The # classes with targets add up to {whole} each}}',
+          pending: 'Not yet adding up to {whole}: {classes}'
+        },
         toleranceAria: 'Tolerance for {symbol} in percentage points',
         tolerancePlaceholder: '±',
         invalidPercent: 'Enter valid percentages between 0 and 100',
@@ -587,11 +655,16 @@ export default {
       share: 'Amount',
       after: 'Share after',
       targetOf: 'Target {share}',
+      targetOfClass: 'Target {share} of {type}',
+      classWithoutAssetTargets:
+        'No asset targets in this class: the amount stays with the class.',
       totalAfter: 'Portfolio value after the contribution: {value}',
       unpriced:
         'The split appears once every position has a price; the portfolio value says which ones are missing.',
       basis:
-        'Worked out from the latest prices and rounded to the cent. It names an amount per class, not which assets to buy.'
+        'Worked out from the latest prices and rounded to the cent. It names an amount per class, not which assets to buy.',
+      basisByAsset:
+        "The amount goes across the classes first, by the class targets, then across each class's assets, by the asset targets; each asset's share after is within its class. Worked out from the latest prices and rounded to the cent, without accounting for board lots or tradable fractions."
     }
   },
   refresh: {
@@ -681,11 +754,23 @@ export default {
     valueChangeExplanation:
       'The change in value includes the money that went into and out of the portfolio. To see only what the investments earned, use the return view.',
     netContributionNote: 'Includes {amount} in net contributions',
+    investmentGainNote: 'Investment result: {amount}',
+    investmentGainTip: 'About this result',
+    investmentGainExplanation:
+      'The investment result is the change in value minus the net contributions. Income paid out of the portfolio, such as dividends, counts as part of it, and fees count against it.',
     benchmarkCaveat:
       "{benchmark}'s return counts only the change in its price, converted to {currency}, from the period's first day; dividends aren't included.",
     benchmarkWithoutCloses:
       "{benchmark} can't be compared in this period: the market-data source has no prices or exchange rates for it, or didn't respond. Refreshing later may help.",
     benchmarkNotFound: "{benchmark} isn't available to compare with right now.",
+    portfolioBenchmarkNotFound:
+      "This portfolio's default comparison, {benchmark}, isn't available right now.",
+    useAsDefault: 'Use as default',
+    useAsDefaultFor: 'Use as default for {portfolio}',
+    portfolioDefault: 'Portfolio default',
+    portfolioBenchmarkSaved:
+      '{portfolio} now compares with {benchmark} by default',
+    portfolioBenchmarkCleared: '{portfolio} now opens with no comparison',
     gapsExplanation:
       'A day on which a held asset has no closing price or exchange rate, such as a holiday in one of its markets, is left out rather than valued in part.',
     returnTip: 'About this return',
@@ -694,6 +779,29 @@ export default {
     portfolioCaption:
       "The portfolio's value and return on each trading day {period}",
     assetCaption: "{symbol}'s value and return on each trading day {period}",
+    statistics: {
+      title: 'Risk and return',
+      moneyWeighted: 'Money-weighted return',
+      moneyWeightedInfo:
+        "The single daily rate that, applied to the money invested, with each contribution and withdrawal counted from its own day, leads to the final value (internal rate of return). Counted from {since}, the first day with money invested. It isn't shown when the contributions and withdrawals allow more than one such rate.",
+      perYear: '{rate} a year',
+      annualizedTwr: 'Annualized return',
+      annualizedTwrInfo:
+        'Time-weighted return over the {days, number} days since {since}, expressed as a rate per 365-day year. Shown only for spans of at least a year.',
+      maxDrawdown: 'Largest drop',
+      maxDrawdownInfo:
+        "The largest fall of the time-weighted return from an earlier high within the period. Contributions and withdrawals don't count as drops.",
+      drawdownRecovered: '{peak} to {trough}, recovered on {day}',
+      drawdownNotRecovered: '{peak} to {trough}, not recovered yet',
+      currentDrawdown: 'Below the high',
+      currentDrawdownInfo:
+        "How far the period's last day is below the highest time-weighted return reached in the period.",
+      volatility: 'Annualized volatility',
+      volatilityInfo:
+        'Sample standard deviation of the {observations, number} changes between trading days in the period, multiplied by the square root of the number of changes per year observed in it. Shown only with at least 20 changes.',
+      moneyWeightedNominalOnly:
+        'The money-weighted return is shown only without the IPCA adjustment.'
+    },
     showTable: 'Performance as a table',
     table: 'Performance table',
     columns: {
@@ -731,12 +839,15 @@ export default {
     byPortfolioTitle: 'Share by portfolio',
     portfolioCol: 'Portfolio',
     portfolioMeta:
-      '{currency} · {count, plural, =0 {no positions} one {# position} other {# positions}}',
+      '{currency}\u00a0· {count, plural, =0 {no positions} one {# position} other {# positions}}',
     byTypeTitle: 'Consolidated allocation by class',
     mergedAssetsTitle: 'Unified assets',
     incomeTitle: 'Consolidated recorded income',
+    incomeNote:
+      'Net of fees and taxes as recorded in transactions, shown separately per currency without conversion.',
     incomeEmpty:
-      'No income recorded across your portfolios yet. Record dividends, JCP or interest to track them here.'
+      'No income recorded across your portfolios yet. Record dividends, JCP or interest to track them here.',
+    refresh: 'Refresh'
   },
   goals: {
     title: 'Portfolio goals',
@@ -747,10 +858,16 @@ export default {
       'Set net value or monthly income goals to track your progress and simulate required contributions.',
     targetDateLabel: 'by {date}',
     assumptionLabel: 'Assumption: {rate} p.a.',
+    progressLabel: 'Progress for {name}',
     simulate: 'Simulate contributions',
+    simulateNamed: 'Simulate contributions for {name}',
+    editNamed: 'Edit {name}',
+    deleteNamed: 'Remove {name}',
     achievedBadge: 'Goal reached',
     paceHint: 'Estimated pace: <amount></amount>/mo to reach by target date',
     remainingHint: '<amount></amount> remaining to reach this goal',
+    unpricedHint:
+      'Current progress will appear once every portfolio position has a price.',
     kinds: {
       NET_VALUE: 'Net value',
       MONTHLY_INCOME: 'Monthly income (12M)'
@@ -788,7 +905,7 @@ export default {
       failed: "Couldn't save the goal"
     },
     simulator: {
-      title: 'Contribution simulator · {name}',
+      title: 'Contribution simulator\u00a0· {name}',
       description:
         'Estimate how long it could take to reach this goal with steady monthly contributions.',
       monthlyContribution: 'Monthly contribution',
@@ -800,6 +917,7 @@ export default {
       failed: "Couldn't run the simulation",
       prompt:
         'Enter a monthly contribution and expected annual return to run the projection.',
+      goalSummary: 'Current <current></current> of <target></target>',
       assumption: 'Assumption used: {rate} p.a.',
       projectedAmount: 'Projected value',
       totalContributed: 'Total contributed',
@@ -807,6 +925,8 @@ export default {
       unreachable:
         "This goal couldn't be reached within the maximum horizon under the entered parameters.",
       achieved: 'You have already reached or exceeded this goal.',
+      horizonYearsOnly:
+        'Estimated timeline: {years, plural, =0 {under 1 year} one {# year} other {# years}}',
       horizon:
         'Estimated timeline: {years, plural, =0 {} one {# year and } other {# years and }}{months, plural, one {# month} other {# months}}'
     }

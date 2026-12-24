@@ -12,6 +12,7 @@ import {
   notificationOf
 } from '@/test/fixtures/finance-notifications';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
+import { withLocaleSwitch } from '@/test/locale-switch';
 import { withQueryData } from '@/test/queries';
 import { withRouter } from '@/test/router';
 
@@ -58,7 +59,7 @@ describe('a notification', () => {
     );
     assert.equal(
       textOf(markup),
-      `Não lidaAluguelOntemVenceu há 2 dias · ${nbsp('R$ 1.200,50')}`
+      `Não lidaAluguelOntemVenceu há 2 dias\u00a0· ${nbsp('R$ 1.200,50')}`
     );
     assert.match(markup, /aria-label="Marcar como lida: Aluguel"/);
     assert.match(markup, /aria-label="Dispensar notificação: Aluguel"/);
@@ -90,7 +91,7 @@ const phoneHeaderWith = (notifications: Parameters<typeof feedOf>[0]) => {
     withRouter(
       withQueryData(
         [[queryKeys.financeNotifications(today), feedOf(notifications)]],
-        <NavigationHeader />
+        withLocaleSwitch(<NavigationHeader />)
       )
     )
   );
@@ -117,17 +118,18 @@ describe('the phone header', () => {
   it('shows no badge when every notification is read', () => {
     const text = textOf(phoneHeaderWith([]));
 
-    assert.match(text, /NotificaçõesSair$/);
+    assert.match(text, /NotificaçõesMinha conta$/);
     assert.doesNotMatch(text, /\d+Notificações/);
   });
 
-  it('ends with a sign-out button, named for a screen reader and enabled', () => {
+  it('ends with the account menu, and keeps sign-out inside it rather than one tap away', () => {
     const markup = phoneHeaderWith([]);
 
     assert.match(
       markup,
-      /<button type="button" aria-disabled="false"[^>]*>(?:(?!<button).)*<span class="sr-only">Sair<\/span><\/button><\/div><\/header>$/
+      /<button type="button"[^>]*aria-haspopup="menu"[^>]*>(?:(?!<button).)*<span class="sr-only">Minha conta<\/span><\/button><\/div><\/header>$/
     );
+    assert.doesNotMatch(textOf(markup), /Sair/);
   });
 });
 

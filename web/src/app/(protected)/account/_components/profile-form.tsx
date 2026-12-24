@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { GetCurrentUserResponseData } from '@/app/api/v1/user';
 import { PersonNameFields } from '@/components/person-name-fields';
@@ -14,6 +13,7 @@ import { useUpdateProfile } from '@/hooks/use-user';
 import type { Translator } from '@/i18n/translator';
 import { firstNameSchemaFor, lastNameSchemaFor } from '@/lib/account-schema';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 type ProfileFormProps = Record<'user', GetCurrentUserResponseData['user']>;
 
@@ -45,11 +45,11 @@ export const ProfileForm: FC<ProfileFormProps> = ({ user }) => {
     reset,
     setError,
     trigger,
-    formState: { errors, isSubmitting }
+    formState: { errors, isDirty, isSubmitting }
   } = useForm<ProfileFormValues>({
     mode: 'onChange',
     resolver: zodResolver(profileFormSchema),
-    defaultValues: {
+    values: {
       firstName: user.firstName ?? '',
       lastName: user.lastName ?? ''
     }
@@ -100,6 +100,7 @@ export const ProfileForm: FC<ProfileFormProps> = ({ user }) => {
       <CardFooter className="flex justify-end">
         <SubmitButton
           isPending={isSubmitting}
+          disabled={!isDirty}
           size="sm"
           className="max-sm:w-full"
         >

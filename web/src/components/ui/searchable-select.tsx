@@ -18,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './popover';
 import { SELECT_ITEM_CLASS, SELECT_TRIGGER_CLASS } from './select';
 
 export type SearchableOption = Record<'value' | 'label', string> &
-  Partial<Record<'description', string>>;
+  Partial<Record<'description' | 'badge', string>>;
 
 type SearchableSelectProps = Record<
   'options',
@@ -53,6 +53,19 @@ export const optionsMatching = (
         )
       );
 };
+
+export const SearchableOptionLabel = ({ label, badge }: SearchableOption) =>
+  badge === undefined ? (
+    label
+  ) : (
+    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+      {label}
+
+      <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 text-xs font-medium text-primary">
+        {badge}
+      </span>
+    </span>
+  );
 
 const isTypedCharacter = ({ key, altKey, ctrlKey, metaKey }: KeyboardEvent) =>
   key.length === 1 && key !== ' ' && !altKey && !ctrlKey && !metaKey;
@@ -258,10 +271,12 @@ export const SearchableSelect = ({
               )}
 
               {option.description === undefined ? (
-                option.label
+                <SearchableOptionLabel {...option} />
               ) : (
                 <span className="grid gap-0.5 py-0.5">
-                  <span>{option.label}</span>
+                  <span>
+                    <SearchableOptionLabel {...option} />
+                  </span>
 
                   <span className="text-xs text-muted-foreground">
                     {option.description}

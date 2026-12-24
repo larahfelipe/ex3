@@ -12,6 +12,7 @@ import {
   costsOf,
   countGroupsOf,
   importFileRefusalOf,
+  importPortfolioOf,
   isSameSelection,
   isSelectableRow,
   rowIdOf,
@@ -212,5 +213,26 @@ describe('a row’s costs', () => {
       costsOf({ fees: '12345678901234.5678', taxes: '0.0001' }),
       '12345678901234.5679'
     );
+  });
+});
+
+describe('the portfolio an import works on', () => {
+  const started = { id: 'portfolio-1', name: 'Principal' };
+  const renamed = { id: 'portfolio-1', name: 'Carteira principal' };
+  const other = { id: 'portfolio-2', name: 'Longo prazo' };
+
+  it('follows the active portfolio while no import has started', () => {
+    assert.equal(importPortfolioOf(null, other), other);
+    assert.equal(importPortfolioOf(null, undefined), undefined);
+  });
+
+  it('stays the one the import started on when another becomes active or the active one is still loading', () => {
+    assert.equal(importPortfolioOf(started, other), started);
+    assert.equal(importPortfolioOf(started, undefined), started);
+    assert.equal(importPortfolioOf(started, null), started);
+  });
+
+  it('takes the latest details of that same portfolio', () => {
+    assert.equal(importPortfolioOf(started, renamed), renamed);
   });
 });

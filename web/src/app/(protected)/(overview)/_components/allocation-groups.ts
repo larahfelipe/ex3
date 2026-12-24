@@ -1,4 +1,5 @@
 import type {
+  AssetTargetComparison,
   InstrumentType,
   PortfolioAllocation,
   TargetComparison
@@ -19,10 +20,25 @@ type TypeShare = PortfolioAllocation['byType'][number] &
     >
   >;
 
+type AssetClassContext = Partial<
+  Pick<AssetTargetComparison, 'classAllocation' | 'portfolioTarget'>
+> &
+  Partial<Record<'classKey', InstrumentType>> &
+  Partial<Record<'classLabel', string>> &
+  Partial<Record<'isPlanned' | 'isHeld', boolean>>;
+
 export type AllocationGroup = Omit<TypeShare, 'type'> &
+  AssetClassContext &
   Record<'key' | 'label', string> &
   Partial<Record<'description' | 'href', string>> &
   Record<'color', AllocationColor>;
+
+export type AssetClassSection = Record<'key', InstrumentType> &
+  Record<'label', string> &
+  Pick<AllocationGroup, 'marketValue' | 'allocation'> &
+  Partial<Record<'classTarget' | 'targetSum', DecimalString>> &
+  Record<'isPlanned' | 'addsUpToWhole', boolean> &
+  Record<'groups', Array<AllocationGroup>>;
 
 type GroupLabels = Record<'typeOf', (type: InstrumentType) => string> &
   Record<'currencyNameOf', (currency: string) => string> &
@@ -119,24 +135,91 @@ const groupsOf = (
           }),
         ...share
       }));
-    case 'asset':
-      if (assetTargets !== undefined && assetTargets.length > 0)
-        return assetTargets.map(({ symbol, name, ...share }) => ({
+    case 'asset': {
+      if (assetTargets === undefined || assetTargets.length === 0)
+        return byAsset.map(({ symbol, name, marketValue, allocation }) => ({
           key: symbol,
           label: symbol,
           description: name,
           href: assetDetailRoute(symbol),
-          ...share
+          ...(marketValue !== undefined && { marketValue }),
+          ...(allocation !== undefined && { allocation })
         }));
 
-      return byAsset.map(({ symbol, name, ...share }) => ({
-        key: symbol,
-        label: symbol,
-        description: name,
-        href: assetDetailRoute(symbol),
-        ...share
-      }));
+      const comparisonOf = new Map(
+        assetTargets.map((comparison) => [comparison.symbol, comparison])
+      );
+      const heldSymbols = new Set(byAsset.map(({ symbol }) => symbol));
+      const unheldTargets = assetTargets.filter(
+        ({ symbol }) => !heldSymbols.has(symbol)
+      );
+
+      return [...byAsset, ...unheldTargets].map(
+        ({ symbol, name, type, marketValue, allocation }) => {
+          const comparison = comparisonOf.get(symbol);
+          const isHeld = heldSymbols.has(symbol);
+          const heldValue =
+            marketValue ??
+            (!isHeld && allocation !== undefined ? '0' : undefined);
+
+          return {
+            key: symbol,
+            label: symbol,
+            description: name,
+            href: assetDetailRoute(symbol),
+            classKey: type,
+            classLabel: labels.typeOf(type),
+            isPlanned: comparison !== undefined,
+            isHeld,
+            ...(heldValue !== undefined && { marketValue: heldValue }),
+            ...(allocation !== undefined && { allocation }),
+            ...(comparison !== undefined && {
+              target: comparison.target,
+              ...pickDefined(comparison, [
+                'tolerance',
+                'classAllocation',
+                'gap',
+                'gapValue',
+                'portfolioTarget',
+                'isOutsideBand'
+              ])
+            })
+          };
+        }
+      );
+    }
   }
+};
+
+const pickDefined = <Source extends object, Key extends keyof Source>(
+  source: Source,
+  keys: ReadonlyArray<Key>
+) =>
+  Object.fromEntries(
+    keys.flatMap((key) =>
+      source[key] === undefined ? [] : [[key, source[key]]]
+    )
+  ) as Partial<Pick<Source, Key>>;
+
+const comparesAssetClasses = (
+  { assetTargets }: PortfolioAllocation,
+  view: AllocationView
+) => view === 'asset' && assetTargets !== undefined && assetTargets.length > 0;
+
+const classOrderOf = ({ byType }: PortfolioAllocation) => {
+  const order = new Map(
+    byType
+      .toSorted((left, right) =>
+        compareShareDescending(
+          { allocation: left.allocation },
+          { allocation: right.allocation }
+        )
+      )
+      .map(({ type }, index) => [type, index])
+  );
+
+  return (type: InstrumentType | undefined) =>
+    type === undefined ? order.size : (order.get(type) ?? order.size);
 };
 
 export const selectAllocationGroups = (
@@ -145,16 +228,70 @@ export const selectAllocationGroups = (
   labels: GroupLabels
 ): AllocationGroup[] => {
   const groups = groupsOf(portfolioAllocation, view, labels);
+  const classIndexOf = classOrderOf(portfolioAllocation);
+  const byClassThenShare = comparesAssetClasses(portfolioAllocation, view)
+    ? (left: Omit<AllocationGroup, 'color'>, right: typeof left) =>
+        classIndexOf(left.classKey) - classIndexOf(right.classKey) ||
+        (left.classKey ?? '').localeCompare(right.classKey ?? '') ||
+        compareShareDescending(left, right)
+    : compareShareDescending;
 
-  return groups.toSorted(compareShareDescending).map((group, index) => ({
+  return groups.toSorted(byClassThenShare).map((group, index) => ({
     ...group,
     color: ALLOCATION_COLORS.at(index) ?? ALLOCATION_TAIL_COLOR
   }));
 };
 
+/**
+ * Splits the asset groups, already in class order, into one section per class,
+ * with the class's share of the portfolio, its class target, and whether its
+ * asset targets add up to the whole.
+ */
+export const assetClassSectionsOf = (
+  { byType, targets, assetTargetClasses = [] }: PortfolioAllocation,
+  groups: ReadonlyArray<AllocationGroup>
+): Array<AssetClassSection> =>
+  [...Map.groupBy(groups, ({ classKey }) => classKey)].flatMap(
+    ([type, members]) => {
+      if (type === undefined) return [];
+
+      const held = byType.find((group) => group.type === type);
+      const classTarget = targets?.find((group) => group.type === type);
+      const plan = assetTargetClasses.find((group) => group.type === type);
+
+      return [
+        {
+          key: type,
+          label: members[0].classLabel ?? type,
+          ...(held?.marketValue !== undefined && {
+            marketValue: held.marketValue
+          }),
+          ...(held?.allocation !== undefined && {
+            allocation: held.allocation
+          }),
+          ...(classTarget !== undefined && { classTarget: classTarget.target }),
+          ...(plan !== undefined && { targetSum: plan.targetSum }),
+          isPlanned: plan !== undefined,
+          addsUpToWhole: plan?.addsUpToWhole ?? true,
+          groups: members
+        }
+      ];
+    }
+  );
+
+export const incompleteAssetClassesOf = ({
+  assetTargetClasses = []
+}: PortfolioAllocation) =>
+  assetTargetClasses.flatMap(({ type, addsUpToWhole }) =>
+    addsUpToWhole ? [] : [type]
+  );
+
 export const concentrationOf = (
-  groups: AllocationGroup[]
+  allGroups: ReadonlyArray<AllocationGroup>
 ): Concentration | null => {
+  const groups = allGroups
+    .filter(({ isHeld }) => isHeld !== false)
+    .toSorted(compareShareDescending);
   const shares = groups.flatMap(({ allocation }) => allocation ?? []);
   const [largest] = groups;
   const [share] = shares;

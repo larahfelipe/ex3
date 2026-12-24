@@ -1,6 +1,6 @@
 'use client';
 
-import * as React from 'react';
+import type * as React from 'react';
 
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronsUpDown } from 'lucide-react';
@@ -14,15 +14,13 @@ const Select = SelectPrimitive.Root;
 
 const SelectValue = SelectPrimitive.Value;
 
-const UnstyledSelectTrigger = SelectPrimitive.Trigger;
-
 const SELECT_TRIGGER_CLASS = cn(
   FIELD_CLASS,
   'flex h-(--field-height) w-full items-center justify-between px-3 py-1.5 text-sm data-placeholder:text-muted-foreground [&>span]:line-clamp-1'
 );
 
 const SELECT_ITEM_CLASS =
-  'relative flex min-h-11 w-full cursor-default select-none items-center rounded-sm py-2 pl-2 pr-8 text-sm outline-hidden sm:min-h-8 sm:py-1.5 focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50';
+  'relative flex min-h-11 w-full cursor-default select-none items-center rounded-sm py-2 pl-2 pr-8 text-sm outline-hidden sm:min-h-8 sm:py-1.5 pointer-coarse:min-h-11 focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50';
 
 const SelectTrigger = ({
   className,
@@ -36,7 +34,7 @@ const SelectTrigger = ({
     {children}
 
     <SelectPrimitive.Icon asChild>
-      <ChevronsUpDown className="size-4 opacity-50" />
+      <ChevronsUpDown aria-hidden="true" className="size-4 opacity-50" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 );
@@ -86,7 +84,7 @@ const SelectItem = ({
   <SelectPrimitive.Item className={cn(SELECT_ITEM_CLASS, className)} {...props}>
     <span className="absolute right-2 flex size-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="size-4" />
+        <Check aria-hidden="true" className="size-4" />
       </SelectPrimitive.ItemIndicator>
     </span>
 
@@ -101,6 +99,5 @@ export {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-  UnstyledSelectTrigger
+  SelectValue
 };

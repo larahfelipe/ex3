@@ -2,10 +2,16 @@ import type { FC } from 'react';
 
 import Link from 'next/link';
 
+import { EyeOff } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
-import { APP_ROUTES, assetDetailRoute } from '@/common/constants';
+import {
+  APP_ROUTES,
+  assetDetailRoute,
+  LIST_SEPARATOR
+} from '@/common/constants';
+import { ClosedPositionsSwitch } from '@/components/closed-positions-switch';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import {
   Money,
@@ -28,7 +34,10 @@ import {
   TruncatedText
 } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
-import { usePositions } from '@/hooks/use-portfolio';
+import {
+  usePositions,
+  useSavePortfolioPreference
+} from '@/hooks/use-portfolio';
 import { FIRST_PAGE } from '@/lib/pagination';
 
 type PositionsSummaryProps = Record<'portfolio', Portfolio> &
@@ -38,6 +47,18 @@ type PositionsSummaryProps = Record<'portfolio', Portfolio> &
 const POSITIONS_PAGE_SIZE = 10;
 export const POSITIONS_PAGE_PARAM = 'positionsPage';
 
+const HiddenClosedPositionsNote: FC<Record<'count', number>> = ({ count }) => {
+  const t = useTranslations('investments.positions');
+
+  return (
+    <p className="flex items-start gap-2 text-sm text-pretty text-muted-foreground">
+      <EyeOff aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+
+      {t('closedHidden', { count })}
+    </p>
+  );
+};
+
 export const PositionsSummary: FC<PositionsSummaryProps> = ({
   portfolio,
   onAddAsset,
@@ -46,8 +67,11 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
   const [requestedPage, goToPage] = usePageParam(POSITIONS_PAGE_PARAM);
   const positionsQuery = usePositions(portfolio, {
     page: requestedPage,
-    pageSize: POSITIONS_PAGE_SIZE
+    pageSize: POSITIONS_PAGE_SIZE,
+    status: portfolio.hideClosedPositions ? 'open' : undefined
   });
+  const { mutate: savePreference } = useSavePortfolioPreference(portfolio);
+  const closedCount = positionsQuery.data?.statusCounts.closed ?? 0;
   const t = useTranslations('investments');
 
   return (
@@ -62,7 +86,9 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
           className="h-48"
         />
       }
-      isEmpty={({ total }) => total === 0}
+      isEmpty={({ total, statusCounts }) =>
+        total === 0 && statusCounts.closed === 0
+      }
       empty={
         <EmptyState
           message={t('overview.positions.empty')}
@@ -70,20 +96,33 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
         />
       }
       action={
-        <Button
-          asChild
-          variant="link"
-          size="sm"
-          className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
-        >
-          <Link href={APP_ROUTES.Protected.Assets}>
-            {t('overview.positions.manage')}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 max-sm:w-full sm:justify-end">
+          {closedCount > 0 && <ClosedPositionsSwitch portfolio={portfolio} />}
+
+          <Button
+            asChild
+            variant="link"
+            size="sm"
+            className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
+          >
+            <Link href={APP_ROUTES.Protected.Assets}>
+              {t('overview.positions.manage')}
+            </Link>
+          </Button>
+        </div>
       }
     >
-      {({ items, page, totalPages }) =>
-        items.length === 0 ? (
+      {({ items, page, total, totalPages, statusCounts }) =>
+        total === 0 ? (
+          <EmptyState
+            icon={EyeOff}
+            message={t('positions.allClosed', { count: statusCounts.closed })}
+            action={{
+              label: t('positions.showClosed'),
+              onSelect: () => savePreference({ hideClosedPositions: false })
+            }}
+          />
+        ) : items.length === 0 ? (
           <EmptyState
             message={t('positions.emptyPage', { page })}
             action={{
@@ -147,14 +186,14 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                               <Quantity value={position.quantity} />
                             )
                           })}
-                        </span>
 
-                        <span className="text-sm tabular-nums sm:hidden">
-                          <ProfitLoss
-                            value={position.profitLoss}
-                            percent={position.profitLossPercent}
-                            currency={position.baseCurrency}
-                          />
+                          {position.allocation !== undefined && (
+                            <>
+                              {LIST_SEPARATOR}
+
+                              <Percentage value={position.allocation} />
+                            </>
+                          )}
                         </span>
                       </div>
                     </TableRowHeader>
@@ -172,12 +211,12 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                           />
                         </span>
 
-                        <span className="text-xs text-muted-foreground sm:hidden">
-                          {t.rich('overview.positions.shareOfPortfolio', {
-                            share: () => (
-                              <Percentage value={position.allocation} />
-                            )
-                          })}
+                        <span className="text-xs sm:hidden">
+                          <ProfitLoss
+                            value={position.profitLoss}
+                            percent={position.profitLossPercent}
+                            currency={position.baseCurrency}
+                          />
                         </span>
                       </div>
                     </TableCell>
@@ -205,6 +244,10 @@ export const PositionsSummary: FC<PositionsSummaryProps> = ({
                 totalPages={totalPages}
                 onPageChange={goToPage}
               />
+            )}
+
+            {portfolio.hideClosedPositions && statusCounts.closed > 0 && (
+              <HiddenClosedPositionsNote count={statusCounts.closed} />
             )}
           </div>
         )

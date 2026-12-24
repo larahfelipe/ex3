@@ -172,7 +172,8 @@ const storedLedger = async () => ({
   instruments: await prismaClient.instrument.count(),
   positions: await prismaClient.position.count(),
   transactions: await prismaClient.transaction.count(),
-  imports: await prismaClient.transactionImport.count()
+  imports: await prismaClient.transactionImport.count(),
+  events: await prismaClient.transactionEvent.count()
 });
 
 describe('transaction imports', () => {
@@ -222,6 +223,30 @@ describe('transaction imports', () => {
     assert.equal(recorded.status, 201);
 
     return recorded;
+  };
+
+  const historyOf = async (
+    { accessToken, portfolio }: Caller,
+    symbol: string
+  ) => {
+    const res = await client
+      .get('/v1/transaction-events')
+      .query({ portfolioId: portfolio.id, symbol })
+      .set(bearer(accessToken));
+
+    assert.equal(res.status, 200);
+
+    return res.body.items.map(
+      ({
+        type,
+        import: source,
+        transactionCount
+      }: Record<'type' | 'import' | 'transactionCount', unknown>) => ({
+        type,
+        import: source,
+        transactionCount
+      })
+    );
   };
 
   const heldBitcoin = async (caller: Caller, quantity = '0') =>
@@ -319,7 +344,8 @@ describe('transaction imports', () => {
         instruments: 0,
         positions: 0,
         transactions: 0,
-        imports: 0
+        imports: 0,
+        events: 0
       });
     });
 
@@ -597,7 +623,8 @@ describe('transaction imports', () => {
         instruments: 1,
         positions: 1,
         transactions: 2,
-        imports: 1
+        imports: 1,
+        events: 1
       });
       assert.equal(
         (await prismaClient.position.findFirstOrThrow({})).quantity.toFixed(),
@@ -685,6 +712,73 @@ describe('transaction imports', () => {
 
       assert.equal(position.quantity.toFixed(), '0.5');
       assert.equal(position.investedValue.toFixed(), '150010.25');
+    });
+
+    it('replays an asset once when the file names it by its old and new symbols', async (t) => {
+      listFrom(t);
+      const caller = await signInWithPortfolio();
+      const renamed = await createAsset({
+        portfolioId: caller.portfolio.id,
+        symbol: 'RNMD3',
+        quantity: '10',
+        averageCost: '20',
+        investedValue: '200'
+      });
+
+      await createTransaction(renamed, {
+        quantity: '10',
+        unitPrice: '20',
+        currency: 'BRL'
+      });
+      await prismaClient.instrumentAlias.create({
+        data: {
+          oldSymbol: 'FRMR3',
+          instrumentId: renamed.instrumentId,
+          userId: caller.user.id
+        }
+      });
+
+      const file = templateOf([
+        '05/02/2026;Compra;FRMR3;4;25;0;BRL',
+        '06/02/2026;Venda;RNMD3;12;30;0;BRL'
+      ]);
+      const previewed = await preview(caller, file);
+
+      assert.equal(previewed.status, 200);
+      assert.deepEqual(
+        previewed.body.preview.rows.map(
+          ({ status }: Record<'status', string>) => status
+        ),
+        ['ready', 'ready']
+      );
+      assert.deepEqual(
+        previewed.body.preview.assets.map(
+          ({
+            symbol,
+            after
+          }: Record<'symbol', string> &
+            Record<'after', Record<'quantity', string>>) => [
+            symbol,
+            after.quantity
+          ]
+        ),
+        [
+          ['FRMR3', '2'],
+          ['RNMD3', '2']
+        ]
+      );
+
+      await record(caller, file, previewed.body.preview.selectedKeys).expect(
+        201
+      );
+
+      const position = await prismaClient.position.findFirstOrThrow({
+        where: { instrumentId: renamed.instrumentId }
+      });
+
+      assert.equal(position.quantity.toFixed(), '2');
+      assert.equal(position.averageCost.toFixed(), '21.428571428571428571');
+      assert.equal(await prismaClient.position.count(), 1);
     });
 
     it('records only the rows selected', async (t) => {
@@ -803,7 +897,8 @@ describe('transaction imports', () => {
         instruments: 0,
         positions: 0,
         transactions: 0,
-        imports: 0
+        imports: 0,
+        events: 0
       });
     });
 
@@ -1067,6 +1162,90 @@ describe('transaction imports', () => {
         (await prismaClient.transactionImport.findFirstOrThrow({})).undoneAt,
         null
       );
+      assert.deepEqual(
+        (await historyOf(caller, LISTED_SYMBOL)).map(
+          ({ type }: Record<'type', string>) => type
+        ),
+        ['CREATED', 'IMPORTED']
+      );
+    });
+
+    it('records in the history of each position it fills how many transactions an import brought, and from which file', async (t) => {
+      listFrom(t);
+      const caller = await signInWithPortfolio();
+      await heldBitcoin(caller);
+      const imported = await importAll(
+        caller,
+        templateOf([
+          `01/02/2026;Compra;${FIXTURE_ASSET_SYMBOL};5;160;;BRL`,
+          `02/02/2026;Compra;${FIXTURE_ASSET_SYMBOL};1;150;;BRL`,
+          `03/02/2026;Compra;${LISTED_SYMBOL};10;30;;BRL`
+        ])
+      );
+      const source = {
+        id: imported.body.transactionImport.id,
+        fileName: 'ex3.csv'
+      };
+
+      assert.deepEqual(await historyOf(caller, FIXTURE_ASSET_SYMBOL), [
+        { type: 'IMPORTED', import: source, transactionCount: 2 }
+      ]);
+      assert.deepEqual(await historyOf(caller, LISTED_SYMBOL), [
+        { type: 'IMPORTED', import: source, transactionCount: 1 }
+      ]);
+    });
+
+    it('records the undo in the history of a position it leaves open', async (t) => {
+      listFrom(t);
+      const caller = await signInWithPortfolio();
+      const asset = await heldBitcoin(caller, '10');
+      await createTransaction(asset, { quantity: '10', unitPrice: '100' });
+      const imported = await importAll(
+        caller,
+        templateOf([`01/02/2026;Compra;${FIXTURE_ASSET_SYMBOL};5;160;;BRL`])
+      );
+      const { id } = imported.body.transactionImport;
+
+      const res = await client
+        .delete(importRoute(id))
+        .set(bearer(caller.accessToken));
+
+      assert.equal(res.status, 200);
+
+      const source = { id, fileName: 'ex3.csv' };
+
+      assert.deepEqual(await historyOf(caller, FIXTURE_ASSET_SYMBOL), [
+        { type: 'IMPORT_UNDONE', import: source, transactionCount: 1 },
+        { type: 'IMPORTED', import: source, transactionCount: 1 }
+      ]);
+    });
+
+    it('deletes the history of a position the undo closes, edits included', async (t) => {
+      listFrom(t);
+      const caller = await signInWithPortfolio();
+      const imported = await importAll(caller, tradingStatementOf([TRADES[0]]));
+      const [transaction] = await prismaClient.transaction.findMany({});
+      const edit = await client
+        .patch(`/v1/transaction/${transaction.id}`)
+        .set(bearer(caller.accessToken))
+        .send({
+          type: 'BUY',
+          quantity: '100',
+          unitPrice: '31',
+          currency: 'BRL',
+          executedAt: transaction.executedAt.toISOString()
+        });
+
+      assert.equal(edit.status, 200);
+      assert.equal(await prismaClient.transactionEvent.count(), 2);
+
+      const res = await client
+        .delete(importRoute(imported.body.transactionImport.id))
+        .set(bearer(caller.accessToken));
+
+      assert.equal(res.status, 200);
+      assert.equal(await prismaClient.position.count(), 0);
+      assert.equal(await prismaClient.transactionEvent.count(), 0);
     });
   });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type FC } from 'react';
+import { useId, useMemo, useRef, useState, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
@@ -8,7 +8,7 @@ import { Check, ChevronLeft, ChevronRight, CircleAlert } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { CalendarDayFigures, Expense } from '@/app/api/v1/finances';
-import { BILL_DETAIL_PARAM } from '@/common/constants';
+import { BILL_DETAIL_PARAM, LIST_SEPARATOR } from '@/common/constants';
 import { capitalizeFirst, updateUrlQuery } from '@/common/utils';
 import {
   EmptyState,
@@ -124,6 +124,12 @@ const daySummaryOf = (
   );
 };
 
+const DAY_BOX_CLASS =
+  'col-start-1 row-start-1 flex flex-col items-center gap-1 rounded-md border p-0.5 text-center sm:items-start sm:p-1.5 sm:text-left';
+
+const DAY_NUMBER_CLASS =
+  'flex size-5 items-center justify-center rounded-full text-[0.6875rem] tabular-nums sm:size-6 sm:text-xs';
+
 const DayMarkers: FC<Record<'figures', CalendarDayFigures>> = ({ figures }) => {
   const t = useTranslations('calendar.markers');
   const { overdue, due, paid } = dayCountsOf(figures);
@@ -170,7 +176,7 @@ const DayMarkers: FC<Record<'figures', CalendarDayFigures>> = ({ figures }) => {
   );
 };
 
-const DayCell: FC<DayCellProps> = ({
+export const DayCell: FC<DayCellProps> = ({
   day,
   figures,
   isSelected,
@@ -183,31 +189,46 @@ const DayCell: FC<DayCellProps> = ({
 
   return (
     <td className="p-0.5 align-top">
-      <button
-        type="button"
-        aria-pressed={isSelected}
-        aria-current={isToday ? 'date' : undefined}
-        aria-label={t('dayLabel', {
-          day: format.formatLongWeekdayCalendarDay(day) ?? day,
-          summary: daySummaryOf(figures, tSummary, format)
-        })}
-        className={cn(
-          'flex min-h-16 w-full flex-col items-center gap-1 rounded-md border p-0.5 text-center ring-offset-background transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-24 sm:items-start sm:p-1.5 sm:text-left',
-          isSelected ? 'border-primary bg-primary/10' : 'border-transparent'
-        )}
-        onClick={onSelect}
-      >
-        <span
+      <div className="grid">
+        <button
+          type="button"
+          aria-pressed={isSelected}
+          aria-current={isToday ? 'date' : undefined}
+          aria-label={t('dayLabel', {
+            day: format.formatLongWeekdayCalendarDay(day) ?? day,
+            summary: daySummaryOf(figures, tSummary, format)
+          })}
           className={cn(
-            'flex size-5 items-center justify-center rounded-full text-[0.6875rem] tabular-nums sm:size-6 sm:text-xs',
-            isToday && 'bg-primary font-semibold text-primary-foreground'
+            DAY_BOX_CLASS,
+            'min-h-16 w-full ring-offset-background transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-24',
+            isSelected ? 'border-primary bg-primary/10' : 'border-transparent'
           )}
+          onClick={onSelect}
         >
-          {Number(day.slice(-2))}
-        </span>
+          <span
+            className={cn(
+              DAY_NUMBER_CLASS,
+              isToday && 'bg-primary font-semibold text-primary-foreground'
+            )}
+          >
+            {Number(day.slice(-2))}
+          </span>
+        </button>
 
-        {figures !== undefined && <DayMarkers figures={figures} />}
-      </button>
+        {figures !== undefined && (
+          <div
+            aria-hidden="true"
+            className={cn(
+              DAY_BOX_CLASS,
+              'pointer-events-none border-transparent'
+            )}
+          >
+            <span className={cn(DAY_NUMBER_CLASS, 'invisible')} />
+
+            <DayMarkers figures={figures} />
+          </div>
+        )}
+      </div>
     </td>
   );
 };
@@ -314,8 +335,9 @@ const DayBillRow: FC<Record<'expense', Expense> & Record<'href', string>> = ({
 const DayBills: FC<
   Record<'day', string> &
     Record<'figures', CalendarDayFigures | undefined> &
+    Record<'isKnownEmpty', boolean> &
     Record<'billHref', (expenseId: string) => string>
-> = ({ day, figures, billHref }) => {
+> = ({ day, figures, isKnownEmpty, billHref }) => {
   const t = useTranslations('calendar.day');
   const {
     formatLongWeekdayCalendarDay,
@@ -332,16 +354,19 @@ const DayBills: FC<
     isFetching,
     isPlaceholderData,
     refetch
-  } = useExpenses({
-    dueFrom: day,
-    dueTo: day,
-    sortBy: 'amount',
-    sortOrder: 'desc',
-    page,
-    pageSize: DAY_PAGE_SIZE
-  });
+  } = useExpenses(
+    {
+      dueFrom: day,
+      dueTo: day,
+      sortBy: 'amount',
+      sortOrder: 'desc',
+      page,
+      pageSize: DAY_PAGE_SIZE
+    },
+    !isKnownEmpty
+  );
 
-  const isLoading = data === undefined && !isError;
+  const isLoading = !isKnownEmpty && data === undefined && !isError;
   const owed = figures?.totals.filter(({ outstanding }) =>
     isNonzeroDecimal(outstanding)
   );
@@ -355,7 +380,7 @@ const DayBills: FC<
               .map(({ outstanding, currency }) =>
                 formatMoney(outstanding, currency)
               )
-              .join(' · ')
+              .join(LIST_SEPARATOR)
           });
 
   return (
@@ -389,7 +414,9 @@ const DayBills: FC<
             <StaleState isRetrying={isFetching} onRetry={refetch} />
           )}
 
-          {data?.total === 0 && <EmptyState message={t('empty')} />}
+          {(isKnownEmpty || data?.total === 0) && (
+            <EmptyState message={t('empty')} />
+          )}
 
           {data !== undefined && data.items.length > 0 && (
             <ul
@@ -431,7 +458,7 @@ const DayBills: FC<
 export const CalendarView: FC = () => {
   const t = useTranslations('calendar');
   const format = useFormat();
-  const weekdays = weekdaysOf(format);
+  const weekdays = useMemo(() => weekdaysOf(format), [format]);
   const searchParams = useSearchParams();
   const today = useReferenceDay();
   const headingId = useId();
@@ -464,10 +491,11 @@ export const CalendarView: FC = () => {
   } = useFinanceCalendar({ month });
 
   const isLoading = data === undefined && !isError;
-  const figuresByDay = new Map(
-    data?.days.map((figures) => [figures.date, figures])
+  const figuresByDay = useMemo(
+    () => new Map(data?.days.map((figures) => [figures.date, figures])),
+    [data]
   );
-  const weeks = weeksOf(month);
+  const weeks = useMemo(() => weeksOf(month), [month]);
 
   const showMonth = (nextMonth: string | null) => {
     if (nextMonth === null) return;
@@ -662,6 +690,9 @@ export const CalendarView: FC = () => {
               key={selectedDay}
               day={selectedDay}
               figures={figuresByDay.get(selectedDay)}
+              isKnownEmpty={
+                data !== undefined && !figuresByDay.has(selectedDay)
+              }
               billHref={billHref}
             />
           )}

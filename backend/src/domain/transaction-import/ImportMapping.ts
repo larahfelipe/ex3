@@ -11,6 +11,7 @@ import type {
   ImportField,
   ImportProblem,
   ImportProblemCode,
+  ImportReviewReason,
   ImportWarning,
   MappingContext
 } from './ImportRecord';
@@ -170,11 +171,15 @@ export class RowCheck {
     quantity: string,
     unitPrice: string,
     total: string | null | undefined
-  ) {
-    if (total === null || total === undefined) return;
+  ): ImportReviewReason | null {
+    if (total === null || total === undefined) return null;
 
-    if (new ImportDecimal(quantity).mul(unitPrice).sub(total).abs().gte(CENT))
-      this.warn('value-mismatch');
+    if (new ImportDecimal(quantity).mul(unitPrice).sub(total).abs().lt(CENT))
+      return null;
+
+    this.warn('value-mismatch');
+
+    return 'value-mismatch';
   }
 
   incomeAmounts(

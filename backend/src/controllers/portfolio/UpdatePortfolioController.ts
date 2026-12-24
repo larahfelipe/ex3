@@ -25,16 +25,11 @@ export class UpdatePortfolioController implements Controller {
   async handle(req: ControllerRequest, res: Response) {
     const { user, body } = req;
 
-    const { portfolioId, name, baseCurrency } = await validate(
-      UpdatePortfolioSchema,
-      body
-    );
+    const changes = await validate(UpdatePortfolioSchema, body);
 
     const result = await this.updatePortfolioService.execute({
-      userId: user.id,
-      portfolioId,
-      name,
-      baseCurrency
+      ...changes,
+      userId: user.id
     });
 
     return res.status(200).json(result);

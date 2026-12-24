@@ -130,23 +130,55 @@ const useFinanceQuery = <Data>({
     refetchOnWindowFocus: refreshesOnFocus
   });
 
+type FinanceInvalidationScope = 'all' | 'budgets' | 'incomes' | 'settings';
+
+const SCOPED_FINANCE_KEYS: Record<
+  Exclude<FinanceInvalidationScope, 'all'>,
+  ReadonlyArray<QueryKey>
+> = {
+  budgets: [
+    ['finances', 'budgets'],
+    ['finances', 'notifications']
+  ],
+  incomes: [
+    ['finances', 'incomes'],
+    ['finances', 'recurring-incomes'],
+    ['finances', 'cash-flow']
+  ],
+  settings: [
+    ['finances', 'settings'],
+    ['finances', 'alerts'],
+    ['finances', 'notifications'],
+    ['finances', 'summary']
+  ]
+};
+
 export const refreshFinancesThenAnnounce = async (
   queryClient: QueryClient,
-  { title, description }: FinanceChangeAnnouncement
+  { title, description }: FinanceChangeAnnouncement,
+  scope: FinanceInvalidationScope = 'all'
 ) => {
-  void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
-  await queryClient.invalidateQueries({ queryKey: queryKeys.finances() });
+  if (scope === 'all') {
+    void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.finances() });
+  } else {
+    await Promise.all(
+      SCOPED_FINANCE_KEYS[scope].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey })
+      )
+    );
+  }
 
   toast.success(title, { description });
 };
 
-const useAnnounceFinanceChange = () => {
+const useAnnounceFinanceChange = (scope: FinanceInvalidationScope = 'all') => {
   const queryClient = useQueryClient();
 
   return useCallback(
     (announcement: FinanceChangeAnnouncement) =>
-      refreshFinancesThenAnnounce(queryClient, announcement),
-    [queryClient]
+      refreshFinancesThenAnnounce(queryClient, announcement, scope),
+    [queryClient, scope]
   );
 };
 
@@ -156,10 +188,11 @@ const useFinanceMutation = <Variables, Data>(
     t: Translator<'finances.notifications'>,
     data: Data,
     variables: Variables
-  ) => FinanceChangeAnnouncement
+  ) => FinanceChangeAnnouncement,
+  scope: FinanceInvalidationScope = 'all'
 ) => {
   const t = useTranslations('finances.notifications');
-  const announceChange = useAnnounceFinanceChange();
+  const announceChange = useAnnounceFinanceChange(scope);
 
   return useMutation<AxiosResponse<Data>, ApiProxyErrorData, Variables>({
     mutationFn: request,
@@ -282,10 +315,12 @@ export const useFinanceSettings = () =>
     request: () => api.getInstance().get('/v1/finances/settings')
   });
 
-export const useCreditCards = () =>
+export const useCreditCards = (isEnabled = true) =>
   useFinanceQuery<GetCreditCardsResponseData>({
     queryKey: queryKeys.creditCards(),
-    request: () => api.getInstance().get('/v1/finances/credit-cards')
+    request: isEnabled
+      ? () => api.getInstance().get('/v1/finances/credit-cards')
+      : null
   });
 
 export const useCreditCardStatements = (
@@ -347,7 +382,8 @@ export const useIncomes = (filters: IncomeFilters) => {
 export const useCreateIncome = () =>
   useFinanceMutation<CreateIncomeRequestPayload, CreateIncomeResponseData>(
     (payload) => api.getInstance().post('/v1/finances/incomes', payload),
-    (t) => ({ title: t('incomeAdded') })
+    (t) => ({ title: t('incomeAdded') }),
+    'incomes'
   );
 
 export const useUpdateIncome = () =>
@@ -364,7 +400,8 @@ export const useUpdateIncome = () =>
       if (cancelled === false) return { title: t('incomeRestored') };
 
       return { title: t('incomeUpdated') };
-    }
+    },
+    'incomes'
   );
 
 export const useReceiveIncome = () => {
@@ -381,7 +418,8 @@ export const useReceiveIncome = () => {
           ...payload,
           today
         } satisfies ReceiveIncomeRequestPayload),
-    (t) => ({ title: t('incomeReceived') })
+    (t) => ({ title: t('incomeReceived') }),
+    'incomes'
   );
 };
 
@@ -396,7 +434,8 @@ export const useVoidIncomeReceipt = () => {
           `/v1/finances/incomes/${encodeURIComponent(incomeId)}/receipts/${encodeURIComponent(receiptId)}`,
           { params: referenceDayParams(today) }
         ),
-    (t) => ({ title: t('incomeReceiptVoided') })
+    (t) => ({ title: t('incomeReceiptVoided') }),
+    'incomes'
   );
 };
 
@@ -406,7 +445,8 @@ export const useDeleteIncome = () =>
       api
         .getInstance()
         .delete(`/v1/finances/incomes/${encodeURIComponent(id)}`),
-    (t) => ({ title: t('incomeDeleted') })
+    (t) => ({ title: t('incomeDeleted') }),
+    'incomes'
   );
 
 export const useRecurringIncomes = (filters: RecurringIncomeFilters) => {
@@ -434,7 +474,8 @@ export const useCreateRecurringIncome = () => {
         ...payload,
         today
       } satisfies CreateRecurringIncomeRequestPayload),
-    (t) => ({ title: t('recurringIncomeAdded') })
+    (t) => ({ title: t('recurringIncomeAdded') }),
+    'incomes'
   );
 };
 
@@ -452,7 +493,8 @@ export const useUpdateRecurringIncome = () => {
           ...payload,
           today
         } satisfies UpdateRecurringIncomeRequestPayload),
-    (t) => ({ title: t('recurringIncomeUpdated') })
+    (t) => ({ title: t('recurringIncomeUpdated') }),
+    'incomes'
   );
 };
 
@@ -473,7 +515,8 @@ export const useCancelRecurringIncome = () => {
             today
           } satisfies CancelRecurringIncomeRequestPayload
         ),
-    (t) => ({ title: t('recurringIncomeStopped') })
+    (t) => ({ title: t('recurringIncomeStopped') }),
+    'incomes'
   );
 };
 
@@ -483,7 +526,8 @@ export const useDeleteRecurringIncome = () =>
       api
         .getInstance()
         .delete(`/v1/finances/recurring-incomes/${encodeURIComponent(id)}`),
-    (t) => ({ title: t('recurringIncomeDeleted') })
+    (t) => ({ title: t('recurringIncomeDeleted') }),
+    'incomes'
   );
 
 export const useCashFlow = (params?: Omit<CashFlowParams, 'today'>) => {
@@ -527,7 +571,8 @@ export const useUpsertBudget = () =>
           '/v1/finances/budgets',
           payload satisfies UpsertBudgetRequestPayload
         ),
-    (t) => ({ title: t('budgetSaved') })
+    (t) => ({ title: t('budgetSaved') }),
+    'budgets'
   );
 
 export const useDeleteBudget = () =>
@@ -536,7 +581,8 @@ export const useDeleteBudget = () =>
       api
         .getInstance()
         .delete(`/v1/finances/budgets/${encodeURIComponent(id)}`),
-    (t) => ({ title: t('budgetDeleted') })
+    (t) => ({ title: t('budgetDeleted') }),
+    'budgets'
   );
 
 export const useCopyBudgets = () =>
@@ -545,7 +591,8 @@ export const useCopyBudgets = () =>
     (t, { copiedCount }) => ({
       title: t('budgetsCopied'),
       description: t('budgetsCopiedDetail', { count: copiedCount })
-    })
+    }),
+    'budgets'
   );
 
 export const useFinanceCalendar = (
@@ -587,15 +634,17 @@ export const useFinanceReport = (
   });
 };
 
-export const useExpenses = (filters: ExpenseFilters) => {
+export const useExpenses = (filters: ExpenseFilters, isEnabled = true) => {
   const today = useReferenceDay();
 
   return useFinanceQuery<GetExpensesResponseData>({
     queryKey: queryKeys.expenses(filters, today),
-    request: () =>
-      api.getInstance().get('/v1/finances/expenses', {
-        params: { ...filters, today } satisfies GetExpensesRequestParams
-      }),
+    request: isEnabled
+      ? () =>
+          api.getInstance().get('/v1/finances/expenses', {
+            params: { ...filters, today } satisfies GetExpensesRequestParams
+          })
+      : null,
     keepsPreviousData: true
   });
 };
@@ -899,5 +948,6 @@ export const useUpdateFinanceSettings = () =>
             ? t('remindersOnDueDay')
             : t('remindersLeadDays', { days: reminderLeadDays })
       };
-    }
+    },
+    'settings'
   );

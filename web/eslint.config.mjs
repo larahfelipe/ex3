@@ -50,6 +50,25 @@ export default defineConfig(
       ...reactHooks.configs['recommended-latest'].rules,
       'no-console': ['error', { allow: ['error', 'warn'] }],
       'no-duplicate-imports': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'zod',
+              message:
+                "Use `import * as z from '@/lib/zod'`, which configures zod for the CSP before any schema is built."
+            }
+          ],
+          patterns: [
+            {
+              group: ['zod/*'],
+              message:
+                "Use `import * as z from '@/lib/zod'`, which configures zod for the CSP before any schema is built."
+            }
+          ]
+        }
+      ],
       '@typescript-eslint/no-deprecated': 'error',
       '@typescript-eslint/no-misused-promises': [
         'error',
@@ -168,6 +187,10 @@ export default defineConfig(
     rules: {
       '@typescript-eslint/no-require-imports': 'off'
     }
+  },
+  {
+    files: ['src/lib/zod.ts'],
+    rules: { 'no-restricted-imports': 'off' }
   },
   {
     files: ['src/components/ui/**/*.tsx'],

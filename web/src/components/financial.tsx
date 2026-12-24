@@ -4,7 +4,7 @@ import { TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { signedValueTone, signOf, type ValueSign } from '@/common/utils';
-import { InfoTip } from '@/components/info-tip';
+import { TextWithInfoTip } from '@/components/info-tip';
 import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 import { PRIVATE_MASK, usePrivacy } from '@/providers/privacy-provider';
@@ -23,7 +23,7 @@ type TrendProps = ValueProps & Partial<Record<'hasArrow', boolean>>;
 
 type ProfitLossProps = CurrencyValueProps &
   Partial<Record<'percent', DecimalString>> &
-  Partial<Record<'unit', boolean>>;
+  Partial<Record<'unit' | 'stacked', boolean>>;
 
 type MetricProps = Children &
   Record<'label', string> &
@@ -31,7 +31,7 @@ type MetricProps = Children &
   Partial<Record<'info', ReactNode>> &
   Partial<Record<'as', 'dl-item' | 'div'>>;
 
-const NO_VALUE = '-';
+const NO_VALUE = '—';
 
 export const HEADLINE_VALUE_CLASS =
   'text-2xl font-bold tracking-tight tabular-nums sm:text-3xl';
@@ -149,7 +149,8 @@ export const ProfitLoss: FC<ProfitLossProps> = ({
   value,
   percent,
   currency,
-  unit
+  unit,
+  stacked = false
 }) => {
   const { formatMoney, formatPercent, formatUnitChange } = useFormat();
   const { isPrivate } = usePrivacy();
@@ -160,7 +161,9 @@ export const ProfitLoss: FC<ProfitLossProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex flex-wrap items-baseline gap-x-2 in-[.text-right]:justify-end',
+        stacked
+          ? 'inline-flex flex-col items-end gap-y-0.5'
+          : 'inline-flex flex-wrap items-baseline gap-x-2 in-[.text-right]:justify-end',
         signedValueTone(value)
       )}
     >
@@ -197,16 +200,13 @@ export const Metric: FC<MetricProps> = ({
 
   return (
     <div className={cn('min-w-0 space-y-1', className)}>
-      <LabelTag
-        className={cn(
-          'text-sm text-muted-foreground',
-          info !== undefined && 'flex items-center gap-0.5'
-        )}
-      >
-        {label}
-
-        {info !== undefined && (
-          <InfoTip label={t('about', { label })}>{info}</InfoTip>
+      <LabelTag className="text-sm text-muted-foreground">
+        {info === undefined ? (
+          label
+        ) : (
+          <TextWithInfoTip text={label} label={t('about', { label })}>
+            {info}
+          </TextWithInfoTip>
         )}
       </LabelTag>
 

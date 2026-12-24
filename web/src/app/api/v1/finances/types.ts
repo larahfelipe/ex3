@@ -739,6 +739,7 @@ export type GetFinanceNotificationsResponseData = Record<
   Array<FinanceNotification>
 > &
   Record<'unreadCount' | 'total', number> & {
+    overdueCount?: number;
     budgetAlerts?: Array<BudgetAlert>;
     statementSummaries?: Array<CardStatementAlertSummary>;
   };

@@ -8,6 +8,7 @@ import {
   useQuery,
   useQueryClient,
   type InvalidateOptions,
+  type MutationOptions,
   type Query,
   type QueryClient,
   type QueryKey
@@ -53,6 +54,8 @@ import type {
   GetPortfoliosRequestParams,
   GetPortfoliosResponseData,
   Portfolio,
+  ReorderPortfoliosRequestPayload,
+  ReorderPortfoliosResponseData,
   UpdatePortfolioRequestPayload,
   UpdatePortfolioResponseData
 } from '@/app/api/v1/portfolios';
@@ -68,7 +71,7 @@ import { isReloadable, queryKeys } from '@/lib/react-query';
 import { toastLifetimeOf } from '@/lib/toast-lifetime';
 import type { DecimalString, Maybe } from '@/types';
 
-// The oldest-portfolio fallback and the portfolio switcher read the same page,
+// The main-portfolio fallback and the portfolio switcher read the same page,
 // so a screen showing both asks for the portfolios once.
 export const LISTED_PORTFOLIOS_PAGE: GetPortfoliosRequestParams = {
   page: FIRST_PAGE,
@@ -130,6 +133,10 @@ export const refreshPortfolioScope = async (
 ): Promise<RefreshOutcome> => {
   const queryKey = queryKeys.portfolio(portfolioId);
 
+  void queryClient.invalidateQueries({
+    queryKey: ['portfolios', 'consolidated']
+  });
+  void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
   await queryClient.invalidateQueries({ queryKey }, options);
 
   const queryCache = queryClient.getQueryCache();
@@ -257,6 +264,9 @@ export const listedPortfolioOf = (
   return undefined;
 };
 
+export const mainPortfolioOf = (portfolios: ReadonlyArray<Portfolio>) =>
+  portfolios.find(({ isMain }) => isMain) ?? portfolios.at(0);
+
 export const useActivePortfolio = () => {
   const queryClient = useQueryClient();
   const activePortfolioId = useSyncExternalStore(
@@ -288,7 +298,7 @@ export const useActivePortfolio = () => {
     error !== null && (isNotFoundError(error) || isValidationError(error));
   const isChoiceUsable = !!activePortfolioId && !isChoiceLost;
 
-  const oldestPortfolioQuery = useQuery<
+  const mainPortfolioQuery = useQuery<
     AxiosResponse<GetPortfoliosResponseData>,
     ApiProxyErrorData,
     Maybe<Portfolio>
@@ -301,14 +311,14 @@ export const useActivePortfolio = () => {
               .getInstance()
               .get('/v1/portfolios', { params: LISTED_PORTFOLIOS_PAGE })
         : skipToken,
-    select: ({ data }) => data.portfolios.at(0)
+    select: ({ data }) => mainPortfolioOf(data.portfolios)
   });
 
   useEffect(() => {
     if (isChoiceLost) selectActivePortfolio(null);
   }, [isChoiceLost]);
 
-  return isChoiceUsable ? chosenPortfolioQuery : oldestPortfolioQuery;
+  return isChoiceUsable ? chosenPortfolioQuery : mainPortfolioQuery;
 };
 
 export const usePortfolios = (requestedPage: GetPortfoliosRequestParams) =>
@@ -324,18 +334,65 @@ export const usePortfolios = (requestedPage: GetPortfoliosRequestParams) =>
     placeholderData: keepPreviousData
   });
 
+const EVERY_PORTFOLIO_PAGE_SIZE = 100;
+
+export const fetchEveryPortfolio = async (
+  fetchPage: (page: number) => Promise<GetPortfoliosResponseData>
+): Promise<ReadonlyArray<Portfolio>> => {
+  const { portfolios, pagination } = await fetchPage(FIRST_PAGE);
+  const fetched = [...portfolios];
+
+  for (let page = FIRST_PAGE + 1; page <= pagination.totalPages; page++)
+    fetched.push(...(await fetchPage(page)).portfolios);
+
+  return [
+    ...new Map(fetched.map((portfolio) => [portfolio.id, portfolio])).values()
+  ];
+};
+
+export const useEveryPortfolio = () =>
+  useQuery<
+    Pick<AxiosResponse<ReadonlyArray<Portfolio>>, 'data'>,
+    ApiProxyErrorData,
+    ReadonlyArray<Portfolio>
+  >({
+    queryKey: queryKeys.everyPortfolio(),
+    queryFn: async () => ({
+      data: await fetchEveryPortfolio(
+        async (page) =>
+          (
+            await api
+              .getInstance()
+              .get<GetPortfoliosResponseData>('/v1/portfolios', {
+                params: {
+                  page,
+                  limit: EVERY_PORTFOLIO_PAGE_SIZE
+                } satisfies GetPortfoliosRequestParams
+              })
+          ).data
+      )
+    }),
+    select: ({ data }) => data
+  });
+
+export const refreshPortfolioListings = async (queryClient: QueryClient) => {
+  void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
+  await queryClient.invalidateQueries({ queryKey: queryKeys.portfolios() });
+};
+
 const useAnnouncePortfoliosChange = (
   change: 'created' | 'updated' | 'deleted'
 ) => {
   const queryClient = useQueryClient();
   const t = useTranslations('portfolios.notifications');
 
-  return useCallback(async () => {
-    toast.success(t(change));
-    await queryClient.invalidateQueries({
-      queryKey: queryKeys.portfolios()
-    });
-  }, [queryClient, change, t]);
+  return useCallback(
+    async (description?: string) => {
+      toast.success(t(change), { description });
+      await refreshPortfolioListings(queryClient);
+    },
+    [queryClient, change, t]
+  );
 };
 
 export const useCreatePortfolio = () => {
@@ -384,9 +441,55 @@ export const useUpdatePortfolio = () => {
   });
 };
 
+export const useMakeMainPortfolio = () => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('portfolios.notifications');
+
+  return useMutation<
+    AxiosResponse<UpdatePortfolioResponseData>,
+    ApiProxyErrorData,
+    Pick<Portfolio, 'id' | 'name'>
+  >({
+    mutationFn: ({ id }) =>
+      api.getInstance().patch('/v1/portfolio', {
+        portfolioId: id,
+        isMain: true
+      } satisfies UpdatePortfolioRequestPayload),
+    onSuccess: async (_response, { name }) => {
+      toast.success(t('madeMain', { name }));
+      await refreshPortfolioListings(queryClient);
+    },
+    onError: () => toast.error(t('makeMainFailed'))
+  });
+};
+
+export const useReorderPortfolios = () => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('portfolios.notifications');
+
+  return useMutation<
+    AxiosResponse<ReorderPortfoliosResponseData>,
+    ApiProxyErrorData,
+    ReorderPortfoliosRequestPayload
+  >({
+    mutationFn: (payload) =>
+      api
+        .getInstance()
+        .put(
+          '/v1/portfolios/order',
+          payload satisfies ReorderPortfoliosRequestPayload
+        ),
+    onSuccess: async () => {
+      toast.success(t('orderSaved'));
+      await refreshPortfolioListings(queryClient);
+    }
+  });
+};
+
 export const useDeletePortfolio = () => {
   const queryClient = useQueryClient();
   const announceChange = useAnnouncePortfoliosChange('deleted');
+  const t = useTranslations('portfolios.notifications');
 
   return useMutation<
     AxiosResponse<DeletePortfolioResponseData>,
@@ -397,17 +500,126 @@ export const useDeletePortfolio = () => {
       api.getInstance().delete('/v1/portfolio', {
         params: params satisfies PortfolioScopeParams
       }),
-    onSuccess: async (_response, { portfolioId }) => {
+    onSuccess: async ({ data: { newMainPortfolio } }, { portfolioId }) => {
       if (readActivePortfolioId() === portfolioId) selectActivePortfolio(null);
 
-      queryClient.removeQueries({ queryKey: queryKeys.portfolio(portfolioId) });
       queryClient.removeQueries({
         queryKey: queryKeys.portfolioDetails(portfolioId)
       });
 
-      await announceChange();
+      await announceChange(
+        newMainPortfolio
+          ? t('newMain', { name: newMainPortfolio.name })
+          : undefined
+      );
+
+      queryClient.removeQueries({ queryKey: queryKeys.portfolio(portfolioId) });
     }
   });
+};
+
+export type PortfolioPreferenceChange = Partial<
+  Pick<Portfolio, 'hideClosedPositions' | 'benchmark'>
+>;
+
+export type PortfolioCacheSnapshot = Array<[QueryKey, unknown]>;
+
+export const applyPortfolioChange = (
+  queryClient: QueryClient,
+  portfolioId: Portfolio['id'],
+  change: Partial<Portfolio>
+): PortfolioCacheSnapshot => {
+  const detailsKey = queryKeys.portfolioDetails(portfolioId);
+  const snapshot: PortfolioCacheSnapshot = [
+    ...queryClient.getQueriesData({ queryKey: detailsKey }),
+    ...queryClient.getQueriesData({ queryKey: queryKeys.portfolioPages() })
+  ];
+
+  queryClient.setQueryData<AxiosResponse<GetPortfolioResponseData>>(
+    detailsKey,
+    (current) => current && { ...current, data: { ...current.data, ...change } }
+  );
+  queryClient.setQueriesData<AxiosResponse<GetPortfoliosResponseData>>(
+    { queryKey: queryKeys.portfolioPages() },
+    (current) =>
+      current?.data.portfolios.some(({ id }) => id === portfolioId)
+        ? {
+            ...current,
+            data: {
+              ...current.data,
+              portfolios: current.data.portfolios.map((listed) =>
+                listed.id === portfolioId ? { ...listed, ...change } : listed
+              )
+            }
+          }
+        : current
+  );
+
+  return snapshot;
+};
+
+export const restorePortfolioCache = (
+  queryClient: QueryClient,
+  snapshot: PortfolioCacheSnapshot
+) => {
+  for (const [queryKey, data] of snapshot)
+    queryClient.setQueryData(queryKey, data);
+};
+
+export const portfolioPreferenceMutation = (
+  queryClient: QueryClient,
+  portfolioId: Portfolio['id'],
+  {
+    save,
+    onFailure
+  }: Record<'save', (change: PortfolioPreferenceChange) => Promise<unknown>> &
+    Record<'onFailure', VoidFunction>
+): MutationOptions<
+  unknown,
+  ApiProxyErrorData,
+  PortfolioPreferenceChange,
+  PortfolioCacheSnapshot
+> => ({
+  scope: { id: `portfolio-preferences:${portfolioId}` },
+  mutationFn: save,
+  onMutate: async (change) => {
+    await Promise.all([
+      queryClient.cancelQueries({
+        queryKey: queryKeys.portfolioDetails(portfolioId)
+      }),
+      queryClient.cancelQueries({ queryKey: queryKeys.portfolioPages() })
+    ]);
+
+    return applyPortfolioChange(queryClient, portfolioId, change);
+  },
+  onError: (_error, _change, snapshot) => {
+    if (snapshot) restorePortfolioCache(queryClient, snapshot);
+
+    onFailure();
+  },
+  onSettled: () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolioDetails(portfolioId)
+      }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.portfolioPages() })
+    ])
+});
+
+export const useSavePortfolioPreference = (portfolio: Portfolio) => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('portfolios.notifications');
+
+  return useMutation(
+    portfolioPreferenceMutation(queryClient, portfolio.id, {
+      save: (change) =>
+        api.getInstance().patch('/v1/portfolio', {
+          portfolioId: portfolio.id,
+          ...change
+        } satisfies UpdatePortfolioRequestPayload),
+      onFailure: () => toast.error(t('preferenceFailed'))
+    })
+  );
 };
 
 export const usePortfolioOverview = (portfolio: Maybe<Portfolio>) =>
@@ -604,7 +816,8 @@ export const useConsolidatedPortfolio = (currency: Maybe<string>) =>
       api.getInstance().get('/v1/portfolios/consolidated', {
         params: currency ? { currency } : undefined
       }),
-    select: ({ data }) => data
+    select: ({ data }) => data,
+    placeholderData: keepPreviousData
   });
 
 export const usePortfolioGoals = (portfolio: Maybe<Portfolio>) =>

@@ -3,6 +3,7 @@ import type {
   MarketDataProvider,
   QuoteLookup
 } from '@/domain/MarketDataProvider';
+import type { Portfolio } from '@/domain/models';
 import { calculateNetWorth, type NetWorthSnapshot } from '@/domain/NetWorth';
 import type {
   FinanceReportRepository,
@@ -52,47 +53,62 @@ export class GetNetWorthService {
     userId,
     currency,
     today
-  }: GetNetWorthService.DTO): Promise<NetWorthSnapshot> {
-    await generateDueOccurrences(this.recurringExpenseRepository, {
-      userId,
-      today
-    });
-
-    const [consolidated, openLiabilities] = await Promise.all([
-      this.getConsolidatedPortfolioService.execute({
+  }: GetNetWorthService.DTO): Promise<GetNetWorthService.Result> {
+    const [
+      { consolidated, exchangeRates: portfolioRates, excludedPortfolios },
+      openLiabilities
+    ] = await Promise.all([
+      this.getConsolidatedPortfolioService.executeSummary({
         userId,
         ...(currency !== undefined && { currency })
       }),
-      this.financeReportRepository.getOpenLiabilities({
+      generateDueOccurrences(this.recurringExpenseRepository, {
         userId,
-        recurringThrough: endOfMonth(today)
-      })
+        today
+      }).then(() =>
+        this.financeReportRepository.getOpenLiabilities({
+          userId,
+          recurringThrough: endOfMonth(today)
+        })
+      )
     ]);
 
     const targetCurrency = consolidated.overview.baseCurrency;
-    const liabilityCurrencies = [
+    const exchangeRates = new Map<string, QuoteLookup>(portfolioRates);
+    const missingLiabilityCurrencies = [
       ...new Set(
         openLiabilities
           .map(({ currency: liabilityCurrency }) => liabilityCurrency)
-          .filter((liabilityCurrency) => liabilityCurrency !== targetCurrency)
+          .filter(
+            (liabilityCurrency) =>
+              liabilityCurrency !== targetCurrency &&
+              !exchangeRates.has(liabilityCurrency)
+          )
       )
     ];
 
-    const exchangeRates =
-      liabilityCurrencies.length > 0
-        ? await this.marketDataProvider.getExchangeRates(
-            liabilityCurrencies,
-            targetCurrency
-          )
-        : new Map<string, QuoteLookup>();
+    if (missingLiabilityCurrencies.length > 0) {
+      const fetchedRates = await this.marketDataProvider.getExchangeRates(
+        missingLiabilityCurrencies,
+        targetCurrency
+      );
 
-    return calculateNetWorth({
+      for (const [code, lookup] of fetchedRates)
+        exchangeRates.set(code, lookup);
+    }
+
+    const snapshot = calculateNetWorth({
       currency: targetCurrency,
       consolidated,
       liabilities: openLiabilities,
       exchangeRates,
       today
     });
+
+    return {
+      ...snapshot,
+      assets: { ...snapshot.assets, excludedPortfolios }
+    };
   }
 }
 
@@ -101,4 +117,10 @@ namespace GetNetWorthService {
     currency?: string;
     today: Date;
   };
+  export type Result = NetWorthSnapshot &
+    Record<
+      'assets',
+      NetWorthSnapshot['assets'] &
+        Record<'excludedPortfolios', Array<Pick<Portfolio, 'id' | 'name'>>>
+    >;
 }

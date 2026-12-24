@@ -124,7 +124,7 @@ export default {
   display: {
     toPay: 'A pagar',
     toPayDue:
-      'Vencimento <day></day>{distance, select, none {} other { · {distance}}}',
+      'Vencimento <day></day>{distance, select, none {} other {\u00a0· {distance}}}',
     installmentsPaid: 'Parcelas pagas',
     progress: '{paid, number} de {count, number} pagas',
     installmentOf: 'Parcela {number, number} de {count, number}',
@@ -138,8 +138,6 @@ export default {
     yes: 'sim',
     no: 'não',
     change: '{field}: {from} → {to}',
-    changeValue:
-      '<from></from><hidden> passou para </hidden><arrow></arrow><to></to>',
     effectiveFrom: 'Vale a partir de {day}',
     showAll: 'Mostrar {count, plural, one {o # evento} other {os # eventos}}',
     showLatest:
@@ -216,7 +214,8 @@ export default {
   cards: {
     digits: '<mask>•••• </mask><hidden>final </hidden>{lastFour}',
     removed: 'Excluído',
-    cycle: 'Fecha no dia {closingDay, number} · vence no dia {dueDay, number}',
+    cycle:
+      'Fecha no dia {closingDay, number}\u00a0· vence no dia {dueDay, number}',
     openBills:
       '{count, plural, =0 {Nenhuma conta em aberto} one {# conta em aberto} other {# contas em aberto}}',
     manage: {
@@ -270,12 +269,12 @@ export default {
     availableLimit: 'Limite disponível',
     availableLimitOf: 'Disponível: <amount></amount>',
     totalLimitOf: 'Limite: <amount></amount>',
-    statementsFor: 'Faturas · {card}',
+    statementsFor: 'Faturas\u00a0· {card}',
     payStatement: 'Pagar fatura',
     loading: 'Carregando faturas do cartão',
     loadFailed: 'Não foi possível carregar as faturas',
     emptyStatements: 'Nenhum lançamento encontrado neste cartão ainda.',
-    dates: 'Fechamento {closing} · Vencimento {due}',
+    dates: 'Fechamento {closing}\u00a0· Vencimento {due}',
     total: 'Total da fatura',
     paid: 'Já pago',
     outstanding: 'Saldo em aberto',
@@ -295,7 +294,7 @@ export default {
       amount: 'Valor'
     },
     payDialog: {
-      title: 'Pagar fatura · {card}',
+      title: 'Pagar fatura\u00a0· {card}',
       description:
         'Registra o pagamento integral dos {count, plural, one {# lançamento em aberto} other {# lançamentos em aberto}} da fatura de {month}.',
       amountToPay: 'Total a quitar',
@@ -339,6 +338,7 @@ export default {
       title: 'Fluxo de caixa projetado',
       description:
         'Comparativo mensal entre receitas previstas e realizadas e despesas agendadas e pagas para os próximos {months, plural, one {# mês} other {# meses}}.',
+      horizonLabel: 'Horizonte da projeção',
       horizonOption: '{months, number}M',
       loading: 'Carregando projeção de fluxo de caixa',
       loadFailed: 'Não foi possível carregar o fluxo de caixa',
@@ -348,6 +348,8 @@ export default {
       paidExpenses: 'Despesas pagas',
       netPlanned: 'Saldo líquido projetado',
       savingsRate: 'Taxa de poupança',
+      savingsRateInfo:
+        'Saldo líquido previsto como parcela da renda obtida. Resgates de investimentos são o seu próprio dinheiro mudando de lugar, por isso não contam como renda nem como poupança; reembolsos reduzem os gastos, mas não são renda obtida.',
       startsFromZeroNote:
         'Acumulado a partir de zero: a projeção parte de saldo inicial zero e incorpora eventuais valores em atraso anteriores ao período.',
       overdueRow: 'Atrasados',
@@ -366,6 +368,7 @@ export default {
     },
     entries: {
       title: 'Lançamentos de receitas',
+      filter: 'Filtrar receitas',
       status: 'Situação',
       allStatuses: 'Todos',
       expectedFrom: 'De',
@@ -373,6 +376,7 @@ export default {
       clearPeriod: 'Limpar período',
       loading: 'Carregando receitas',
       loadFailed: 'Não foi possível carregar as receitas',
+      noResults: 'Nenhuma receita corresponde aos filtros selecionados',
       empty:
         'Nenhuma receita registrada para este filtro. Cadastre uma receita avulsa ou recorrente para projetar seu fluxo de caixa.',
       emptyPage: 'A página {page, number} não tem mais receitas.',
@@ -380,7 +384,8 @@ export default {
       pages: 'Páginas de receitas',
       count:
         '{total, plural, =0 {Nenhuma receita} one {# receita} other {# receitas}}',
-      partialProgress: 'Recebido {received} de {total} · Restam {remaining}',
+      partialProgress:
+        'Recebido {received} de {total}\u00a0· Restam {remaining}',
       partialProgressLabel: 'Progresso do recebimento',
       receive: 'Registrar recebimento',
       receipts: 'Recibos / Estornar',
@@ -458,8 +463,8 @@ export default {
       failed: 'Não foi possível salvar a receita'
     },
     receiveDialog: {
-      title: 'Registrar recebimento · {name}',
-      viewTitle: 'Recibos · {name}',
+      title: 'Registrar recebimento\u00a0· {name}',
+      viewTitle: 'Recibos\u00a0· {name}',
       description: 'Confirme o valor recebido e a data efetiva da entrada.',
       viewDescription:
         'Consulte os recebimentos registrados e estorne lançamentos se necessário.',
@@ -475,6 +480,10 @@ export default {
       noReceipts: 'Nenhum recebimento registrado ainda.',
       voidReceipt: 'Estornar',
       voidReceiptNamed: 'Estornar recebimento de {amount} em {date}',
+      voidConfirmTitle: 'Estornar recebimento?',
+      voidConfirmDescription:
+        'O recebimento de {amount} em {date} será estornado e voltará ao saldo restante.',
+      voidConfirmAction: 'Estornar recebimento',
       voidFailed: 'Não foi possível estornar o recebimento',
       exceedsOutstanding: 'O valor não pode ultrapassar o saldo restante',
       futureDate: 'A data do recebimento não pode ser futura',
@@ -494,6 +503,7 @@ export default {
       currency: 'Moeda',
       startDate: 'Data inicial',
       endDate: 'Data final',
+      clearEndDate: 'Limpar',
       isVariable: 'Valor variável',
       isVariableHint: 'Sinaliza que o valor pode oscilar a cada recebimento.',
       account: 'Conta de destino',
@@ -510,9 +520,14 @@ export default {
       'Defina tetos de gasto por categoria, acompanhe alertas a partir de 80% do limite e ative rollover opcional de saldo não utilizado.',
     currencyLabel: 'Moeda dos orçamentos',
     copyPrevious: 'Copiar mês anterior',
+    copyFailed: 'Não foi possível copiar os orçamentos do mês anterior',
     add: 'Definir orçamento',
+    thisMonth: 'Este mês',
     previousMonth: 'Mês anterior',
     nextMonth: 'Próximo mês',
+    editNamed: 'Editar orçamento de {category}',
+    deleteNamed: 'Remover orçamento de {category}',
+    progressText: '{spent} de {limit} ({percent})',
     loading: 'Carregando orçamentos',
     loadFailed: 'Não foi possível carregar os orçamentos',
     empty: 'Nenhum orçamento configurado para {month} em {currency}.',
@@ -538,6 +553,8 @@ export default {
       editTitle: 'Editar orçamento',
       description: 'Configure o limite mensal para esta categoria de despesa.',
       category: 'Categoria',
+      overwriteHint:
+        'Se já houver orçamento para esta categoria neste mês, o valor será atualizado.',
       amount: 'Limite mensal',
       currency: 'Moeda',
       rollover: 'Acumular saldo não gasto (rollover)',

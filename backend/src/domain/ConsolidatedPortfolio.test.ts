@@ -111,6 +111,7 @@ describe('consolidatePortfolios', () => {
           id: 'p1',
           name: 'Brasil',
           baseCurrency: 'BRL',
+          color: 'teal',
           positions: [
             {
               symbol: 'PETR4',
@@ -129,6 +130,7 @@ describe('consolidatePortfolios', () => {
           id: 'p2',
           name: 'Global',
           baseCurrency: 'USD',
+          color: null,
           positions: [
             {
               symbol: 'PETR4',
@@ -174,6 +176,10 @@ describe('consolidatePortfolios', () => {
     );
     assert.equal(result.byPortfolio[0].allocation, '0.25');
     assert.equal(result.byPortfolio[1].allocation, '0.75');
+    assert.deepEqual(
+      result.byPortfolio.map(({ color }) => color),
+      ['teal', null]
+    );
     assert.deepEqual(result.concentration, {
       largestPosition: {
         symbol: 'VOO',
@@ -197,6 +203,7 @@ describe('consolidatePortfolios', () => {
           id: 'p1',
           name: 'Brasil',
           baseCurrency: 'BRL',
+          color: null,
           positions: [
             {
               symbol: 'ITUB4',
@@ -247,6 +254,7 @@ describe('consolidatePortfolios', () => {
           id: 'p1',
           name: 'Brasil',
           baseCurrency: 'BRL',
+          color: null,
           positions: allocations.map(([symbol, name, value]) => ({
             symbol,
             name,
@@ -288,6 +296,7 @@ describe('consolidatePortfolios', () => {
           id: 'p1',
           name: 'Equal',
           baseCurrency: 'BRL',
+          color: null,
           positions: ['ZETA', 'BETA', 'ALPHA', 'GAMMA'].map((symbol) => ({
             symbol,
             name: symbol,
@@ -329,6 +338,7 @@ describe('consolidatePortfolios', () => {
           id: 'p1',
           name: 'Brasil',
           baseCurrency: 'BRL',
+          color: null,
           positions: [
             {
               symbol: 'PETR4',

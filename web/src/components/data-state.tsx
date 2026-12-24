@@ -3,7 +3,8 @@ import type { FC, ReactNode } from 'react';
 import Link from 'next/link';
 
 import {
-  LoaderCircle,
+  CircleAlert,
+  Loader2,
   SearchX,
   TriangleAlert,
   type LucideIcon
@@ -136,7 +137,11 @@ export const ErrorState: FC<ErrorStateProps> = ({ message, onRetry }) => {
       role="alert"
       className={cn('flex flex-col items-start gap-3', APPEAR_CLASS)}
     >
-      <p className="text-sm text-negative">{message}</p>
+      <p className="flex items-start gap-2 text-sm text-negative">
+        <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+
+        <span>{message}</span>
+      </p>
 
       <StateActionButton label={t('retry')} onSelect={onRetry} />
     </div>
@@ -164,11 +169,14 @@ export const StaleState: FC<StaleStateProps> = ({
       <Button
         variant="secondary"
         size="sm"
+        aria-disabled={isRetrying}
         className="gap-2 max-sm:w-full"
-        onClick={() => onRetry()}
+        onClick={() => {
+          if (!isRetrying) onRetry();
+        }}
       >
         {isRetrying && (
-          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
         )}
 
         {t('actions.retry')}

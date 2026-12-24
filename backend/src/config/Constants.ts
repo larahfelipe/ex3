@@ -132,6 +132,27 @@ export const RequestLimits = {
   UPLOAD_BODY_SIZE: '4mb'
 } as const;
 
+/** Both stay below Docker's default 10 s between SIGTERM and SIGKILL. */
+export const ShutdownLimits = {
+  DRAIN_TIMEOUT_MS: 7_000,
+  DEADLINE_MS: 9_000,
+  IDLE_SWEEP_INTERVAL_MS: 250
+} as const;
+
+/**
+ * `pg` waits without limit for a pooled connection and for a query's answer, so
+ * a saturated pool or a connection that died in silence would hold a request,
+ * and its pool slot, forever. The connection wait stays below the web's 20 s
+ * upstream timeout, so a saturated pool answers 503. The query wait is enforced
+ * by the client, since the Supabase pooler is not known to keep a
+ * `statement_timeout` sent at startup; it is the longest transaction's, an
+ * import record's, as no statement should outlast the transaction around it.
+ */
+export const DatabaseLimits = {
+  CONNECTION_TIMEOUT_MS: 10_000,
+  QUERY_TIMEOUT_MS: 30_000
+} as const;
+
 export const UploadRoutes = {
   TRANSACTION_IMPORT_PREVIEW: '/v1/transaction-import/preview',
   TRANSACTION_IMPORT: '/v1/transaction-import'
@@ -150,7 +171,10 @@ export const ImportLimits = {
   CELL_LENGTH: 500,
   ZIP_ENTRIES: 500,
   ZIP_ENTRY_BYTES: 16 * 1024 * 1024,
-  ZIP_TOTAL_BYTES: 32 * 1024 * 1024
+  ZIP_TOTAL_BYTES: 32 * 1024 * 1024,
+  READ_TIMEOUT_MS: 15_000,
+  READ_HEAP_MB: 256,
+  PENDING_READS_PER_USER: 2
 } as const;
 
 export const ProbeRoutes = {
@@ -192,6 +216,8 @@ export const PortfolioMessages = {
   CREATED: 'Portfolio created successfully',
   UPDATED: 'Portfolio updated successfully',
   DELETED: 'Portfolio deleted successfully',
+  ORDER_SAVED: 'Portfolio order saved successfully',
+  ORDER_MISMATCH: 'The order must list each of your portfolios exactly once',
   TARGETS_SAVED: 'Target allocation saved successfully',
   TARGETS_CLEARED: 'Target allocation removed successfully',
   TARGETS_REQUIRED:
@@ -200,6 +226,10 @@ export const PortfolioMessages = {
   ASSET_TARGETS_CLEARED: 'Asset target allocation removed successfully',
   ASSET_TARGETS_REQUIRED:
     'Set asset target allocations before splitting a contribution by asset',
+  ASSET_TARGETS_INCOMPLETE:
+    'The asset targets of each class must add up to 100% before splitting a contribution by asset',
+  ASSET_TARGETS_NOT_WHOLE:
+    'The asset targets of each class must add up to exactly 1, that is 100%',
   CONTRIBUTION_PRECISION:
     'Amount has more decimal places than the base currency has minor units',
   GOAL_NOT_FOUND: 'Portfolio goal not found',
@@ -231,6 +261,7 @@ export const TransactionImportMessages = {
     'No B3 statement or EX3 template was recognized in the file',
   NO_ROWS: 'The file has no rows to import',
   TOO_MANY_ROWS: 'The file has more rows than one import takes',
+  READ_BUSY: 'Another file of yours is still being read: try again in a moment',
   CHANGED: 'The portfolio changed since the preview: review the import again',
   NOT_FOUND: 'Import not found for this user',
   ALREADY_UNDONE: 'The import was already undone',
@@ -238,6 +269,11 @@ export const TransactionImportMessages = {
     'Undoing the import would leave a sale exceeding the units held: change the transactions recorded after it first',
   IMPORTED: 'Transactions imported successfully',
   UNDONE: 'Import undone successfully'
+};
+
+export const DatabaseMessages = {
+  REFERENCE_CHANGED:
+    'A record this request refers to was changed or removed at the same time; reload and try again'
 };
 
 export const UserMessages = {

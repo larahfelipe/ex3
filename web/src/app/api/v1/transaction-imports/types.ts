@@ -65,7 +65,8 @@ export type ImportWarning =
 export type ImportIgnoreReason =
   'settlement' | 'custody-transfer' | 'lending' | 'listed-elsewhere';
 
-export type ImportReviewReason = 'split' | 'transferred-income';
+export type ImportReviewReason =
+  'split' | 'transferred-income' | 'value-mismatch';
 
 export type UnresolvedReason =
   | 'not-listed'

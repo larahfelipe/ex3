@@ -69,7 +69,12 @@ describe('a notification feed with a mark applied', () => {
     assert.ok(read.notifications.every(({ isRead }) => isRead));
     assert.equal(read.unreadCount, 0);
     assert.equal(read.total, 70);
-    assert.deepEqual(cleared, { notifications: [], unreadCount: 0, total: 0 });
+    assert.deepEqual(cleared, {
+      notifications: [],
+      unreadCount: 0,
+      total: 0,
+      overdueCount: 1
+    });
   });
 
   it('ignores keys the feed no longer lists', () => {

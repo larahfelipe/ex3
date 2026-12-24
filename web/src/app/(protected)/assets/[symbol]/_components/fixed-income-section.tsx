@@ -6,6 +6,7 @@ import { useTranslations } from 'use-intl';
 import { Metric, Money } from '@/components/financial';
 import { Button } from '@/components/ui';
 import { useFormat } from '@/i18n/format';
+import { curveStatusNoticesOf } from '@/lib/fixed-income-curve';
 
 import { DetailSection, type PositionSectionProps } from './detail-section';
 
@@ -13,12 +14,11 @@ export const FixedIncomeSection: FC<
   PositionSectionProps & Record<'onEdit', VoidFunction>
 > = ({ position, onEdit }) => {
   const t = useTranslations('investments.asset.fixedIncome');
-  const {
-    formatCalendarDay,
-    formatCalendarMonth,
-    formatPercent,
-    formatQuantity
-  } = useFormat();
+  const tCurveStatus = useTranslations(
+    'investments.asset.fixedIncome.curveStatus'
+  );
+  const format = useFormat();
+  const { formatCalendarDay, formatPercent, formatQuantity } = format;
   const fixedIncome = position.fixedIncome;
 
   if (!fixedIncome) return null;
@@ -27,32 +27,11 @@ export const FixedIncomeSection: FC<
     rate: formatQuantity(fixedIncome.rate)
   });
 
-  const curveStatus = fixedIncome.curveStatus;
-  const curveNotices: Array<string> = [];
-
-  if (curveStatus?.isPartial) {
-    const formattedDate = curveStatus.lastIndexDate
-      ? formatCalendarDay(curveStatus.lastIndexDate)
-      : null;
-
-    curveNotices.push(
-      formattedDate !== null
-        ? t('curveStatus.partialWithDate', { date: formattedDate })
-        : t('curveStatus.partialUnavailable')
-    );
-  }
-
-  if (curveStatus?.isEstimated) {
-    const formattedMonth = curveStatus.lastIndexDate
-      ? formatCalendarMonth(curveStatus.lastIndexDate.slice(0, 7))
-      : null;
-
-    curveNotices.push(
-      formattedMonth !== null
-        ? t('curveStatus.estimatedWithMonth', { month: formattedMonth })
-        : t('curveStatus.estimated')
-    );
-  }
+  const curveNotices = curveStatusNoticesOf(
+    fixedIncome.curveStatus,
+    tCurveStatus,
+    format
+  );
 
   return (
     <DetailSection

@@ -2,7 +2,6 @@ import type { FC, ReactNode } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
 
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { RecurrenceFrequency } from '@/app/api/v1/finances';
 import { FINANCE_LIMITS } from '@/common/constants';
@@ -23,6 +22,7 @@ import {
   isStorableDecimal,
   unitsOf
 } from '@/lib/decimal';
+import * as z from '@/lib/zod';
 
 import { MoneyField, type ValidationTranslator } from './finance-form';
 import { occurrenceDayAt } from './recurrence-fields';
@@ -51,13 +51,21 @@ export const COUNT_MAX_LENGTH = String(
 ).length;
 
 export const installmentCountFieldFor = (t: ValidationTranslator) =>
-  z.coerce
-    .number<string>(t('installments.countRequired'))
-    .int(t('installments.countWhole'))
-    .min(1, t('installments.countMin'))
-    .max(
-      FINANCE_LIMITS.InstallmentMaxCount,
-      t('installments.countMax', { max: FINANCE_LIMITS.InstallmentMaxCount })
+  z
+    .string()
+    .trim()
+    .min(1, t('installments.countRequired'))
+    .pipe(
+      z.coerce
+        .number<string>(t('installments.countRequired'))
+        .int(t('installments.countWhole'))
+        .min(1, t('installments.countMin'))
+        .max(
+          FINANCE_LIMITS.InstallmentMaxCount,
+          t('installments.countMax', {
+            max: FINANCE_LIMITS.InstallmentMaxCount
+          })
+        )
     );
 
 export const InstallmentCountHint: FC<

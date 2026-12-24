@@ -1,10 +1,14 @@
 'use client';
 
-import * as React from 'react';
+import type * as React from 'react';
 
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
+import { Check } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+
+const MENU_ITEM_CLASS =
+  'relative flex min-h-11 cursor-default select-none items-center gap-2 rounded-sm px-2 py-2 text-sm outline-hidden transition-colors sm:min-h-8 sm:py-1.5 pointer-coarse:min-h-11 focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:shrink-0';
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
@@ -35,8 +39,37 @@ const DropdownMenuItem = ({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) => (
   <DropdownMenuPrimitive.Item
+    className={cn(MENU_ITEM_CLASS, className)}
+    {...props}
+  />
+);
+
+const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
+
+const DropdownMenuRadioItem = ({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) => (
+  <DropdownMenuPrimitive.RadioItem
+    className={cn(MENU_ITEM_CLASS, 'pr-8', className)}
+    {...props}
+  >
+    {children}
+
+    <DropdownMenuPrimitive.ItemIndicator className="absolute right-2 flex size-4 items-center justify-center text-primary">
+      <Check aria-hidden="true" className="size-4" />
+    </DropdownMenuPrimitive.ItemIndicator>
+  </DropdownMenuPrimitive.RadioItem>
+);
+
+const DropdownMenuLabel = ({
+  className,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Label>) => (
+  <DropdownMenuPrimitive.Label
     className={cn(
-      'relative flex min-h-11 cursor-default select-none items-center rounded-sm px-2 py-2 text-sm outline-hidden transition-colors sm:min-h-8 sm:py-1.5 focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
+      'px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground',
       className
     )}
     {...props}
@@ -57,6 +90,9 @@ export {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger
 };

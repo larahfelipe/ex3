@@ -155,10 +155,11 @@ values. No I/O, no Prisma beyond the decimal type, no `Request`.
 | `PositionValuation` | cost, market value and result of one position |
 | `PortfolioValuation` | portfolio positions in the base currency, filtering, sorting and allocation |
 | `PortfolioPerformance` | daily series of value, net contribution (including TWR-neutral transfers and reverse-split proceeds) and time-weighted return |
+| `PerformanceStatistics` | drawdown, annualized time-weighted return, money-weighted return (only when provably unique) and annualized volatility of a performance series |
 | `BrazilianCalendar` | ANBIMA DU/252 business-day calendar (fixed + Easter-derived national holidays, Consciência Negra from 2024+) and shared monthly IPCA daily business-day compounding factor |
 | `FixedIncomeCurve` | Brazilian fixed-income mark-to-curve valuation (`PREFIXED`, `CDI_PERCENT`, `CDI_PLUS`, `SELIC_PLUS`, `IPCA_PLUS` with D−1 accrual), curve status, FIFO open-lot derivation and regressive IR tax estimation |
 | `EconomicBenchmarks` | `series:CDI` / `SELIC` / `IPCA` benchmark index series and IPCA-deflated real return (`applyRealReturnDeflation`) |
-| `AllocationTargets` | class and per-asset target sum validation, tolerance bands (`isOutsideBand`), gaps and contribution splitting (`scope=type\|asset`) |
+| `AllocationTargets` | class targets and per-asset targets within each class (sums per class, `assetTargetClasses`), tolerance bands (`isOutsideBand`), gaps and contribution splitting (`scope=type`, or `scope=asset` in two levels) |
 | `PortfolioGoals` | `NET_VALUE` and `MONTHLY_INCOME` goal progress, multi-currency conversion, compound `requiredMonthlyContribution` and month-by-month simulation (`simulateGoalProjection`) |
 | `ConsolidatedPortfolio` | deterministic default base currency selection, multi-portfolio aggregation, symbol merging and concentration metrics (`largestPosition`, `topFiveShare`, `hhi`) |
 | `NetWorth` | read-only net worth snapshot combining consolidated investment assets with open financial liabilities |

@@ -1,4 +1,4 @@
-import { PortfolioMessages } from '@/config/Constants';
+import { IncomeTransactionTypes, PortfolioMessages } from '@/config/Constants';
 import type { MarketDataProvider } from '@/domain/MarketDataProvider';
 import type { PortfolioGoal, PortfolioGoalKind } from '@/domain/models';
 import {
@@ -19,7 +19,9 @@ import type {
 import type { GetEconomicSeriesService } from '@/services/market-data';
 
 import { requireOwnedPortfolio } from '../PortfolioAccess';
-import { quoteHoldings, readPortfolioHoldings } from './QuotedHoldings';
+import { quoteHoldings } from './QuotedHoldings';
+
+const INCOME_TYPES = Object.values(IncomeTransactionTypes);
 
 export class PortfolioGoalService {
   private static INSTANCE: PortfolioGoalService;
@@ -75,52 +77,81 @@ export class PortfolioGoalService {
   private async evaluateForPortfolio(
     userId: string,
     portfolioId: string,
-    goals: ReadonlyArray<PortfolioGoal>
+    goals: ReadonlyArray<PortfolioGoal>,
+    knownBaseCurrency?: string
   ): Promise<Array<PortfolioGoalProgress>> {
+    if (goals.length === 0) return [];
+
     const now = this.now();
-    const holdings = await readPortfolioHoldings(
-      this.assetRepository,
-      this.portfolioRepository,
-      { userId, portfolioId }
+    const baseCurrency =
+      knownBaseCurrency ??
+      (
+        await requireOwnedPortfolio(this.portfolioRepository, {
+          userId,
+          portfolioId
+        })
+      ).baseCurrency;
+    const needsNetValue = goals.some(({ kind }) => kind === 'NET_VALUE');
+    const needsMonthlyIncome = goals.some(
+      ({ kind }) => kind === 'MONTHLY_INCOME'
     );
+
     const [quoted, ledger] = await Promise.all([
-      quoteHoldings(this.marketDataProvider, holdings, {
-        economicSeriesService: this.getEconomicSeriesService,
-        now
-      }),
-      this.transactionRepository.getLedgerUpTo({ portfolioId, to: now })
+      needsNetValue
+        ? this.assetRepository
+            .getPricedPositions({ portfolioId })
+            .then((positions) =>
+              quoteHoldings(
+                this.marketDataProvider,
+                { baseCurrency, positions },
+                { economicSeriesService: this.getEconomicSeriesService, now }
+              )
+            )
+        : Promise.resolve(null),
+      needsMonthlyIncome
+        ? this.transactionRepository.getLedgerUpTo({
+            portfolioId,
+            types: INCOME_TYPES,
+            to: now
+          })
+        : Promise.resolve(null)
     ]);
+
+    const exchangeRates = new Map(quoted?.exchangeRates ?? []);
     const extraGoalCurrencies = [
       ...new Set(
         goals
           .filter(
             (goal) =>
               goal.kind === 'NET_VALUE' &&
-              goal.currency !== holdings.baseCurrency &&
-              !quoted.exchangeRates.has(goal.currency)
+              goal.currency !== baseCurrency &&
+              !exchangeRates.has(goal.currency)
           )
           .map(({ currency }) => currency)
       )
     ];
-    const exchangeRates = new Map(quoted.exchangeRates);
 
     if (extraGoalCurrencies.length > 0) {
       const extraRates = await this.marketDataProvider.getExchangeRates(
         extraGoalCurrencies,
-        holdings.baseCurrency
+        baseCurrency
       );
 
       for (const [code, lookup] of extraRates) exchangeRates.set(code, lookup);
     }
 
-    const overview = summarizePortfolio(quoted);
-    const income = summarizeIncome(ledger, holdings.baseCurrency, now);
+    const totalValue =
+      quoted === null ? undefined : summarizePortfolio(quoted).totalValue;
+    const incomeByCurrency =
+      ledger === null
+        ? []
+        : summarizeIncome(ledger, baseCurrency, now).byCurrency;
 
     return evaluatePortfolioGoals({
       goals,
-      baseCurrency: holdings.baseCurrency,
-      totalValue: overview.totalValue,
-      incomeByCurrency: income.byCurrency,
+      baseCurrency,
+      totalValue,
+      incomeByCurrency,
       exchangeRates,
       today: now
     });
@@ -132,14 +163,21 @@ export class PortfolioGoalService {
   }: Record<'userId' | 'portfolioId', string>): Promise<{
     goals: Array<PortfolioGoalProgress>;
   }> {
-    await requireOwnedPortfolio(this.portfolioRepository, {
+    const portfolio = await requireOwnedPortfolio(this.portfolioRepository, {
       userId,
       portfolioId
     });
     const goals = await this.goalRepository.getAll(portfolioId);
 
+    if (goals.length === 0) return { goals: [] };
+
     return {
-      goals: await this.evaluateForPortfolio(userId, portfolioId, goals)
+      goals: await this.evaluateForPortfolio(
+        userId,
+        portfolioId,
+        goals,
+        portfolio.baseCurrency
+      )
     };
   }
 

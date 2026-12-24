@@ -1,4 +1,7 @@
-import type { ConsolidatedPortfolioSlice } from '@/app/api/v1/portfolio';
+import type {
+  ConsolidatedPortfolioSlice,
+  ExcludedPortfolio
+} from '@/app/api/v1/portfolio';
 import type { DecimalString, Maybe } from '@/types';
 
 export type LiabilityBucket = {
@@ -18,6 +21,7 @@ export type NetWorthSnapshot = {
     portfolioCount: number;
     missingQuoteCount: number;
     byPortfolio: Array<ConsolidatedPortfolioSlice>;
+    excludedPortfolios: Array<ExcludedPortfolio>;
   };
   liabilities: {
     total: DecimalString;

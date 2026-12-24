@@ -16,13 +16,13 @@ import { truncateToColumnScale, ValuationDecimal } from './PositionValuation';
 
 export type PortfolioHoldingGroup = Pick<
   Portfolio,
-  'id' | 'name' | 'baseCurrency'
+  'id' | 'name' | 'baseCurrency' | 'color'
 > &
   Record<'positions', ReadonlyArray<AllocatedPosition>>;
 
 export type ConsolidatedPortfolioSlice = Pick<
   Portfolio,
-  'id' | 'name' | 'baseCurrency'
+  'id' | 'name' | 'baseCurrency' | 'color'
 > & {
   heldPositionCount: number;
   totalValue?: string;
@@ -42,6 +42,11 @@ export type PortfolioConcentration = {
   hhi?: string;
   positionCount: number;
 };
+
+export type ConsolidatedPortfolioSummary = Pick<
+  ConsolidatedPortfolioResult,
+  'overview' | 'marketData' | 'byPortfolio'
+>;
 
 export type ConsolidatedPortfolioResult = {
   overview: PortfolioOverview & Record<'portfolioCount', number>;
@@ -131,6 +136,7 @@ const mergeByAsset = (
       return {
         symbol,
         name: members[0].name,
+        type: members[0].type,
         ...(marketValues.length === members.length && {
           marketValue: truncateToColumnScale(
             sumDecimals(marketValues)
@@ -143,13 +149,13 @@ const mergeByAsset = (
     });
 };
 
-export const consolidatePortfolios = (params: {
+export const consolidatePortfoliosSummary = (params: {
   currency: string;
   portfolios: ReadonlyArray<PortfolioHoldingGroup>;
   quotes: ReadonlyMap<string, QuoteLookup>;
   exchangeRates: ReadonlyMap<string, QuoteLookup>;
   now: Date;
-}): ConsolidatedPortfolioResult => {
+}): ConsolidatedPortfolioSummary => {
   const { currency, portfolios, quotes, exchangeRates, now } = params;
   const allPositions = portfolios.flatMap(({ positions }) => positions);
   const holdings = {
@@ -161,18 +167,13 @@ export const consolidatePortfolios = (params: {
 
   const overview = summarizePortfolio(holdings);
   const marketData = describeMarketData(holdings, overview.quotedAt, now);
-  const rawAllocation = allocatePortfolio(holdings);
-  const allocation: PortfolioAllocation = {
-    ...rawAllocation,
-    byAsset: mergeByAsset(rawAllocation.byAsset)
-  };
   const totalValue =
     overview.totalValue === undefined
       ? null
       : new ValuationDecimal(overview.totalValue);
 
   const byPortfolio: Array<ConsolidatedPortfolioSlice> = portfolios.map(
-    ({ id, name, baseCurrency, positions }) => {
+    ({ id, name, baseCurrency, color, positions }) => {
       const slice = summarizePortfolio({
         baseCurrency: currency,
         positions,
@@ -192,6 +193,7 @@ export const consolidatePortfolios = (params: {
         id,
         name,
         baseCurrency,
+        color,
         heldPositionCount: positions.filter(holdsUnits).length,
         ...(slice.totalValue !== undefined && { totalValue: slice.totalValue }),
         ...(slice.investedValue !== undefined && {
@@ -206,16 +208,40 @@ export const consolidatePortfolios = (params: {
     }
   );
 
-  const concentration = computeConcentration(allocation.byAsset);
-
   return {
     overview: {
       ...overview,
       portfolioCount: portfolios.length
     },
     marketData,
-    allocation,
-    concentration,
     byPortfolio
+  };
+};
+
+export const consolidatePortfolios = (params: {
+  currency: string;
+  portfolios: ReadonlyArray<PortfolioHoldingGroup>;
+  quotes: ReadonlyMap<string, QuoteLookup>;
+  exchangeRates: ReadonlyMap<string, QuoteLookup>;
+  now: Date;
+}): ConsolidatedPortfolioResult => {
+  const summary = consolidatePortfoliosSummary(params);
+  const allPositions = params.portfolios.flatMap(({ positions }) => positions);
+  const rawAllocation = allocatePortfolio({
+    baseCurrency: params.currency,
+    positions: allPositions,
+    quotes: params.quotes,
+    exchangeRates: params.exchangeRates
+  });
+  const allocation: PortfolioAllocation = {
+    ...rawAllocation,
+    byAsset: mergeByAsset(rawAllocation.byAsset)
+  };
+  const concentration = computeConcentration(allocation.byAsset);
+
+  return {
+    ...summary,
+    allocation,
+    concentration
   };
 };

@@ -3,7 +3,11 @@ import { describe, it } from 'node:test';
 
 import { renderWithIntl, textOf } from '@/test/intl';
 
-import { optionsMatching, SearchableSelect } from './searchable-select';
+import {
+  optionsMatching,
+  SearchableOptionLabel,
+  SearchableSelect
+} from './searchable-select';
 
 const CATEGORIES = [
   { value: 'HOUSING', label: 'Moradia' },
@@ -67,6 +71,21 @@ describe('searchable select', () => {
     );
     assert.doesNotMatch(markup, / data-placeholder=/);
     assert.equal(textOf(markup), 'Saúde');
+  });
+
+  it('marks an option with its badge after the label, and leaves a plain one as text', () => {
+    const marked = renderWithIntl(
+      <SearchableOptionLabel value="P1" label="Longo prazo" badge="Principal" />
+    );
+
+    assert.match(
+      marked,
+      /^<span[^>]*>Longo prazo<span class="[^"]*text-primary[^"]*">Principal<\/span><\/span>$/
+    );
+    assert.equal(
+      renderWithIntl(<SearchableOptionLabel value="P2" label="Trading" />),
+      'Trading'
+    );
   });
 
   it('shows the placeholder while nothing is chosen', () => {

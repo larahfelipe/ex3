@@ -75,22 +75,40 @@ export type TargetComparison = Record<'type', InstrumentType> &
   Partial<Record<'tolerance' | 'gap' | 'gapValue', DecimalString>> &
   Partial<Record<'isOutsideBand', boolean>>;
 
+/**
+ * An asset's target is its share of its class: `classAllocation`, `gap`,
+ * `gapValue` and `tolerance` are measured against the class's value, and
+ * `allocation` is its share of the whole portfolio.
+ */
 export type AssetTargetComparison = Record<'symbol' | 'name', string> &
+  Record<'type', InstrumentType> &
   Record<'target', DecimalString> &
   AllocationShare &
-  Partial<Record<'tolerance' | 'gap' | 'gapValue', DecimalString>> &
+  Partial<
+    Record<
+      'tolerance' | 'classAllocation' | 'gap' | 'gapValue' | 'portfolioTarget',
+      DecimalString
+    >
+  > &
   Partial<Record<'isOutsideBand', boolean>>;
+
+export type AssetTargetClass = Record<'type', InstrumentType> &
+  Record<'targetSum', DecimalString> &
+  Record<'addsUpToWhole', boolean>;
 
 export type PortfolioAllocation = WithBaseCurrency &
   Pick<PortfolioOverview, 'totalValue'> & {
     byAsset: Array<
-      Pick<PortfolioPosition, 'symbol' | 'name'> & AllocationShare
+      Pick<PortfolioPosition, 'symbol' | 'name'> &
+        Record<'type', InstrumentType> &
+        AllocationShare
     >;
     byType: Array<Record<'type', InstrumentType> & AllocationShare>;
     bySector: Array<Record<'sector', Maybe<string>> & AllocationShare>;
     byCurrency: Array<Record<'currency', Maybe<string>> & AllocationShare>;
     targets?: Array<TargetComparison>;
     assetTargets?: Array<AssetTargetComparison>;
+    assetTargetClasses?: Array<AssetTargetClass>;
   };
 
 export type UpdateAllocationTargetsRequestPayload = PortfolioScopeParams &
@@ -127,10 +145,15 @@ export type ContributionShare = Record<'type', InstrumentType> &
   >;
 
 export type AssetContributionShare = Record<'symbol' | 'name', string> &
+  Record<'type', InstrumentType> &
   Record<'target', DecimalString> &
   Partial<
     Record<
-      'marketValue' | 'contribution' | 'marketValueAfter' | 'allocationAfter',
+      | 'marketValue'
+      | 'contribution'
+      | 'marketValueAfter'
+      | 'allocationAfter'
+      | 'classAllocationAfter',
       DecimalString
     >
   >;
@@ -172,7 +195,8 @@ export type PositionListingParams = PageParams &
 export type GetPortfolioPositionsRequestParams = PortfolioScopeParams &
   PositionListingParams;
 
-export type GetPortfolioPositionsResponseData = Page<PortfolioPosition>;
+export type GetPortfolioPositionsResponseData = Page<PortfolioPosition> &
+  Record<'statusCounts', Record<PositionStatus, number>>;
 
 export type PositionQuote = Record<'price', DecimalString> &
   Record<'currency' | 'timestamp', string> &
@@ -199,10 +223,30 @@ export type PerformancePoint = Record<'date', string> &
   Record<'value' | 'investedValue' | 'netContribution' | 'twr', DecimalString>;
 
 export type PerformanceSummary = Record<
-  'valueChange' | 'netContribution' | 'twr',
+  'valueChange' | 'netContribution' | 'investmentGain' | 'twr',
   DecimalString
 > &
   Partial<Record<'valueChangePercent', DecimalString>>;
+
+export type PerformanceDrawdown = Record<'max' | 'current', DecimalString> &
+  Partial<Record<'peakOn' | 'troughOn' | 'recoveredOn', string>>;
+
+export type PerformanceSpan = Record<'since', string> & Record<'days', number>;
+
+export type PerformanceAnnualizedReturn = PerformanceSpan &
+  Record<'annualized', DecimalString>;
+
+export type PerformanceMoneyWeightedReturn = PerformanceSpan &
+  Record<'periodReturn', DecimalString> &
+  Partial<Record<'annualized', DecimalString>>;
+
+export type PerformanceVolatility = Record<'annualized', DecimalString> &
+  Record<'observations', number>;
+
+export type PerformanceStatistics = Record<'drawdown', PerformanceDrawdown> &
+  Partial<Record<'annualizedTwr', PerformanceAnnualizedReturn>> &
+  Partial<Record<'moneyWeighted', PerformanceMoneyWeightedReturn>> &
+  Partial<Record<'volatility', PerformanceVolatility>>;
 
 export type BenchmarkPoint = Record<'date', string> &
   Record<'close' | 'twr', DecimalString>;
@@ -216,6 +260,7 @@ export type PortfolioPerformance = WithBaseCurrency &
   Record<'series', Array<PerformancePoint>> &
   Partial<Record<'summary', PerformanceSummary>> &
   Partial<Record<'benchmark', PerformanceBenchmark>> &
+  Partial<Record<'statistics', PerformanceStatistics>> &
   Partial<
     Record<'realReturn' | 'inflationAvailable' | 'inflationEstimated', boolean>
   > &
@@ -371,9 +416,11 @@ export type PortfolioGoalResponseData = {
   message: string;
 };
 
+export type ExcludedPortfolio = Pick<Portfolio, 'id' | 'name'>;
+
 export type ConsolidatedPortfolioSlice = Pick<
   Portfolio,
-  'id' | 'name' | 'baseCurrency'
+  'id' | 'name' | 'baseCurrency' | 'color'
 > & {
   heldPositionCount: number;
   totalValue?: DecimalString;
@@ -400,5 +447,6 @@ export type GetConsolidatedPortfolioResponseData = {
   allocation: PortfolioAllocation;
   concentration: PortfolioConcentration;
   byPortfolio: Array<ConsolidatedPortfolioSlice>;
+  excludedPortfolios: Array<ExcludedPortfolio>;
   income: PortfolioIncome;
 };

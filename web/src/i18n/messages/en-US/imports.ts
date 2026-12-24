@@ -4,6 +4,7 @@ export default {
   description:
     'Bring your history from B3 or another broker into {name}. Nothing is recorded before you review the preview.',
   back: 'Back to assets',
+  switchLocked: 'To switch portfolios, finish the import or start over.',
   open: 'Import',
   file: {
     title: 'File',
@@ -11,9 +12,10 @@ export default {
       'Statements from the B3 Investor Area or the EX3 template, as XLSX or CSV, up to {size}.',
     choose: 'Choose file',
     change: 'Choose another file',
+    startOver: 'Start over',
     drop: 'Drop the file here',
     reading: 'Reading {name}',
-    chosen: '{name} · {size}',
+    chosen: '{name}\u00a0· {size}',
     unsupported: 'Choose an XLSX spreadsheet or a CSV file.',
     tooLarge: 'The file is {size}, and the limit is {limit}.',
     empty: 'The file is empty.',
@@ -87,22 +89,22 @@ export default {
     },
     refusals: {
       oversold:
-        'Row {row} would sell more units than held on {date}. Include the earlier purchase or clear the sale.',
+        'Row {row} would sell more units than held on {date}. First include or record the purchase, bonus, split or transfer that brought those units, or clear the sale.',
       oversoldUndated:
-        'A selected sale exceeds the units held. Include the earlier purchase or clear the sale.',
+        'A selected sale exceeds the units held. First include or record the purchase, bonus, split or transfer that brought those units, or clear the sale.',
       'currency-mismatch':
         "This position's transactions are in another currency. No row of this asset will be imported.",
       'out-of-range':
         'The resulting position exceeds the size EX3 records. No row of this asset will be imported.'
     },
-    rowReference: '{sheet} · row {row, number}',
+    rowReference: '{sheet}\u00a0· row {row, number}',
     rowReferenceWithoutSheet: 'row {row, number}'
   },
   rows: {
     title: 'Rows of the file',
     description:
       'Check what goes in. Ready rows come checked; possible duplicates and rows to review only if you check them.',
-    label: 'Rows of the file',
+    label: 'Status of each row of the file',
     caption: 'Rows of the file, in the order they appear',
     pages: 'Pages of rows',
     filters: {
@@ -129,6 +131,7 @@ export default {
     showOriginal: 'Show row {row} as it is in the file',
     hideOriginal: 'Hide row {row} as it is in the file',
     original: 'Original row',
+    costsInline: '+ {costs} costs',
     emptyCell: 'empty',
     statuses: {
       ready: 'Ready',
@@ -151,6 +154,8 @@ export default {
         'Split: the credited units come in as a bonus with no cost. Check the quantity before including it.',
       'transferred-income':
         "Income B3 marks as transferred: check it isn't also in another row.",
+      'value-mismatch':
+        'The total differs from quantity × price. Check the row in the file before including it: EX3 uses the price.',
       'not-listed': "The quote provider doesn't list this asset on B3.",
       'not-found': 'No EX3 asset has this symbol.',
       'market-data-unavailable':
@@ -215,6 +220,7 @@ export default {
     submit:
       '{count, plural, =0 {No rows selected} one {Import # transaction} other {Import # transactions}}',
     pending: 'Updating the preview',
+    retryPreview: 'Retry preview',
     importing: 'Importing',
     failed: "Couldn't import the transactions",
     note: 'The import is recorded at once: either every selected row goes in, or none does.'

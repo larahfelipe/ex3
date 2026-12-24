@@ -28,7 +28,7 @@ const FixedIncomeSpecUpdateSchema = z
   })
   .refine(
     (fields) => Object.values(fields).some((value) => value !== undefined),
-    { message: 'At least one fixed-income field must be provided' }
+    { error: 'At least one fixed-income field must be provided' }
   )
   .refine(
     ({ issueDate, maturityDate }) =>
@@ -38,7 +38,7 @@ const FixedIncomeSpecUpdateSchema = z
       maturityDate > issueDate,
     {
       path: ['maturityDate'],
-      message: 'Maturity date must be after issue date'
+      error: 'Maturity date must be after issue date'
     }
   )
   .refine(
@@ -49,7 +49,7 @@ const FixedIncomeSpecUpdateSchema = z
       applicationDate >= issueDate,
     {
       path: ['applicationDate'],
-      message: 'Application date must not be before issue date'
+      error: 'Application date must not be before issue date'
     }
   )
   .refine(
@@ -61,7 +61,7 @@ const FixedIncomeSpecUpdateSchema = z
       applicationDate < maturityDate,
     {
       path: ['applicationDate'],
-      message: 'Application date must be before maturity date'
+      error: 'Application date must be before maturity date'
     }
   );
 
@@ -76,7 +76,7 @@ export const UpdateAssetSchema = z
     ({ newSymbol, fixedIncome }) =>
       newSymbol !== undefined || fixedIncome !== undefined,
     {
-      message: 'Provide a new symbol or fixed-income fields to update'
+      error: 'Provide a new symbol or fixed-income fields to update'
     }
   )
   .refine(
@@ -84,6 +84,6 @@ export const UpdateAssetSchema = z
       !(newSymbol !== undefined && fixedIncome !== undefined),
     {
       path: ['fixedIncome'],
-      message: 'Provide either a new symbol or fixed-income fields to update'
+      error: 'Provide either a new symbol or fixed-income fields to update'
     }
   );

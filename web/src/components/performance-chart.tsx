@@ -2,6 +2,8 @@ import { useId, useMemo, useState, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
+import { ChevronDown } from 'lucide-react';
+import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import type {
@@ -14,18 +16,22 @@ import type {
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { updateUrlQuery } from '@/common/utils';
 import {
+  benchmarkLabelOf,
   BenchmarkPicker,
   benchmarkSymbolOf,
+  chosenBenchmarkOf,
   knownBenchmarkKeyOf,
   NO_BENCHMARK
 } from '@/components/benchmark-picker';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { Money, ProfitLoss, Trend } from '@/components/financial';
 import { InfoNote } from '@/components/info-note';
-import { InfoTip } from '@/components/info-tip';
+import { InfoTip, TextWithInfoTip } from '@/components/info-tip';
+import { PerformanceStatistics } from '@/components/performance-statistics';
 import { QuerySection } from '@/components/query-section';
 import { MAX_PLOTTED_POINTS, SeriesChart } from '@/components/series-chart';
 import {
+  Button,
   Label,
   SegmentedControl,
   SegmentedControlItem,
@@ -40,7 +46,10 @@ import {
   TableRow,
   TableRowHeader
 } from '@/components/ui';
-import { usePerformance } from '@/hooks/use-portfolio';
+import {
+  usePerformance,
+  useSavePortfolioPreference
+} from '@/hooks/use-portfolio';
 import { useFormat } from '@/i18n/format';
 import { isNotFoundError } from '@/lib/axios';
 import { APPEAR_CLASS } from '@/lib/motion';
@@ -162,13 +171,28 @@ const PeriodSummary: FC<
       </p>
 
       {summary.netContribution !== ZERO_RETURN && (
-        <p className="text-muted-foreground">
-          {t('netContributionNote', {
-            amount: formatMoney(summary.netContribution, baseCurrency, {
-              signDisplay: 'exceptZero'
-            })
-          })}
-        </p>
+        <>
+          <p className="text-muted-foreground">
+            {t('netContributionNote', {
+              amount: formatMoney(summary.netContribution, baseCurrency, {
+                signDisplay: 'exceptZero'
+              })
+            })}
+          </p>
+
+          <p className="text-muted-foreground">
+            <TextWithInfoTip
+              text={t('investmentGainNote', {
+                amount: formatMoney(summary.investmentGain, baseCurrency, {
+                  signDisplay: 'exceptZero'
+                })
+              })}
+              label={t('investmentGainTip')}
+            >
+              <p>{t('investmentGainExplanation')}</p>
+            </TextWithInfoTip>
+          </p>
+        </>
       )}
     </div>
   );
@@ -398,23 +422,30 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
     PERFORMANCE_METRICS.find(
       (metric) => metric === searchParams.get(METRIC_PARAM)
     ) ?? DEFAULT_METRIC;
-  const selectedBenchmark = benchmarkSymbolOf(
-    searchParams.get(BENCHMARK_PARAM)
+  const benchmarkParam = searchParams.get(BENCHMARK_PARAM);
+  const portfolioBenchmark = benchmarkSymbolOf(portfolio.benchmark);
+  const selectedBenchmark = chosenBenchmarkOf(
+    benchmarkParam,
+    portfolio.benchmark
   );
+  const isPortfolioBenchmark = selectedBenchmark === portfolioBenchmark;
+  const requestedBenchmark =
+    selectedMetric === 'return' ? selectedBenchmark : undefined;
   const isRealReturn =
     selectedMetric === 'return' &&
     searchParams.get(REAL_RETURN_PARAM) === 'true';
   const [isTableOpen, setIsTableOpen] = useState(false);
   const t = useTranslations('investments.performance');
+  const { mutate: savePreference } = useSavePortfolioPreference(portfolio);
 
   const comparedQuery = usePerformance(portfolio, {
     range: selectedRange,
     ...(symbol !== undefined && { symbol }),
-    ...(selectedBenchmark !== undefined && { benchmark: selectedBenchmark }),
+    ...(requestedBenchmark !== undefined && { benchmark: requestedBenchmark }),
     ...(isRealReturn && { realReturn: 'true' as const })
   });
   const isBenchmarkMissing =
-    selectedBenchmark !== undefined &&
+    requestedBenchmark !== undefined &&
     comparedQuery.error !== null &&
     isNotFoundError(comparedQuery.error);
   const uncomparedQuery = usePerformance(
@@ -445,6 +476,7 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
   const rangeInputName = useId();
   const metricInputName = useId();
   const benchmarkSelectId = useId();
+  const portfolioDefaultId = useId();
   const realReturnSwitchId = useId();
 
   const updateParam = (name: string, value: string, defaultValue?: string) => {
@@ -510,6 +542,7 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
         baseCurrency,
         summary,
         benchmark,
+        statistics,
         realReturn,
         inflationAvailable,
         inflationAvailableThrough,
@@ -522,9 +555,36 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
             : t('assetCaption', { symbol, period });
         const comparedBenchmark =
           selectedMetric === 'return' ? benchmark : undefined;
-        const benchmarkReturnsByDate = new Map(
-          comparedBenchmark?.series.map(({ date, twr }) => [date, twr])
-        );
+        const benchmarkReturnsByDate = isTableOpen
+          ? new Map(
+              comparedBenchmark?.series.map(({ date, twr }) => [date, twr])
+            )
+          : undefined;
+        const saveAsPortfolioBenchmark = () => {
+          document.getElementById(benchmarkSelectId)?.focus();
+          savePreference(
+            { benchmark: selectedBenchmark ?? null },
+            {
+              onSuccess: () =>
+                toast.success(
+                  selectedBenchmark === undefined
+                    ? t('portfolioBenchmarkCleared', {
+                        portfolio: portfolio.name
+                      })
+                    : t('portfolioBenchmarkSaved', {
+                        portfolio: portfolio.name,
+                        benchmark: benchmarkLabelOf(
+                          selectedBenchmark,
+                          t,
+                          benchmark?.name
+                        )
+                      })
+                )
+            }
+          );
+        };
+        const isPortfolioDefaultShown =
+          isPortfolioBenchmark && portfolioBenchmark !== undefined;
         const selectedBenchmarkKey = knownBenchmarkKeyOf(selectedBenchmark);
         const selectedBenchmarkLabel =
           selectedBenchmark === undefined
@@ -584,14 +644,47 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
 
                     <BenchmarkPicker
                       id={benchmarkSelectId}
+                      aria-describedby={
+                        isPortfolioDefaultShown ? portfolioDefaultId : undefined
+                      }
                       value={selectedBenchmark}
                       resolvedName={benchmark?.name}
                       className="min-w-0 max-sm:flex-1"
                       onChange={(value) =>
-                        updateParam(BENCHMARK_PARAM, value, NO_BENCHMARK)
+                        updateParam(
+                          BENCHMARK_PARAM,
+                          benchmarkSymbolOf(value) ?? NO_BENCHMARK,
+                          portfolioBenchmark ?? NO_BENCHMARK
+                        )
                       }
                     />
                   </div>
+
+                  {isPortfolioDefaultShown && (
+                    <span
+                      id={portfolioDefaultId}
+                      className={cn(
+                        'text-sm text-muted-foreground',
+                        APPEAR_CLASS
+                      )}
+                    >
+                      {t('portfolioDefault')}
+                    </span>
+                  )}
+
+                  {!isPortfolioBenchmark && !isBenchmarkMissing && (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      aria-label={t('useAsDefaultFor', {
+                        portfolio: portfolio.name
+                      })}
+                      className={cn('w-fit max-sm:-ml-2.5', APPEAR_CLASS)}
+                      onClick={saveAsPortfolioBenchmark}
+                    >
+                      {t('useAsDefault')}
+                    </Button>
+                  )}
 
                   <div className="flex min-h-11 items-center gap-2 sm:min-h-0">
                     <Switch
@@ -635,9 +728,13 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
               isBenchmarkMissing &&
               selectedBenchmarkLabel !== undefined && (
                 <InfoNote>
-                  {t('benchmarkNotFound', {
-                    benchmark: selectedBenchmarkLabel
-                  })}
+                  {benchmarkParam === null
+                    ? t('portfolioBenchmarkNotFound', {
+                        benchmark: selectedBenchmarkLabel
+                      })
+                    : t('benchmarkNotFound', {
+                        benchmark: selectedBenchmarkLabel
+                      })}
                 </InfoNote>
               )}
 
@@ -652,13 +749,28 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
               seriesLabel={seriesLabel}
             />
 
+            {statistics !== undefined && (
+              <PerformanceStatistics
+                statistics={statistics}
+                isMoneyWeightedOmitted={
+                  realReturn === true && inflationAvailable === true
+                }
+              />
+            )}
+
             <details
               open={isTableOpen}
+              className="group"
               onToggle={({ currentTarget }) =>
                 setIsTableOpen(currentTarget.open)
               }
             >
-              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-0">
+              <summary className="inline-flex min-h-11 list-none cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:min-h-0 [&::-webkit-details-marker]:hidden">
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-150 group-open:rotate-180"
+                />
+
                 {t('showTable')}
               </summary>
 
@@ -737,7 +849,9 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
 
                           {comparedBenchmark !== undefined && (
                             <TableCell className="text-right whitespace-nowrap">
-                              <Trend value={benchmarkReturnsByDate.get(date)} />
+                              <Trend
+                                value={benchmarkReturnsByDate?.get(date)}
+                              />
                             </TableCell>
                           )}
                         </TableRow>

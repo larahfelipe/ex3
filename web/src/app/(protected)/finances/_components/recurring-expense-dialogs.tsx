@@ -6,7 +6,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { Expense, RecurringExpenseDetail } from '@/app/api/v1/finances';
-import { billDetailRoute } from '@/common/constants';
+import { billDetailRoute, LIST_SEPARATOR } from '@/common/constants';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
 import {
   EmptyState,
@@ -476,7 +476,7 @@ const SeriesDetails: FC<SeriesDetailsProps> = ({ series, onAction }) => {
 
               {subcategory !== null && (
                 <span className="text-muted-foreground">
-                  {' · '}
+                  {LIST_SEPARATOR}
 
                   {subcategory}
                 </span>

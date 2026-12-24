@@ -113,7 +113,16 @@ describe('EconomicBenchmarks', () => {
         valueChange: '100',
         valueChangePercent: '0.1',
         netContribution: '0',
+        investmentGain: '100',
         twr: '0.1'
+      },
+      statistics: {
+        drawdown: { max: '0', current: '0' },
+        moneyWeighted: {
+          since: day('2026-01-01'),
+          days: 30,
+          periodReturn: '0.1'
+        }
       }
     };
 
@@ -130,6 +139,9 @@ describe('EconomicBenchmarks', () => {
       Math.abs(Number(deflated.series[1].twr) - (1.1 / 1.01 - 1)) < 1e-9
     );
     assert.equal(deflated.summary?.twr, deflated.series[1].twr);
+    assert.deepEqual(deflated.statistics, {
+      drawdown: { max: '0', current: '0' }
+    });
   });
 
   it('computes real return for 1W/1M windows using latest published IPCA fallback and flags inflationEstimated', () => {
@@ -157,6 +169,7 @@ describe('EconomicBenchmarks', () => {
         valueChange: '20',
         valueChangePercent: '0.02',
         netContribution: '0',
+        investmentGain: '20',
         twr: '0.02'
       }
     };

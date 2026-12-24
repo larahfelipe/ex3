@@ -19,12 +19,12 @@ export default {
   count:
     '{count, plural, =0 {Nenhuma despesa recorrente} one {# despesa recorrente} other {# despesas recorrentes}}',
   row: {
-    meta: '{category} · {frequency}',
+    meta: '{category}\u00a0· {frequency}',
     noMoreBills: 'Nenhuma conta futura',
     ended: 'Encerrada em <day></day>',
     noBillAhead: 'Nenhuma conta prevista',
     next: 'Próxima em <day></day>',
-    nextWithDistance: 'Próxima em <day></day> · {distance}',
+    nextWithDistance: 'Próxima em <day></day>\u00a0· {distance}',
     amount: '<money></money><muted> {period}</muted>',
     estimatedAmount:
       '<muted>cerca de </muted><money></money><muted> {period}</muted>',

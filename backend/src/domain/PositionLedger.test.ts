@@ -114,6 +114,67 @@ describe('rebuildPosition', () => {
     });
   });
 
+  it('cuts the average cost to the column scale once, however many BUYs came before', () => {
+    const repeating = [
+      ledgerEntry({
+        type: 'BUY',
+        quantity: '1',
+        unitPrice: '10',
+        sequence: 1n
+      }),
+      ledgerEntry({ type: 'BUY', quantity: '2', unitPrice: '11', sequence: 2n })
+    ];
+    const settling = ledgerEntry({
+      type: 'BUY',
+      quantity: '1',
+      unitPrice: '12.6',
+      sequence: 3n
+    });
+
+    assert.deepEqual(rebuildPosition(repeating), {
+      outcome: 'rebuilt',
+      position: {
+        quantity: '3',
+        averageCost: '10.666666666666666666',
+        investedValue: '31.999999999999999998'
+      }
+    });
+    assert.deepEqual(rebuildPosition([...repeating, settling]), {
+      outcome: 'rebuilt',
+      position: {
+        quantity: '4',
+        averageCost: '11.15',
+        investedValue: '44.6'
+      }
+    });
+    assert.deepEqual(
+      rebuildPosition([
+        ledgerEntry({
+          type: 'BUY',
+          quantity: '1',
+          unitPrice: '11',
+          sequence: 1n
+        }),
+        ledgerEntry({
+          type: 'BUY',
+          quantity: '2',
+          unitPrice: '10',
+          sequence: 2n
+        }),
+        ledgerEntry({
+          type: 'BUY',
+          quantity: '4',
+          unitPrice: '1',
+          sequence: 3n
+        })
+      ]),
+      {
+        outcome: 'rebuilt',
+        position: { quantity: '7', averageCost: '5', investedValue: '35' }
+      }
+    );
+  });
+
   it('rebuilds the same position from the same transactions in any order', () => {
     const ledger = [
       ledgerEntry({

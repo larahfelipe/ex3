@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { CircleAlert, Clock } from 'lucide-react';
 
 import type { Change, CurrencyAmount } from '@/app/api/v1/finances';
+import { LIST_SEPARATOR } from '@/common/constants';
 import { Card, CardContent } from '@/components/ui';
 import { useFormat, type Format } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
-import { isNonzeroDecimal } from '@/lib/decimal';
+import { compareDecimals, isNonzeroDecimal } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
 
 type AlertTone = 'negative' | 'warning';
@@ -34,7 +35,7 @@ export const totalsText = (
 ) =>
   totals
     .map(({ amount, currency }) => formatMoney(amount, currency))
-    .join(' · ');
+    .join(LIST_SEPARATOR);
 
 export const AlertTotals: FC<
   Record<'tone', AlertTone> &
@@ -82,6 +83,14 @@ export const AlertTotals: FC<
 
 const UNSIGNED: Intl.NumberFormatOptions = { signDisplay: 'never' };
 
+const LARGEST_SHOWN_CHANGE = '1';
+
+const isShownPercent = (
+  percent: Change['percent']
+): percent is NonNullable<Change['percent']> =>
+  percent !== null &&
+  compareDecimals(percent.replace(/^-/, ''), LARGEST_SHOWN_CHANGE) <= 0;
+
 export const changeTextOf = (
   { amount, percent }: Change,
   currency: string,
@@ -92,13 +101,12 @@ export const changeTextOf = (
   if (!isNonzeroDecimal(amount)) return t('same', { period });
 
   const money = formatMoney(amount, currency, UNSIGNED);
-  const amountText =
-    percent === null
-      ? money
-      : t('withPercent', {
-          amount: money,
-          percent: formatPercent(percent, UNSIGNED)
-        });
+  const amountText = isShownPercent(percent)
+    ? t('withPercent', {
+        amount: money,
+        percent: formatPercent(percent, UNSIGNED)
+      })
+    : money;
 
   return amount.startsWith('-')
     ? t('less', { amount: amountText, period })
@@ -121,14 +129,14 @@ export const LinkedMetric: FC<LinkedMetricProps> = ({
     )}
   >
     <Card className="h-full transition-colors group-hover:border-primary/40">
-      <CardContent className="space-y-1 p-4 sm:p-5">
+      <CardContent className="space-y-1 p-3 sm:p-5">
         <p className="text-sm text-muted-foreground group-hover:text-foreground">
           {label}
         </p>
 
         <p
           className={cn(
-            'text-xl font-semibold tabular-nums wrap-break-word sm:text-2xl',
+            'text-lg font-semibold tabular-nums wrap-break-word sm:text-2xl',
             tone === 'negative' && 'text-negative'
           )}
         >

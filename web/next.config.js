@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
+  experimental: {
+    agentUpgrade: false
+  },
   distDir: 'build',
   poweredByHeader: false,
   images: {

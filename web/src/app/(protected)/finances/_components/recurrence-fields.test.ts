@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { z } from 'zod';
 
 import { translatorOf } from '@/i18n/translator';
+import * as z from '@/lib/zod';
 
 import {
   earliestEndOf,

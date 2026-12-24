@@ -124,7 +124,7 @@ export default {
   display: {
     toPay: 'To pay',
     toPayDue:
-      'Due <day></day>{distance, select, none {} other { · {distance}}}',
+      'Due <day></day>{distance, select, none {} other {\u00a0· {distance}}}',
     installmentsPaid: 'Installments paid',
     progress: '{paid, number} of {count, number} paid',
     installmentOf: 'Installment {number, number} of {count, number}',
@@ -139,8 +139,6 @@ export default {
     yes: 'yes',
     no: 'no',
     change: '{field}: {from} → {to}',
-    changeValue:
-      '<from></from><hidden> changed to </hidden><arrow></arrow><to></to>',
     effectiveFrom: 'Applies from {day}',
     showAll: 'Show {count, plural, one {the # event} other {all # events}}',
     showLatest:
@@ -217,7 +215,8 @@ export default {
   cards: {
     digits: '<mask>•••• </mask><hidden>ending in </hidden>{lastFour}',
     removed: 'Removed',
-    cycle: 'Closes on day {closingDay, number} · due on day {dueDay, number}',
+    cycle:
+      'Closes on day {closingDay, number}\u00a0· due on day {dueDay, number}',
     openBills:
       '{count, plural, =0 {No open bills} one {# open bill} other {# open bills}}',
     manage: {
@@ -270,12 +269,12 @@ export default {
     availableLimit: 'Available limit',
     availableLimitOf: 'Available: <amount></amount>',
     totalLimitOf: 'Limit: <amount></amount>',
-    statementsFor: 'Statements · {card}',
+    statementsFor: 'Statements\u00a0· {card}',
     payStatement: 'Pay statement',
     loading: 'Loading card statements',
     loadFailed: "Couldn't load the statements",
     emptyStatements: 'No charges found on this card yet.',
-    dates: 'Closes {closing} · Due {due}',
+    dates: 'Closes {closing}\u00a0· Due {due}',
     total: 'Statement total',
     paid: 'Already paid',
     outstanding: 'Outstanding balance',
@@ -295,7 +294,7 @@ export default {
       amount: 'Amount'
     },
     payDialog: {
-      title: 'Pay statement · {card}',
+      title: 'Pay statement\u00a0· {card}',
       description:
         'Marks all {count, plural, one {# open charge} other {# open charges}} on the {month} statement as paid in full.',
       amountToPay: 'Total to pay',
@@ -339,6 +338,7 @@ export default {
       title: 'Projected cash flow',
       description:
         'Monthly comparison between planned and realized inflows and scheduled and paid expenses over the next {months, plural, one {# month} other {# months}}.',
+      horizonLabel: 'Projection horizon',
       horizonOption: '{months, number}M',
       loading: 'Loading cash flow projection',
       loadFailed: "Couldn't load the cash flow projection",
@@ -348,6 +348,8 @@ export default {
       paidExpenses: 'Paid expenses',
       netPlanned: 'Projected net balance',
       savingsRate: 'Savings rate',
+      savingsRateInfo:
+        "Projected net balance as a share of earned income. Investment withdrawals are your own money changing place, so they count neither as income nor as savings; refunds lower spending but aren't earned income.",
       startsFromZeroNote:
         'Cumulative from zero: the projection starts from a zero baseline and carries in any overdue balance prior to this period.',
       overdueRow: 'Overdue carry-in',
@@ -366,6 +368,7 @@ export default {
     },
     entries: {
       title: 'Income entries',
+      filter: 'Filter income entries',
       status: 'Status',
       allStatuses: 'All',
       expectedFrom: 'From',
@@ -373,6 +376,7 @@ export default {
       clearPeriod: 'Clear period',
       loading: 'Loading income entries',
       loadFailed: "Couldn't load the income entries",
+      noResults: 'No income entries match the selected filters',
       empty:
         'No income entries found for this filter. Add a one-time or recurring income to project your cash flow.',
       emptyPage: 'Page {page, number} has no income entries left.',
@@ -380,7 +384,7 @@ export default {
       pages: 'Income pages',
       count:
         '{total, plural, =0 {No income entries} one {# income entry} other {# income entries}}',
-      partialProgress: 'Received {received} of {total} · {remaining} left',
+      partialProgress: 'Received {received} of {total}\u00a0· {remaining} left',
       partialProgressLabel: 'Receipt progress',
       receive: 'Record receipt',
       receipts: 'Receipts / Void',
@@ -458,8 +462,8 @@ export default {
       failed: "Couldn't save the income"
     },
     receiveDialog: {
-      title: 'Record receipt · {name}',
-      viewTitle: 'Receipts · {name}',
+      title: 'Record receipt\u00a0· {name}',
+      viewTitle: 'Receipts\u00a0· {name}',
       description: 'Confirm the amount received and the actual receipt date.',
       viewDescription: 'Review recorded receipts and void entries if needed.',
       expected: 'Expected amount',
@@ -474,6 +478,10 @@ export default {
       noReceipts: 'No receipts recorded yet.',
       voidReceipt: 'Void',
       voidReceiptNamed: 'Void receipt of {amount} on {date}',
+      voidConfirmTitle: 'Void this receipt?',
+      voidConfirmDescription:
+        'The receipt of {amount} on {date} will be voided and returned to the remaining balance.',
+      voidConfirmAction: 'Void receipt',
       voidFailed: "Couldn't void the receipt",
       exceedsOutstanding: 'Amount cannot exceed the remaining balance',
       futureDate: 'Receipt date cannot be in the future',
@@ -493,6 +501,7 @@ export default {
       currency: 'Currency',
       startDate: 'Start date',
       endDate: 'End date',
+      clearEndDate: 'Clear',
       isVariable: 'Variable amount',
       isVariableHint: 'Marks that the amount may vary from period to period.',
       account: 'Destination account',
@@ -509,9 +518,14 @@ export default {
       'Set monthly spending caps by category, get warned from 80% utilization and optionally roll over unused allowance.',
     currencyLabel: 'Budget currency',
     copyPrevious: 'Copy previous month',
+    copyFailed: "Couldn't copy budgets from the previous month",
     add: 'Set budget',
+    thisMonth: 'This month',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
+    editNamed: 'Edit budget for {category}',
+    deleteNamed: 'Remove budget for {category}',
+    progressText: '{spent} of {limit} ({percent})',
     loading: 'Loading budgets',
     loadFailed: "Couldn't load the budgets",
     empty: 'No budgets configured for {month} in {currency}.',
@@ -536,6 +550,8 @@ export default {
       editTitle: 'Edit budget',
       description: 'Configure the monthly cap for this expense category.',
       category: 'Category',
+      overwriteHint:
+        'If this category already has a budget for this month, its cap will be updated.',
       amount: 'Monthly limit',
       currency: 'Currency',
       rollover: 'Carry over unused balance (rollover)',

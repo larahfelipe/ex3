@@ -3,8 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider     = "postgresql"
-  relationMode = "prisma"
+  provider = "postgresql"
 }
 
 model User {
@@ -22,24 +21,54 @@ model User {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
+  privateInstruments       Instrument[]
+  instrumentAliases        InstrumentAlias[]
+  expenses                 Expense[]
+  expensePayments          ExpensePayment[]
+  installmentPlans         InstallmentPlan[]
+  recurringExpenses        RecurringExpense[]
+  creditCards              CreditCard[]
+  incomeEntries            IncomeEntry[]
+  incomeReceipts           IncomeReceipt[]
+  recurringIncomes         RecurringIncome[]
+  categoryBudgets          CategoryBudget[]
+  financeEvents            FinanceEvent[]
+  financeSettings          FinanceSettings?
+  financeNotificationMarks FinanceNotificationMark[]
+
   @@map("users")
 }
 
 model Portfolio {
-  id           String                  @id @default(uuid())
-  name         String
-  nameKey      String
-  baseCurrency String
-  positions    Position[]
-  transactions Transaction[]
-  imports      TransactionImport[]
-  targets      AllocationTarget[]
-  assetTargets AssetAllocationTarget[]
-  goals        PortfolioGoal[]
-  user         User?                   @relation(fields: [userId], references: [id])
-  userId       String
-  createdAt    DateTime                @default(now())
-  updatedAt    DateTime                @updatedAt
+  id                    String                  @id @default(uuid())
+  name                  String
+  nameKey               String
+  baseCurrency          String
+  /// Optional purpose of the portfolio, 1 to 280 characters (portfolios_description_check).
+  description           String?
+  /// One of the palette keys in PORTFOLIO_COLORS (portfolios_color_check).
+  color                 String?
+  /// Lists only the positions with units by default.
+  hideClosedPositions   Boolean                 @default(false)
+  /// Counts in the consolidated view and the net worth.
+  includeInConsolidated Boolean                 @default(true)
+  /// The performance chart's benchmark while none is chosen (portfolios_benchmark_check).
+  benchmark             String?
+  /// The account's default portfolio, at most one per user (portfolios_one_main_per_user).
+  isMain                Boolean                 @default(false)
+  /// Place in the owner's listing after the main portfolio; ties fall back to creation order.
+  displayOrder          Int                     @default(0)
+  positions             Position[]
+  transactions          Transaction[]
+  imports               TransactionImport[]
+  transactionEvents     TransactionEvent[]
+  targets               AllocationTarget[]
+  assetTargets          AssetAllocationTarget[]
+  goals                 PortfolioGoal[]
+  user                  User                    @relation(fields: [userId], references: [id])
+  userId                String
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
 
   @@unique([userId, nameKey])
   @@index([userId])
@@ -158,6 +187,7 @@ model InstrumentAlias {
   /// migration because the schema cannot express it), so each user (or the
   /// catalog) records at most one alias per (oldSymbol, instrumentId).
   userId       String?
+  user         User?      @relation(fields: [userId], references: [id], onDelete: Restrict)
   effectiveAt  DateTime   @default(now())
   createdAt    DateTime   @default(now())
 
@@ -180,27 +210,29 @@ enum InstrumentType {
 }
 
 model Instrument {
-  id              String                  @id @default(uuid())
-  symbol          String
-  name            String
-  type            InstrumentType
-  market          String?
-  currency        String?
-  sector          String?
-  country         String?
+  id                String                  @id @default(uuid())
+  symbol            String
+  name              String
+  type              InstrumentType
+  market            String?
+  currency          String?
+  sector            String?
+  country           String?
   /// The user who registered a private instrument, null for the shared
   /// catalog. The unique index treats nulls as equal (NULLS NOT DISTINCT, set in
   /// the migration because the schema cannot express it), so the catalog holds
   /// one instrument per symbol and each user one private instrument per symbol.
-  ownerId         String?
-  positions       Position[]
-  transactions    Transaction[]
-  marketQuotes    MarketQuote[]
-  fixedIncomeSpec FixedIncomeSpec?
-  aliases         InstrumentAlias[]
-  assetTargets    AssetAllocationTarget[]
-  createdAt       DateTime                @default(now())
-  updatedAt       DateTime                @updatedAt
+  ownerId           String?
+  owner             User?                   @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  positions         Position[]
+  transactions      Transaction[]
+  transactionEvents TransactionEvent[]
+  marketQuotes      MarketQuote[]
+  fixedIncomeSpec   FixedIncomeSpec?
+  aliases           InstrumentAlias[]
+  assetTargets      AssetAllocationTarget[]
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 
   @@unique([ownerId, symbol])
   @@map("instruments")
@@ -283,7 +315,7 @@ model Transaction {
   instrumentId String
   importKey    String?
   importedRow  Json?
-  import       TransactionImport? @relation(fields: [importId], references: [id])
+  import       TransactionImport? @relation(fields: [importId], references: [id], onDelete: Restrict)
   importId     String?
 
   @@unique([portfolioId, importKey])
@@ -294,21 +326,52 @@ model Transaction {
 }
 
 model TransactionImport {
-  id                  String        @id @default(uuid())
+  id                  String             @id @default(uuid())
   fileName            String
   fileDigest          String
   formats             String[]
   rowCount            Int
   importedCount       Int
   openedInstrumentIds String[]
-  createdAt           DateTime      @default(now())
+  createdAt           DateTime           @default(now())
   undoneAt            DateTime?
-  portfolio           Portfolio     @relation(fields: [portfolioId], references: [id])
+  portfolio           Portfolio          @relation(fields: [portfolioId], references: [id])
   portfolioId         String
   transactions        Transaction[]
+  events              TransactionEvent[]
 
   @@index([portfolioId, createdAt])
   @@map("transaction_imports")
+}
+
+enum TransactionEventType {
+  CREATED
+  UPDATED
+  DELETED
+  IMPORTED
+  IMPORT_UNDONE
+}
+
+model TransactionEvent {
+  id               String               @id @default(uuid())
+  sequence         BigInt               @unique @default(autoincrement())
+  type             TransactionEventType
+  transactionId    String?
+  snapshot         Json?
+  changes          Json?
+  transactionCount Int?
+  createdAt        DateTime             @default(now())
+  portfolio        Portfolio            @relation(fields: [portfolioId], references: [id])
+  portfolioId      String
+  instrument       Instrument           @relation(fields: [instrumentId], references: [id])
+  instrumentId     String
+  import           TransactionImport?   @relation(fields: [importId], references: [id], onDelete: Restrict)
+  importId         String?
+
+  @@index([portfolioId, instrumentId, sequence])
+  @@index([instrumentId])
+  @@index([importId])
+  @@map("transaction_events")
 }
 
 enum ExpenseCategory {
@@ -397,18 +460,19 @@ model Expense {
   settledAmount      Decimal           @default(0) @db.Decimal(38, 18)
   settledOn          DateTime?         @db.Date
   cancelledAt        DateTime?
-  installmentPlan    InstallmentPlan?  @relation(fields: [installmentPlanId], references: [id])
+  installmentPlan    InstallmentPlan?  @relation(fields: [installmentPlanId], references: [id], onDelete: Restrict)
   installmentPlanId  String?
   installmentNumber  Int?
-  recurringExpense   RecurringExpense? @relation(fields: [recurringExpenseId], references: [id])
+  recurringExpense   RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: Restrict)
   recurringExpenseId String?
   occurrenceDate     DateTime?         @db.Date
   isCustomized       Boolean           @default(false)
   originalDueDate    DateTime?         @db.Date
-  creditCard         CreditCard?       @relation(fields: [creditCardId], references: [id])
+  creditCard         CreditCard?       @relation(fields: [creditCardId], references: [id], onDelete: Restrict)
   creditCardId       String?
   payments           ExpensePayment[]
   userId             String
+  user               User              @relation(fields: [userId], references: [id])
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
@@ -431,6 +495,7 @@ model ExpensePayment {
   expense   Expense        @relation(fields: [expenseId], references: [id])
   expenseId String
   userId    String
+  user      User           @relation(fields: [userId], references: [id])
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
@@ -452,10 +517,11 @@ model InstallmentPlan {
   notes           String?
   entryDate       DateTime            @db.Date
   cancelledAt     DateTime?
-  creditCard      CreditCard?         @relation(fields: [creditCardId], references: [id])
+  creditCard      CreditCard?         @relation(fields: [creditCardId], references: [id], onDelete: Restrict)
   creditCardId    String?
   installments    Expense[]
   userId          String
+  user            User                @relation(fields: [userId], references: [id])
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
@@ -480,10 +546,11 @@ model RecurringExpense {
   notes            String?
   generatedThrough DateTime            @db.Date
   cancelledAt      DateTime?
-  creditCard       CreditCard?         @relation(fields: [creditCardId], references: [id])
+  creditCard       CreditCard?         @relation(fields: [creditCardId], references: [id], onDelete: Restrict)
   creditCardId     String?
   occurrences      Expense[]
   userId           String
+  user             User                @relation(fields: [userId], references: [id])
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
@@ -506,6 +573,7 @@ model CreditCard {
   installmentPlans  InstallmentPlan[]
   recurringExpenses RecurringExpense[]
   userId            String
+  user              User               @relation(fields: [userId], references: [id])
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
@@ -526,12 +594,13 @@ model IncomeEntry {
   account           String?
   notes             String?
   cancelledAt       DateTime?
-  recurringIncome   RecurringIncome? @relation(fields: [recurringIncomeId], references: [id])
+  recurringIncome   RecurringIncome? @relation(fields: [recurringIncomeId], references: [id], onDelete: Restrict)
   recurringIncomeId String?
   occurrenceDate    DateTime?        @db.Date
   isCustomized      Boolean          @default(false)
   receipts          IncomeReceipt[]
   userId            String
+  user              User             @relation(fields: [userId], references: [id])
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
@@ -549,6 +618,7 @@ model IncomeReceipt {
   incomeEntry   IncomeEntry @relation(fields: [incomeEntryId], references: [id])
   incomeEntryId String
   userId        String
+  user          User        @relation(fields: [userId], references: [id])
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -574,6 +644,7 @@ model RecurringIncome {
   cancelledAt      DateTime?
   occurrences      IncomeEntry[]
   userId           String
+  user             User                @relation(fields: [userId], references: [id])
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
@@ -584,6 +655,7 @@ model RecurringIncome {
 model CategoryBudget {
   id               String          @id @default(uuid())
   userId           String
+  user             User            @relation(fields: [userId], references: [id])
   category         ExpenseCategory
   currency         String
   month            String
@@ -605,6 +677,7 @@ model FinanceEvent {
   type       FinanceEventType
   changes    Json
   userId     String
+  user       User              @relation(fields: [userId], references: [id])
   createdAt  DateTime          @default(now())
 
   @@index([recordType, recordId, createdAt])
@@ -615,6 +688,7 @@ model FinanceEvent {
 model FinanceSettings {
   id                         String   @id @default(uuid())
   userId                     String   @unique
+  user                       User     @relation(fields: [userId], references: [id])
   reminderLeadDays           Int      @default(3)
   remindOverdue              Boolean  @default(true)
   remindUpcomingBills        Boolean  @default(true)
@@ -627,6 +701,7 @@ model FinanceSettings {
 
 model FinanceNotificationMark {
   userId      String
+  user        User      @relation(fields: [userId], references: [id])
   key         String
   readAt      DateTime?
   dismissedAt DateTime?

@@ -64,7 +64,7 @@ const useChosenCard = (currentCard: CreditCardSummary | null = null) => {
     control,
     name: ['paymentMethod', 'creditCardId']
   });
-  const { data: cards = [] } = useCreditCards();
+  const { data: cards = [] } = useCreditCards(paymentMethod === 'CREDIT_CARD');
   const cardId = chargedCardIdOf({ paymentMethod, creditCardId });
   const choices: Array<CreditCard | CreditCardSummary> =
     currentCard === null || cards.some(({ id }) => id === currentCard.id)

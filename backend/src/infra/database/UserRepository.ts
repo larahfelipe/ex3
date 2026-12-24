@@ -29,8 +29,26 @@ export class UserRepository {
     return UserRepository.INSTANCE;
   }
 
-  async getAll() {
-    return this.prismaClient.user.findMany({ omit: CREDENTIAL_COLUMNS });
+  async getAll(params: UserRepository.GetAllParams) {
+    const { page, pageSize } = params;
+
+    const [total, items] = await Promise.all([
+      this.prismaClient.user.count(),
+      this.prismaClient.user.findMany({
+        omit: CREDENTIAL_COLUMNS,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize
+      })
+    ]);
+
+    return {
+      items,
+      page,
+      pageSize,
+      total,
+      totalPages: Math.ceil(total / pageSize)
+    };
   }
 
   async getByEmail(email: string) {
@@ -62,7 +80,11 @@ export class UserRepository {
           ...account,
           password: hashedPassword,
           portfolios: {
-            create: { ...portfolio, nameKey: portfolioNameKey(portfolio.name) }
+            create: {
+              ...portfolio,
+              nameKey: portfolioNameKey(portfolio.name),
+              isMain: true
+            }
           }
         },
         omit: { password: true, isAdmin: true }
@@ -117,6 +139,9 @@ export class UserRepository {
     const ownedByUser = { portfolio: { userId: id } };
 
     await this.prismaClient.runSerializable(async (transactionClient) => {
+      await transactionClient.transactionEvent.deleteMany({
+        where: ownedByUser
+      });
       await transactionClient.transaction.deleteMany({ where: ownedByUser });
       await transactionClient.position.deleteMany({ where: ownedByUser });
       await transactionClient.transactionImport.deleteMany({
@@ -180,6 +205,7 @@ export class UserRepository {
 }
 
 namespace UserRepository {
+  export type GetAllParams = Record<'page' | 'pageSize', number>;
   export type AddParams = Pick<
     User,
     'name' | 'firstName' | 'lastName' | 'email' | 'password'

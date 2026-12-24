@@ -59,7 +59,9 @@ export default {
   },
   targets: {
     invalid: 'Use uma porcentagem de 0,01 a 100 com até 2 casas decimais',
-    notWhole: 'As metas somam {total}: faça-as somar {whole}'
+    notWhole: 'As metas somam {total}: faça-as somar {whole}',
+    classesNotWhole:
+      'As metas de cada classe devem somar {whole}. Ajuste: {classes}'
   },
   installments: {
     countRequired: 'Informe o número de parcelas',

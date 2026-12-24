@@ -187,7 +187,7 @@ section records is why it should never have existed with the plugin's default.
 | `@tanstack/react-query-devtools` | Imported unconditionally in `providers/app-provider.tsx`, but the package exports a component that returns `null` outside `development`, and the panel is eliminated in the build: no reference remained in `build/static/chunks` or in `build/server`. The `Dockerfile` installs everything in the build stage and only the runtime runs with `--prod`, so the development dependency is missing nowhere |
 | `next-pwa` | Kept here because installability is a product decision, not an audit one; the risk of being a plugin stalled in 2022 stayed in TD-057, and the decision came in TASK 20.3 — the PWA was removed |
 | `axios` | Used in the route handlers and in the hooks, with interceptors that centralize an expired session and an API error; swapping it for `fetch` would rewrite that layer with no measured gain |
-| `class-variance-authority`, `clsx`, `tailwind-merge` | The base of `cn` and of the `Button`'s variants; together they do not reach 10 KB |
+| `tailwind-merge` | The base of `cn`. `class-variance-authority` and `clsx`, which sat beside it, went out in the 2026-12-17 dependency review: the `Button`'s variants are two lookup tables, and `tailwind-merge` takes the same nested and falsy class values `clsx` did |
 
 The sign-in artwork is today the largest file served — 1.93 MB against 1.49 MB
 for all the client JavaScript — and it is still downloaded on phones, where the
@@ -356,7 +356,7 @@ never has. Both remain in TD-054, alongside Lighthouse.
 
 ## App code with no side effects — 2026-09-24
 
-`web/package.json` declares `"sideEffects": ["*.css"]`. Without the declaration,
+`web/package.json` declares `"sideEffects": ["*.css", "./src/lib/zod.ts"]`. Without the declaration,
 the bundler treats every app module as capable of an effect when imported and
 cannot discard what a barrel re-exports without use:
 `import { Button } from '@/components/ui'`, in the root layout's provider,
@@ -369,6 +369,23 @@ The declaration holds because the only import made for its effect alone is
 `lib/axios/axios.ts` (interceptors) and `lib/dates.ts` (`dayjs.extend`), are
 reached only through their own exports: no file imports `dayjs` or `axios`
 directly to use what they configure.
+
+`lib/zod.ts` (added 2026-12-21) is the exception that has to be listed. It sets
+zod's `jitless` flag and re-exports zod, and the flag must be set before the
+first schema is built ([`security.md`](security.md), "Content Security Policy").
+Treated as pure, the module is bypassed: the bundler takes the re-exported
+bindings straight from `zod`, and the `config` call is dropped. Two other
+options were measured and rejected:
+
+- Re-exporting the namespace (`export { z }`) keeps the call, but it carries all
+  of zod into every route with a form, locales included: about 60 KB more,
+  gzipped.
+- Setting the flag in `instrumentation-client.ts` costs about 5 KB on routes
+  without a form.
+
+With `export * from 'zod'` and namespace imports (`import * as z from
+'@/lib/zod'`), tree shaking still works: routes without a form did not change,
+and those with one grew by 0.3 to 2 KB, gzipped.
 
 The measure: the sum of the bytes of the chunks the route loads at the outset —
 the `rootMainFiles` of `build/build-manifest.json` plus the `entryJSFiles` of

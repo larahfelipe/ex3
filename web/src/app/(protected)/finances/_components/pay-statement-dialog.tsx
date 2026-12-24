@@ -9,7 +9,6 @@ import {
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type {
   CreditCard,
@@ -29,12 +28,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
+  TEXTAREA_CLASS
 } from '@/components/ui';
 import { useReferenceDay } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
@@ -42,6 +41,7 @@ import { useFormat } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
 import { daysBetween } from '@/lib/dates';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 import {
   DayField,
@@ -112,7 +112,7 @@ export const PayStatementFormFields: FC<Record<'today', string>> = ({
   const { field: method } = useController({ name: 'method', control });
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2">
       <DayField
         name="paidOn"
         label={t('statements.payDialog.paidOn')}
@@ -160,11 +160,11 @@ export const PayStatementFormFields: FC<Record<'today', string>> = ({
         className="sm:col-span-2"
       >
         {(fieldControl) => (
-          <Input
+          <textarea
             {...fieldControl}
-            type="text"
-            autoComplete="off"
+            rows={2}
             maxLength={FINANCE_LIMITS.NotesMaxLength}
+            className={TEXTAREA_CLASS}
             {...register('notes')}
           />
         )}

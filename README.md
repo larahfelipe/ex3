@@ -203,7 +203,7 @@ pnpm dev
 | File | Read by | Required keys |
 | --- | --- | --- |
 | `.env` | Docker Compose (`compose.yaml`) | `POSTGRES_PASSWORD`, `JWT_SECRET` |
-| `backend/.env` | Backend runtime (`dotenv`) and Prisma CLI | `DATABASE_URL`, `JWT_SECRET` |
+| `backend/.env` | Backend runtime (`process.loadEnvFile`) and Prisma CLI | `DATABASE_URL`, `JWT_SECRET` |
 | `backend/.env.test` | Backend tests (`--env-file`); tracked in git | — |
 | `web/.env` | Next.js (build time and runtime) | `API_URL` |
 

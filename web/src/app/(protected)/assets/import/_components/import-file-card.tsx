@@ -4,10 +4,10 @@ import { FileSpreadsheet, Loader2, Upload } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { ImportFilePayload } from '@/app/api/v1/transaction-imports';
-import { TRANSACTION_IMPORT } from '@/common/constants';
+import { LIST_SEPARATOR, TRANSACTION_IMPORT } from '@/common/constants';
 import { InfoNote } from '@/components/info-note';
 import { SectionHeader } from '@/components/section-header';
-import { Card, CardContent } from '@/components/ui';
+import { Button, Card, CardContent } from '@/components/ui';
 import { useFormat } from '@/i18n/format';
 import {
   base64Of,
@@ -21,7 +21,9 @@ export type ChosenImportFile = ImportFilePayload & Record<'size', number>;
 type ImportFileCardProps = Record<'isReading', boolean> &
   Record<'file', ChosenImportFile | null> &
   Record<'error', string | null> &
-  Record<'onFileChosen', (file: ChosenImportFile) => void>;
+  Record<'onFileChosen', (file: ChosenImportFile) => void> &
+  Partial<Record<'isLocked', boolean>> &
+  Partial<Record<'onReset', VoidFunction>>;
 
 const ACCEPTED_TYPES = [
   ...TRANSACTION_IMPORT.Extensions,
@@ -33,9 +35,11 @@ type LocalRefusal = ImportFileRefusal | 'read-failed';
 
 export const ImportFileCard: FC<ImportFileCardProps> = ({
   isReading,
+  isLocked = false,
   file,
   error,
-  onFileChosen
+  onFileChosen,
+  onReset
 }) => {
   const t = useTranslations('imports.file');
   const { formatFileSize } = useFormat();
@@ -46,9 +50,10 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
   const [refusal, setRefusal] = useState<
     (Record<'reason', LocalRefusal> & Record<'size', number>) | null
   >(null);
+  const isBusy = isReading || isLocked;
 
   const chooseFile = async (chosen: File | undefined) => {
-    if (chosen === undefined || isReading) return;
+    if (chosen === undefined || isBusy) return;
 
     const reason = importFileRefusalOf(chosen);
 
@@ -96,6 +101,22 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
           description={t('description', {
             size: formatFileSize(TRANSACTION_IMPORT.FileMaxBytes)
           })}
+          action={
+            file !== null && onReset !== undefined && !isBusy ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={() => {
+                  setRefusal(null);
+                  onReset();
+                }}
+              >
+                {t('startOver')}
+              </Button>
+            ) : undefined
+          }
         />
 
         <CardContent className="flex flex-1 flex-col gap-4">
@@ -104,13 +125,20 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
             className={cn(
               'flex min-h-40 flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 px-4 py-6 text-center transition-colors hover:border-primary/50 hover:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background sm:px-6 sm:py-8',
               isDragging && 'border-primary bg-primary/10',
-              isReading && 'cursor-progress'
+              isBusy && 'cursor-progress opacity-75'
             )}
             onDragOver={(event) => {
               event.preventDefault();
-              setIsDragging(true);
+              if (!isBusy) setIsDragging(true);
             }}
-            onDragLeave={() => setIsDragging(false)}
+            onDragLeave={(event) => {
+              if (
+                !event.currentTarget.contains(
+                  event.relatedTarget as Node | null
+                )
+              )
+                setIsDragging(false);
+            }}
             onDrop={dropFile}
           >
             <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/20 ring-inset">
@@ -140,7 +168,9 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
                         name: file.name,
                         size: formatFileSize(file.size)
                       })
-                    : TRANSACTION_IMPORT.Extensions.join(' · ').toUpperCase()}
+                    : TRANSACTION_IMPORT.Extensions.join(
+                        LIST_SEPARATOR
+                      ).toUpperCase()}
               </span>
             </span>
 
@@ -149,8 +179,11 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
               type="file"
               accept={ACCEPTED_TYPES}
               aria-describedby={statusId}
-              aria-disabled={isReading}
+              aria-disabled={isBusy}
               className="sr-only"
+              onClick={(event) => {
+                if (isBusy) event.preventDefault();
+              }}
               onChange={(event) => {
                 void chooseFile(event.target.files?.[0]);
                 event.target.value = '';

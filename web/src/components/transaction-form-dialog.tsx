@@ -29,6 +29,7 @@ import {
   FormField,
   OptionalFields
 } from '@/components/form-field';
+import { InfoNote } from '@/components/info-note';
 import { CurrencyAmountInput } from '@/components/money-input';
 import { NumberInput } from '@/components/number-input';
 import {
@@ -46,6 +47,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  IconButton,
   Input,
   SegmentedControl,
   SegmentedControlItem,
@@ -179,6 +181,89 @@ const AmountField: FC<AmountFieldProps> = ({
   );
 };
 
+const TransactionEffectPreview: FC<{
+  control: Control<TransactionFormInput, unknown, TransactionDraft>;
+  currency: string;
+}> = ({ control, currency }) => {
+  const tForm = useTranslations('transactions.form');
+  const format = useFormat();
+  const { formatMoney, formatPrice, formatQuantity } = format;
+  const [selectedType, unitPrice, fractionProceeds, quantity, fees, taxes] =
+    useWatch({
+      control,
+      name: [
+        'type',
+        'unitPrice',
+        'fractionProceeds',
+        'quantity',
+        'fees',
+        'taxes'
+      ]
+    });
+
+  const quantityReading = format.readDecimal(quantity);
+  const isReverseSplit =
+    selectedType === 'SPLIT' &&
+    quantityReading.outcome === 'read' &&
+    isReverseSplitFactor(quantityReading.value);
+  const effect = transactionEffectOf(selectedType, {
+    quantity: quantityReading.outcome === 'read' ? quantityReading.value : '',
+    unitPrice,
+    fractionProceeds,
+    fees,
+    taxes
+  });
+
+  return (
+    <div className="grid gap-1 rounded-lg border bg-muted/30 px-4 py-3 sm:col-span-2">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="text-sm text-muted-foreground">
+          {isReverseSplit && effect !== null
+            ? tForm('reverseSplitEffect')
+            : tForm(`effect.${selectedType}`)}
+        </span>
+
+        <span className="text-lg font-semibold tracking-tight tabular-nums">
+          {selectedType === 'TRANSFER_OUT' ? (
+            <UnavailableValue />
+          ) : effect === null ? (
+            <UnavailableValue />
+          ) : (
+            formatMoney(effect.net, currency)
+          )}
+        </span>
+      </p>
+
+      <p className="text-xs text-muted-foreground tabular-nums">
+        {selectedType === 'SPLIT'
+          ? effect !== null
+            ? tForm('reverseSplitProceedsDetail')
+            : quantityReading.outcome === 'read'
+              ? tForm('splitEffectDetail', {
+                  factor: formatQuantity(quantityReading.value)
+                })
+              : tForm('effectPending')
+          : selectedType === 'TRANSFER_OUT'
+            ? tForm('transferOutHint')
+            : effect === null
+              ? tForm('effectPending')
+              : tForm(
+                  !isNonzeroDecimal(effect.charges)
+                    ? 'effectOf.units'
+                    : isCostOf(selectedType)
+                      ? 'effectOf.unitsPlusCharges'
+                      : 'effectOf.unitsLessCharges',
+                  {
+                    quantity: formatQuantity(effect.quantity),
+                    unitPrice: formatPrice(effect.unitPrice, currency),
+                    charges: formatMoney(effect.charges, currency)
+                  }
+                )}
+      </p>
+    </div>
+  );
+};
+
 const TransactionForm: FC<TransactionFormProps> = ({
   formId,
   target,
@@ -194,8 +279,7 @@ const TransactionForm: FC<TransactionFormProps> = ({
   const tErrors = useTranslations('errors');
   const tActions = useTranslations('common.actions');
   const format = useFormat();
-  const { decimalInputTextOf, formatMoney, formatPrice, formatQuantity } =
-    format;
+  const { decimalInputTextOf, formatQuantity } = format;
   const transactionFormSchema = useMemo(
     () => transactionFormSchemaFor(tValidation, format),
     [tValidation, format]
@@ -238,9 +322,14 @@ const TransactionForm: FC<TransactionFormProps> = ({
 
   useRevalidateOnLocaleChange(errors, trigger);
 
+  const erroredDetails = TRANSACTION_DETAILS.filter(
+    (detail) => errors[detail] !== undefined
+  );
+
   const details = useOptionalDetails({
     details: TRANSACTION_DETAILS,
     initiallyShown: () => shownDetailsOf(target),
+    required: erroredDetails,
     focus: setFocus,
     clear: (detail) =>
       setValue(detail, '', { shouldDirty: true, shouldValidate: true })
@@ -252,13 +341,7 @@ const TransactionForm: FC<TransactionFormProps> = ({
 
   const selectedType = useWatch({ control: formControl, name: 'type' });
   const unitPrice = useWatch({ control: formControl, name: 'unitPrice' });
-  const fractionProceeds = useWatch({
-    control: formControl,
-    name: 'fractionProceeds'
-  });
   const quantity = useWatch({ control: formControl, name: 'quantity' });
-  const fees = useWatch({ control: formControl, name: 'fees' });
-  const taxes = useWatch({ control: formControl, name: 'taxes' });
 
   const { field: executionDayField } = useController({
     name: 'executionDay',
@@ -300,13 +383,8 @@ const TransactionForm: FC<TransactionFormProps> = ({
     selectedType === 'SPLIT' &&
     quantityReading.outcome === 'read' &&
     isReverseSplitFactor(quantityReading.value);
-  const effect = transactionEffectOf(selectedType, {
-    quantity: quantityReading.outcome === 'read' ? quantityReading.value : '',
-    unitPrice,
-    fractionProceeds,
-    fees,
-    taxes
-  });
+  const hidesUnitPrice =
+    selectedType === 'SPLIT' || selectedType === 'TRANSFER_OUT';
 
   const followSelectedType = () => {
     const type = getValues('type');
@@ -434,7 +512,8 @@ const TransactionForm: FC<TransactionFormProps> = ({
               }
               error={errors.quantity?.message}
               className={
-                selectedType === 'SPLIT' && !isReverseSplit
+                (selectedType === 'SPLIT' && !isReverseSplit) ||
+                selectedType === 'TRANSFER_OUT'
                   ? 'sm:col-span-2'
                   : PAIRED_FIELD_CLASS
               }
@@ -474,36 +553,36 @@ const TransactionForm: FC<TransactionFormProps> = ({
                     />
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label={tForm('decrease', { step: QUANTITY_STEP })}
-                    aria-controls={control.id}
-                    aria-disabled={decreasedQuantity === null}
-                    className="size-(--field-height) shrink-0"
-                    onClick={() => stepQuantityTo(decreasedQuantity)}
-                  >
-                    <Minus size={16} aria-hidden="true" />
-                  </Button>
+                  {selectedType !== 'SPLIT' && (
+                    <>
+                      <IconButton
+                        icon={Minus}
+                        variant="outline"
+                        size="icon"
+                        label={tForm('decrease', { step: QUANTITY_STEP })}
+                        aria-controls={control.id}
+                        aria-disabled={decreasedQuantity === null}
+                        className="size-(--field-height)"
+                        onClick={() => stepQuantityTo(decreasedQuantity)}
+                      />
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label={tForm('increase', { step: QUANTITY_STEP })}
-                    aria-controls={control.id}
-                    aria-disabled={increasedQuantity === null}
-                    className="size-(--field-height) shrink-0"
-                    onClick={() => stepQuantityTo(increasedQuantity)}
-                  >
-                    <Plus size={16} aria-hidden="true" />
-                  </Button>
+                      <IconButton
+                        icon={Plus}
+                        variant="outline"
+                        size="icon"
+                        label={tForm('increase', { step: QUANTITY_STEP })}
+                        aria-controls={control.id}
+                        aria-disabled={increasedQuantity === null}
+                        className="size-(--field-height)"
+                        onClick={() => stepQuantityTo(increasedQuantity)}
+                      />
+                    </>
+                  )}
                 </div>
               )}
             </FormField>
 
-            {selectedType !== 'SPLIT' && (
+            {!hidesUnitPrice && (
               <AmountField
                 name="unitPrice"
                 label={t(`unitPrice.${selectedType}`)}
@@ -513,6 +592,12 @@ const TransactionForm: FC<TransactionFormProps> = ({
                 className={PAIRED_FIELD_CLASS}
                 control={formControl}
               />
+            )}
+
+            {selectedType === 'TRANSFER_OUT' && (
+              <InfoNote className="sm:col-span-2">
+                {tForm('transferOutHint')}
+              </InfoNote>
             )}
 
             {isReverseSplit && (
@@ -528,48 +613,10 @@ const TransactionForm: FC<TransactionFormProps> = ({
               />
             )}
 
-            <div className="grid gap-1 rounded-lg border bg-muted/30 px-4 py-3 sm:col-span-2">
-              <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-sm text-muted-foreground">
-                  {isReverseSplit && effect !== null
-                    ? tForm('reverseSplitEffect')
-                    : tForm(`effect.${selectedType}`)}
-                </span>
-
-                <span className="text-lg font-semibold tracking-tight tabular-nums">
-                  {effect === null ? (
-                    <UnavailableValue />
-                  ) : (
-                    formatMoney(effect.net, currency)
-                  )}
-                </span>
-              </p>
-
-              <p className="text-xs text-muted-foreground tabular-nums">
-                {selectedType === 'SPLIT'
-                  ? effect !== null
-                    ? tForm('reverseSplitProceedsDetail')
-                    : quantityReading.outcome === 'read'
-                      ? tForm('splitEffectDetail', {
-                          factor: formatQuantity(quantityReading.value)
-                        })
-                      : tForm('effectPending')
-                  : effect === null
-                    ? tForm('effectPending')
-                    : tForm(
-                        !isNonzeroDecimal(effect.charges)
-                          ? 'effectOf.units'
-                          : isCostOf(selectedType)
-                            ? 'effectOf.unitsPlusCharges'
-                            : 'effectOf.unitsLessCharges',
-                        {
-                          quantity: formatQuantity(effect.quantity),
-                          unitPrice: formatPrice(effect.unitPrice, currency),
-                          charges: formatMoney(effect.charges, currency)
-                        }
-                      )}
-              </p>
-            </div>
+            <TransactionEffectPreview
+              control={formControl}
+              currency={currency}
+            />
 
             <OptionalFields>
               {details.isShown('fees') && (
@@ -662,7 +709,11 @@ const TransactionForm: FC<TransactionFormProps> = ({
           {tActions('cancel')}
         </Button>
 
-        <SubmitButton form={formId} isPending={isSubmitting}>
+        <SubmitButton
+          form={formId}
+          isPending={isSubmitting}
+          disabled={target.kind === 'edit' && !isDirty}
+        >
           {target.kind === 'create'
             ? isReverseSplit
               ? tForm('reverseSplitSubmit')
@@ -725,7 +776,7 @@ export const TransactionFormDialog: FC<TransactionFormDialogProps> = ({
           </DialogDescription>
         </DialogHeader>
 
-        {positionQuery.isPending ? (
+        {target.kind === 'create' && positionQuery.isPending ? (
           <>
             <DialogBody>
               <LoadingState label={t('loading', { symbol })} className="h-72" />

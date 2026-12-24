@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 import type {
   FixedIncomeIndex,
   FixedIncomeInstrumentType
@@ -9,6 +7,7 @@ import type { Format } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
 import { isCalendarDay } from '@/lib/dates';
 import { isNonzeroDecimal } from '@/lib/decimal';
+import * as z from '@/lib/zod';
 
 export const FIXED_INCOME_SYMBOL_PATTERN = new RegExp(
   `^[A-Z0-9]{1,${INSTRUMENT_LIMITS.FixedIncomeSymbolMaxLength}}$`

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FC } from 'react';
+import { useId, useMemo, type FC } from 'react';
 import {
   FormProvider,
   useController,
@@ -10,7 +10,6 @@ import {
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type { IncomeCategory, IncomeEntry } from '@/app/api/v1/finances';
 import { FINANCE_LIMITS, INCOME_CATEGORIES } from '@/common/constants';
@@ -30,11 +29,13 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
+  TEXTAREA_CLASS
 } from '@/components/ui';
 import { useReferenceDay } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 import type { DecimalString } from '@/types';
 
 import {
@@ -48,6 +49,7 @@ import {
   requiredTextFieldFor,
   requireMinorUnitsOf,
   triggerPropsOf,
+  useSubmitter,
   type ValidationTranslator
 } from './finance-form';
 
@@ -179,11 +181,11 @@ export const IncomeFormFields: FC<Record<'isEditing', boolean>> = ({
         className="sm:col-span-2"
       >
         {(fieldControl) => (
-          <Input
+          <textarea
             {...fieldControl}
-            type="text"
-            autoComplete="off"
+            rows={2}
             maxLength={FINANCE_LIMITS.NotesMaxLength}
+            className={TEXTAREA_CLASS}
             {...register('notes')}
           />
         )}
@@ -211,7 +213,7 @@ export const IncomeFormDialog: FC<IncomeFormDialogProps> = ({
   const tActions = useTranslations('common.actions');
   const today = useReferenceDay();
   const formId = useId();
-  const [isSaving, setIsSaving] = useState(false);
+  const isEditing = income !== undefined;
 
   const schema = useMemo(() => incomeFormSchemaFor(tValidation), [tValidation]);
 
@@ -234,33 +236,28 @@ export const IncomeFormDialog: FC<IncomeFormDialogProps> = ({
   const {
     handleSubmit,
     setError,
-    formState: { isDirty, isSubmitting }
+    formState: { isDirty }
   } = methods;
 
-  const submitIncome = async (draft: IncomeFormDraft) => {
-    setIsSaving(true);
-
-    try {
-      await onSubmit({
-        description: draft.description,
-        category: draft.category,
-        amount: draft.amount,
-        currency: draft.currency,
-        expectedDate: draft.expectedDate,
-        account: draft.account,
-        notes: draft.notes
-      });
-    } catch (error) {
+  const { isSaving, submit } = useSubmitter(
+    onSubmit,
+    (draft: IncomeFormDraft) => ({
+      description: draft.description,
+      category: draft.category,
+      amount: draft.amount,
+      currency: draft.currency,
+      expectedDate: draft.expectedDate,
+      account: draft.account,
+      notes: draft.notes
+    }),
+    (error) =>
       presentSubmitError(error, {
         setError,
         fieldOf: incomeFieldOf,
         t: tErrors,
         fallbackMessage: t('failed')
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+      })
+  );
 
   return (
     <Dialog
@@ -271,7 +268,9 @@ export const IncomeFormDialog: FC<IncomeFormDialogProps> = ({
     >
       <DialogContent hasUnsavedChanges={isDirty}>
         <DialogHeader>
-          <DialogTitle>{income ? t('editTitle') : t('newTitle')}</DialogTitle>
+          <DialogTitle>
+            {isEditing ? t('editTitle') : t('newTitle')}
+          </DialogTitle>
 
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
@@ -282,9 +281,9 @@ export const IncomeFormDialog: FC<IncomeFormDialogProps> = ({
               id={formId}
               noValidate
               className="grid gap-4"
-              onSubmit={handleSubmit(submitIncome)}
+              onSubmit={handleSubmit(submit)}
             >
-              <IncomeFormFields isEditing={income !== undefined} />
+              <IncomeFormFields isEditing={isEditing} />
 
               <FormRootError />
             </form>
@@ -292,12 +291,16 @@ export const IncomeFormDialog: FC<IncomeFormDialogProps> = ({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          <Button variant="outline" disabled={isSaving} onClick={onCancel}>
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={isSubmitting}>
-            {tActions('save')}
+          <SubmitButton
+            form={formId}
+            isPending={isSaving}
+            disabled={isEditing && !isDirty}
+          >
+            {isEditing ? tActions('saveChanges') : tActions('save')}
           </SubmitButton>
         </DialogFooter>
       </DialogContent>

@@ -40,6 +40,7 @@ const baseConsolidated: ConsolidatedPortfolioResult = {
       id: 'p1',
       name: 'Brasil',
       baseCurrency: 'BRL',
+      color: null,
       heldPositionCount: 1,
       totalValue: '30000',
       allocation: '0.6'
@@ -48,6 +49,7 @@ const baseConsolidated: ConsolidatedPortfolioResult = {
       id: 'p2',
       name: 'Exterior',
       baseCurrency: 'USD',
+      color: null,
       heldPositionCount: 1,
       totalValue: '20000',
       allocation: '0.4'

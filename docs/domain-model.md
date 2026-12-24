@@ -27,6 +27,7 @@ User
  │              ├── AllocationTarget            └── InstrumentAlias (0..N)
  │              ├── AssetAllocationTarget ──► Instrument
  │              ├── PortfolioGoal
+ │              ├── TransactionEvent ──► Instrument, TransactionImport
  │              └── TransactionImport ◄── Transaction (importId)
  └── (Personal finance: Expense, ExpensePayment, InstallmentPlan,
       RecurringExpense, CreditCard, IncomeEntry, IncomeReceipt,
@@ -47,13 +48,43 @@ Standalone market / macro series:
 | `Transaction` | A financial event of a portfolio over an instrument. The source of truth of every movement. | a `Portfolio` | `id` |
 | `Position` | How much of an instrument a portfolio holds and at what cost. A projection derived from the transactions, never edited directly. | a `Portfolio` | `(portfolioId, instrumentId)` |
 | `AllocationTarget` | The share of a portfolio's value one asset class should hold, with an optional `tolerance` band. A portfolio's class targets form one plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, type)` |
-| `AssetAllocationTarget` | The share of a portfolio's value one held instrument should hold, with an optional `tolerance` band. A portfolio's asset targets form one plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, instrumentId)` |
+| `AssetAllocationTarget` | The share of its class (`Instrument.type`) one instrument of a portfolio should hold, with an optional `tolerance` band. Each class with asset targets forms its own plan that adds up to 100%. See [Target allocation](#target-allocation). | a `Portfolio` | `(portfolioId, instrumentId)` |
 | `PortfolioGoal` | A portfolio's wealth (`NET_VALUE`) or passive income (`MONTHLY_INCOME`) target, with currency, optional target date and optional expected annual return. See [Portfolio goals](#portfolio-goals). | a `Portfolio` | `id` |
 | `TransactionImport` | One file imported into a portfolio: its name, digest, formats, counts and the positions it opened, kept after an undo with `undoneAt`. See [`transaction-import.md`](transaction-import.md). | a `Portfolio` | `id` |
+| `TransactionEvent` | One entry of a position's change history: a transaction added, edited or deleted, with its values, or a file imported or an import undone, with how many of the position's transactions it recorded or removed. Append-only. See [Transaction history](#transaction-history). | a `Portfolio` | `id`; unique `sequence` |
 | `MarketQuote` | The close of one trading day of an instrument, with currency and source. | — | `(instrumentId, timestamp, source)`, with `timestamp` at the start of the day in UTC |
 | `ExchangeRate` | The daily close of a currency pair against a base currency, with source. | — | `(currency, baseCurrency, timestamp, source)`, with `timestamp` at the start of the day in UTC |
 | `EconomicSeriesPoint` | One observation of an official Brazilian macroeconomic index (`EconomicIndex`: `CDI`, `SELIC`, `IPCA`) on a calendar day. | — | `id`; unique `(series, date, source)` |
 | `EconomicSeriesSync` | Per-index sync watermark (`fetchedThrough`, `checkedAt`, `source`) used for negative caching and gap detection against BCB SGS. | — | `series` (`EconomicIndex`) |
+
+### Referential integrity
+
+Every relation is a database foreign key (since migration
+`20261223000000_foreign_keys`; before it, Prisma's `relationMode = "prisma"`
+emulated them in the client and nothing checked inserts or raw SQL). That
+includes each record's owner: `userId` on every personal finance table,
+`Instrument.ownerId` and `InstrumentAlias.userId` reference `users`.
+
+* **Delete:** refused while a row is referenced (`ON DELETE RESTRICT`), for
+  optional relations too. Prisma's default for those, `SET NULL`, would turn a
+  private instrument or alias into a catalog one and detach transactions from
+  their import, so it is not used. Every delete path removes children first:
+  account deletion table by table, a portfolio with its ledger, a plan or series
+  with its occurrences. Credit cards are archived (`deletedAt`), not deleted.
+* **Update:** `ON UPDATE CASCADE`, Prisma's default; no code changes an `id`.
+* **Not enforced by a key:** that a child's `userId` equals its parent's (a
+  payment and its expense, an expense and its card), that a transaction's
+  private instrument belongs to the portfolio's owner, `FinanceEvent.recordId`
+  (it points at one of several tables), `TransactionEvent.transactionId` (the
+  event of a deleted transaction outlives it) and
+  `TransactionImport.openedInstrumentIds` (an array). The services check
+  ownership before linking.
+* **A refusal at run time:** a write that loses a race with a delete — a goal
+  added to a portfolio another tab is deleting — is refused by the key and
+  answered `409 CONFLICT` with `DatabaseMessages.REFERENCE_CHANGED`, writing
+  nothing, and logged as `foreign_key_conflict`. Inside a serializable
+  transaction, Postgres reports the same race as a serialization failure, which
+  `runSerializable` retries; the retry then finds the parent gone.
 
 ## User
 
@@ -108,9 +139,72 @@ one's own name in another case keeps the key and passes. Before sending, the web
 checks the names of the portfolios the screen loaded and those the API has
 already refused in the open dialog; the rest only the API knows.
 
+**Settings.** Each portfolio carries five settings, chosen on creation and
+changed at any time by `PATCH /v1/portfolio` (one field alone is enough; `null`
+clears the optional ones):
+
+| Field | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `description` | 1 to 280 characters, trimmed, or `null` | `null` | Shown on the portfolio's card and in the portfolio switcher |
+| `color` | one of `orange`, `sky`, `emerald`, `violet`, `amber`, `rose`, `teal`, `indigo`, `lime`, `fuchsia`, or `null` | `null` | Marks the portfolio in the list, the consolidated view and the net worth; the web draws it with the chart tokens `chart-1`…`chart-10` |
+| `hideClosedPositions` | boolean | `false` | The web lists only the positions with units on the assets screen and the overview; a switch on both, "Hide closed positions", saves this setting as soon as it is flipped |
+| `includeInConsolidated` | boolean | `true` | `false` leaves the portfolio out of the consolidated view and the net worth |
+| `benchmark` | a market symbol of up to 16 characters, upper-cased, or `series:CDI`, `series:SELIC` or `series:IPCA`, or `null` | `null` | The portfolio's default benchmark for the performance chart; the format and normalization are those of the performance endpoint's `benchmark` |
+
+The settings are presentation and aggregation choices: none changes a
+transaction, a position or a valuation. `hideClosedPositions` is applied by the
+web, so the API keeps listing every
+position the request asks for, and the performance endpoint compares only with
+the benchmark the request names, whatever the stored `benchmark`. The API checks
+the benchmark's format, not that a quote exists for it. The database enforces
+the description length, the colour list and the benchmark length with `CHECK`
+constraints, besides the request validation. On the web, the return view of the
+portfolio's performance chart, and of its assets', compares with the stored
+`benchmark` while the address names none; `benchmark=none` in the address shows
+no comparison instead. The settings dialog and "Use as default" beside the
+chart's picker set it, and a default with no quotes draws the portfolio alone
+with a note.
+
+**Main portfolio.** Each account has one main portfolio (`isMain`), the one
+the web opens while no choice is stored:
+
+* The sign-up's portfolio is the main one, and so is a portfolio created while
+  the account has none.
+* `isMain: true` on `POST /v1/portfolio` or `PATCH /v1/portfolio` gives the role
+  to that portfolio and takes it from the previous one in the same serializable
+  transaction; a portfolio that already holds it stays as it is. `isMain: false`
+  answers `400`: the role only moves by going to another portfolio.
+* Deleting the main portfolio gives the role to the first remaining one in the
+  listing order, in the same transaction, and the response names it in
+  `newMainPortfolio`, which is `null` when the role did not move.
+* `GET /v1/portfolios` lists the main portfolio first, then the others in the
+  owner's order (below).
+* The partial unique index `portfolios_one_main_per_user` lets the database hold
+  at most one per user, and the writes above keep at least one. Migration
+  `20261223020000_main_portfolio` made each account's oldest portfolio, the one
+  the web opened by default until then, its main one, so no account's default
+  changed.
+
+**Order.** The owner arranges their portfolios with `PUT /v1/portfolios/order`
+(`{ portfolioIds }`), which must list each of their portfolios exactly once: a
+list that leaves one out, as one read before another tab created a portfolio
+would, or that names another user's, answers `409` and changes nothing. Each
+portfolio keeps its place in `displayOrder`, internal to the API, and the
+listing, the consolidated view and the net worth follow it, with the main
+portfolio always first; a portfolio that stops being main returns to its place.
+A new portfolio goes to the end. Migration
+`20261223030000_portfolio_display_order` numbered each account's portfolios in
+creation order, the order they were listed in until then; places that tie fall
+back to creation order. On the web, "Arrange" on the portfolios screen, shown
+from three portfolios on, since with fewer the main one leaves nothing to move,
+reads every page of the listing and sends the whole order, the main portfolio
+first; a `409` reloads the current list with what changed and asks for the
+order to be saved again.
+
 **Active portfolio.** The web operates one portfolio at a time: the one chosen
 on the portfolios screen, kept in the browser's `localStorage`
-(`ex3:active-portfolio`), or the oldest while no choice exists. A choice the API
+(`ex3:active-portfolio`), or the main one while no choice exists, so making
+another portfolio main moves the default but not a choice already stored. A choice the API
 no longer resolves, because the portfolio was deleted or belongs to another
 account, is discarded, and sign-out clears it. The choice is a display
 preference only: the API resolves each portfolio through the authenticated user.
@@ -276,6 +370,47 @@ without rounding; or if some ledger sells more than it holds, contains a type
 the rebuild does not implement, or passes through a position outside
 `DECIMAL(38,18)`.
 
+### Transaction history
+
+Every write to a position's ledger appends `transaction_events` rows in the
+same serializable transaction as the write, so the history never disagrees with
+the ledger:
+
+| Write | Event | Stored |
+| --- | --- | --- |
+| A transaction added | `CREATED` | `transactionId` and `snapshot`, the values recorded |
+| A transaction edited | `UPDATED` | `transactionId`, `snapshot` with the values after the edit, and `changes`, the `from` and `to` of each field that changed. An edit that changes no value records nothing |
+| A transaction deleted | `DELETED` | `transactionId` and `snapshot`, the values it had |
+| A file imported | `IMPORTED`, one per position the file recorded transactions in | `importId` and `transactionCount`, the transactions recorded in that position |
+| An import undone | `IMPORT_UNDONE`, one per position it removed transactions from | `importId` and `transactionCount`, the transactions removed from that position |
+
+A snapshot holds `type`, `quantity`, `unitPrice`, `fees`, `taxes`, `currency`,
+`executedAt`, `broker` and `notes`. Decimals are stored as text with no
+trailing zeros, so `10.50` over `10.5` is no change, and `executedAt` in UTC.
+An import's transactions are not repeated one by one: its event names the
+import, and the rows are in the ledger. `importKey` and `importedRow` never
+enter the history. The check constraint `transaction_events_shape_check`
+refuses a row whose columns do not match its type.
+
+* **Order:** `sequence`, the order in which the events were written.
+* **Immutable:** no code edits an event.
+* **Kept:** the event of a deleted transaction, with its values, until the
+  position is deleted.
+* **Moved:** changing an asset's symbol moves its events with its transactions.
+* **Deleted:** with the position, the portfolio or the account. An undo that
+  deletes a position the import opened deletes that position's events too, and
+  records no `IMPORT_UNDONE` there.
+* **Start:** the history begins when migration
+  `20261223010000_transaction_events` is applied. Transactions recorded before
+  it have no `CREATED` event, and none is made up for them; the asset screen
+  says so.
+
+`GET /v1/transaction-events` (query `portfolioId`, `symbol`, `page`,
+`pageSize`) lists one position's events, newest first, as
+`{ items, page, pageSize, total, totalPages }`; an import event carries the
+import's `id` and `fileName`. Another user's portfolio answers `404`, like
+every portfolio-scoped route; a symbol with no events answers an empty page.
+
 ## Ledger and position
 
 The position is a function of the portfolio's transactions on that instrument,
@@ -435,6 +570,11 @@ values in its `baseCurrency`, also in
   units (`open`) from those without (`closed`). `total` and `totalPages` count
   the filtered positions only, and the allocation remains over the whole
   portfolio.
+* `statusCounts` (`{ open, closed }`) counts the positions that match `search`
+  and `type` by status, ignoring `status`, so a screen filtered to the open
+  positions knows how many closed ones it leaves out. With
+  `hideClosedPositions`, the web asks for `status=open` and says how many closed
+  positions it hides; turning the setting off lists every position again.
 * Values and fractions are truncated toward zero at 18 places, and the result is
   the exact difference.
 
@@ -505,24 +645,45 @@ band in `DECIMAL(38,18)`. The comparisons and contribution splits live in
   same range and 4-place scale (`allocation_targets_tolerance_check`), each
   class appears once, and the shares add up to exactly 1. An empty list removes
   the plan. A held class left out counts as a target of `0`.
-* **Per-asset targets** are replaced as a whole by
-  `PUT /v1/portfolio/allocation/asset-targets` (up to 100 assets, each `symbol`
-  must already exist as a position in the portfolio, `404` otherwise). `share`
-  and optional `tolerance` follow the same `(0, 1]` / 4-place checks
-  (`asset_allocation_targets_share_check`,
-  `asset_allocation_targets_tolerance_check`) and add up to exactly 1; an empty
-  list removes the plan. A held asset left out counts as a target of `0`.
+* **Per-asset targets** are shares **of the asset's class**, not of the whole
+  portfolio: an asset's class is its instrument's current `type`. They are
+  replaced as a whole by `PUT /v1/portfolio/allocation/asset-targets` (up to
+  100 assets, each `symbol` must already exist as a position in the portfolio,
+  `404` otherwise). `share` and optional `tolerance` follow the same `(0, 1]` /
+  4-place checks (`asset_allocation_targets_share_check`,
+  `asset_allocation_targets_tolerance_check`). The shares of each class that
+  has asset targets add up to exactly 1, or the request answers `400` with one
+  `targets.<TYPE>` detail per class that does not; a class with no asset
+  target has no per-asset plan. An empty list removes every plan. A held asset
+  left out of a planned class counts as a target of `0`. Migration
+  `20261222000000_asset_targets_within_class` rescaled the plans saved as
+  shares of the whole portfolio into shares of each class, keeping their
+  proportions (largest remainder at 0.0001; tolerance divided by the class's
+  former sum, capped at 1).
+* An asset that changes class (its instrument's `type` is edited) carries its
+  target along, so both classes may stop adding up to 1. The plan is kept as
+  saved and reported, not rewritten: `GET /v1/portfolio/allocation` flags each
+  class in `assetTargetClasses` (`{ type, targetSum, addsUpToWhole }`), and the
+  split by asset answers `422` until the user saves the targets again.
 * With targets saved, `GET /v1/portfolio/allocation` adds `targets` (by class)
-  and/or `assetTargets` (by asset). Each item carries `target`, `marketValue`
-  (`0` when not held), optional `tolerance` and, when `allocation` exists,
-  `allocation`, `gap` (`target − allocation`, exact), `gapValue`
-  (`⌊target × totalValue − marketValue⌋₁₈`) and, when `tolerance` is set,
-  `isOutsideBand` (`|gap| > tolerance`).
+  and/or `assetTargets` (by asset, for the planned classes) with
+  `assetTargetClasses`. Each item carries `target`, `marketValue` (`0` when not
+  held), optional `tolerance` and, when `allocation` exists, `allocation` (its
+  share of the portfolio), `gap`, `gapValue` and, when `tolerance` is set,
+  `isOutsideBand` (`|gap| > tolerance`). For a class, `gap` is
+  `target − allocation` and `gapValue` is
+  `⌊target × totalValue − marketValue⌋₁₈`. For an asset they are measured
+  within its class: `classAllocation` is its share of the class's value,
+  `gap` is `target − classAllocation`, `gapValue` is
+  `⌊target × classValue − marketValue⌋₁₈`, and, with class targets saved,
+  `portfolioTarget` is `⌊classTarget × target⌋₁₈`, the share of the portfolio
+  the two plans give it.
 * `GET /v1/portfolio/allocation/contribution` accepts `scope=type` (default) or
-  `scope=asset` and splits an amount in the base currency across classes or
-  assets below target to the currency's minor unit, returning `byType` or
-  `byAsset`; see [Target allocation](financial-rules.md#target-allocation). It
-  writes nothing and issues no trade orders.
+  `scope=asset` and splits an amount in the base currency to the currency's
+  minor unit: across classes below target (`byType`), or across classes and
+  then across the assets of each planned class (`byType` and `byAsset`); see
+  [Target allocation](financial-rules.md#target-allocation). It writes nothing
+  and issues no trade orders.
 * Deleting a portfolio deletes both `allocation_targets` and
   `asset_allocation_targets`. Deleting an asset deletes its
   `asset_allocation_targets`, and migrating a ticker moves them along.
@@ -608,8 +769,17 @@ valuation routes use the current quote; this one uses each day's close (see
   following return span the gap.
 * `summary`, absent with no point, carries `valueChange` from the first point to
   the last, `valueChangePercent` over the first value when it is not zero,
-  `netContribution` after the first point and `twr`, the period's return. The
-  change in value includes that money and is not a return.
+  `netContribution` after the first point, `investmentGain`, the change in value
+  minus that money, and `twr`, the period's return. The change in value includes
+  that money and is not a return.
+* `statistics`, absent with fewer than two points, carries the drawdown of the
+  time-weighted return and, when the series supports them, the annualized
+  return, the money-weighted return and the annualized volatility, by the
+  definitions of
+  [Performance statistics](financial-rules.md#performance-statistics), in
+  `backend/src/domain/PerformanceStatistics.ts`. A figure the series cannot
+  support, such as a money-weighted return with more than one solution, is
+  absent rather than estimated.
 * `benchmark` is optional and accepts either an economic index in the explicit
   `series:` namespace (`series:CDI`, `series:SELIC`, `series:IPCA`), a visible
   catalog or private instrument ticker (up to 16 characters), or bare `CDI` /
@@ -690,7 +860,8 @@ answers `unavailable`, with no request.
 * `previousClose` comes from `regularMarketPreviousClose`, rounded like the
   price; an invalid value is discarded without refusing the quote.
 * Quotes are cached in the process's memory for 60 seconds, including
-  `not-found`. A symbol already being queried joins the request in flight, and
+  `not-found`, up to 10,000 symbols, discarding the oldest; a symbol dropped
+  has no last quote to fall back on. A symbol already being queried joins the request in flight, and
   the rest go in batches of 10 per request.
 * No more than 4 requests are in flight at once (`MAX_CONCURRENT_REQUESTS`,
   seen on this account, not documented): the others wait, those to the quote
@@ -745,7 +916,7 @@ answers `unavailable`, with no request.
   leave that indicator alone without a value, and a cash flow with no ISO 4217
   currency stays out. `debtToEquity` comes as a percentage and is returned as a
   multiple. The response is cached for one hour, per symbol and modules,
-  including the 404; a failure or a response outside the format answer
+  including the 404, up to 5,000 of them, discarding the oldest; a failure or a response outside the format answer
   `unavailable`, record `quote_provider_request_failed`, do not pause the quotes
   (a `429` does) and are not cached. The field names follow the known `quoteSummary` format,
   with no check against the real provider (TD-079).
@@ -926,8 +1097,11 @@ the entities expanded alongside investments are summarized here:
 
 ## Open decisions
 
-* **Cash.** Whether a purchase and a sale move a portfolio's cash balance, which
-  makes `DEPOSIT` and `WITHDRAWAL` a prerequisite for a purchase, or whether
-  contributions and withdrawals are a record of flow alone.
+* **Cash.** Decided on 2026-12-22: cash stays optional. A purchase never
+  requires a prior `DEPOSIT`, and a portfolio with no cash record keeps working
+  as it does today, with contributions and withdrawals as a record of flow.
+  Still open: how a portfolio that does keep cash records `DEPOSIT` and
+  `WITHDRAWAL`, and whether its purchases and sales then move that balance.
+  Until that is decided, the API keeps refusing both types.
 * **`ADJUSTMENT`.** What may be adjusted and with what effect on quantity and
   cost.

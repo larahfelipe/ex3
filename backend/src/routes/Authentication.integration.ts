@@ -12,6 +12,7 @@ import { apiRequest, bearer, signIn } from '@/test/ApiClient';
 import {
   createAllocationTargets,
   createAsset,
+  createInstrument,
   createPortfolio,
   createTransaction,
   createUser,
@@ -143,7 +144,7 @@ describe('authentication', () => {
     client.post(SIGN_UP_ROUTE).send({ ...NEW_USER, password });
 
   describe('sign-up', () => {
-    it('creates an account whose token authenticates immediately, holding one portfolio in the chosen currency', async () => {
+    it('creates an account whose token authenticates immediately, holding one portfolio in the chosen currency as its main one', async () => {
       const res = await client.post(SIGN_UP_ROUTE).send(NEW_USER);
 
       assert.equal(res.status, 201);
@@ -162,13 +163,22 @@ describe('authentication', () => {
         listed.body.portfolios.map(
           ({
             name,
-            baseCurrency
-          }: Record<'name' | 'baseCurrency', string>) => ({
+            baseCurrency,
+            isMain
+          }: Record<'name' | 'baseCurrency', string> &
+            Record<'isMain', boolean>) => ({
             name,
-            baseCurrency
+            baseCurrency,
+            isMain
           })
         ),
-        [{ name: FIRST_PORTFOLIO_NAME, baseCurrency: NEW_USER.baseCurrency }]
+        [
+          {
+            name: FIRST_PORTFOLIO_NAME,
+            baseCurrency: NEW_USER.baseCurrency,
+            isMain: true
+          }
+        ]
       );
     });
 
@@ -935,6 +945,83 @@ describe('authentication', () => {
       assert.equal(afterDeletion.status, Errors.AUTHENTICATION.status);
     });
 
+    it('removes its private instruments, goals and per-asset targets and keeps the shared catalog', async () => {
+      const { user, portfolio } = await seedPortfolio();
+      const { portfolio: otherPortfolio } = await seedPortfolio(OTHER_USER);
+      const privateInstrument = await createInstrument({
+        symbol: 'CDBPRIV',
+        type: 'BOND',
+        currency: 'BRL',
+        ownerId: user.id
+      });
+      await prismaClient.fixedIncomeSpec.create({
+        data: {
+          instrumentId: privateInstrument.id,
+          indexer: 'PREFIXED',
+          rate: '12',
+          issueDate: new Date('2026-01-02')
+        }
+      });
+      await prismaClient.marketQuote.create({
+        data: {
+          instrumentId: privateInstrument.id,
+          price: '1',
+          currency: 'BRL',
+          source: 'fixture',
+          timestamp: new Date('2026-01-05T00:00:00.000Z')
+        }
+      });
+      await prismaClient.position.create({
+        data: { portfolioId: portfolio.id, instrumentId: privateInstrument.id }
+      });
+      await createTransaction({
+        portfolioId: portfolio.id,
+        instrumentId: privateInstrument.id
+      });
+      await prismaClient.assetAllocationTarget.create({
+        data: {
+          portfolioId: portfolio.id,
+          instrumentId: privateInstrument.id,
+          share: '1'
+        }
+      });
+      for (const portfolioId of [portfolio.id, otherPortfolio.id])
+        await prismaClient.portfolioGoal.create({
+          data: {
+            portfolioId,
+            name: 'Reserve',
+            kind: 'NET_VALUE',
+            targetAmount: '1000',
+            currency: 'BRL'
+          }
+        });
+      const accessToken = await signIn({
+        email: user.email,
+        password: FIXTURE_PASSWORD
+      });
+
+      const res = await client
+        .delete(ACCOUNT_ROUTE)
+        .set(bearer(accessToken))
+        .send({ password: FIXTURE_PASSWORD });
+
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.deepEqual(
+        await Promise.all([
+          prismaClient.instrument.count({ where: { ownerId: user.id } }),
+          prismaClient.fixedIncomeSpec.count(),
+          prismaClient.marketQuote.count(),
+          prismaClient.assetAllocationTarget.count(),
+          prismaClient.portfolioGoal.count(),
+          prismaClient.portfolioGoal.count({
+            where: { portfolioId: otherPortfolio.id }
+          }),
+          prismaClient.instrument.count({ where: { ownerId: null } })
+        ]),
+        [0, 0, 0, 0, 1, 1, 2]
+      );
+    });
+
     it('keeps the account and everything it holds when the password is wrong', async () => {
       const { user, portfolio } = await seedPortfolio();
       await createAllocationTargets(portfolio.id);
@@ -1190,12 +1277,83 @@ describe('authentication', () => {
       const res = await client.get(USERS_ROUTE).set(bearer(accessToken));
 
       assert.equal(res.status, 200);
-      assert.equal(res.body.users.length, 2);
+      assert.equal(res.body.items.length, 2);
+      assert.equal(res.body.page, 1);
+      assert.equal(res.body.pageSize, 10);
+      assert.equal(res.body.total, 2);
+      assert.equal(res.body.totalPages, 1);
 
-      for (const listed of res.body.users) {
+      for (const listed of res.body.items) {
         assert.equal(listed.password, undefined);
         assert.equal(listed.sessionVersion, undefined);
       }
+    });
+
+    it('pages the listing in sign-up order', async () => {
+      await createUser({
+        email: 'second@ex3.app',
+        createdAt: new Date('2026-01-02T00:00:00Z')
+      });
+      await createUser({
+        email: 'first@ex3.app',
+        createdAt: new Date('2026-01-01T00:00:00Z')
+      });
+      const admin = await createUser({
+        email: 'admin@ex3.app',
+        isAdmin: true,
+        createdAt: new Date('2026-01-03T00:00:00Z')
+      });
+      const accessToken = await signIn({
+        email: admin.email,
+        password: FIXTURE_PASSWORD
+      });
+
+      const pageOf = (page: number) =>
+        client
+          .get(USERS_ROUTE)
+          .query({ page, pageSize: 2 })
+          .set(bearer(accessToken));
+
+      const first = await pageOf(1);
+      const second = await pageOf(2);
+      const beyond = await pageOf(3);
+
+      assert.deepEqual(
+        [first, second, beyond].map((res) => ({
+          status: res.status,
+          emails: res.body.items.map(({ email }: User) => email),
+          total: res.body.total,
+          totalPages: res.body.totalPages
+        })),
+        [
+          {
+            status: 200,
+            emails: ['first@ex3.app', 'second@ex3.app'],
+            total: 3,
+            totalPages: 2
+          },
+          { status: 200, emails: ['admin@ex3.app'], total: 3, totalPages: 2 },
+          { status: 200, emails: [], total: 3, totalPages: 2 }
+        ]
+      );
+    });
+
+    it('refuses a page size above the maximum', async () => {
+      const admin = await createUser({ email: 'admin@ex3.app', isAdmin: true });
+      const accessToken = await signIn({
+        email: admin.email,
+        password: FIXTURE_PASSWORD
+      });
+
+      const res = await client
+        .get(USERS_ROUTE)
+        .query({ pageSize: 101 })
+        .set(bearer(accessToken));
+
+      assert.equal(res.status, Errors.VALIDATION.status);
+      assert.deepEqual(res.body.details, [
+        { path: 'pageSize', message: 'Page size must be at most 100' }
+      ]);
     });
 
     it('forbids the listing to a non-admin', async () => {

@@ -69,16 +69,20 @@ export const NavigationProvider: FC<Children> = ({ children }) => {
  * that opens a new tab, never reach `onNavigate`.
  */
 export const OptimisticLink: FC<OptimisticLinkProps> = ({ href, ...props }) => {
-  const { navigate } = useNavigation();
+  const navigation = use(NavigationContext);
 
   return (
     <Link
       {...props}
       href={href}
-      onNavigate={(event) => {
-        event.preventDefault();
-        navigate(href);
-      }}
+      onNavigate={
+        navigation === null
+          ? undefined
+          : (event) => {
+              event.preventDefault();
+              navigation.navigate(href);
+            }
+      }
     />
   );
 };

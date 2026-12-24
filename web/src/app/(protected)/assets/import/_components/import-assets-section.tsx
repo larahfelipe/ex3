@@ -7,6 +7,7 @@ import type {
   ImportPreviewAsset,
   PositionFigures
 } from '@/app/api/v1/transaction-imports';
+import { LIST_SEPARATOR } from '@/common/constants';
 import {
   Money,
   Price,
@@ -165,7 +166,8 @@ export const ImportAssetsSection: FC<ImportAssetsSectionProps> = ({
                         </span>
 
                         <span className="block text-xs text-muted-foreground wrap-anywhere">
-                          {asset.name !== null && `${asset.name} · `}
+                          {asset.name !== null &&
+                            `${asset.name}${LIST_SEPARATOR}`}
 
                           <span className={RESOLUTION_TONES[asset.resolution]}>
                             {t(`resolutions.${asset.resolution}`)}
@@ -202,7 +204,7 @@ export const ImportAssetsSection: FC<ImportAssetsSectionProps> = ({
                         asset={asset}
                         className="max-md:hidden"
                         render={(value, currency) => (
-                          <Price exact value={value} currency={currency} />
+                          <Price value={value} currency={currency} />
                         )}
                       />
 

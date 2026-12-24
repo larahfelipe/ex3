@@ -1,5 +1,5 @@
 import { PortfolioMessages } from '@/config';
-import type { Portfolio } from '@/domain/models';
+import type { Portfolio, PortfolioSettings } from '@/domain/models';
 import { DomainError, NotFoundError } from '@/errors';
 import type { PortfolioRepository } from '@/infra/database';
 
@@ -24,16 +24,12 @@ export class UpdatePortfolioService {
   }
 
   async execute({
-    userId,
     portfolioId,
-    name,
-    baseCurrency
+    ...changes
   }: UpdatePortfolioService.DTO): Promise<UpdatePortfolioService.Result> {
     const result = await this.portfolioRepository.update({
-      id: portfolioId,
-      userId,
-      name,
-      baseCurrency
+      ...changes,
+      id: portfolioId
     });
 
     if (result.outcome === 'not-found')
@@ -53,7 +49,11 @@ export class UpdatePortfolioService {
 
 namespace UpdatePortfolioService {
   export type DTO = PortfolioScope &
-    Partial<Pick<Portfolio, 'name' | 'baseCurrency'>>;
+    Partial<
+      Pick<Portfolio, 'name' | 'baseCurrency'> &
+        PortfolioSettings &
+        Record<'isMain', true>
+    >;
   export type Result = {
     portfolio: Omit<Portfolio, 'positions'>;
     message: string;

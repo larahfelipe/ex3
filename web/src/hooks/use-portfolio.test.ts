@@ -1,4 +1,5 @@
 import {
+  MutationObserver,
   QueryClient,
   QueryObserver,
   type QueryKey
@@ -16,17 +17,24 @@ import type {
 } from '@/app/api/v1/portfolios';
 import { ApiProxyError } from '@/lib/axios';
 import { queryKeys } from '@/lib/react-query';
+import { PORTFOLIO_DEFAULTS } from '@/test/fixtures/portfolios';
 
 import {
+  fetchEveryPortfolio,
   listedPortfolioOf,
+  mainPortfolioOf,
+  portfolioPreferenceMutation,
   previousPageOfPortfolio,
-  refreshPortfolioScope
+  refreshPortfolioListings,
+  refreshPortfolioScope,
+  type PortfolioPreferenceChange
 } from './use-portfolio';
 
 const portfolioNamed = (id: string, name: string): Portfolio => ({
   id,
   name,
   baseCurrency: 'BRL',
+  ...PORTFOLIO_DEFAULTS,
   createdAt: '2026-01-02T12:00:00.000Z',
   updatedAt: '2026-01-02T12:00:00.000Z'
 });
@@ -247,5 +255,263 @@ describe('refreshing a portfolio', () => {
     assert.equal(await failingWith(503), 'failed');
     assert.equal(await failingWith(429), 'failed');
     assert.equal(await failingWith(404), 'reloaded');
+  });
+});
+
+describe('fetchEveryPortfolio', () => {
+  const pageOf = (
+    portfolios: Array<Portfolio>,
+    page: number,
+    totalPages: number
+  ): GetPortfoliosResponseData => ({
+    portfolios,
+    pagination: { page, limit: 100, total: 3, totalPages }
+  });
+
+  it('asks for each page once, in order, and keeps the first place of a portfolio a later page repeats', async () => {
+    const OTHER = portfolioNamed('5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a', 'C');
+    const pages = [
+      pageOf([RETIREMENT, TRADING], 1, 3),
+      pageOf([TRADING], 2, 3),
+      pageOf([OTHER], 3, 3)
+    ];
+    const asked: Array<number> = [];
+
+    const portfolios = await fetchEveryPortfolio((page) => {
+      asked.push(page);
+
+      return Promise.resolve(pages[page - 1]);
+    });
+
+    assert.deepEqual(asked, [1, 2, 3]);
+    assert.deepEqual(
+      portfolios.map(({ name }) => name),
+      ['A', 'B', 'C']
+    );
+  });
+
+  it('stops after the first page when it is the only one', async () => {
+    const asked: Array<number> = [];
+
+    await fetchEveryPortfolio((page) => {
+      asked.push(page);
+
+      return Promise.resolve(pageOf([RETIREMENT], 1, 1));
+    });
+
+    assert.deepEqual(asked, [1]);
+  });
+});
+
+describe('refreshPortfolioListings', () => {
+  it('reloads the listed pages, the consolidated view and the net worth, and leaves a portfolio of its own alone', async () => {
+    const queryClient = newQueryClient();
+    const fetches = new Map<string, number>();
+    const counted = (name: string) => () => {
+      fetches.set(name, (fetches.get(name) ?? 0) + 1);
+
+      return Promise.resolve(name);
+    };
+
+    observe(
+      queryClient,
+      queryKeys.portfolioPage({ page: 1, limit: 100 }),
+      counted('page')
+    );
+    observe(
+      queryClient,
+      queryKeys.consolidatedPortfolio(null),
+      counted('consolidated')
+    );
+    observe(
+      queryClient,
+      queryKeys.netWorth(null, '2026-12-24'),
+      counted('netWorth')
+    );
+    observe(
+      queryClient,
+      queryKeys.portfolioOverview(RETIREMENT.id),
+      counted('overview')
+    );
+    await settled(queryClient);
+
+    await refreshPortfolioListings(queryClient);
+    await settled(queryClient);
+
+    assert.deepEqual(Object.fromEntries(fetches), {
+      page: 2,
+      consolidated: 2,
+      netWorth: 2,
+      overview: 1
+    });
+  });
+});
+
+describe('mainPortfolioOf', () => {
+  it('opens the main portfolio wherever the page lists it, and the first one if none is marked', () => {
+    const main = { ...TRADING, isMain: true };
+
+    assert.equal(mainPortfolioOf([RETIREMENT, main]), main);
+    assert.equal(mainPortfolioOf([RETIREMENT, TRADING]), RETIREMENT);
+    assert.equal(mainPortfolioOf([]), undefined);
+  });
+});
+
+describe('saving a portfolio preference', () => {
+  const OTHER = portfolioNamed('5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a', 'C');
+  const FIRST_PAGE_KEY = queryKeys.portfolioPage({ page: 1, limit: 100 });
+  const SECOND_PAGE_KEY = queryKeys.portfolioPage({ page: 2, limit: 100 });
+  const DETAILS_KEY = queryKeys.portfolioDetails(RETIREMENT.id);
+
+  const cachedPortfolios = () => {
+    const queryClient = newQueryClient();
+
+    queryClient.setQueryData(DETAILS_KEY, { data: RETIREMENT, status: 200 });
+    queryClient.setQueryData(FIRST_PAGE_KEY, {
+      data: {
+        portfolios: [RETIREMENT, TRADING],
+        pagination: { page: 1, limit: 100, total: 3, totalPages: 2 }
+      },
+      status: 200
+    });
+    queryClient.setQueryData(SECOND_PAGE_KEY, {
+      data: {
+        portfolios: [OTHER],
+        pagination: { page: 2, limit: 100, total: 3, totalPages: 2 }
+      },
+      status: 200
+    });
+
+    return queryClient;
+  };
+
+  const cacheOf = (queryClient: QueryClient) =>
+    [DETAILS_KEY, FIRST_PAGE_KEY, SECOND_PAGE_KEY].map((queryKey) =>
+      queryClient.getQueryData(queryKey)
+    );
+
+  const deferred = () => {
+    const outcome = Promise.withResolvers<unknown>();
+
+    return { ...outcome, save: () => outcome.promise };
+  };
+
+  const mutationOf = (
+    queryClient: QueryClient,
+    save: (change: PortfolioPreferenceChange) => Promise<unknown>,
+    onFailure: VoidFunction = () => undefined
+  ) =>
+    new MutationObserver(
+      queryClient,
+      portfolioPreferenceMutation(queryClient, RETIREMENT.id, {
+        save,
+        onFailure
+      })
+    );
+
+  it('shows the change at once in the portfolio and in every listed page that has it', async () => {
+    const queryClient = cachedPortfolios();
+    const [, , secondPage] = cacheOf(queryClient);
+    const seenBySave: Array<unknown> = [];
+
+    await mutationOf(queryClient, (change) => {
+      seenBySave.push(change, ...cacheOf(queryClient));
+
+      return Promise.resolve({ status: 200 });
+    }).mutate({ hideClosedPositions: true });
+
+    const [change, details, firstPage, secondPageWhileSaving] = seenBySave;
+    const changed = { ...RETIREMENT, hideClosedPositions: true };
+
+    assert.deepEqual(change, { hideClosedPositions: true });
+    assert.deepEqual(details, { data: changed, status: 200 });
+    assert.deepEqual(firstPage, {
+      data: {
+        portfolios: [changed, TRADING],
+        pagination: { page: 1, limit: 100, total: 3, totalPages: 2 }
+      },
+      status: 200
+    });
+    assert.equal(secondPageWhileSaving, secondPage);
+    assert.ok(queryClient.getQueryState(DETAILS_KEY)?.isInvalidated);
+    assert.ok(queryClient.getQueryState(FIRST_PAGE_KEY)?.isInvalidated);
+  });
+
+  it('puts every page back as it was and warns once when the API refuses the change', async () => {
+    const queryClient = cachedPortfolios();
+    const before = structuredClone(cacheOf(queryClient));
+    let failures = 0;
+
+    await assert.rejects(
+      mutationOf(
+        queryClient,
+        () =>
+          Promise.reject(
+            new ApiProxyError('Unexpected error', { status: 500 })
+          ),
+        () => {
+          failures += 1;
+        }
+      ).mutate({ hideClosedPositions: true })
+    );
+
+    assert.deepEqual(cacheOf(queryClient), before);
+    assert.equal(failures, 1);
+    assert.ok(queryClient.getQueryState(DETAILS_KEY)?.isInvalidated);
+  });
+
+  it('sends one change of a portfolio at a time, in the order they were made', async () => {
+    const queryClient = cachedPortfolios();
+    const first = deferred();
+    const sent: Array<PortfolioPreferenceChange> = [];
+
+    const firstSave = mutationOf(queryClient, (change) => {
+      sent.push(change);
+
+      return first.save();
+    }).mutate({ hideClosedPositions: true });
+    const secondSave = mutationOf(queryClient, (change) => {
+      sent.push(change);
+
+      return Promise.resolve({ status: 200 });
+    }).mutate({ hideClosedPositions: false });
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    assert.deepEqual(sent, [{ hideClosedPositions: true }]);
+
+    first.resolve({ status: 200 });
+    await Promise.all([firstSave, secondSave]);
+
+    assert.deepEqual(sent, [
+      { hideClosedPositions: true },
+      { hideClosedPositions: false }
+    ]);
+    assert.equal(
+      queryClient.getQueryData<{ data: Portfolio }>(DETAILS_KEY)?.data
+        .hideClosedPositions,
+      false
+    );
+  });
+
+  it('shows a new default comparison at once and keeps the settings it does not name', async () => {
+    const queryClient = cachedPortfolios();
+    const seenBySave: Array<unknown> = [];
+    const save = () => Promise.resolve({ status: 200 });
+
+    await mutationOf(queryClient, save).mutate({ hideClosedPositions: true });
+    await mutationOf(queryClient, (change) => {
+      seenBySave.push(
+        change,
+        queryClient.getQueryData<{ data: Portfolio }>(DETAILS_KEY)?.data
+      );
+
+      return save();
+    }).mutate({ benchmark: 'series:CDI' });
+
+    assert.deepEqual(seenBySave, [
+      { benchmark: 'series:CDI' },
+      { ...RETIREMENT, hideClosedPositions: true, benchmark: 'series:CDI' }
+    ]);
   });
 });

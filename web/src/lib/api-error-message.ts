@@ -45,6 +45,17 @@ const API_MESSAGE_KEYS: Readonly<Record<string, PlainErrorKey>> = {
   'The last portfolio of an account cannot be deleted': 'api.lastPortfolio',
   'The base currency cannot change once the portfolio has transactions':
     'api.baseCurrencyLocked',
+  'Set a target allocation before splitting a contribution across it':
+    'api.targetsRequired',
+  'Set asset target allocations before splitting a contribution by asset':
+    'api.assetTargetsRequired',
+  'The asset targets of each class must add up to 100% before splitting a contribution by asset':
+    'api.assetTargetsIncomplete',
+  'The asset targets of each class must add up to exactly 1, that is 100%':
+    'api.assetTargetsNotWhole',
+  'Amount has more decimal places than the base currency has minor units':
+    'api.amountPrecision',
+  'Portfolio goal not found': 'api.goalNotFound',
   'Transaction not found for this asset': 'api.transactionNotFound',
   'Invalid transaction: a sale would exceed the units held on its date':
     'api.saleExceedsHolding',
@@ -103,6 +114,25 @@ const API_MESSAGE_KEYS: Readonly<Record<string, PlainErrorKey>> = {
     'api.cardSetByPlan',
   'The closing day and the due day must be different': 'api.cardSameDays',
   'Card name must not include a card number': 'api.cardNameHasNumber',
+  'There are no open bills on this statement to pay':
+    'api.statementNothingToPay',
+  'Income entry not found': 'api.incomeNotFound',
+  'Income receipt not found for this income entry': 'api.incomeReceiptNotFound',
+  'Income entry is already received in full': 'api.incomeAlreadyReceived',
+  'Income entry is cancelled': 'api.incomeCancelled',
+  'An income entry with received amounts cannot be cancelled or deleted; void its receipts first':
+    'api.incomeHasReceipts',
+  'Recurring income occurrences are deleted through their series; cancel this one instead':
+    'api.incomeManagedByOrigin',
+  'Received amount exceeds the remaining expected amount':
+    'api.incomeReceiptExceedsAmount',
+  'The amount cannot be less than what was already received':
+    'api.incomeAmountBelowReceived',
+  'Recurring income not found': 'api.recurringIncomeNotFound',
+  'The recurring income is cancelled': 'api.recurringIncomeCancelled',
+  'A recurring income with received occurrences cannot be deleted; stop it to keep its history':
+    'api.recurringIncomeHasReceipts',
+  'Category budget not found': 'api.budgetNotFound',
   'The reference day must be within one day of the current date':
     'api.referenceDayOutOfRange',
   'To must not be before from': 'api.rangeReversed',

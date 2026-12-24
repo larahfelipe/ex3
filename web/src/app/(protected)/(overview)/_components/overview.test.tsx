@@ -11,6 +11,7 @@ import type {
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { DECIMAL_COLUMN, unitsOf } from '@/lib/decimal';
 import { queryKeys } from '@/lib/react-query';
+import { PORTFOLIO_DEFAULTS } from '@/test/fixtures/portfolios';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 import { withQueryData } from '@/test/queries';
 import type { DecimalString } from '@/types';
@@ -26,6 +27,7 @@ const PORTFOLIO: Portfolio = {
   id: '6f1c2a4e-3b5d-4c7e-8f90-1a2b3c4d5e6f',
   name: 'Aposentadoria',
   baseCurrency: 'BRL',
+  ...PORTFOLIO_DEFAULTS,
   createdAt: '2026-01-02T12:00:00.000Z',
   updatedAt: '2026-01-02T12:00:00.000Z'
 };
@@ -144,12 +146,14 @@ describe('allocation ring', () => {
         {
           symbol: 'VALE3',
           name: 'Vale',
+          type: 'STOCK',
           marketValue: '370370.37',
           allocation: '0.3'
         },
         {
           symbol: 'PETR4',
           name: 'Petrobras',
+          type: 'STOCK',
           marketValue: '864197.52',
           allocation: '0.7'
         }
@@ -187,14 +191,47 @@ describe('allocation ring', () => {
     );
   });
 
+  it('stacks the value under the share in a narrow card, and gives it its own column otherwise', () => {
+    const markup = renderAllocation({
+      totalValue: '370370.37',
+      byAsset: [
+        {
+          symbol: 'VALE3',
+          name: 'Vale',
+          type: 'STOCK',
+          marketValue: '370370.37',
+          allocation: '1'
+        }
+      ],
+      byType: [{ type: 'STOCK', marketValue: '370370.37', allocation: '1' }]
+    });
+    const value = nbsp('R$ 370.370,37');
+
+    assert.match(
+      markup,
+      /<th[^>]*class="[^"]*@max-2xs:hidden[^"]*"[^>]*>Valor<\/th>/
+    );
+    assert.ok(
+      markup.includes(
+        `100%<span class="hidden text-xs font-normal text-muted-foreground @max-2xs:block">${value}</span></td>`
+      )
+    );
+    assert.match(
+      markup,
+      new RegExp(
+        `<td class="[^"]*@max-2xs:hidden[^"]*">${value.replace(/[$.]/g, '\\$&')}</td>`
+      )
+    );
+  });
+
   it('leaves the ring empty and the total unavailable while a position has no price', () => {
     const markup = renderAllocation({
-      byAsset: [{ symbol: 'PETR4', name: 'Petrobras' }],
+      byAsset: [{ symbol: 'PETR4', name: 'Petrobras', type: 'STOCK' }],
       byType: [{ type: 'STOCK' }]
     });
 
     assert.deepEqual(arcClassesOf(markup), []);
-    assert.ok(textOf(markup).includes('Valor total-Indisponível'));
+    assert.ok(textOf(markup).includes('Valor total—Indisponível'));
   });
 });
 
@@ -382,7 +419,8 @@ describe('getting started', () => {
     total: 1,
     page: 1,
     pageSize: 1,
-    totalPages: 1
+    totalPages: 1,
+    statusCounts: { open: 0, closed: 1 }
   };
 
   const renderGuideMarkup = (
@@ -422,7 +460,8 @@ describe('getting started', () => {
       total: 0,
       page: 1,
       pageSize: 1,
-      totalPages: 0
+      totalPages: 0,
+      statusCounts: { open: 0, closed: 0 }
     });
 
     assert.match(text, /Aposentadoria/);

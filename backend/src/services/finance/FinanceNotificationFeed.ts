@@ -35,7 +35,7 @@ export type NotificationFeed = Record<
   'notifications',
   Array<FinanceNotification>
 > &
-  Record<'unreadCount' | 'total', number> & {
+  Record<'unreadCount' | 'total' | 'overdueCount', number> & {
     budgetAlerts: Array<BudgetAlert>;
     statementSummaries: Array<CardStatementAlertSummary>;
   };
@@ -92,26 +92,37 @@ export const notificationFeedFor = async (
   sources: NotificationSources,
   query: FeedQuery
 ): Promise<NotificationFeed> => {
-  const { expenses, reminders } = await loadReminderExpenses(sources, query);
+  await generateDueOccurrences(sources.recurringExpenseRepository, query);
+
+  const [reminders, budgetAlerts] = await Promise.all([
+    sources.financeReportRepository.getSettings(query.userId),
+    currentBudgetAlertsFor(sources.categoryBudgetRepository, query)
+  ]);
+  const expenses = await sources.financeReportRepository.getOpenDueThrough({
+    userId: query.userId,
+    through: addDays(query.today, reminders.reminderLeadDays),
+    today: query.today
+  });
   const active = activeNotificationsOf({
     expenses,
     reminders,
     today: query.today
   });
-  const [marks, budgetAlerts] = await Promise.all([
-    sources.financeNotificationRepository.getMarks({
-      userId: query.userId,
-      activeKeys: active.map(({ key }) => key)
-    }),
-    currentBudgetAlertsFor(sources.categoryBudgetRepository, query)
-  ]);
+  const marks = await sources.financeNotificationRepository.getMarks({
+    userId: query.userId,
+    activeKeys: active.map(({ key }) => key)
+  });
   const visible = visibleNotificationsOf(active, marks);
   const statementSummaries = groupStatementAlerts(expenses, query.today);
+  const overdueCount = reminders.remindOverdue
+    ? expenses.filter(({ status }) => status === 'OVERDUE').length
+    : 0;
 
   return {
     notifications: visible.slice(0, FinanceLimits.NOTIFICATION_ITEMS_LIMIT),
     unreadCount: visible.filter(({ isRead }) => !isRead).length,
     total: visible.length,
+    overdueCount,
     budgetAlerts,
     statementSummaries
   };

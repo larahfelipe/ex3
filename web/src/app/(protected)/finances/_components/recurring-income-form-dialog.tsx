@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FC } from 'react';
+import { useEffect, useId, useMemo, type FC } from 'react';
 import {
   FormProvider,
   useController,
@@ -10,7 +10,6 @@ import {
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import type {
   IncomeCategory,
@@ -40,12 +39,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch
+  Switch,
+  TEXTAREA_CLASS
 } from '@/components/ui';
 import { useReferenceDay } from '@/hooks/use-finances';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import type { Translator } from '@/i18n/translator';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 import type { DecimalString } from '@/types';
 
 import {
@@ -59,6 +60,7 @@ import {
   requiredTextFieldFor,
   requireMinorUnitsOf,
   triggerPropsOf,
+  useSubmitter,
   type ValidationTranslator
 } from './finance-form';
 
@@ -117,15 +119,21 @@ export const RecurringIncomeFormFields: FC<Record<'isEditing', boolean>> = ({
   const tCategories = useTranslations('finances.income.categories');
   const tFrequencies = useTranslations('finances.frequencies');
   const variableId = useId();
-  const { control, register } = useFormContext<RecurringIncomeFormInput>();
+  const variableHintId = useId();
+  const { control, register, setValue, trigger } =
+    useFormContext<RecurringIncomeFormInput>();
   const { errors } = useFormState({ control });
   const { field: category } = useController({ name: 'category', control });
   const { field: frequency } = useController({ name: 'frequency', control });
   const { field: variable } = useController({ name: 'isVariable', control });
-  const [currency, startDate] = useWatch({
+  const [currency, startDate, endDate] = useWatch({
     control,
-    name: ['currency', 'startDate']
+    name: ['currency', 'startDate', 'endDate']
   });
+
+  useEffect(() => {
+    if (endDate !== '') void trigger('endDate');
+  }, [startDate, endDate, trigger]);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -215,17 +223,40 @@ export const RecurringIncomeFormFields: FC<Record<'isEditing', boolean>> = ({
         label={t('endDate')}
         min={startDate || undefined}
         className={isEditing ? 'sm:col-span-2' : undefined}
+        action={
+          endDate !== '' ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xxs"
+              className="text-muted-foreground"
+              onClick={() =>
+                setValue('endDate', '', {
+                  shouldDirty: true,
+                  shouldValidate: true
+                })
+              }
+            >
+              {t('clearEndDate')}
+            </Button>
+          ) : undefined
+        }
       />
 
       <div className="flex items-center justify-between gap-3 rounded-lg border p-3 sm:col-span-2">
         <div className="min-w-0 space-y-0.5">
-          <Label htmlFor={variableId}>{t('isVariable')}</Label>
+          <Label htmlFor={variableId} className="cursor-pointer">
+            {t('isVariable')}
+          </Label>
 
-          <p className="text-xs text-muted-foreground">{t('isVariableHint')}</p>
+          <p id={variableHintId} className="text-xs text-muted-foreground">
+            {t('isVariableHint')}
+          </p>
         </div>
 
         <Switch
           id={variableId}
+          aria-describedby={variableHintId}
           checked={variable.value}
           onCheckedChange={variable.onChange}
         />
@@ -255,11 +286,11 @@ export const RecurringIncomeFormFields: FC<Record<'isEditing', boolean>> = ({
         className="sm:col-span-2"
       >
         {(fieldControl) => (
-          <Input
+          <textarea
             {...fieldControl}
-            type="text"
-            autoComplete="off"
+            rows={2}
             maxLength={FINANCE_LIMITS.NotesMaxLength}
+            className={TEXTAREA_CLASS}
             {...register('notes')}
           />
         )}
@@ -291,7 +322,7 @@ export const RecurringIncomeFormDialog: FC<{
   const tActions = useTranslations('common.actions');
   const today = useReferenceDay();
   const formId = useId();
-  const [isSaving, setIsSaving] = useState(false);
+  const isEditing = series !== undefined;
   const schema = useMemo(
     () => recurringIncomeFormSchemaFor(tValidation, t),
     [tValidation, t]
@@ -319,29 +350,25 @@ export const RecurringIncomeFormDialog: FC<{
 
   useRevalidateOnLocaleChange(methods.formState.errors, methods.trigger);
   const { handleSubmit, setError, formState } = methods;
-
-  const submitSeries = async (draft: RecurringIncomeFormDraft) => {
-    setIsSaving(true);
-
-    try {
-      await onSubmit(draft);
-    } catch (error) {
+  const { isSaving, submit } = useSubmitter(
+    onSubmit,
+    (draft: RecurringIncomeFormDraft) => draft,
+    (error) =>
       presentSubmitError(error, {
         setError,
         fieldOf: recurringIncomeFieldOf,
         t: tErrors,
         fallbackMessage: t('failed')
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+      })
+  );
 
   return (
     <Dialog open onOpenChange={() => !isSaving && onCancel()}>
       <DialogContent hasUnsavedChanges={formState.isDirty}>
         <DialogHeader>
-          <DialogTitle>{series ? t('editTitle') : t('newTitle')}</DialogTitle>
+          <DialogTitle>
+            {isEditing ? t('editTitle') : t('newTitle')}
+          </DialogTitle>
 
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
@@ -352,9 +379,9 @@ export const RecurringIncomeFormDialog: FC<{
               id={formId}
               noValidate
               className="grid gap-4"
-              onSubmit={handleSubmit(submitSeries)}
+              onSubmit={handleSubmit(submit)}
             >
-              <RecurringIncomeFormFields isEditing={series !== undefined} />
+              <RecurringIncomeFormFields isEditing={isEditing} />
 
               <FormRootError />
             </form>
@@ -362,16 +389,16 @@ export const RecurringIncomeFormDialog: FC<{
         </DialogBody>
 
         <DialogFooter>
-          <Button
-            variant="outline"
-            disabled={formState.isSubmitting}
-            onClick={onCancel}
-          >
+          <Button variant="outline" disabled={isSaving} onClick={onCancel}>
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={formState.isSubmitting}>
-            {tActions('save')}
+          <SubmitButton
+            form={formId}
+            isPending={isSaving}
+            disabled={isEditing && !formState.isDirty}
+          >
+            {isEditing ? tActions('saveChanges') : tActions('save')}
           </SubmitButton>
         </DialogFooter>
       </DialogContent>

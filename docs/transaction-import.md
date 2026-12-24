@@ -53,9 +53,9 @@ layout, no rows or too many answers `422 DOMAIN` with a message saying which.
 
 | Format | Id | Columns read | Becomes | Not imported |
 | --- | --- | --- | --- | --- |
-| Negociação | `b3-trades` | Data do Negócio, Tipo de Movimentação, Mercado, Instituição, Código de Negociação, Quantidade, Preço, Valor | `BUY` and `SELL` in BRL, with no fees; a total that differs from quantity × price by a cent or more is a warning | Markets other than Mercado à Vista and Mercado Fracionário (options, forward, futures): rejected |
+| Negociação | `b3-trades` | Data do Negócio, Tipo de Movimentação, Mercado, Instituição, Código de Negociação, Quantidade, Preço, Valor | `BUY` and `SELL` in BRL, with no fees; Prazo/Vencimento is not read. A total that differs from quantity × price by a cent or more is left for review, with a warning | Markets other than Mercado à Vista and Mercado Fracionário (options, forward, futures): rejected |
 | Proventos Recebidos | `b3-income` | Produto, Pagamento, Tipo de Evento, Instituição, Quantidade, Preço unitário, Valor líquido | `DIVIDEND` (Dividendo, Rendimento), `JCP`, `INTEREST` (Juros). The unit value is gross and the amount net, so their difference is the tax withheld; with no unit value, or one too small to explain the net, the unit value is the net per unit and nothing is withheld | A product without a trading code (treasury bonds, CDBs), other events: rejected |
-| Movimentação | `b3-movements` | Entrada/Saída, Data, Movimentação, Produto, Instituição, Quantidade, Preço unitário, Valor da Operação | Transferência - Liquidação as the trade it settles: `BUY` when credited (Credito, Entrada), `SELL` when debited (Debito, Saída), at its unit price, on the day it settled, in BRL, with no fees; a total that differs from quantity × price by a cent or more is a warning. Income credits as above; Bonificação em Ativos as `BONUS` at the cost B3 reports, zero with a warning when it reports none; Desdobro as a `BONUS` of the units it credits, at no cost, left for review; a credit marked "- Transferido" left for review | Compra, Venda and Compra / Venda, entries of a trade the statement also settles as a transfer (`settlement`); Transferência, custody moving between brokers (`custody-transfer`); lending (`lending`): ignored. A settlement with no unit price or another direction, a debited payment, reverse splits, subscriptions, fraction auctions and mergers: rejected, to be recorded by hand |
+| Movimentação | `b3-movements` | Entrada/Saída, Data, Movimentação, Produto, Instituição, Quantidade, Preço unitário, Valor da Operação | Transferência - Liquidação as the trade it settles: `BUY` when credited (Credito, Entrada), `SELL` when debited (Debito, Saída), at its unit price, on the day it settled, in BRL, with no fees; a total that differs from quantity × price by a cent or more is left for review, with a warning. Income credits as above; Bonificação em Ativos as `BONUS` at the cost B3 reports, zero with a warning when it reports none; Desdobro as a `BONUS` of the units it credits, at no cost, left for review; a credit marked "- Transferido" left for review | Compra, Venda and Compra / Venda, entries of a trade the statement also settles as a transfer (`settlement`); Transferência, custody moving between brokers (`custody-transfer`); lending (`lending`): ignored. A settlement with no unit price or another direction, a debited payment, reverse splits, subscriptions, fraction auctions and mergers: rejected, to be recorded by hand |
 | EX3 template | `ex3-template` | Data, Tipo, Ativo, Quantidade, Preço, Taxas, Impostos, Moeda, Corretora, Observações, or Date, Type, Asset, Quantity, Price, Fees, Taxes, Currency, Broker, Notes, with common aliases | Any of `BUY`, `SELL`, `DIVIDEND`, `JCP`, `INTEREST`, `BONUS`. Income's price is gross and its taxes what was withheld; a bonus may leave the price empty; the currency, when left out, is the instrument's | — |
 
 The templates are `web/public/templates/ex3-modelo-importacao.csv`
@@ -130,6 +130,10 @@ record the same thing, as two equal trades in one day, are told apart by their
 count among the rows like them. The same statement exported again, over a
 longer period or with its rows reordered, yields the same keys. Keys are
 unique per portfolio in the database (`@@unique([portfolioId, importKey])`).
+The broker is part of the key as the statement spells it, and B3 has changed a
+broker's spelling between periods (a trailing period added). Rows B3 rewrote
+that way would come in again as possible duplicates of what was imported, not
+selected by default.
 
 **Assets.** A symbol resolves, in order, to a position the portfolio holds, an
 instrument the person sees (catalog or their own private one), or a listing the
@@ -144,7 +148,7 @@ picked for each selected symbol is described with its sector, four at a time.
 | Status | Meaning | Selectable | Selected by default |
 | --- | --- | --- | --- |
 | `ready` | Becomes a transaction | yes | yes |
-| `review` | B3 says too little to be sure: a split recorded as a bonus, a transferred credit | yes | no |
+| `review` | B3 says too little to be sure, or contradicts itself: a split recorded as a bonus, a transferred credit, a trade whose total disagrees with quantity × price (the price is recorded) | yes | no |
 | `possible-duplicate` | The portfolio has a transaction on that day with the same type and quantity, which it names, or, for a B3 trade, a purchase or sale with the same type, quantity and price on the day it was made or settled (up to 7 calendar days apart). A same-day match is preferred, and each existing transaction matches one row at most | yes | no |
 | `refused` | The asset's ledger with the selected rows does not replay: a sale exceeds what is held (`oversold`) or a position exceeds the columns (`out-of-range`). Every selected row of that asset is cleared, and the asset says the day and row it stopped at | yes, so the person can pick rows that replay | no |
 | `duplicate` | Its key was already imported into the portfolio | no | — |
@@ -155,7 +159,12 @@ picked for each selected symbol is described with its sector, four at a time.
 Each asset reports, before and after the selected rows, its quantity, average
 cost, invested value and realized profit or loss, computed by the same ledger
 replay that maintains positions (`backend/src/domain/PositionLedger.ts`), plus
-the net income the rows add. The web shows these as the API sends them and
+the net income the rows add. An old code the person renamed in EX3 resolves to
+the instrument it became, and symbols that resolve to one instrument are
+replayed as one ledger: each reports that ledger's position, and a refusal
+clears the rows of all of them. Until 2026-12-21 each symbol was replayed
+alone, so a sale under the new code was refused when it needed units bought
+under the old one, and the position kept only one symbol's rows. The web shows these as the API sends them and
 computes no financial figure.
 
 ## Recording
@@ -166,13 +175,18 @@ portfolio again, plans again and, only when the rows to record are exactly
 those selected, writes:
 
 1. each new listing as the caller's private instrument, with the name, class
-   and sector the provider describes, and its empty position;
+   and sector the provider describes, and each position the import opens, with
+   the figures the plan rebuilt;
 2. the import: file name, SHA-256 of the file, formats, row and imported
    counts, and the instruments it opened positions for;
 3. each transaction, with `importId`, its `importKey`, and `importedRow`, the
    format, sheet, row number and original cells, in the planned order (the
    sequences assigned are checked against it);
-4. every position the plan rebuilt.
+4. the figures the plan rebuilt for every position already held. Symbols that
+   resolve to one instrument write its position once;
+5. one `IMPORTED` event in each position's
+   [history](domain-model.md#transaction-history), with the number of
+   transactions recorded there.
 
 A different plan, because a row was imported or a transaction recorded
 meanwhile, records nothing and answers `409 The portfolio changed since the
@@ -192,9 +206,10 @@ recorded that still exist, edited or not, and rebuilds each affected position
 from what is left, in one serializable transaction. It is refused, touching
 nothing, when the remaining ledger would not replay, as when a later sale
 depends on a purchase the import brought. A position the import opened that is
-left with no transaction is deleted; the private instruments it registered
-stay. The import stays on record with `undoneAt`. Deleting a portfolio or an
-account deletes its imports.
+left with no transaction is deleted, with its history; the private instruments
+it registered stay. Each other position it removed transactions from gets an
+`IMPORT_UNDONE` event with how many. The import stays on record with
+`undoneAt`. Deleting a portfolio or an account deletes its imports.
 
 ## Limits
 
@@ -208,6 +223,7 @@ account deletes its imports.
 | ZIP entries, bytes per entry, total inflated | 500, 16 MiB, 32 MiB | `ImportLimits` |
 | New symbols looked up | 50, in one search; described four at a time on import | `ImportLimits.NEW_ASSETS`, `ImportLimits.LISTING_LOOKUP_CONCURRENCY` |
 | Recording transaction | 30 s | `ImportLimits.RECORD_TIMEOUT_MS` |
+| Reads waiting or running per user | 2; a third answers `429` | `ImportLimits.PENDING_READS_PER_USER` |
 | Rate | 30 preview or import requests per minute per user | `RateLimits.TRANSACTION_IMPORT` |
 | Proxy timeout | 90 s | `TRANSACTION_IMPORT.RequestTimeoutMs` |
 
@@ -224,9 +240,15 @@ replays each asset's ledger once. The search for possible duplicates compares
 a row only with the transactions of its asset, type and quantity, by days and
 prices worked out once per transaction; within a file, a settlement is
 compared only with the trades of its asset, side, quantity and price.
-Recording inserts every transaction in one statement
-(`createManyAndReturn`); only the new instruments (50 at most) and the
-positions are written one per asset.
+Recording writes in a fixed number of statements whatever the file's size:
+the new instruments (`createManyAndReturn`), the positions it opens with their
+figures (`createMany`), the held positions in one `UPDATE … FROM unnest`, the
+import, and every transaction in one `INSERT … SELECT FROM unnest … WITH
+ORDINALITY`, each column bound as one array. Until 2026-12-21 the
+transactions went through `createManyAndReturn`, which Prisma split into
+several statements, and instruments and positions were written one per asset
+(about 220 statements for 2,500 rows over 50 new assets). Previewing reads the
+held assets' ledger once; resolving the symbols to look up skips it.
 
 Measured on 2026-11-04 on the development VPS with generated data:
 
@@ -239,6 +261,17 @@ Measured on 2026-11-04 on the development VPS with generated data:
 | Plan 5000 rows of one asset against 5000 of its transactions of another quantity | 0.4 s |
 | Read 2500 trades and 2500 settlements of one asset, none settling a trade | 0.47 s |
 | Preview and record 5000 rows through the API against Postgres (integration test) | 3.8 s |
+
+Recording, measured on 2026-12-21 on the development VPS against the test
+database, under tsx, two runs, with generated Negociação files of 2500 rows
+over 50 assets: through the service, the first import (50 new assets) took
+0.89 to 0.92 s in 19 statements, and the second (the same assets held) 0.95 to
+0.96 s, the repository's share 0.41 to 0.49 s in 13 statements. Before the
+writes were batched the same imports took 2.1 to 2.3 s, in 220 and 122
+statements, 1.6 to 1.8 s in the repository; the typed insert of the
+transactions alone took about 1.1 s against about 0.1 s for the `unnest`
+insert. Previewing stayed near 0.8 to 0.97 s, most of it reading the file
+and planning.
 
 Heap in use stayed near 100 MiB. Before the comparisons were grouped, every
 row was compared with every transaction of its asset: planning 2000 rows
@@ -275,6 +308,26 @@ different plan, or loses the unique key, and answers `409`.
   defined or expanded (no XXE, no entity expansion); only the five predefined
   entities and character references are decoded. The scanner runs in time
   linear in the document's length. Only parts the workbook names are read.
+* **CPU and memory.** The file is read, and its rows mapped, in a worker
+  thread (`ImportFileWorker.ts`, run by `infra/workers`), one file at a time;
+  only the rows read come back to the API, so it keeps answering while a file
+  is parsed. Within the budgets a crafted file is still costly: ten sheets of
+  2.2 million one-digit cells, 140 KB zipped, took about 8.6 s of CPU on the
+  development machine, two sheets of 16 MiB of empty elements about 2.4 s and
+  about 300 MB of resident memory. Read on the main thread, as before, every
+  request waited that long. A read past 15 s (`ImportLimits.READ_TIMEOUT_MS`)
+  or past a 256 MB heap (`READ_HEAP_MB`) is ended, logged as `worker_aborted`,
+  and refused as a file too large. The serial queue keeps the memory peak at
+  one file's, and each read starts a fresh worker, so nothing a file allocated
+  outlives it. Each user's reads queue apart and the users with reads waiting
+  take turns, so heavy files one person sends delay another's read by one
+  file at most; a user may have two reads waiting or running
+  (`ImportLimits.PENDING_READS_PER_USER`), and a third answers `429 Another
+  file of yours is still being read: try again in a moment` without being
+  kept. Until 2026-12-21 every read joined one queue in arrival order, so
+  heavy files sent at the rate limit slowed other people's imports. The price
+  is about 90 ms per read to start the worker, measured compiled on the
+  development machine.
 * **Formulas and macros.** Formulas are never evaluated; a cell answers the
   value last saved with it. Nothing in the file is executed.
 * **CSV.** UTF-8, UTF-16 with a byte order mark, or Windows-1252, read as
@@ -307,6 +360,13 @@ different plan, or loses the unique key, and answers `409`.
 4. Import records the selection and shows the result; the history below lists
    past imports with an undo, confirmed in a dialog.
 
+The import belongs to the portfolio it started on. From the moment a file is
+chosen until it is imported, the portfolio switcher in the header is disabled,
+with a line saying to finish the import or start over; "Start over" unlocks it.
+Choosing a portfolio in another tab doesn't move the import: the screen stays
+on its portfolio, result included, and follows the newly active one only
+after "Start over" or "Import another file".
+
 Every message comes from the `imports` catalog in both languages; API refusals
 are worded by `lib/api-error-message.ts`.
 
@@ -326,8 +386,10 @@ are worded by `lib/api-error-message.ts`.
   mergers are rejected for the person to record by hand; a split comes in as a
   bonus of the credited units, which keeps the cost and the quantity right but
   is left for review.
-* **Renamed tickers** are not followed: rows under an old code resolve to that
-  code's instrument, if one is known or still listed, or stay unresolved.
+* **Renamed tickers** are followed only once the person renames the asset in
+  EX3, which records the old code as an alias. Before that, rows under an old
+  code resolve to that code's instrument, if one is known or still listed, or
+  stay unresolved.
 * **Order within a day** is assumed (acquisitions, sales, income), since B3
   gives no time.
 * **Settlement dates.** Trades from the movement statement are dated the day
@@ -342,10 +404,19 @@ are worded by `lib/api-error-message.ts`.
   a trade it also lists as a settlement transfer. A statement that lists a
   trade only as Compra or Venda would leave it out; those rows show as ignored
   with that reason, for the person to check.
-* **B3's export layouts** come from community parsers and may change. No real
-  B3 file was available; the tests use workbooks built from those headers
-  (`backend/src/test/WorkbookBuilder.ts`) and, for the movement statement, from
-  the columns and values of a screenshot of the report.
+* **Trades without their events.** The trading statement lists purchases and
+  sales only. A sale of units that came from a bonus, a split, a subscription,
+  a merger, a ticker change or a custody transfer is refused as `oversold`
+  until that event is recorded, by hand or from the movement statement
+  imported in the same file.
+* **B3's export layouts** may change. A real Negociação export was read on
+  2026-12-21 (see [Verified and unvalidated](#verified-and-unvalidated)), and
+  `ImportFile.test.ts` keeps its shape with synthetic values: package parts
+  prefixed with a byte order mark, a stale `<dimension ref="A1"/>`, the sheet
+  related after the shared strings and styles, dates as text and amounts as
+  numbers. The income statement's layout still comes from community parsers,
+  and the movement statement's from the columns and values of a screenshot of
+  the report.
 * **History.** The API's starts in November 2019, and the statements' is
   assumed to as well; earlier trades need the template.
 * **English template** reads a slashed date only when the sheet's dates show
@@ -360,10 +431,22 @@ all passing, with type checks, ESLint and Prettier in both packages, and
 production builds of the API and the web. What they cover is in
 [`testing.md`](testing.md#transaction-import).
 
+**A real Negociação export, 2026-12-21.** Read and planned with the API's code
+on an empty portfolio: every row mapped, every total equal to quantity × price,
+and each recorded row equal to its source in symbol, type, day, quantity,
+price, broker and currency. Each asset's planned quantity, average cost,
+invested value and realized result were compared with exact rational
+arithmetic: an average cost carried truncated from one purchase to the next
+fell a cent short in one asset. The ledger now carries it at full precision;
+after the fix, no figure differed from the exact one by more than 10⁻¹⁶. The only refusals were sales of units
+brought in by events the statement does not list (see
+[Limitations](#limitations-and-future-work)).
+
 **Not validated.**
 
-* No real B3 export was parsed; the movement statement's mapping follows a
-  screenshot of the report, not its file.
+* Only a Negociação export was parsed for real; the movement statement's
+  mapping follows a screenshot of the report, not its file, and the income
+  statement's follows community parsers.
 * No browser: the screen's layout, focus and responsiveness were not seen.
 * No running server: the proxy's limits and the routes were tested in
   isolation and through the API's HTTP tests, not end to end.

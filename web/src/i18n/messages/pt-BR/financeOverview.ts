@@ -1,6 +1,6 @@
 export default {
   title: 'Finanças',
-  headerDescription: '{month} · Valores em {currency}',
+  headerDescription: '{month}\u00a0· Valores em {currency}',
   add: 'Adicionar conta',
   loading: 'Carregando suas finanças',
   loadFailed: 'Não foi possível carregar suas finanças',

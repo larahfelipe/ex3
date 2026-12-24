@@ -106,8 +106,8 @@ The root `.env` is read by Compose only. In the container, the backend receives
 `NODE_ENV`, `PORT`, `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`,
 `API_PROXY_SECRET`, `YAHOO_FINANCE_API_KEY` and `TURNSTILE_SECRET_KEY` from
 `compose.yaml`, and the web receives `API_URL`, the same `API_PROXY_SECRET` and
-`TURNSTILE_SITE_KEY`. Because `dotenv` does not
-overwrite an already defined variable, these values win over a `backend/.env`
+`TURNSTILE_SITE_KEY`. Because loading `.env` (`process.loadEnvFile`, in
+`config/LocalEnvFile.ts`) does not overwrite an already defined variable, these values win over a `backend/.env`
 present in the mounted code. The remaining keys (`BCRYPT_SALT`,
 `JWT_EXPIRATION`, `CORS_ALLOWED_ORIGINS`) follow `backend/.env`, if it exists,
 or the `EnvsSchema` default.
@@ -175,6 +175,28 @@ The production target is the last stage, `runner`:
 - it executes `node` directly, with no package manager in the process. The web
   uses `node node_modules/next/dist/bin/next start`, which keeps corepack from
   downloading pnpm when the container starts.
+
+The backend shuts down on SIGTERM or SIGINT (`src/infra/lifecycle`). It stops
+accepting connections and lets the requests in flight finish. A keep-alive
+socket closes as soon as it goes idle, and a request that still arrives on one
+is answered with `Connection: close`. What is still open after 7 s is cut. Then
+the rate-limit sweeps stop, the database pool closes, and the process exits
+with `0`. The whole sequence is capped at 9 s, after which it exits with `1`:
+both limits stay below the 10 s Docker waits before SIGKILL
+(`ShutdownLimits`). A second signal ends the process at once, which is Node's
+default. A port that cannot be bound ends the boot with `1` and
+`server_listen_failed`, instead of a process that runs without listening.
+An uncaught exception or unhandled rejection writes `process_crashed` and exits
+with `1` at once, without the graceful shutdown, since the process state is no
+longer known; Docker's restart policy brings the container back.
+
+The web relies on `next start`'s own handler: on SIGTERM it stops accepting
+connections, waits for the requests in flight and exits with `143`. Unlike the
+backend, it does not cut a keep-alive socket that goes idle afterwards, so one
+reused by `cloudflared` stays open until Node's 5 s keep-alive timeout, and a
+request arriving on it in that window is still served. That fits inside the
+10 s Docker waits unless traffic keeps the socket busy; avoiding it would take a
+custom server.
 
 Corepack downloads the `packageManager` version during the build, into
 `COREPACK_HOME`, readable by the `node` user of the `dev` stage. The

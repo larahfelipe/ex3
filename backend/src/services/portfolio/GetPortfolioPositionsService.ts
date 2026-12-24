@@ -1,6 +1,7 @@
 import { SortOrderTypes } from '@/config';
 import type { MarketDataProvider } from '@/domain/MarketDataProvider';
 import {
+  countPositionsByStatus,
   holdsUnits,
   matchesPositionFilter,
   PositionSortFields,
@@ -9,6 +10,7 @@ import {
   type PortfolioPosition,
   type PositionFilter,
   type PositionSortField,
+  type PositionStatus,
   type SortOrder
 } from '@/domain/PortfolioValuation';
 import type { AssetRepository, PortfolioRepository } from '@/infra/database';
@@ -74,6 +76,11 @@ export class GetPortfolioPositionsService {
     );
     const { positions } = holdings;
     const matchingPositions = positions.filter(matchesPositionFilter(filter));
+    const statusCounts = countPositionsByStatus(
+      positions.filter(
+        matchesPositionFilter({ search: filter.search, type: filter.type })
+      )
+    );
     const pageOf = <Item>(items: ReadonlyArray<Item>) =>
       items.slice((page - 1) * pageSize, page * pageSize);
     const listedPositions =
@@ -114,7 +121,8 @@ export class GetPortfolioPositionsService {
       page,
       pageSize,
       total: matchingPositions.length,
-      totalPages: Math.ceil(matchingPositions.length / pageSize)
+      totalPages: Math.ceil(matchingPositions.length / pageSize),
+      statusCounts
     };
   }
 }
@@ -128,5 +136,6 @@ namespace GetPortfolioPositionsService {
     sortBy: PositionSortField;
     sortOrder: SortOrder;
   } & PositionFilter;
-  export type Result = Page<PortfolioPosition>;
+  export type Result = Page<PortfolioPosition> &
+    Record<'statusCounts', Record<PositionStatus, number>>;
 }

@@ -13,7 +13,8 @@ import type {
 } from '@/app/api/v1/finances';
 import {
   INSTALLMENT_PLAN_DETAIL_PARAM,
-  INSTALLMENT_PLAN_STATUSES
+  INSTALLMENT_PLAN_STATUSES,
+  LIST_SEPARATOR
 } from '@/common/constants';
 import { updateUrlQuery } from '@/common/utils';
 import {
@@ -109,7 +110,7 @@ const PlanProgressText: FC<
         <span
           className={cn(nextDueDate < today && 'font-medium text-negative')}
         >
-          {' · '}
+          {LIST_SEPARATOR}
 
           {distance}
         </span>

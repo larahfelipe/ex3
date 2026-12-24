@@ -6,13 +6,15 @@ export default {
     cancel: 'Cancel',
     clearAll: 'Clear all',
     clearRefinements: 'Clear search and filters',
+    clearSearch: 'Clear search',
     close: 'Close',
     delete: 'Delete',
     edit: 'Edit',
     refresh: 'Refresh',
     retry: 'Try again',
     save: 'Save',
-    saveChanges: 'Save changes'
+    saveChanges: 'Save changes',
+    settings: 'Settings'
   },
   states: {
     loading: 'Loading',
@@ -23,11 +25,12 @@ export default {
     previous: 'Previous page',
     next: 'Next page',
     position: 'Page {page, number} of {totalPages, number}',
-    positionWithDetail: 'Page {page, number} of {totalPages, number} · {detail}'
+    positionWithDetail:
+      'Page {page, number} of {totalPages, number}\u00a0· {detail}'
   },
   form: {
     optionalLabel: '<label></label><muted> (optional)</muted>',
-    optionalSectionTitle: '<title></title><muted> · Optional</muted>',
+    optionalSectionTitle: '<title></title><muted>\u00a0· Optional</muted>',
     datePlaceholder: 'Pick a date',
     currency: 'Currency',
     showPassword: 'Show password',
@@ -51,7 +54,12 @@ export default {
   metric: {
     about: 'About: {label}'
   },
+  history: {
+    changeValue:
+      '<from></from><hidden> changed to </hidden><arrow></arrow><to></to>'
+  },
   calendar: {
+    dialog: 'Choose a date',
     month: 'Month',
     year: 'Year',
     today: 'Today'
@@ -99,7 +107,17 @@ export default {
     shortcut: 'Ctrl+K',
     placeholder: 'Jump to page, asset, bill or action...',
     empty: 'No results for “{query}”',
+    results:
+      '{count, plural, =0 {No results} one {# result} other {# results}}',
+    loadingMore: 'Loading positions and bills...',
+    current: 'Current',
     switchTheme: 'Switch to {theme} theme',
+    switchLanguage: 'Switch language to {language}',
+    hints: {
+      navigate: 'navigate',
+      open: 'open',
+      close: 'close'
+    },
     groups: {
       navigation: 'Navigation',
       positions: 'Open positions',

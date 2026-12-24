@@ -940,18 +940,21 @@ describe('allocatePortfolio', () => {
           {
             symbol: 'AAPL',
             name: 'Name of AAPL',
+            type: 'STOCK',
             marketValue: '1000',
             allocation: '0.2'
           },
           {
             symbol: 'BTC',
             name: 'Name of BTC',
+            type: 'CRYPTO',
             marketValue: '1000',
             allocation: '0.2'
           },
           {
             symbol: 'PETR4',
             name: 'Name of PETR4',
+            type: 'STOCK',
             marketValue: '3000',
             allocation: '0.6'
           }
@@ -1006,24 +1009,28 @@ describe('allocatePortfolio', () => {
         {
           symbol: 'KO',
           name: 'Name of KO',
+          type: 'STOCK',
           marketValue: '1.500000000000000001',
           allocation: '0.3'
         },
         {
           symbol: 'PEP',
           name: 'Name of PEP',
+          type: 'STOCK',
           marketValue: '1.500000000000000001',
           allocation: '0.3'
         },
         {
           symbol: 'PETR4',
           name: 'Name of PETR4',
+          type: 'STOCK',
           marketValue: '1',
           allocation: '0.199999999999999999'
         },
         {
           symbol: 'XPML11',
           name: 'Name of XPML11',
+          type: 'REIT',
           marketValue: '1',
           allocation: '0.199999999999999999'
         }
@@ -1148,9 +1155,14 @@ describe('allocatePortfolio', () => {
       {
         baseCurrency: BASE_CURRENCY,
         byAsset: [
-          { symbol: 'PETR4', name: 'Name of PETR4', marketValue: '4000' },
-          { symbol: 'VALE3', name: 'Name of VALE3' },
-          { symbol: 'VOW3', name: 'Name of VOW3' }
+          {
+            symbol: 'PETR4',
+            name: 'Name of PETR4',
+            type: 'STOCK',
+            marketValue: '4000'
+          },
+          { symbol: 'VALE3', name: 'Name of VALE3', type: 'STOCK' },
+          { symbol: 'VOW3', name: 'Name of VOW3', type: 'STOCK' }
         ],
         byType: [{ type: 'STOCK' }],
         bySector: [
@@ -1195,7 +1207,14 @@ describe('allocatePortfolio', () => {
       {
         baseCurrency: BASE_CURRENCY,
         totalValue: '0',
-        byAsset: [{ symbol: 'DUST', name: 'Name of DUST', marketValue: '0' }],
+        byAsset: [
+          {
+            symbol: 'DUST',
+            name: 'Name of DUST',
+            type: 'CRYPTO',
+            marketValue: '0'
+          }
+        ],
         byType: [{ type: 'CRYPTO', marketValue: '0' }],
         bySector: [{ sector: null, marketValue: '0' }],
         byCurrency: [{ currency: 'BRL', marketValue: '0' }]

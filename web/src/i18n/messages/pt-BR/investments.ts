@@ -24,10 +24,10 @@ export default {
     pricesAsOf: 'Cotações de <quoted>{time}</quoted>'
   },
   overview: {
-    description: '{name} · Moeda-base {currency}',
+    description: '{name}\u00a0· Moeda-base {currency}',
     addAsset: 'Adicionar ativo',
     portfolio: 'Carteira',
-    portfolioOption: '{name} · {currency}',
+    portfolioOption: '{name}\u00a0· {currency}',
     allPortfolios: 'Todas as carteiras',
     consolidatedLink: 'Consolidado',
     gettingStarted: {
@@ -38,6 +38,7 @@ export default {
         'Transação registrada. A visão geral agora mostra o valor, o desempenho e a alocação da carteira.',
       done: 'concluído',
       dismiss: 'Ocultar guia',
+      loadFailed: 'Não foi possível verificar os ativos desta carteira',
       portfolio: {
         title: 'Confira a carteira',
         description:
@@ -120,11 +121,11 @@ export default {
       manage: 'Gerenciar ativos',
       table: 'Resumo das posições',
       caption: 'Posições avaliadas em {currency}',
-      shareOfPortfolio: '<share></share> da carteira',
       pages: 'Páginas de posições'
     },
     recentTransactions: {
       title: 'Transações recentes',
+      viewAll: 'Ver ativos',
       loadFailed: 'Não foi possível carregar as transações recentes',
       loading: 'Carregando as transações recentes',
       empty:
@@ -156,6 +157,13 @@ export default {
       'Adicione um para registrar as transações e acompanhar aqui o valor, o custo e o resultado.',
     addAsset: 'Adicionar ativo',
     noResults: 'Nenhuma posição corresponde à busca e aos filtros',
+    allClosedTitle: 'Todas as posições estão encerradas',
+    allClosed:
+      '{count, plural, one {A posição encerrada está oculta. Ela continua no histórico e nos cálculos.} other {As # posições encerradas estão ocultas. Elas continuam no histórico e nos cálculos.}}',
+    closedHidden:
+      '{count, plural, one {# posição encerrada oculta. Ela continua no histórico e nos cálculos.} other {# posições encerradas ocultas. Elas continuam no histórico e nos cálculos.}}',
+    showClosed: 'Mostrar posições encerradas',
+    hideClosed: 'Ocultar posições encerradas',
     emptyPage: 'Não há posições na página {page, number}',
     goToPage: 'Ir para a página {page, number}',
     filter: 'Filtrar posições',
@@ -163,15 +171,10 @@ export default {
     searchPlaceholder: 'Buscar por ticker ou nome',
     type: 'Classe',
     allTypes: 'Todas as classes',
-    status: 'Situação',
-    allStatuses: 'Todas as posições',
-    statuses: {
-      open: 'Posições abertas',
-      closed: 'Posições encerradas'
-    },
     clear: 'Limpar',
     sort: 'Ordenar posições',
     sortBy: 'Ordenar por',
+    ascending: 'Ordem crescente',
     descending: 'Ordem decrescente',
     sortFields: {
       symbol: 'Ticker',
@@ -212,10 +215,12 @@ export default {
       title: 'Adicionar ativo',
       description:
         'Busque pelo ticker para adicionar qualquer instrumento listado, ou pelo nome entre os que você já acompanha.',
+      fixedIncomeDescription:
+        'Cadastre títulos brasileiros de renda fixa (CDB, LCI, LCA, Tesouro) valorizados na curva por séries oficiais do Banco Central.',
       search: 'Ticker ou nome',
       searchPlaceholder: 'PETR4, AAPL, BTC…',
       searchPattern:
-        "A busca aceita apenas letras, algarismos, espaços e . & ' -",
+        "A busca aceita apenas letras, algarismos, espaços e . & ' - ^ /",
       searching: 'Buscando…',
       found:
         '{count, plural, =0 {Nenhum instrumento encontrado} one {# instrumento encontrado} other {# instrumentos encontrados}}',
@@ -242,6 +247,11 @@ export default {
         fixedIncome: 'Renda fixa nacional'
       },
       fixedIncome: {
+        sections: {
+          identification: 'Identificação',
+          remuneration: 'Remuneração e tributação',
+          optionalDetails: 'Vencimento, aplicação e liquidez'
+        },
         symbol: 'Código interno',
         symbolHint: 'Até 16 letras ou números (ex.: CDB01, TSEL2029)',
         symbolPlaceholder: 'CDB01',
@@ -323,7 +333,7 @@ export default {
       editFailed: 'Não foi possível atualizar os parâmetros',
       remuneration: 'Remuneração',
       rateCdiPercent: '{rate}% do CDI',
-      rateAnnual: '{indexer} · {rate}% a.a.',
+      rateAnnual: '{indexer}\u00a0· {rate}% a.a.',
       rateFormats: {
         CDI_PERCENT: '{rate}% do CDI',
         CDI_PLUS: 'CDI + {rate}% a.a.',
@@ -349,7 +359,7 @@ export default {
       taxation: 'Tributação',
       taxExempt: 'Isento de IR',
       taxRegressive: 'IR regressivo (22,5% a 15%)',
-      taxRegressiveRate: 'IR regressivo · {rate}',
+      taxRegressiveRate: 'IR regressivo\u00a0· {rate}',
       holdingDays: 'Prazo corrido',
       daysCount: '{count, plural, one {# dia} other {# dias}}',
       estimatedTax: 'IR estimado sobre ganho',
@@ -363,6 +373,8 @@ export default {
       newSymbol: 'Novo ticker',
       placeholder: 'NOVO3',
       confirm: 'Confirmar migração',
+      required: 'Informe o novo ticker',
+      sameAsCurrent: 'O novo ticker deve ser diferente de {symbol}',
       invalid: 'Informe um novo ticker válido e diferente do atual',
       failed: 'Não foi possível migrar o ticker'
     },
@@ -380,6 +392,8 @@ export default {
       historyLoading: 'Carregando o histórico de preços',
       priceChange: 'Variação do preço',
       yearRange: 'Intervalo de 52 semanas',
+      yearRangePosition:
+        'Fechamento atual em {percent} do intervalo de 52 semanas',
       yearLow: 'Mínima',
       yearHigh: 'Máxima',
       chartLabel: 'Fechamentos diários',
@@ -477,6 +491,31 @@ export default {
       emptyPage: 'Não há transações na página {page, number}',
       goToPage: 'Ir para a página {page, number}',
       pages: 'Páginas de transações'
+    },
+    history: {
+      title: 'Histórico de alterações',
+      description:
+        'Cada transação adicionada, editada, excluída ou importada neste ativo, da mais recente para a mais antiga. Transações registradas antes da criação deste histórico não aparecem.',
+      loadFailed: 'Não foi possível carregar o histórico de alterações',
+      loading: 'Carregando o histórico de alterações',
+      empty:
+        'Ainda não há alterações registradas neste ativo. Adicionar, editar, excluir ou importar uma transação registra a alteração aqui; transações registradas antes da criação deste histórico não aparecem.',
+      emptyPage: 'Não há alterações na página {page, number}',
+      goToPage: 'Ir para a página {page, number}',
+      pages: 'Páginas do histórico de alterações',
+      events: {
+        CREATED: 'Transação adicionada',
+        UPDATED: 'Transação editada',
+        DELETED: 'Transação excluída',
+        IMPORTED: 'Arquivo importado',
+        IMPORT_UNDONE: 'Importação desfeita'
+      },
+      snapshot: '<type></type> em <day></day>',
+      imported:
+        '{count, plural, one {# transação importada} other {# transações importadas}} de <file></file>',
+      importUndone:
+        '{count, plural, one {# transação} other {# transações}} de <file></file> {count, plural, one {removida} other {removidas}}',
+      none: 'nenhuma'
     }
   },
   allocation: {
@@ -517,6 +556,21 @@ export default {
       points: '{points} p.p.',
       gapNote:
         'A diferença é a meta menos a participação atual, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Uma classe que você tem fora do plano tem meta de 0%.',
+      gapNoteByAsset:
+        'A meta de cada ativo é uma fatia da sua classe. A diferença é essa meta menos a participação atual do ativo na classe, em pontos percentuais, com o valor que a fecharia ao preço de hoje: positiva abaixo da meta, negativa acima dela. Um ativo que você tem numa classe com metas, mas fora do plano, tem meta de 0%.',
+      shareOfPortfolio: '<share></share> da carteira',
+      shareNowOfClass: 'Hoje <share></share> de {type}',
+      targetOfClass: 'Meta <share></share> de {type}',
+      portfolioTarget: '≈ <share></share> da carteira',
+      noTarget: 'Sem meta',
+      classShare: '{share} da carteira',
+      classShareWithTarget: '{share} da carteira\u00a0· meta {target}',
+      classUnplanned: 'Sem metas por ativo',
+      classIncomplete: 'Metas somam {total}',
+      incompleteNote:
+        'As metas por ativo de {classes} não somam 100%, então a divisão de aportes por ativo fica indisponível. Isso acontece quando um ativo muda de classe: ajuste as metas por ativo.',
+      assetSplitNeedsClassTargets:
+        'Para dividir um aporte por ativo, defina também as metas por classe: o valor é repartido primeiro entre as classes e depois entre os ativos de cada uma.',
       set: 'Definir metas',
       edit: 'Editar metas',
       setAsset: 'Definir metas por ativo',
@@ -536,7 +590,8 @@ export default {
         percentSign: '%',
         classColumn: 'Classe',
         targetColumn: 'Meta (%)',
-        toleranceColumn: 'Banda (±)',
+        toleranceColumn: 'Banda (±, opc.)',
+        clearAll: 'Limpar tudo',
         toleranceAria: 'Tolerância de {type} em pontos percentuais',
         tolerancePlaceholder: '±',
         current: 'Hoje {share}',
@@ -553,12 +608,26 @@ export default {
       assetForm: {
         title: 'Metas por ativo',
         description:
-          'Defina a participação-alvo e a banda de tolerância opcional (± p.p.) para cada ativo da carteira. As metas devem somar 100%; limpe todos para remover.',
+          'A participação-alvo de cada ativo dentro da sua classe, em porcentagem, com uma banda de tolerância opcional (± p.p.). Em cada classe com metas, elas devem somar 100%; deixe uma classe vazia para não planejá-la.',
         assetColumn: 'Ativo',
         targetColumn: 'Meta (%)',
-        toleranceColumn: 'Banda (±)',
-        current: 'Hoje {share}',
-        targetAria: 'Meta de {symbol} em porcentagem',
+        toleranceColumn: 'Banda (±, opc.)',
+        currentOfClass: 'Hoje {share} de {type}',
+        notHeld: 'Sem posição',
+        targetAria: 'Meta de {symbol} em porcentagem de {type}',
+        splitEvenly: 'Dividir igualmente',
+        splitEvenlyAria: 'Dividir 100% igualmente entre os ativos de {type}',
+        clearClass: 'Limpar',
+        clearClassAria: 'Limpar as metas de {type}',
+        classStatus: {
+          unplanned: 'Sem metas nesta classe'
+        },
+        status: {
+          empty: 'Preencha as metas de ao menos uma classe',
+          whole:
+            '{count, plural, one {A classe com metas soma {whole}} other {As # classes com metas somam {whole} cada}}',
+          pending: 'Ainda não somam {whole}: {classes}'
+        },
         toleranceAria: 'Tolerância de {symbol} em pontos percentuais',
         tolerancePlaceholder: '±',
         invalidPercent: 'Informe percentuais válidos entre 0 e 100',
@@ -587,11 +656,16 @@ export default {
       share: 'Valor',
       after: 'Participação depois',
       targetOf: 'Meta {share}',
+      targetOfClass: 'Meta {share} de {type}',
+      classWithoutAssetTargets:
+        'Sem metas por ativo nesta classe: o valor fica com a classe.',
       totalAfter: 'Valor da carteira depois do aporte: {value}',
       unpriced:
         'A divisão aparece quando todas as posições têm preço; o valor da carteira mostra quais estão faltando.',
       basis:
-        'Calculado com os preços mais recentes e arredondado ao centavo. Indica um valor por classe, não quais ativos comprar.'
+        'Calculado com os preços mais recentes e arredondado ao centavo. Indica um valor por classe, não quais ativos comprar.',
+      basisByAsset:
+        'O valor é repartido primeiro entre as classes, pelas metas por classe, e depois entre os ativos de cada classe, pelas metas por ativo; a participação depois de cada ativo é dentro da sua classe. Calculado com os preços mais recentes e arredondado ao centavo, sem considerar lotes mínimos ou frações negociáveis.'
     }
   },
   refresh: {
@@ -681,12 +755,24 @@ export default {
     valueChangeExplanation:
       'A variação do valor inclui o dinheiro que entrou e saiu da carteira. Para ver só o resultado dos investimentos, use a visualização de rentabilidade.',
     netContributionNote: 'Inclui {amount} em aportes líquidos',
+    investmentGainNote: 'Resultado dos investimentos: {amount}',
+    investmentGainTip: 'Sobre este resultado',
+    investmentGainExplanation:
+      'O resultado dos investimentos é a variação do valor menos os aportes líquidos. Proventos pagos para fora da carteira, como dividendos, entram nele, e as taxas o reduzem.',
     benchmarkCaveat:
       'A rentabilidade de {benchmark} considera só a variação do preço, convertida para {currency}, a partir do primeiro dia do período; proventos não entram.',
     benchmarkWithoutCloses:
       'Não é possível comparar com {benchmark} neste período: a fonte de dados de mercado não tem cotações ou câmbio para ele, ou não respondeu. Atualizar mais tarde pode resolver.',
     benchmarkNotFound:
       '{benchmark} não está disponível para comparação no momento.',
+    portfolioBenchmarkNotFound:
+      'A comparação padrão desta carteira, {benchmark}, não está disponível no momento.',
+    useAsDefault: 'Usar como padrão',
+    useAsDefaultFor: 'Usar como padrão de {portfolio}',
+    portfolioDefault: 'Padrão da carteira',
+    portfolioBenchmarkSaved:
+      '{portfolio} agora compara com {benchmark} por padrão',
+    portfolioBenchmarkCleared: '{portfolio} agora abre sem comparação',
     gapsExplanation:
       'Um dia em que algum ativo da carteira não tem preço de fechamento ou câmbio, como um feriado em um dos mercados dele, fica de fora em vez de ser avaliado pela metade.',
     returnTip: 'Sobre esta rentabilidade',
@@ -695,6 +781,29 @@ export default {
     portfolioCaption:
       'Valor e rentabilidade da carteira em cada pregão {period}',
     assetCaption: 'Valor e rentabilidade de {symbol} em cada pregão {period}',
+    statistics: {
+      title: 'Risco e retorno',
+      moneyWeighted: 'Retorno ponderado pelo dinheiro',
+      moneyWeightedInfo:
+        'A taxa diária única que, aplicada ao dinheiro investido, com cada aporte e resgate contado a partir do próprio dia, leva ao valor final (taxa interna de retorno). Contada desde {since}, o primeiro dia com dinheiro investido. Não aparece quando os aportes e resgates admitem mais de uma taxa.',
+      perYear: '{rate} ao ano',
+      annualizedTwr: 'Rentabilidade anualizada',
+      annualizedTwrInfo:
+        'Rentabilidade ponderada pelo tempo dos {days, number} dias desde {since}, expressa como taxa por ano de 365 dias. Só aparece em períodos de pelo menos um ano.',
+      maxDrawdown: 'Maior queda',
+      maxDrawdownInfo:
+        'O maior recuo da rentabilidade ponderada pelo tempo em relação a um pico anterior dentro do período. Aportes e resgates não contam como queda.',
+      drawdownRecovered: 'de {peak} a {trough}, recuperada em {day}',
+      drawdownNotRecovered: 'de {peak} a {trough}, ainda não recuperada',
+      currentDrawdown: 'Abaixo do pico',
+      currentDrawdownInfo:
+        'Quanto o último dia do período está abaixo da maior rentabilidade ponderada pelo tempo alcançada nele.',
+      volatility: 'Volatilidade anualizada',
+      volatilityInfo:
+        'Desvio-padrão amostral das {observations, number} variações entre pregões do período, multiplicado pela raiz do número de variações por ano observado nele. Só aparece com pelo menos 20 variações.',
+      moneyWeightedNominalOnly:
+        'O retorno ponderado pelo dinheiro só aparece sem o desconto do IPCA.'
+    },
     showTable: 'Desempenho em tabela',
     table: 'Tabela de desempenho',
     columns: {
@@ -732,12 +841,15 @@ export default {
     byPortfolioTitle: 'Participação por carteira',
     portfolioCol: 'Carteira',
     portfolioMeta:
-      '{currency} · {count, plural, =0 {sem posições} one {# posição} other {# posições}}',
+      '{currency}\u00a0· {count, plural, =0 {sem posições} one {# posição} other {# posições}}',
     byTypeTitle: 'Alocação consolidada por classe',
     mergedAssetsTitle: 'Ativos unificados',
     incomeTitle: 'Proventos registrados consolidados',
+    incomeNote:
+      'Valores líquidos de taxas e impostos registrados nas transações, separados por moeda, sem conversão.',
     incomeEmpty:
-      'Ainda não há proventos registrados nas suas carteiras. Registre dividendos, JCP ou juros para acompanhá-los aqui.'
+      'Ainda não há proventos registrados nas suas carteiras. Registre dividendos, JCP ou juros para acompanhá-los aqui.',
+    refresh: 'Atualizar'
   },
   goals: {
     title: 'Metas da carteira',
@@ -748,10 +860,16 @@ export default {
       'Defina metas de patrimônio ou renda mensal para acompanhar o progresso e simular aportes necessários.',
     targetDateLabel: 'até {date}',
     assumptionLabel: 'Premissa: {rate} a.a.',
+    progressLabel: 'Progresso de {name}',
     simulate: 'Simular aportes',
+    simulateNamed: 'Simular aportes para {name}',
+    editNamed: 'Editar {name}',
+    deleteNamed: 'Remover {name}',
     achievedBadge: 'Meta atingida',
     paceHint: 'Ritmo estimado: <amount></amount>/mês para alcançar no prazo',
     remainingHint: 'Faltam <amount></amount> para alcançar a meta',
+    unpricedHint:
+      'O progresso aparecerá quando todas as posições da carteira tiverem cotação.',
     kinds: {
       NET_VALUE: 'Patrimônio',
       MONTHLY_INCOME: 'Renda mensal (12M)'
@@ -790,7 +908,7 @@ export default {
       failed: 'Não foi possível salvar a meta'
     },
     simulator: {
-      title: 'Simulador de aportes · {name}',
+      title: 'Simulador de aportes\u00a0· {name}',
       description:
         'Simule em quanto tempo a carteira pode atingir a meta com aportes mensais constantes.',
       monthlyContribution: 'Aporte mensal',
@@ -802,6 +920,7 @@ export default {
       failed: 'Não foi possível simular esta meta',
       prompt:
         'Informe o aporte mensal e a premissa de retorno anual para calcular a projeção.',
+      goalSummary: 'Atual <current></current> de <target></target>',
       assumption: 'Premissa utilizada: {rate} a.a.',
       projectedAmount: 'Valor projetado',
       totalContributed: 'Total aportado',
@@ -809,6 +928,8 @@ export default {
       unreachable:
         'Não foi possível atingir a meta no horizonte máximo com os parâmetros informados.',
       achieved: 'Você já atingiu ou superou esta meta.',
+      horizonYearsOnly:
+        'Prazo estimado: {years, plural, =0 {menos de 1 ano} one {# ano} other {# anos}}',
       horizon:
         'Prazo estimado: {years, plural, =0 {} one {# ano e } other {# anos e }}{months, plural, one {# mês} other {# meses}}'
     }

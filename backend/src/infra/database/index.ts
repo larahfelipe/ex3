@@ -13,6 +13,7 @@ export * from './MarketQuoteRepository';
 export * from './PortfolioGoalRepository';
 export * from './PortfolioRepository';
 export * from './RecurringExpenseRepository';
+export * from './TransactionEventRepository';
 export * from './TransactionImportRepository';
 export * from './TransactionRepository';
 export * from './UserRepository';

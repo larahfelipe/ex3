@@ -38,6 +38,7 @@ const REASONS: ReadonlyArray<ImportRowReason> = [
   'listed-elsewhere',
   'split',
   'transferred-income',
+  'value-mismatch',
   'not-listed',
   'not-found',
   'market-data-unavailable',
@@ -314,6 +315,29 @@ describe('the assets of a preview', () => {
     assert.ok(!text.includes(`antes ${nbsp('R$ 0,00')}`));
   });
 
+  it('show the average cost as the asset page does, not at the 18 places it is stored with', () => {
+    const text = textOf(
+      renderWithIntl(
+        <ImportAssetsSection
+          assets={[
+            {
+              ...asset,
+              after: {
+                quantity: '150',
+                averageCost: '25.123456789012345678',
+                investedValue: '3768.518518518518518518',
+                realizedProfitLoss: '0'
+              }
+            }
+          ]}
+        />
+      )
+    );
+
+    assert.ok(text.includes(`${nbsp('R$ 25,12')}antes ${nbsp('R$ 30,00')}`));
+    assert.ok(!text.includes('25,1234'));
+  });
+
   it('say why an asset’s rows were cleared, naming the sale that oversells', () => {
     const text = textOf(
       renderWithIntl(
@@ -369,5 +393,20 @@ describe('the summary of a preview', () => {
     assert.ok(summaryOf(['b3-trades', 'b3-movements']).includes(note));
     assert.ok(!summaryOf(['b3-trades']).includes(note));
     assert.ok(!summaryOf(['ex3-template']).includes(note));
+  });
+});
+
+describe('the tables of the import screen', () => {
+  it('are named apart from the sections around them, so their scroll regions never repeat a name', () => {
+    for (const locale of LOCALES)
+      for (const scope of [
+        'imports.rows',
+        'imports.assets',
+        'imports.history'
+      ] as const) {
+        const t = translatorOf(locale, scope);
+
+        assert.notEqual(t('label'), t('title'), `${locale} ${scope}`);
+      }
   });
 });

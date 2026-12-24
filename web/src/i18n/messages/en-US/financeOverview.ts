@@ -2,7 +2,7 @@ import type { LocaleMessages, Messages } from '../catalog';
 
 export default {
   title: 'Finances',
-  headerDescription: '{month} · Amounts in {currency}',
+  headerDescription: '{month}\u00a0· Amounts in {currency}',
   add: 'Add bill',
   loading: 'Loading your finances',
   loadFailed: "Couldn't load your finances",

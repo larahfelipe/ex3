@@ -6,7 +6,7 @@ import {
   ZERO,
   type DecimalInput
 } from './FinanceMoney';
-import type { CalendarMonth, IncomeStatus } from './models';
+import type { CalendarMonth, IncomeCategory, IncomeStatus } from './models';
 
 export type IncomeSettlementRow = {
   amount: string;
@@ -14,6 +14,38 @@ export type IncomeSettlementRow = {
   expectedDate: Date;
   receivedOn: Date | null;
   cancelledAt: Date | null;
+};
+
+export type CashFlowIncomeRow = IncomeSettlementRow &
+  Record<'category', IncomeCategory>;
+
+const OUTSIDE_EARNED_INCOME: ReadonlySet<IncomeCategory> = new Set([
+  'INVESTMENT_WITHDRAWAL',
+  'REFUND'
+]);
+
+const savingsRateOf = (
+  netPlanned: DecimalInput,
+  incomes: ReadonlyArray<CashFlowIncomeRow>
+) => {
+  const amountsOf = (category: IncomeCategory) =>
+    sumOf(
+      incomes
+        .filter((row) => row.category === category)
+        .map((row) => row.amount)
+    );
+  const earnedIncome = sumOf(
+    incomes
+      .filter((row) => !OUTSIDE_EARNED_INCOME.has(row.category))
+      .map((row) => row.amount)
+  );
+
+  return earnedIncome.isZero()
+    ? null
+    : ratioOf(
+        decimalOf(netPlanned).sub(amountsOf('INVESTMENT_WITHDRAWAL')),
+        earnedIncome
+      );
 };
 
 export type SettlingIncomeReceipt = {
@@ -135,7 +167,7 @@ export const projectCashFlow = (params: {
   today: Date;
   todayFormatted: string;
   monthCount: number;
-  incomes: ReadonlyArray<IncomeSettlementRow>;
+  incomes: ReadonlyArray<CashFlowIncomeRow>;
   receipts: ReadonlyArray<CashFlowReceiptRow>;
   expenses: ReadonlyArray<CashFlowExpenseRow>;
   payments: ReadonlyArray<CashFlowPaymentRow>;
@@ -191,9 +223,8 @@ export const projectCashFlow = (params: {
 
   let cumulative = netOverdue;
   const months: Array<CashFlowMonth> = monthKeys.map((month) => {
-    const plannedIncome = sumOf(
-      (incomesByMonth.get(month) ?? []).map((row) => row.amount)
-    );
+    const monthIncomes = incomesByMonth.get(month) ?? [];
+    const plannedIncome = sumOf(monthIncomes.map((row) => row.amount));
     const receivedIncome = sumOf(
       (receiptsByMonth.get(month) ?? []).map((row) => row.amount)
     );
@@ -211,9 +242,7 @@ export const projectCashFlow = (params: {
 
     cumulative = cumulative.add(netPlanned);
 
-    const savingsRate = plannedIncome.isZero()
-      ? null
-      : ratioOf(netPlanned, plannedIncome);
+    const savingsRate = savingsRateOf(netPlanned, monthIncomes);
 
     return {
       month,
@@ -233,6 +262,9 @@ export const projectCashFlow = (params: {
   const totalPlannedExpenses = sumOf(months.map((m) => m.plannedExpenses));
   const totalPaidExpenses = sumOf(months.map((m) => m.paidExpenses));
   const totalNetPlanned = totalPlannedIncome.sub(totalPlannedExpenses);
+  const windowIncomes = monthKeys.flatMap(
+    (month) => incomesByMonth.get(month) ?? []
+  );
 
   return {
     currency,
@@ -250,9 +282,7 @@ export const projectCashFlow = (params: {
       plannedExpenses: totalPlannedExpenses.toFixed(),
       paidExpenses: totalPaidExpenses.toFixed(),
       netPlanned: totalNetPlanned.toFixed(),
-      savingsRate: totalPlannedIncome.isZero()
-        ? null
-        : ratioOf(totalNetPlanned, totalPlannedIncome)
+      savingsRate: savingsRateOf(totalNetPlanned, windowIncomes)
     }
   };
 };

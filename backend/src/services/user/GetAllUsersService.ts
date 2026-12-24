@@ -1,6 +1,7 @@
 import type { User } from '@/domain/models';
 import { AuthorizationError } from '@/errors';
 import type { UserRepository } from '@/infra/database';
+import type { Page } from '@/interfaces';
 
 export class GetAllUsersService {
   private static INSTANCE: GetAllUsersService;
@@ -18,20 +19,19 @@ export class GetAllUsersService {
   }
 
   async execute({
-    isAdmin
+    isAdmin,
+    page,
+    pageSize
   }: GetAllUsersService.DTO): Promise<GetAllUsersService.Result> {
     if (!isAdmin) throw new AuthorizationError();
 
-    return {
-      users: await this.userRepository.getAll()
-    };
+    return this.userRepository.getAll({ page, pageSize });
   }
 }
 
 namespace GetAllUsersService {
-  export type DTO = Pick<User, 'isAdmin'>;
-  export type Result = Record<
-    'users',
-    Array<Omit<User, 'password' | 'sessionVersion' | 'portfolios'>>
+  export type DTO = Pick<User, 'isAdmin'> & Record<'page' | 'pageSize', number>;
+  export type Result = Page<
+    Omit<User, 'password' | 'sessionVersion' | 'portfolios'>
   >;
 }

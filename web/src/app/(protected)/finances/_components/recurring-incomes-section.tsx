@@ -13,7 +13,6 @@ import type {
   GetRecurringIncomesResponseData,
   RecurringIncome
 } from '@/app/api/v1/finances';
-import { RECURRING_EXPENSE_STATUS_TONES } from '@/common/constants';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import { Money, UnavailableValue } from '@/components/financial';
 import { PageNavigation } from '@/components/page-navigation';
@@ -37,11 +36,14 @@ import {
   TableHeader,
   TableRow,
   TableRowHeader,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   TruncatedText
 } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
-import { CalendarDayText } from './finance-display';
+import { CalendarDayText, SeriesStatusBadge } from './finance-display';
 
 const RECURRING_COLUMN_VISIBILITY = {
   frequency: 'max-lg:hidden',
@@ -77,111 +79,98 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
 }) => {
   const t = useTranslations('finances.income');
   const tFrequencies = useTranslations('finances.frequencies');
-  const tSeriesStatuses = useTranslations('finances.seriesStatuses');
   const tActions = useTranslations('common.actions');
 
   const recurringSeries = data?.items ?? [];
 
   return (
-    <Card>
-      <SectionHeader
-        id="recurring-incomes"
-        title={t('recurring.title')}
-        description={t('recurring.description')}
-      />
+    <section aria-labelledby="recurring-incomes" className="min-w-0">
+      <Card>
+        <SectionHeader
+          id="recurring-incomes"
+          title={t('recurring.title')}
+          description={t('recurring.description')}
+        />
 
-      <CardContent
-        aria-busy={isPending || isPlaceholderData}
-        className="space-y-4"
-      >
-        {isPending && !data && (
-          <LoadingState label={t('recurring.loading')}>
-            <Skeleton aria-hidden="true" className="h-28 w-full" />
-          </LoadingState>
-        )}
+        <CardContent
+          aria-busy={isPending || isPlaceholderData}
+          className="space-y-4"
+        >
+          {isPending && !data && (
+            <LoadingState label={t('recurring.loading')}>
+              <Skeleton aria-hidden="true" className="h-28 w-full" />
+            </LoadingState>
+          )}
 
-        {isError && !data && (
-          <ErrorState message={t('recurring.loadFailed')} onRetry={onRetry} />
-        )}
+          {isError && !data && (
+            <ErrorState message={t('recurring.loadFailed')} onRetry={onRetry} />
+          )}
 
-        {data !== undefined && data.total === 0 && (
-          <EmptyState
-            icon={Repeat}
-            message={t('recurring.empty')}
-            action={{ label: t('addRecurring'), onSelect: onAdd }}
-          />
-        )}
-
-        {data !== undefined &&
-          data.total > 0 &&
-          recurringSeries.length === 0 && (
+          {data !== undefined && data.total === 0 && (
             <EmptyState
-              message={t('recurring.emptyPage', { page: data.page })}
-              action={{
-                label: t('recurring.goToPage', { page: data.totalPages }),
-                onSelect: () => onPageChange(data.totalPages)
-              }}
+              icon={Repeat}
+              message={t('recurring.empty')}
+              action={{ label: t('addRecurring'), onSelect: onAdd }}
             />
           )}
 
-        {recurringSeries.length > 0 && (
-          <Table
-            label={t('recurring.title')}
-            className={cn(
-              'transition-opacity',
-              isPlaceholderData && 'opacity-60'
+          {data !== undefined &&
+            data.total > 0 &&
+            recurringSeries.length === 0 && (
+              <EmptyState
+                message={t('recurring.emptyPage', { page: data.page })}
+                action={{
+                  label: t('recurring.goToPage', { page: data.totalPages }),
+                  onSelect: () => onPageChange(data.totalPages)
+                }}
+              />
             )}
-          >
-            <TableCaption className="sr-only">
-              {t('recurring.title')}
-            </TableCaption>
 
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>{t('entries.columns.description')}</TableHead>
+          {recurringSeries.length > 0 && (
+            <Table
+              label={t('recurring.title')}
+              className={cn(
+                'transition-opacity',
+                isPlaceholderData && 'opacity-60'
+              )}
+            >
+              <TableCaption className="sr-only">
+                {t('recurring.title')}
+              </TableCaption>
 
-                <TableHead className={RECURRING_COLUMN_VISIBILITY.frequency}>
-                  {t('recurring.columns.frequency')}
-                </TableHead>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>{t('entries.columns.description')}</TableHead>
 
-                <TableHead className={RECURRING_COLUMN_VISIBILITY.nextDate}>
-                  {t('recurring.columns.nextDate')}
-                </TableHead>
+                  <TableHead className={RECURRING_COLUMN_VISIBILITY.frequency}>
+                    {t('recurring.columns.frequency')}
+                  </TableHead>
 
-                <TableHead className={RECURRING_COLUMN_VISIBILITY.status}>
-                  {t('entries.columns.status')}
-                </TableHead>
+                  <TableHead className={RECURRING_COLUMN_VISIBILITY.nextDate}>
+                    {t('recurring.columns.nextDate')}
+                  </TableHead>
 
-                <TableHead className="text-right">
-                  {t('recurring.columns.monthlyEquivalent')}
-                </TableHead>
+                  <TableHead className={RECURRING_COLUMN_VISIBILITY.status}>
+                    {t('entries.columns.status')}
+                  </TableHead>
 
-                <TableHead
-                  className={cn(
-                    'text-right',
-                    RECURRING_COLUMN_VISIBILITY.actions
-                  )}
-                >
-                  {t('entries.columns.actions')}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
+                  <TableHead className="text-right">
+                    {t('recurring.columns.monthlyEquivalent')}
+                  </TableHead>
 
-            <TableBody>
-              {recurringSeries.map((series) => {
-                const statusBadge = (className?: string) => (
-                  <span
+                  <TableHead
                     className={cn(
-                      'inline-flex rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-                      RECURRING_EXPENSE_STATUS_TONES[series.status],
-                      className
+                      'text-right',
+                      RECURRING_COLUMN_VISIBILITY.actions
                     )}
                   >
-                    {tSeriesStatuses(series.status)}
-                  </span>
-                );
+                    {t('entries.columns.actions')}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
 
-                return (
+              <TableBody>
+                {recurringSeries.map((series) => (
                   <TableRow key={series.id}>
                     <TableRowHeader className="py-3">
                       <div className="flex min-w-0 flex-col gap-1">
@@ -215,7 +204,10 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                           )}
                         </div>
 
-                        {statusBadge('mt-1 self-start sm:hidden')}
+                        <SeriesStatusBadge
+                          status={series.status}
+                          className="mt-1 self-start sm:hidden"
+                        />
                       </div>
                     </TableRowHeader>
 
@@ -239,7 +231,7 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                     </TableCell>
 
                     <TableCell className={RECURRING_COLUMN_VISIBILITY.status}>
-                      {statusBadge()}
+                      <SeriesStatusBadge status={series.status} />
                     </TableCell>
 
                     <TableCell className="text-right tabular-nums">
@@ -252,16 +244,27 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
 
                       <div className="mt-1.5 flex justify-end sm:hidden">
                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={t('entries.columns.actions')}
-                            >
-                              <MoreHorizontal size={16} aria-hidden="true" />
-                            </Button>
-                          </DropdownMenuTrigger>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={t('entries.columns.actions')}
+                                >
+                                  <MoreHorizontal
+                                    size={16}
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              </DropdownMenuTrigger>
+                            </TooltipTrigger>
+
+                            <TooltipContent>
+                              {t('entries.columns.actions')}
+                            </TooltipContent>
+                          </Tooltip>
 
                           <DropdownMenuContent align="end">
                             {series.status === 'ACTIVE' && (
@@ -269,11 +272,7 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                                 <DropdownMenuItem
                                   onSelect={() => onEdit(series)}
                                 >
-                                  <Pencil
-                                    size={16}
-                                    aria-hidden="true"
-                                    className="mr-2"
-                                  />
+                                  <Pencil size={16} aria-hidden="true" />
 
                                   {tActions('edit')}
                                 </DropdownMenuItem>
@@ -281,11 +280,7 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                                 <DropdownMenuItem
                                   onSelect={() => onStop(series)}
                                 >
-                                  <StopCircle
-                                    size={16}
-                                    aria-hidden="true"
-                                    className="mr-2"
-                                  />
+                                  <StopCircle size={16} aria-hidden="true" />
 
                                   {t('recurring.stop')}
                                 </DropdownMenuItem>
@@ -298,11 +293,7 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                               className="text-destructive focus:text-destructive"
                               onSelect={() => onDelete(series)}
                             >
-                              <Trash2
-                                size={16}
-                                aria-hidden="true"
-                                className="mr-2"
-                              />
+                              <Trash2 size={16} aria-hidden="true" />
 
                               {tActions('delete')}
                             </DropdownMenuItem>
@@ -343,24 +334,24 @@ export const RecurringIncomesSection: FC<RecurringIncomesSectionProps> = ({
                       </div>
                     </TableCell>
                   </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
+                ))}
+              </TableBody>
+            </Table>
+          )}
 
-        {data !== undefined && data.total > 0 && (
-          <div className="sm:flex sm:justify-end">
-            <PageNavigation
-              label={t('recurring.pages')}
-              page={data.page}
-              totalPages={data.totalPages}
-              detail={t('recurring.count', { total: data.total })}
-              onPageChange={onPageChange}
-            />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          {data !== undefined && data.total > 0 && (
+            <div className="sm:flex sm:justify-end">
+              <PageNavigation
+                label={t('recurring.pages')}
+                page={data.page}
+                totalPages={data.totalPages}
+                detail={t('recurring.count', { total: data.total })}
+                onPageChange={onPageChange}
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   );
 };

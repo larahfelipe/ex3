@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import {
   benchmarkLabelOf,
   benchmarkSymbolOf,
+  chosenBenchmarkOf,
   ECONOMIC_BENCHMARK_SHORTCUTS,
   ECONOMIC_SERIES_PREFIX,
   knownBenchmarkKeyOf,
@@ -30,6 +31,7 @@ export {
   benchmarkLabelOf,
   BenchmarkPickerPanel,
   benchmarkSymbolOf,
+  chosenBenchmarkOf,
   ECONOMIC_BENCHMARK_SHORTCUTS,
   ECONOMIC_SERIES_PREFIX,
   knownBenchmarkKeyOf,
@@ -40,6 +42,7 @@ export {
 
 type BenchmarkPickerProps = {
   id: string;
+  'aria-describedby'?: string;
   value: string | undefined;
   resolvedName?: string;
   className?: string;
@@ -48,6 +51,7 @@ type BenchmarkPickerProps = {
 
 export const BenchmarkPicker: FC<BenchmarkPickerProps> = ({
   id,
+  'aria-describedby': describedBy,
   value,
   resolvedName,
   className,
@@ -85,6 +89,7 @@ export const BenchmarkPicker: FC<BenchmarkPickerProps> = ({
             aria-haspopup="listbox"
             aria-expanded={isOpen}
             aria-controls={isOpen ? listId : undefined}
+            aria-describedby={describedBy}
             className={cn(
               SELECT_TRIGGER_CLASS,
               'h-(--control-height) w-auto min-w-0 gap-2 text-left max-sm:flex-1 sm:max-w-60'

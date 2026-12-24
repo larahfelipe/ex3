@@ -424,6 +424,10 @@ export class AssetRepository {
           where: heldPosition,
           data: movedPosition
         });
+        await transactionClient.transactionEvent.updateMany({
+          where: heldPosition,
+          data: movedPosition
+        });
         await transactionClient.position.updateMany({
           where: heldPosition,
           data: movedPosition
@@ -458,6 +462,9 @@ export class AssetRepository {
     const { instrumentId, portfolioId } = params;
 
     return this.prismaClient.runSerializable(async (transactionClient) => {
+      await transactionClient.transactionEvent.deleteMany({
+        where: { instrumentId, portfolioId }
+      });
       await transactionClient.transaction.deleteMany({
         where: { instrumentId, portfolioId }
       });

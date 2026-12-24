@@ -42,7 +42,7 @@ describe('form field', () => {
       </FormSection>
     );
 
-    assert.ok(textOf(markup).startsWith('Pagamento · Opcional'));
+    assert.ok(textOf(markup).startsWith('Pagamento\u00a0· Opcional'));
     assert.doesNotMatch(textOf(markup), /\(opcional\)/);
   });
 
@@ -116,7 +116,7 @@ describe('deferred section', () => {
       section({ isInitiallyRevealed: true }),
       section({ hasError: true })
     ]) {
-      assert.ok(textOf(markup).startsWith('Pagamento · Opcional'));
+      assert.ok(textOf(markup).startsWith('Pagamento\u00a0· Opcional'));
       assert.match(markup, /<input/);
     }
   });

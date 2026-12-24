@@ -9,6 +9,7 @@ import {
   ArrowUpDown,
   ArrowUpNarrowWide,
   ChartCandlestick,
+  EyeOff,
   Search,
   X,
   type LucideIcon
@@ -18,12 +19,12 @@ import { useTranslations } from 'use-intl';
 import type {
   PositionListingParams,
   PositionSortField,
-  PositionStatus,
   SortOrder
 } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { INSTRUMENT_TYPES } from '@/common/constants';
 import { updateUrlQuery } from '@/common/utils';
+import { ClosedPositionsSwitch } from '@/components/closed-positions-switch';
 import {
   EmptyState,
   ErrorState,
@@ -55,7 +56,10 @@ import {
   TableRow
 } from '@/components/ui';
 import { useDebouncedSearch } from '@/hooks/use-debounced-search';
-import { usePositions } from '@/hooks/use-portfolio';
+import {
+  usePositions,
+  useSavePortfolioPreference
+} from '@/hooks/use-portfolio';
 import { FIRST_PAGE, pageNumberFrom } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
 
@@ -68,7 +72,7 @@ type PositionsTableProps = Record<'portfolio', Portfolio> &
 type PositionListing = Required<
   Pick<PositionListingParams, 'page' | 'pageSize' | 'sortBy' | 'sortOrder'>
 > &
-  Pick<PositionListingParams, 'search' | 'type' | 'status'>;
+  Pick<PositionListingParams, 'search' | 'type'>;
 
 type PositionColumnField = Exclude<PositionSortField, 'profitLossPercent'>;
 
@@ -79,21 +83,18 @@ const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZES = [DEFAULT_PAGE_SIZE, 25, 50];
 const DEFAULT_SORT_FIELD: PositionSortField = 'symbol';
 
-const LISTING_PARAMS = {
+export const POSITION_LISTING_PARAMS = {
   Page: 'page',
   PageSize: 'pageSize',
   SortBy: 'sortBy',
   SortOrder: 'sortOrder',
   Search: 'search',
-  Type: 'type',
-  Status: 'status'
+  Type: 'type'
 } as const;
 
 const SEARCH_MAX_LENGTH = 120;
 
 const ALL_OPTION = 'all';
-
-const POSITION_STATUSES: Array<PositionStatus> = ['open', 'closed'];
 
 const POSITION_SORT_FIELDS: Array<PositionSortField> = [
   'symbol',
@@ -149,31 +150,28 @@ const DEFAULT_SORT_ORDER = firstOrderOf(DEFAULT_SORT_FIELD);
 const listingFrom = (params: URLSearchParams): PositionListing => {
   const sortBy =
     POSITION_SORT_FIELDS.find(
-      (field) => field === params.get(LISTING_PARAMS.SortBy)
+      (field) => field === params.get(POSITION_LISTING_PARAMS.SortBy)
     ) ?? DEFAULT_SORT_FIELD;
 
   const search = params
-    .get(LISTING_PARAMS.Search)
+    .get(POSITION_LISTING_PARAMS.Search)
     ?.trim()
     .slice(0, SEARCH_MAX_LENGTH);
 
   return {
-    page: pageNumberFrom(params.get(LISTING_PARAMS.Page)),
+    page: pageNumberFrom(params.get(POSITION_LISTING_PARAMS.Page)),
     pageSize:
       PAGE_SIZES.find(
-        (size) => String(size) === params.get(LISTING_PARAMS.PageSize)
+        (size) => String(size) === params.get(POSITION_LISTING_PARAMS.PageSize)
       ) ?? DEFAULT_PAGE_SIZE,
     sortBy,
     sortOrder:
       SORT_ORDERS.find(
-        (order) => order === params.get(LISTING_PARAMS.SortOrder)
+        (order) => order === params.get(POSITION_LISTING_PARAMS.SortOrder)
       ) ?? firstOrderOf(sortBy),
     search: search || undefined,
     type: INSTRUMENT_TYPES.find(
-      (type) => type === params.get(LISTING_PARAMS.Type)
-    ),
-    status: POSITION_STATUSES.find(
-      (status) => status === params.get(LISTING_PARAMS.Status)
+      (type) => type === params.get(POSITION_LISTING_PARAMS.Type)
     )
   };
 };
@@ -193,29 +191,28 @@ const paramsFor = (current: URLSearchParams, listing: PositionListing) => {
 
   writeParam(
     params,
-    LISTING_PARAMS.Page,
+    POSITION_LISTING_PARAMS.Page,
     listing.page === FIRST_PAGE ? undefined : String(listing.page)
   );
   writeParam(
     params,
-    LISTING_PARAMS.PageSize,
+    POSITION_LISTING_PARAMS.PageSize,
     listing.pageSize === DEFAULT_PAGE_SIZE
       ? undefined
       : String(listing.pageSize)
   );
   writeParam(
     params,
-    LISTING_PARAMS.SortBy,
+    POSITION_LISTING_PARAMS.SortBy,
     hasDefaultSort ? undefined : listing.sortBy
   );
   writeParam(
     params,
-    LISTING_PARAMS.SortOrder,
+    POSITION_LISTING_PARAMS.SortOrder,
     hasDefaultSort ? undefined : listing.sortOrder
   );
-  writeParam(params, LISTING_PARAMS.Search, listing.search);
-  writeParam(params, LISTING_PARAMS.Type, listing.type);
-  writeParam(params, LISTING_PARAMS.Status, listing.status);
+  writeParam(params, POSITION_LISTING_PARAMS.Search, listing.search);
+  writeParam(params, POSITION_LISTING_PARAMS.Type, listing.type);
 
   return params;
 };
@@ -227,10 +224,21 @@ export const PositionsTable: FC<PositionsTableProps> = ({
   onDeleteAsset
 }) => {
   const t = useTranslations('investments');
+  const tCommon = useTranslations('common');
   const searchParams = useSearchParams();
   const listing = useMemo(() => listingFrom(searchParams), [searchParams]);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const hidesClosedPositions = portfolio.hideClosedPositions;
+  const query = useMemo(
+    () => ({
+      ...listing,
+      status: hidesClosedPositions ? ('open' as const) : undefined
+    }),
+    [listing, hidesClosedPositions]
+  );
+  const { mutate: savePreference } = useSavePortfolioPreference(portfolio);
 
   const {
     data,
@@ -239,20 +247,20 @@ export const PositionsTable: FC<PositionsTableProps> = ({
     isFetching,
     isPlaceholderData,
     refetch
-  } = usePositions(portfolio, listing);
+  } = usePositions(portfolio, query);
 
   const headingId = useId();
   const searchId = useId();
   const typeId = useId();
-  const statusId = useId();
   const sortId = useId();
   const pageSizeId = useId();
 
   const isLoading = data === undefined && !isError;
   const hasRefinement =
-    listing.search !== undefined ||
-    listing.type !== undefined ||
-    listing.status !== undefined;
+    listing.search !== undefined || listing.type !== undefined;
+  const hiddenClosedCount = hidesClosedPositions
+    ? (data?.statusCounts.closed ?? 0)
+    : 0;
 
   const refine = useCallback(
     (refinement: Partial<PositionListing>) =>
@@ -280,9 +288,12 @@ export const PositionsTable: FC<PositionsTableProps> = ({
           : firstOrderOf(field)
     });
 
+  const showClosedPositions = () =>
+    savePreference({ hideClosedPositions: false });
+
   const clearRefinements = () => {
     setSearchInput('');
-    refine({ search: undefined, type: undefined, status: undefined });
+    refine({ search: undefined, type: undefined });
     searchInputRef.current?.focus();
   };
 
@@ -293,7 +304,9 @@ export const PositionsTable: FC<PositionsTableProps> = ({
     <TableHeader>
       <TableRow className="hover:bg-transparent">
         {POSITION_COLUMNS.map(({ field, className }) => {
-          const isSorted = field === listing.sortBy;
+          const isSorted =
+            field === listing.sortBy ||
+            (field === 'profitLoss' && listing.sortBy === 'profitLossPercent');
           const SortIcon = isSorted
             ? SORT_ICONS[listing.sortOrder]
             : ArrowUpDown;
@@ -376,6 +389,19 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                       className="text-muted-foreground"
                     />
                   }
+                  rightElement={
+                    searchInput !== '' ? (
+                      <IconButton
+                        icon={X}
+                        label={tCommon('actions.clearSearch')}
+                        className="size-7 text-muted-foreground hover:text-foreground"
+                        onClick={() => {
+                          setSearchInput('');
+                          searchInputRef.current?.focus();
+                        }}
+                      />
+                    ) : undefined
+                  }
                 />
               </div>
 
@@ -415,48 +441,16 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                   </SelectContent>
                 </Select>
 
-                <Label htmlFor={statusId} className="sr-only">
-                  {t('positions.status')}
-                </Label>
-
-                <Select
-                  value={listing.status ?? ALL_OPTION}
-                  onValueChange={(value) =>
-                    refine({
-                      status: POSITION_STATUSES.find(
-                        (status) => status === value
-                      )
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    id={statusId}
-                    className={cn(
-                      'h-(--control-height) w-auto min-w-0 gap-2 max-sm:w-full',
-                      listing.status !== undefined && ACTIVE_FILTER_CLASS
-                    )}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    <SelectItem value={ALL_OPTION}>
-                      {t('positions.allStatuses')}
-                    </SelectItem>
-
-                    {POSITION_STATUSES.map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {t(`positions.statuses.${status}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ClosedPositionsSwitch
+                  portfolio={portfolio}
+                  className="max-sm:h-(--control-height)"
+                />
 
                 {hasRefinement && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="gap-1.5 text-muted-foreground max-sm:col-span-2 max-sm:w-full"
+                    className="gap-1.5 text-muted-foreground max-sm:w-full min-[420px]:max-sm:col-span-2"
                     onClick={clearRefinements}
                   >
                     <X aria-hidden="true" className="size-4" />
@@ -516,7 +510,11 @@ export const PositionsTable: FC<PositionsTableProps> = ({
                 icon={SortOrderIcon}
                 variant="outline"
                 size="icon"
-                label={t('positions.descending')}
+                label={
+                  listing.sortOrder === 'desc'
+                    ? t('positions.descending')
+                    : t('positions.ascending')
+                }
                 aria-pressed={listing.sortOrder === 'desc'}
                 onClick={() =>
                   refine({ sortOrder: REVERSED_ORDER[listing.sortOrder] })
@@ -583,7 +581,34 @@ export const PositionsTable: FC<PositionsTableProps> = ({
               <StaleState isRetrying={isFetching} onRetry={refetch} />
             )}
 
-            {data?.total === 0 && !hasRefinement && (
+            {data?.total === 0 && !hasRefinement && hiddenClosedCount > 0 && (
+              <EmptyState
+                icon={EyeOff}
+                title={t('positions.allClosedTitle')}
+                message={t('positions.allClosed', {
+                  count: hiddenClosedCount
+                })}
+                action={{
+                  label: t('positions.showClosed'),
+                  onSelect: showClosedPositions
+                }}
+              />
+            )}
+
+            {data !== undefined &&
+              hiddenClosedCount > 0 &&
+              (data.total > 0 || hasRefinement) && (
+                <p className="flex items-start gap-2 text-sm text-pretty text-muted-foreground">
+                  <EyeOff
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0"
+                  />
+
+                  {t('positions.closedHidden', { count: hiddenClosedCount })}
+                </p>
+              )}
+
+            {data?.total === 0 && !hasRefinement && hiddenClosedCount === 0 && (
               <EmptyState
                 icon={ChartCandlestick}
                 title={t('positions.emptyTitle')}

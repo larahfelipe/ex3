@@ -125,7 +125,9 @@ type AllocationShare = Pick<PortfolioPosition, 'marketValue' | 'allocation'>;
 export type PortfolioAllocation = {
   baseCurrency: Portfolio['baseCurrency'];
   totalValue?: string;
-  byAsset: Array<Pick<Instrument, 'symbol' | 'name'> & AllocationShare>;
+  byAsset: Array<
+    Pick<Instrument, 'symbol' | 'name' | 'type'> & AllocationShare
+  >;
   byType: Array<Pick<Instrument, 'type'> & AllocationShare>;
   bySector: Array<Pick<Instrument, 'sector'> & AllocationShare>;
   byCurrency: Array<Pick<Instrument, 'currency'> & AllocationShare>;
@@ -451,6 +453,14 @@ export const matchesPositionFilter =
     );
   };
 
+export const countPositionsByStatus = (
+  positions: ReadonlyArray<Pick<HeldPosition, 'quantity'>>
+): Record<PositionStatus, number> => {
+  const open = positions.filter(holdsUnits).length;
+
+  return { open, closed: positions.length - open };
+};
+
 export const sortPositionsBy = (
   positions: ReadonlyArray<PortfolioPosition>,
   sortBy: Exclude<PositionSortField, typeof PositionSortFields.SYMBOL>,
@@ -533,9 +543,10 @@ export const allocatePortfolio = (
   return {
     baseCurrency,
     ...(totalValue !== undefined && { totalValue }),
-    byAsset: valuedPositions.map(({ symbol, name, ...share }) => ({
+    byAsset: valuedPositions.map(({ symbol, name, ...share }, index) => ({
       symbol,
       name,
+      type: heldPositions[index].type,
       ...shareOf([share])
     })),
     byType: allocateBy(({ type }) => type).map(([type, share]) => ({

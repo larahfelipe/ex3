@@ -31,9 +31,17 @@ import {
   IconButton
 } from '@/components/ui';
 import { useFormat } from '@/i18n/format';
+import type { Translator } from '@/i18n/translator';
 import { isNonzeroDecimal } from '@/lib/decimal';
-import { isCostOf, transactionEffectOf } from '@/lib/transaction-effect';
+import {
+  isCostOf,
+  isReverseSplitFactor,
+  splitRatioOf,
+  transactionEffectOf
+} from '@/lib/transaction-effect';
 import { cn } from '@/lib/utils';
+import { PRIVATE_MASK, usePrivacy } from '@/providers/privacy-provider';
+import type { DecimalString } from '@/types';
 
 type TransactionAction = (transaction: ListedTransaction) => void;
 
@@ -43,12 +51,34 @@ type TransactionDetailsDialogProps = Record<'transaction', ListedTransaction> &
   Record<'onClose', VoidFunction> &
   TransactionActions;
 
+export const transactionTypeLabelOf = (
+  transaction: Pick<ListedTransaction, 'type' | 'quantity'>,
+  t: Translator<'transactions'>,
+  formatQuantity: (value: DecimalString) => string
+) => {
+  if (transaction.type !== 'SPLIT') return t(`types.${transaction.type}`);
+
+  const split = splitRatioOf(transaction.quantity);
+
+  if (split.kind === 'reverse-split')
+    return split.ratio !== null
+      ? t('splitKinds.reverseSplitWithRatio', split.ratio)
+      : t('splitKinds.reverseSplitWithFactor', {
+          factor: formatQuantity(split.factor)
+        });
+
+  return split.ratio !== null
+    ? t('splitKinds.splitWithRatio', split.ratio)
+    : t('splitKinds.splitWithFactor', { factor: formatQuantity(split.factor) });
+};
+
 const TransactionDetails: FC<
   Record<'transaction', ListedTransaction> & TransactionActions
 > = ({ transaction, onEdit, onDelete }) => {
   const t = useTranslations('transactions');
   const { formatExecutionDay, formatMoney, formatPrice, formatQuantity } =
     useFormat();
+  const { isPrivate } = usePrivacy();
   const {
     type,
     symbol,
@@ -61,19 +91,25 @@ const TransactionDetails: FC<
     broker,
     notes
   } = transaction;
+  const isSplit = type === 'SPLIT';
+  const isTransferOut = type === 'TRANSFER_OUT';
+  const isReverseSplit = isSplit && isReverseSplitFactor(quantity);
+  const hasSplitProceeds = isReverseSplit && isNonzeroDecimal(unitPrice);
   const effect = transactionEffectOf(type, {
     quantity,
     unitPrice,
+    fractionProceeds: isReverseSplit ? unitPrice : undefined,
     fees,
     taxes
   });
+  const typeLabel = transactionTypeLabelOf(transaction, t, formatQuantity);
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>
           {t.rich('details.title', {
-            type: t(`types.${type}`),
+            type: typeLabel,
             symbol,
             tone: (chunks) => (
               <span className={TRANSACTION_TYPE_TONES[type]}>{chunks}</span>
@@ -92,11 +128,35 @@ const TransactionDetails: FC<
       <DialogBody className="gap-5">
         <dl className={cn(SUMMARY_PANEL_CLASS, 'grid-cols-2')}>
           <Metric
-            label={t(`form.effect.${type}`)}
+            label={
+              hasSplitProceeds
+                ? t('form.reverseSplitEffect')
+                : t(`form.effect.${type}`)
+            }
             className="col-span-2"
             valueClassName={SUMMARY_VALUE_CLASS}
           >
-            {effect === null ? (
+            {isSplit ? (
+              hasSplitProceeds && effect !== null ? (
+                <>
+                  {formatMoney(effect.net, currency)}
+
+                  <span className={SUMMARY_DETAIL_CLASS}>
+                    {t('form.reverseSplitProceedsDetail')}
+                  </span>
+                </>
+              ) : (
+                <span className={SUMMARY_DETAIL_CLASS}>
+                  {t('form.splitEffectDetail', {
+                    factor: formatQuantity(quantity)
+                  })}
+                </span>
+              )
+            ) : isTransferOut ? (
+              <span className={SUMMARY_DETAIL_CLASS}>
+                {t('form.transferOutHint')}
+              </span>
+            ) : effect === null ? (
               <UnavailableValue />
             ) : (
               <>
@@ -111,7 +171,9 @@ const TransactionDetails: FC<
                         : 'form.effectOf.unitsLessCharges',
                     {
                       quantity: formatQuantity(effect.quantity),
-                      unitPrice: formatPrice(effect.unitPrice, currency),
+                      unitPrice: isPrivate
+                        ? PRIVATE_MASK
+                        : formatPrice(effect.unitPrice, currency),
                       charges: formatMoney(effect.charges, currency)
                     }
                   )}
@@ -121,18 +183,25 @@ const TransactionDetails: FC<
           </Metric>
 
           <Metric
-            label={t('fields.quantity')}
+            label={isSplit ? t('fields.splitFactor') : t('fields.quantity')}
+            className={
+              (isSplit && !hasSplitProceeds) || isTransferOut
+                ? 'col-span-2'
+                : undefined
+            }
             valueClassName={FACT_VALUE_CLASS}
           >
             <Quantity value={quantity} />
           </Metric>
 
-          <Metric
-            label={t(`unitPrice.${type}`)}
-            valueClassName={FACT_VALUE_CLASS}
-          >
-            <Price exact value={unitPrice} currency={currency} />
-          </Metric>
+          {(!isSplit || hasSplitProceeds) && !isTransferOut && (
+            <Metric
+              label={t(`unitPrice.${type}`)}
+              valueClassName={FACT_VALUE_CLASS}
+            >
+              <Price exact sensitive value={unitPrice} currency={currency} />
+            </Metric>
+          )}
         </dl>
 
         <DetailSection title={t('details.facts')}>

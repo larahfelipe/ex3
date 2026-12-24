@@ -1,8 +1,8 @@
 'use client';
 
-import type { ComponentProps, FC, ReactElement } from 'react';
+import type { FC } from 'react';
 
-import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { Loader2, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
@@ -12,22 +12,16 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-  UnstyledSelectTrigger
+  SelectValue
 } from '@/components/ui';
 import { useSaveTheme } from '@/hooks/use-user';
 import { isSupportedTheme, THEMES, type ThemePreference } from '@/lib/theme';
 import { useTheme } from '@/providers/theme-provider';
 
-export type ThemeTriggerState = Record<'theme', ThemePreference> &
-  Record<'isPending', boolean>;
-
 type ThemeSelectProps = Partial<
   Pick<FieldControlProps, 'id' | 'aria-describedby'>
 > &
-  Partial<Record<'className', string>> &
-  Partial<Pick<ComponentProps<typeof SelectContent>, 'side' | 'align'>> &
-  Partial<Record<'renderTrigger', (state: ThemeTriggerState) => ReactElement>>;
+  Partial<Record<'className', string>>;
 
 export const THEME_ICONS: Record<ThemePreference, LucideIcon> = {
   dark: Moon,
@@ -35,44 +29,46 @@ export const THEME_ICONS: Record<ThemePreference, LucideIcon> = {
   system: Monitor
 };
 
-export const ThemeSelect: FC<ThemeSelectProps> = ({
-  renderTrigger,
-  className,
-  side,
-  align,
-  ...control
-}) => {
+export const useThemeChoice = () => {
   const { theme, switchTheme } = useTheme();
   const { mutateAsync: saveToAccount, isPending } = useSaveTheme();
   const t = useTranslations('common.theme');
 
-  const changeTheme = (value: string) => {
+  const chooseTheme = (value: string) => {
     if (!isSupportedTheme(value)) return;
 
     switchTheme(value, saveToAccount).catch(() => toast.error(t('failed')));
   };
 
+  return { theme, isPending, chooseTheme };
+};
+
+export const ThemeSelect: FC<ThemeSelectProps> = ({
+  className,
+  ...control
+}) => {
+  const { theme, isPending, chooseTheme } = useThemeChoice();
+  const t = useTranslations('common.theme');
+
   const ActiveIcon = THEME_ICONS[theme];
 
   return (
-    <Select value={theme} onValueChange={changeTheme}>
-      {renderTrigger === undefined ? (
-        <SelectTrigger {...control} aria-busy={isPending} className={className}>
-          <SelectValue>
-            <span className="inline-flex items-center gap-2">
+    <Select value={theme} onValueChange={chooseTheme}>
+      <SelectTrigger {...control} aria-busy={isPending} className={className}>
+        <SelectValue>
+          <span className="inline-flex items-center gap-2">
+            {isPending ? (
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            ) : (
               <ActiveIcon aria-hidden="true" className="size-4" />
+            )}
 
-              <span>{t(`options.${theme}`)}</span>
-            </span>
-          </SelectValue>
-        </SelectTrigger>
-      ) : (
-        <UnstyledSelectTrigger asChild aria-busy={isPending}>
-          {renderTrigger({ theme, isPending })}
-        </UnstyledSelectTrigger>
-      )}
+            <span>{t(`options.${theme}`)}</span>
+          </span>
+        </SelectValue>
+      </SelectTrigger>
 
-      <SelectContent side={side} align={align}>
+      <SelectContent>
         {THEMES.map((option) => {
           const Icon = THEME_ICONS[option];
 

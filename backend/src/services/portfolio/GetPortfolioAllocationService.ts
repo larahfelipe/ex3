@@ -1,7 +1,7 @@
 import {
   compareWithAssetTargets,
   compareWithTargets,
-  type AssetTargetComparison,
+  type AssetTargetPlan,
   type TargetComparison
 } from '@/domain/AllocationTargets';
 import type { MarketDataProvider } from '@/domain/MarketDataProvider';
@@ -81,9 +81,8 @@ export class GetPortfolioAllocationService {
       ...(targets.length > 0 && {
         targets: compareWithTargets(allocation, targets)
       }),
-      ...(assetTargets.length > 0 && {
-        assetTargets: compareWithAssetTargets(allocation, assetTargets)
-      })
+      ...(assetTargets.length > 0 &&
+        compareWithAssetTargets(allocation, assetTargets, targets))
     };
   }
 }
@@ -95,5 +94,5 @@ namespace GetPortfolioAllocationService {
   };
   export type Result = PortfolioAllocation &
     Partial<Record<'targets', Array<TargetComparison>>> &
-    Partial<Record<'assetTargets', Array<AssetTargetComparison>>>;
+    Partial<AssetTargetPlan>;
 }

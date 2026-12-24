@@ -23,7 +23,7 @@ meant for it.
 | Dates | Investment operations are instants (`executedAt`) | A bill is due on a calendar day, not at an instant. Days are `DATE` columns, handled in UTC by `CalendarDay.ts`, and the caller's day is passed as `today` |
 | Currency | ISO 4217 validated by `CurrencyCodeSchema`; exchange rates exist only to value positions | No conversion: every aggregate is over one currency, and amounts in different currencies are listed side by side |
 | Ownership | JWT Bearer, `authMiddleware`, data scoped by portfolio | Finance records belong to the user, not to a portfolio: what an account owes does not depend on what it invests. Every query filters by `userId` |
-| Persistence | Prisma 7 with `relationMode = "prisma"`, versioned migrations, `runSerializable` with retries | New tables only, with the same relation mode. Every multi-row write runs in a serializable transaction |
+| Persistence | Prisma 7 with database foreign keys, versioned migrations, `runSerializable` with retries | New tables declare their relations, including the owner in `users`, and refuse deleting a referenced row (`onDelete: Restrict`). Every multi-row write runs in a serializable transaction |
 | Errors and pagination | Typed `ApplicationError`s and `{ items, page, pageSize, total, totalPages }` | Reused unchanged |
 | Web | TanStack Query with keys in `lib/react-query.ts`, one hook module per domain, React Hook Form with zod, Radix primitives, custom SVG/HTML charts, `QuerySection` states | Reused. The charts are the existing custom ones, with no new chart library |
 | Notifications | None: no email provider, no push, no scheduler or queue | Reminders are in-app only (see [Notifications](#notifications)) |
@@ -518,8 +518,22 @@ investment distributions (`domain/FinanceIncome.ts`):
     count in the month cash actually arrived; `plannedExpenses` sums active
     bills by `dueDate` month; `paidExpenses` sums active `ExpensePayment` rows
     (`amount + fees`) by `paidOn` month. Each month also reports `netPlanned`,
-    `netRealized`, `savingsRate` (`netPlanned ÷ plannedIncome`, `null` when
-    `plannedIncome = 0`) and `cumulativeProjected`, alongside window `totals`.
+    `netRealized`, `savingsRate` and `cumulativeProjected`, alongside window
+    `totals`.
+  * **Savings rate:** measured against the income earned in the month, so
+    money that only changes place does not count as saved:
+    ```text
+    withdrawals  = Σ plannedIncome of category INVESTMENT_WITHDRAWAL
+    refunds      = Σ plannedIncome of category REFUND
+    earnedIncome = plannedIncome − withdrawals − refunds
+    savingsRate  = (netPlanned − withdrawals) ÷ earnedIncome     (null when earnedIncome = 0)
+    ```
+    An investment withdrawal is the user's own money moving into cash, so it
+    is left out of both terms. A refund gives back part of a spending, so it
+    stays in `netPlanned`, lowering net spending, but is not earned income.
+    `plannedIncome`, `netPlanned` and `cumulativeProjected` still include
+    both, because the cash does arrive. `totals.savingsRate` applies the same
+    formula to the window's sums.
 
 ### Monthly category budgets
 
@@ -684,8 +698,8 @@ the body. Earlier creation proxies use `…/create` (for example
 
 | Route | Shows | URL state |
 | --- | --- | --- |
-| `/finances` | Overview:<br>• overdue and due-soon alerts, as the reminder switches allow;<br>• the total still owed, linking to the unpaid bills, and the month's still owed, overdue, paid and planned, each linking to its records;<br>• planned against paid for 6 months;<br>• next bills;<br>• coming months by kind;<br>• by category;<br>• installment and recurring summaries;<br>• the reminder settings | `currency` |
-| `/finances/bills` | Every bill:<br>• search, filters, sorting and pagination;<br>• the bill's dialog, with payments (record, correct, void), edit, cancel or restore, delete and history | `search`, `status`, `kind`, `category`, `currency`, `dueFrom`, `dueTo`, `minAmount`, `maxAmount`, `sortBy`, `sortOrder`, `page`, `expense` |
+| `/finances` | Overview:<br>• the due-soon alert, as the reminder switches allow; overdue bills show in the red *Overdue* figure;<br>• the total still owed, linking to the unpaid bills, and the month's still owed, overdue, paid and planned, each linking to its records;<br>• planned against paid for 6 months;<br>• next bills;<br>• coming months by kind;<br>• by category;<br>• installment and recurring summaries;<br>• the reminder settings | `currency` |
+| `/finances/bills` | Every bill:<br>• search by description, subcategory or bank account or card (not notes), filters, sorting and pagination;<br>• the bill's dialog, with payments (record, correct, void), edit, cancel or restore, delete and history | `search`, `status`, `kind`, `category`, `currency`, `dueFrom`, `dueTo`, `minAmount`, `maxAmount`, `sortBy`, `sortOrder`, `page`, `expense` |
 | `/finances/installments` | Plans with progress and next installment:<br>• the plan's dialog, with every installment "n of N", pay, edit, reschedule, cancel, delete and history | `status`, `page`, `plan` |
 | `/finances/recurring` | Series with the next bill and the monthly equivalent:<br>• the series' dialog, with upcoming and earlier bills, pay, edit from a date, stop, delete and history | `status`, `page`, `series` |
 | `/finances/calendar` | A month grid with overdue, due and paid marks per day, and the chosen day's bills | `month`, `day` |
@@ -823,9 +837,12 @@ no push service and no scheduler. Reminders are therefore **in-app only**:
   `reminderLeadDays` (0–30, default 3). Each group follows its switch:
   overdue bills, bills due soon and installments due soon can each be turned
   off. Both are set in the overview's Reminders card.
-* The sidebar badge counts the overdue bills the alerts return, and the
-  overview and the bills list show both groups. The overview's *Overdue*
-  figure stays, because it is a total, not a reminder.
+* The sidebar badge counts the overdue bills the alerts return, and the bills
+  list shows both groups. The overview shows only the bills due soon above its
+  figures: its *Overdue* figure, red while any bill is overdue, already gives
+  that total and leads to the same list, which an overdue alert above it
+  repeated. The figure does not follow the switch, because it is a total, not
+  a reminder.
 
 **The notification feed** (`GET /v1/finances/notifications`) turns the same
 conditions into notices with a read state. The notices are derived from the

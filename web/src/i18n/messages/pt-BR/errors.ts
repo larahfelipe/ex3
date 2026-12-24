@@ -38,6 +38,15 @@ export default {
     lastPortfolio: 'A última carteira da conta não pode ser excluída.',
     baseCurrencyLocked:
       'A moeda-base não pode mudar depois que a carteira tem transações.',
+    targetsRequired:
+      'Defina a alocação-alvo por classe antes de dividir um aporte.',
+    assetTargetsRequired:
+      'Defina a alocação-alvo por ativo antes de dividir um aporte.',
+    assetTargetsIncomplete:
+      'As metas por ativo de cada classe devem somar 100% antes de dividir um aporte por ativo.',
+    assetTargetsNotWhole:
+      'As metas por ativo de cada classe devem somar exatamente 100%.',
+    goalNotFound: 'Meta não encontrada.',
     transactionNotFound: 'Transação não encontrada para este ativo.',
     saleExceedsHolding:
       'A venda excederia a quantidade em carteira na data da transação.',
@@ -95,6 +104,24 @@ export default {
     cardSameDays:
       'O dia de fechamento e o dia de vencimento devem ser diferentes.',
     cardNameHasNumber: 'Não inclua o número do cartão no nome.',
+    statementNothingToPay: 'Não há contas em aberto nesta fatura para pagar.',
+    incomeNotFound: 'Receita não encontrada.',
+    incomeReceiptNotFound: 'Recebimento não encontrado para esta receita.',
+    incomeAlreadyReceived: 'Esta receita já foi recebida por completo.',
+    incomeCancelled: 'Esta receita está cancelada.',
+    incomeHasReceipts:
+      'Uma receita com recebimentos não pode ser cancelada nem excluída. Estorne os recebimentos primeiro.',
+    incomeManagedByOrigin:
+      'Ocorrências de receitas recorrentes são excluídas pela série. Cancele esta receita em vez de excluí-la.',
+    incomeReceiptExceedsAmount:
+      'O valor recebido excede o restante esperado da receita.',
+    incomeAmountBelowReceived:
+      'O valor não pode ser menor do que o que já foi recebido.',
+    recurringIncomeNotFound: 'Receita recorrente não encontrada.',
+    recurringIncomeCancelled: 'Esta receita recorrente foi interrompida.',
+    recurringIncomeHasReceipts:
+      'Uma receita recorrente com recebimentos não pode ser excluída. Interrompa-a para manter o histórico.',
+    budgetNotFound: 'Orçamento de categoria não encontrado.',
     referenceDayOutOfRange:
       'A data deste dispositivo difere demais da data do servidor. Confira a data e a hora do dispositivo.',
     rangeReversed: 'A data final não pode ser anterior à data inicial.',

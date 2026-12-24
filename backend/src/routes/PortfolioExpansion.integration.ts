@@ -1,8 +1,13 @@
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient as DatabaseClient } from '@prisma/client';
 import assert from 'node:assert/strict';
 import { before, describe, it, type TestContext } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import {
   AssetMessages,
+  DatabaseMessages,
+  envs,
   Errors,
   PortfolioMessages,
   UploadRoutes,
@@ -31,6 +36,25 @@ import {
 import { registerIntegrationHooks } from '@/test/IntegrationHooks';
 
 const prismaClient = PrismaClient.getInstance();
+
+const LOCK_WAIT_POLL_MS = 20;
+const LOCK_WAIT_DEADLINE_MS = 5_000;
+
+const untilAQueryWaitsOnALock = async () => {
+  const deadline = Date.now() + LOCK_WAIT_DEADLINE_MS;
+
+  while (Date.now() < deadline) {
+    const [{ waiting }] = await prismaClient.$queryRaw<
+      Array<Record<'waiting', number>>
+    >`SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+
+    if (waiting > 0) return;
+
+    await delay(LOCK_WAIT_POLL_MS);
+  }
+
+  assert.fail('No query waited on a lock');
+};
 
 const mockMarketData = (t: TestContext, provider: FakeMarketDataProvider) => {
   const yahooFinanceProvider = YahooFinanceProvider.getInstance();
@@ -196,6 +220,130 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
       assert.equal(netWorth.body.liabilities.total, '250');
       assert.equal(netWorth.body.netWorth, '2150');
       assert.equal(netWorth.body.isComplete, true);
+    });
+
+    it('leaves the portfolios excluded from consolidation out of the consolidated view and the net worth, naming them', async (t) => {
+      const { user, accessToken } = await signInUser('nw-excluded@ex3.app');
+      const brasil = await createPortfolio(user.id, {
+        name: 'Brasil',
+        baseCurrency: 'BRL'
+      });
+      const exterior = await createPortfolio(user.id, {
+        name: 'Exterior',
+        baseCurrency: 'USD'
+      });
+
+      await createInstrument({
+        symbol: 'ITUB4',
+        name: 'Itau Unibanco',
+        type: 'STOCK',
+        currency: 'BRL'
+      });
+      await createInstrument({
+        symbol: 'VOO',
+        name: 'Vanguard S&P 500 ETF',
+        type: 'ETF',
+        currency: 'USD'
+      });
+
+      const quotedAt = new Date();
+      mockMarketData(
+        t,
+        new FakeMarketDataProvider({
+          ITUB4: [{ price: '30', currency: 'BRL', timestamp: quotedAt }],
+          VOO: [{ price: '500', currency: 'USD', timestamp: quotedAt }],
+          USDBRL: [{ price: '5', currency: 'BRL', timestamp: quotedAt }],
+          BRLUSD: [{ price: '0.2', currency: 'USD', timestamp: quotedAt }]
+        })
+      );
+
+      for (const [portfolioId, symbol, quantity, currency] of [
+        [brasil.id, 'ITUB4', '100', 'BRL'],
+        [exterior.id, 'VOO', '2', 'USD']
+      ] as const) {
+        const assetRes = await client
+          .post('/v1/asset')
+          .set(bearer(accessToken))
+          .send({ portfolioId, symbol });
+
+        assert.equal(assetRes.status, 201, JSON.stringify(assetRes.body));
+
+        const txRes = await client
+          .post('/v1/transaction')
+          .set(bearer(accessToken))
+          .send({
+            portfolioId,
+            assetSymbol: symbol,
+            type: 'BUY',
+            quantity,
+            unitPrice: '10',
+            currency,
+            executedAt: '2026-01-10T12:00:00.000Z'
+          });
+
+        assert.equal(txRes.status, 201, JSON.stringify(txRes.body));
+      }
+
+      const exclude = async (portfolioId: string) => {
+        const res = await client
+          .patch('/v1/portfolio')
+          .set(bearer(accessToken))
+          .send({ portfolioId, includeInConsolidated: false });
+
+        assert.equal(res.status, 200, JSON.stringify(res.body));
+      };
+      const read = async () => {
+        const [consolidated, netWorth] = await Promise.all([
+          client.get('/v1/portfolios/consolidated').set(bearer(accessToken)),
+          client.get('/v1/net-worth').set(bearer(accessToken))
+        ]);
+
+        assert.equal(
+          consolidated.status,
+          200,
+          JSON.stringify(consolidated.body)
+        );
+        assert.equal(netWorth.status, 200, JSON.stringify(netWorth.body));
+
+        return { consolidated: consolidated.body, netWorth: netWorth.body };
+      };
+
+      await exclude(exterior.id);
+
+      const partial = await read();
+
+      assert.equal(partial.consolidated.overview.baseCurrency, 'BRL');
+      assert.equal(partial.consolidated.overview.portfolioCount, 1);
+      assert.equal(partial.consolidated.overview.totalValue, '3000');
+      assert.deepEqual(
+        partial.consolidated.byPortfolio.map(
+          ({ name }: { name: string }) => name
+        ),
+        ['Brasil']
+      );
+      assert.deepEqual(partial.consolidated.excludedPortfolios, [
+        { id: exterior.id, name: 'Exterior' }
+      ]);
+      assert.equal(partial.netWorth.currency, 'BRL');
+      assert.equal(partial.netWorth.assets.total, '3000');
+      assert.equal(partial.netWorth.assets.portfolioCount, 1);
+      assert.deepEqual(partial.netWorth.assets.excludedPortfolios, [
+        { id: exterior.id, name: 'Exterior' }
+      ]);
+
+      await exclude(brasil.id);
+
+      const none = await read();
+
+      assert.equal(none.consolidated.overview.baseCurrency, 'BRL');
+      assert.equal(none.consolidated.overview.portfolioCount, 0);
+      assert.deepEqual(none.consolidated.byPortfolio, []);
+      assert.deepEqual(none.consolidated.excludedPortfolios, [
+        { id: brasil.id, name: 'Brasil' },
+        { id: exterior.id, name: 'Exterior' }
+      ]);
+      assert.equal(none.netWorth.assets.portfolioCount, 0);
+      assert.equal(none.netWorth.assets.excludedPortfolios.length, 2);
     });
 
     it('rejects invalid query params and isolates consolidated portfolio and net worth across users', async (t) => {
@@ -974,6 +1122,25 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
         true
       );
 
+      const withoutClassTargets = await client
+        .get('/v1/portfolio/allocation/contribution')
+        .query({ portfolioId: portfolio.id, amount: '2000', scope: 'asset' })
+        .set(bearer(accessToken));
+
+      assert.equal(withoutClassTargets.status, Errors.DOMAIN.status);
+      assert.equal(
+        withoutClassTargets.body.message,
+        PortfolioMessages.TARGETS_REQUIRED
+      );
+
+      await client
+        .put('/v1/portfolio/allocation/targets')
+        .set(bearer(accessToken))
+        .send({
+          portfolioId: portfolio.id,
+          targets: [{ type: 'STOCK', share: '1' }]
+        });
+
       const contribution = await client
         .get('/v1/portfolio/allocation/contribution')
         .query({ portfolioId: portfolio.id, amount: '2000', scope: 'asset' })
@@ -984,6 +1151,7 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
         (row: { symbol: string }) => row.symbol === 'WEGE3'
       );
       assert.equal(wegePlan.contribution, '2000');
+      assert.equal(wegePlan.classAllocationAfter, '0.333333333333333333');
 
       const clearedTargets = await client
         .put('/v1/portfolio/allocation/asset-targets')
@@ -995,6 +1163,294 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
         clearedTargets.body.message,
         PortfolioMessages.ASSET_TARGETS_CLEARED
       );
+    });
+
+    it('keeps asset targets within each class, flags a class an asset left, and splits a contribution across classes and then assets', async (t) => {
+      const { accessToken, portfolio } = await signInWithPortfolio(
+        'class-targets@ex3.app'
+      );
+
+      for (const [symbol, type] of [
+        ['BBAS3', 'STOCK'],
+        ['HGLG11', 'REIT'],
+        ['ITUB4', 'STOCK'],
+        ['WEGE3', 'STOCK']
+      ] as const)
+        await createInstrument({ symbol, name: symbol, type, currency: 'BRL' });
+
+      const quotedAt = new Date();
+      mockMarketData(
+        t,
+        new FakeMarketDataProvider({
+          BBAS3: [{ price: '20', currency: 'BRL', timestamp: quotedAt }],
+          HGLG11: [{ price: '100', currency: 'BRL', timestamp: quotedAt }],
+          ITUB4: [{ price: '80', currency: 'BRL', timestamp: quotedAt }],
+          WEGE3: [{ price: '20', currency: 'BRL', timestamp: quotedAt }]
+        })
+      );
+
+      for (const [symbol, quantity, unitPrice] of [
+        ['BBAS3', '100', '20'],
+        ['HGLG11', '20', '100'],
+        ['ITUB4', '50', '80'],
+        ['WEGE3', '100', '20']
+      ] as const) {
+        await client
+          .post('/v1/asset')
+          .set(bearer(accessToken))
+          .send({ portfolioId: portfolio.id, symbol });
+        await client.post('/v1/transaction').set(bearer(accessToken)).send({
+          portfolioId: portfolio.id,
+          assetSymbol: symbol,
+          type: 'BUY',
+          quantity,
+          unitPrice,
+          currency: 'BRL',
+          executedAt: '2026-01-10T12:00:00.000Z'
+        });
+      }
+
+      const saveAssetTargets = (
+        targets: ReadonlyArray<Record<'symbol' | 'share', string>>
+      ) =>
+        client
+          .put('/v1/portfolio/allocation/asset-targets')
+          .set(bearer(accessToken))
+          .send({ portfolioId: portfolio.id, targets });
+      const readAllocation = () =>
+        client
+          .get('/v1/portfolio/allocation')
+          .query({ portfolioId: portfolio.id })
+          .set(bearer(accessToken));
+      const splitByAsset = () =>
+        client
+          .get('/v1/portfolio/allocation/contribution')
+          .query({ portfolioId: portfolio.id, amount: '1000', scope: 'asset' })
+          .set(bearer(accessToken));
+
+      const notWhole = await saveAssetTargets([
+        { symbol: 'ITUB4', share: '0.5' },
+        { symbol: 'WEGE3', share: '0.3' },
+        { symbol: 'HGLG11', share: '0.6' }
+      ]);
+
+      assert.equal(notWhole.status, Errors.VALIDATION.status);
+      assert.equal(
+        notWhole.body.message,
+        PortfolioMessages.ASSET_TARGETS_NOT_WHOLE
+      );
+      assert.deepEqual(
+        notWhole.body.details.map(({ path }: { path: string }) => path),
+        ['targets.REIT', 'targets.STOCK']
+      );
+
+      const saved = await saveAssetTargets([
+        { symbol: 'ITUB4', share: '0.5' },
+        { symbol: 'WEGE3', share: '0.5' },
+        { symbol: 'HGLG11', share: '1' }
+      ]);
+
+      assert.equal(saved.status, 200, JSON.stringify(saved.body));
+      assert.deepEqual(
+        saved.body.targets.map(({ symbol, type }: Record<string, string>) => [
+          symbol,
+          type
+        ]),
+        [
+          ['HGLG11', 'REIT'],
+          ['ITUB4', 'STOCK'],
+          ['WEGE3', 'STOCK']
+        ]
+      );
+
+      const withinClass = await readAllocation();
+
+      assert.equal(withinClass.status, 200, JSON.stringify(withinClass.body));
+      assert.deepEqual(withinClass.body.assetTargetClasses, [
+        { type: 'REIT', targetSum: '1', addsUpToWhole: true },
+        { type: 'STOCK', targetSum: '1', addsUpToWhole: true }
+      ]);
+      assert.deepEqual(
+        withinClass.body.assetTargets.map(
+          ({
+            symbol,
+            target,
+            allocation,
+            classAllocation,
+            gapValue
+          }: Record<string, string>) => [
+            symbol,
+            target,
+            allocation,
+            classAllocation,
+            gapValue
+          ]
+        ),
+        [
+          ['HGLG11', '1', '0.2', '1', '0'],
+          ['BBAS3', '0', '0.2', '0.25', '-2000'],
+          ['ITUB4', '0.5', '0.4', '0.5', '0'],
+          ['WEGE3', '0.5', '0.2', '0.25', '2000']
+        ]
+      );
+      assert.ok(
+        withinClass.body.assetTargets.every(
+          (row: object) => !('portfolioTarget' in row)
+        )
+      );
+
+      const missingClassPlan = await splitByAsset();
+
+      assert.equal(missingClassPlan.status, Errors.DOMAIN.status);
+      assert.equal(
+        missingClassPlan.body.message,
+        PortfolioMessages.TARGETS_REQUIRED
+      );
+
+      await client
+        .put('/v1/portfolio/allocation/targets')
+        .set(bearer(accessToken))
+        .send({
+          portfolioId: portfolio.id,
+          targets: [
+            { type: 'STOCK', share: '0.8' },
+            { type: 'REIT', share: '0.2' }
+          ]
+        });
+
+      const withClassPlan = await readAllocation();
+
+      assert.deepEqual(
+        withClassPlan.body.assetTargets.map(
+          ({ symbol, portfolioTarget }: Record<string, string>) => [
+            symbol,
+            portfolioTarget
+          ]
+        ),
+        [
+          ['HGLG11', '0.2'],
+          ['BBAS3', '0'],
+          ['ITUB4', '0.4'],
+          ['WEGE3', '0.4']
+        ]
+      );
+
+      const twoLevels = await splitByAsset();
+
+      assert.equal(twoLevels.status, 200, JSON.stringify(twoLevels.body));
+      assert.deepEqual(
+        twoLevels.body.byType.map(
+          ({ type, contribution }: Record<string, string>) => [
+            type,
+            contribution
+          ]
+        ),
+        [
+          ['REIT', '200'],
+          ['STOCK', '800']
+        ]
+      );
+      assert.deepEqual(
+        twoLevels.body.byAsset.map(
+          ({ symbol, contribution }: Record<string, string>) => [
+            symbol,
+            contribution
+          ]
+        ),
+        [
+          ['HGLG11', '200'],
+          ['BBAS3', '0'],
+          ['ITUB4', '114.29'],
+          ['WEGE3', '685.71']
+        ]
+      );
+
+      await prismaClient.instrument.updateMany({
+        where: { symbol: 'WEGE3' },
+        data: { type: 'ETF' }
+      });
+
+      const brokenClasses = await readAllocation();
+
+      assert.deepEqual(brokenClasses.body.assetTargetClasses, [
+        { type: 'ETF', targetSum: '0.5', addsUpToWhole: false },
+        { type: 'REIT', targetSum: '1', addsUpToWhole: true },
+        { type: 'STOCK', targetSum: '0.5', addsUpToWhole: false }
+      ]);
+
+      const incomplete = await splitByAsset();
+
+      assert.equal(incomplete.status, Errors.DOMAIN.status);
+      assert.equal(
+        incomplete.body.message,
+        PortfolioMessages.ASSET_TARGETS_INCOMPLETE
+      );
+
+      await saveAssetTargets([{ symbol: 'HGLG11', share: '1' }]);
+
+      const reitOnly = await splitByAsset();
+
+      assert.equal(reitOnly.status, 200, JSON.stringify(reitOnly.body));
+      assert.deepEqual(
+        reitOnly.body.byAsset.map(({ symbol }: { symbol: string }) => symbol),
+        ['HGLG11']
+      );
+    });
+
+    it('answers a goal whose portfolio is deleted while it is added as a conflict, and adds nothing', async () => {
+      const { portfolio, accessToken } = await signInWithPortfolio();
+      const deleter = new DatabaseClient({
+        adapter: new PrismaPg({ connectionString: envs.dbAccessUrl, max: 1 })
+      });
+      const { promise: hasDeleted, resolve: markDeleted } =
+        Promise.withResolvers<void>();
+      const { promise: released, resolve: release } =
+        Promise.withResolvers<void>();
+
+      try {
+        const deletion = deleter.$transaction(async (transactionClient) => {
+          await transactionClient.$executeRaw`DELETE FROM portfolios WHERE id = ${portfolio.id}`;
+          markDeleted();
+          await released;
+        });
+
+        await hasDeleted;
+
+        const [res] = await Promise.all([
+          client.post('/v1/portfolio/goals').set(bearer(accessToken)).send({
+            portfolioId: portfolio.id,
+            name: 'Reserva',
+            kind: 'NET_VALUE',
+            targetAmount: '1000',
+            currency: 'BRL'
+          }),
+          (async () => {
+            await untilAQueryWaitsOnALock();
+            release();
+            await deletion;
+          })()
+        ]);
+
+        assert.equal(
+          res.status,
+          Errors.CONFLICT.status,
+          JSON.stringify(res.body)
+        );
+        assert.deepEqual(res.body, {
+          code: Errors.CONFLICT.code,
+          message: DatabaseMessages.REFERENCE_CHANGED,
+          details: []
+        });
+        assert.equal(
+          await prismaClient.portfolioGoal.count({
+            where: { portfolioId: portfolio.id }
+          }),
+          0
+        );
+      } finally {
+        release();
+        await deleter.$disconnect();
+      }
     });
 
     it('rejects invalid goal and asset target payloads and enforces cross-user isolation', async () => {
@@ -1048,18 +1504,18 @@ describe('consolidated portfolio, net worth, corporate actions, goals and asset 
 
       assert.equal(invalidSimulate.status, Errors.VALIDATION.status);
 
-      const badSumTargets = await client
+      const repeatedTargets = await client
         .put('/v1/portfolio/allocation/asset-targets')
         .set(bearer(owner.accessToken))
         .send({
           portfolioId: owner.portfolio.id,
           targets: [
-            { symbol: 'ITUB4', share: '0.4', tolerance: '0.05' },
-            { symbol: 'WEGE3', share: '0.4', tolerance: '0.05' }
+            { symbol: 'ITUB4', share: '0.5', tolerance: '0.05' },
+            { symbol: 'ITUB4', share: '0.5', tolerance: '0.05' }
           ]
         });
 
-      assert.equal(badSumTargets.status, Errors.VALIDATION.status);
+      assert.equal(repeatedTargets.status, Errors.VALIDATION.status);
 
       const zeroTolerance = await client
         .put('/v1/portfolio/allocation/asset-targets')

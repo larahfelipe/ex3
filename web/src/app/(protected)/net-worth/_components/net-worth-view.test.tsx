@@ -25,6 +25,7 @@ const SNAPSHOT: NetWorthSnapshot = {
         id: 'portfolio-1',
         name: 'Principal',
         baseCurrency: 'BRL',
+        color: null,
         heldPositionCount: 3,
         totalValue: '100000',
         investedValue: '80000',
@@ -32,7 +33,8 @@ const SNAPSHOT: NetWorthSnapshot = {
         profitLossPercent: '0.25',
         allocation: '1'
       }
-    ]
+    ],
+    excludedPortfolios: []
   },
   liabilities: {
     total: '5000',
@@ -66,6 +68,35 @@ describe('NetWorthView', () => {
     for (const [anchorHtml] of anchorMatches) {
       assert.doesNotMatch(anchorHtml, /<dt\b|<dd\b/);
     }
+  });
+
+  it('counts each kind of bill under its name below sm, and in its own column from sm', () => {
+    const today = calendarDayOf(currentInstant());
+    const markup = renderWithIntl(
+      withQueryData(
+        [[queryKeys.netWorth(null, today), SNAPSHOT]],
+        <NetWorthView />
+      )
+    );
+    const headersOf = (text: string) =>
+      [...markup.matchAll(/<th[^>]*scope="row"[^>]*>(.*?)<\/th>/g)]
+        .map(([, header]) => header)
+        .filter((header) => header.startsWith(text));
+
+    assert.deepEqual(
+      ['Contas avulsas', 'Parcelamentos', 'Recorrentes'].map((kind) =>
+        textOf(headersOf(kind)[0] ?? '')
+      ),
+      [
+        'Contas avulsas1 conta',
+        'Parcelamentos1 conta',
+        'Recorrentes (até o mês atual)Nenhuma conta'
+      ]
+    );
+    assert.match(
+      markup,
+      /<th[^>]*class="[^"]*max-sm:hidden[^"]*"[^>]*>Contas<\/th>/
+    );
   });
 
   it('uses the API default currency without forcing BRL when no currency is explicitly requested', () => {

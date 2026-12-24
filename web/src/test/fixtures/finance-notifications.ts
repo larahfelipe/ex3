@@ -54,5 +54,6 @@ export const feedOf = (
 ): GetFinanceNotificationsResponseData => ({
   notifications,
   unreadCount: notifications.filter(({ isRead }) => !isRead).length,
-  total: notifications.length
+  total: notifications.length,
+  overdueCount: notifications.filter(({ kind }) => kind === 'OVERDUE').length
 });

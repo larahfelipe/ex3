@@ -10,8 +10,19 @@ export type LogSeverity = (typeof LogSeverities)[keyof typeof LogSeverities];
 
 export type LogEvent =
   | { event: 'server_started'; port: number }
+  | { event: 'server_listen_failed'; port: number; reason: string }
+  | { event: 'server_shutdown_started'; signal: string }
+  | { event: 'server_shutdown_completed'; durationMs: number }
+  | { event: 'server_shutdown_failed'; reason: string }
+  | {
+      event: 'process_crashed';
+      origin: NodeJS.UncaughtExceptionOrigin;
+      reason: string;
+      stack?: string;
+    }
   | { event: 'database_connected' }
   | { event: 'database_unreachable'; reason: string }
+  | { event: 'database_connection_lost'; reason: string }
   | { event: 'quote_provider_key_missing' }
   | { event: 'bot_challenge_not_enforced' }
   | { event: 'bot_challenge_unavailable'; reason: string }
@@ -28,6 +39,7 @@ export type LogEvent =
       reason: string;
     }
   | { event: 'quote_provider_fallback_served'; count: number }
+  | { event: 'worker_aborted'; worker: string; limit: 'memory' | 'time' }
   | {
       event: 'valuation_incomplete';
       portfolioId: string;
@@ -36,7 +48,13 @@ export type LogEvent =
       missingQuotes: Array<Record<'symbol' | 'reason', string>>;
       missingRates: Array<Record<'currency' | 'reason', string>>;
     }
-  | { event: 'dependency_unavailable'; dependency: 'database'; reason: string }
+  | {
+      event: 'dependency_unavailable';
+      dependency: 'database';
+      reason: string;
+      requestId?: string;
+    }
+  | { event: 'foreign_key_conflict'; constraint?: string; requestId?: string }
   | {
       event: 'rate_limit_store_failed';
       operation: 'decrement' | 'get' | 'increment' | 'reset' | 'sweep';

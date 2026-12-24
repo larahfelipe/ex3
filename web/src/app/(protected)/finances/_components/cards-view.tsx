@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FC } from 'react';
 
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 
 import {
@@ -14,8 +15,14 @@ import { useTranslations } from 'use-intl';
 
 import type { CreditCard, StatementSummary } from '@/app/api/v1/finances';
 import { DEFAULT_CURRENCY } from '@/common/constants';
+import { updateUrlQuery } from '@/common/utils';
 import { ConfirmDeletionDialog } from '@/components/confirm-deletion-dialog';
-import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StaleState
+} from '@/components/data-state';
 import { Money, Percentage } from '@/components/financial';
 import { PageHeader } from '@/components/page-header';
 import {
@@ -47,7 +54,9 @@ import {
   CreditCardFormDialog
 } from './credit-card-dialogs';
 import { CardLabel } from './credit-card-display';
-import { PayStatementDialog } from './pay-statement-dialog';
+const PayStatementDialog = dynamic(() =>
+  import('./pay-statement-dialog').then((module) => module.PayStatementDialog)
+);
 
 type CardDialog =
   | { kind: 'add' }
@@ -67,6 +76,7 @@ const CardTile: FC<{
 }> = ({ card, isSelected, onSelect, onEdit, onDelete }) => {
   const t = useTranslations('finances.statements');
   const tCards = useTranslations('finances.cards');
+  const tActions = useTranslations('common.actions');
   const usagePercent = barPercentOfRatio(card.limitUsageRatio);
   const cardCurrency = card.currency ?? DEFAULT_CURRENCY;
 
@@ -100,14 +110,16 @@ const CardTile: FC<{
           <div className="relative z-10 -mt-1 -mr-2 flex shrink-0 items-center gap-0.5">
             <IconButton
               icon={Pencil}
-              label={tCards('manage.editNamed', { name: card.name })}
+              label={tActions('edit')}
+              aria-label={tCards('manage.editNamed', { name: card.name })}
               onClick={onEdit}
             />
 
             <IconButton
               icon={Trash2}
               variant="ghost-destructive"
-              label={tCards('manage.deleteNamed', { name: card.name })}
+              label={tActions('delete')}
+              aria-label={tCards('manage.deleteNamed', { name: card.name })}
               onClick={onDelete}
             />
           </div>
@@ -193,23 +205,37 @@ export const CardsView: FC = () => {
   const today = useReferenceDay();
   const currentMonth = calendarMonthOfDay(today) ?? today.slice(0, 7);
 
-  const [selectedCardId, setSelectedCardId] = useState<Maybe<string>>(
-    searchParams.get('card')
-  );
-  const [selectedMonth, setSelectedMonth] = useState<string | undefined>(
-    searchParams.get('month') ?? undefined
-  );
+  const selectedCardId = searchParams?.get('card') ?? null;
+  const selectedMonth = searchParams?.get('month') ?? undefined;
   const [dialog, setDialog] = useState<Maybe<CardDialog>>(null);
 
   const cardsQuery = useCreditCards();
   const cards = useMemo(() => cardsQuery.data ?? [], [cardsQuery.data]);
-  const activeCard = useMemo(
-    () => cards.find((card) => card.id === selectedCardId) ?? cards[0] ?? null,
-    [cards, selectedCardId]
-  );
+  const activeCard =
+    cards.find((card) => card.id === selectedCardId) ?? cards[0] ?? null;
+
+  const selectCard = (cardId: string, month?: string) => {
+    const params = new URLSearchParams(searchParams ?? undefined);
+
+    params.set('card', cardId);
+
+    if (month === undefined) params.delete('month');
+    else params.set('month', month);
+
+    updateUrlQuery(params);
+  };
+
+  const selectMonth = (month: string) => {
+    const params = new URLSearchParams(searchParams ?? undefined);
+
+    if (activeCard) params.set('card', activeCard.id);
+
+    params.set('month', month);
+    updateUrlQuery(params);
+  };
 
   const statementsQuery = useCreditCardStatements(
-    activeCard?.id ?? null,
+    activeCard?.id ?? selectedCardId ?? null,
     selectedMonth
   );
   const { mutateAsync: updateCard } = useUpdateCreditCard();
@@ -263,6 +289,13 @@ export const CardsView: FC = () => {
         />
       )}
 
+      {cardsQuery.isRefetchError && (
+        <StaleState
+          isRetrying={cardsQuery.isFetching}
+          onRetry={() => void cardsQuery.refetch()}
+        />
+      )}
+
       {!cardsQuery.isPending && !cardsQuery.isError && cards.length === 0 && (
         <EmptyState
           icon={CreditCardIcon}
@@ -282,10 +315,7 @@ export const CardsView: FC = () => {
                 <CardTile
                   card={card}
                   isSelected={activeCard?.id === card.id}
-                  onSelect={() => {
-                    setSelectedCardId(card.id);
-                    setSelectedMonth(undefined);
-                  }}
+                  onSelect={() => selectCard(card.id)}
                   onEdit={() => setDialog({ kind: 'edit', card })}
                   onDelete={() => setDialog({ kind: 'delete', card })}
                 />
@@ -301,8 +331,11 @@ export const CardsView: FC = () => {
               activeStatement={activeStatement}
               isPending={statementsQuery.isPending}
               isError={statementsQuery.isError}
+              isRefetchError={statementsQuery.isRefetchError}
+              isFetching={statementsQuery.isFetching}
+              isPlaceholderData={statementsQuery.isPlaceholderData}
               onRetry={() => void statementsQuery.refetch()}
-              onSelectMonth={setSelectedMonth}
+              onSelectMonth={selectMonth}
               onPayStatement={(statement) =>
                 setDialog({ kind: 'pay', card: activeCard, statement })
               }
@@ -316,10 +349,7 @@ export const CardsView: FC = () => {
           <AddCreditCardDialog
             key="add-card"
             onClose={() => setDialog(null)}
-            onAdded={(id) => {
-              setSelectedCardId(id);
-              setSelectedMonth(undefined);
-            }}
+            onAdded={(id) => selectCard(id)}
           />
         )}
 

@@ -2,6 +2,7 @@ import type {
   Prisma,
   TransactionImport as TransactionImportRow
 } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 
 import { ImportLimits } from '@/config/Constants';
 import {
@@ -17,18 +18,21 @@ import {
   type ImportPlan,
   type KnownInstrument,
   type ListingResolution,
-  type ReadRow
+  type PositionFigures,
+  type ReadRow,
+  type RecordedEntry
 } from '@/domain/transaction-import';
 import type { Page } from '@/interfaces';
 
 import { PrismaClient } from './PrismaClient';
+import { recordTransactionEvents } from './TransactionEvents';
 
 type Client = Prisma.TransactionClient | PrismaClient;
 
 export type TransactionImport = Omit<TransactionImportRow, 'fileDigest'> &
   Record<'transactionCount', number>;
 
-const IMPORT_SELECTION = {
+const IMPORT_COLUMNS = {
   id: true,
   fileName: true,
   formats: true,
@@ -37,7 +41,11 @@ const IMPORT_SELECTION = {
   openedInstrumentIds: true,
   createdAt: true,
   undoneAt: true,
-  portfolioId: true,
+  portfolioId: true
+} as const;
+
+const IMPORT_SELECTION = {
+  ...IMPORT_COLUMNS,
   _count: { select: { transactions: true } }
 } as const;
 
@@ -83,14 +91,14 @@ const bySymbol = <Row extends Record<'symbol', string>>(
 
 const PRIVATE_FIRST = { ownerId: { sort: 'asc', nulls: 'last' } } as const;
 
-const readPlanningState = async (
+/** What each of the file's symbols resolves to among the known instruments. */
+const readKnownAssets = async (
   client: Client,
   { portfolioId, userId, rows }: TransactionImportRepository.PlanningScope
 ) => {
   const symbols = symbolsOf(rows);
-  const keys = importKeysOf(rows).filter((key) => key !== null);
 
-  const [positions, instruments, aliases, imported] = await Promise.all([
+  const [positions, instruments, aliases] = await Promise.all([
     client.position.findMany({
       where: { portfolioId, instrument: { symbol: { in: symbols } } },
       orderBy: { instrument: PRIVATE_FIRST },
@@ -121,10 +129,6 @@ const readPlanningState = async (
         instrumentId: true,
         instrument: { select: { name: true, currency: true } }
       }
-    }),
-    client.transaction.findMany({
-      where: { portfolioId, importKey: { in: keys } },
-      select: { importKey: true }
     })
   ]);
 
@@ -187,23 +191,40 @@ const readPlanningState = async (
       tracked.set(alias.oldSymbol, resolved);
     }
   }
+
+  return { symbols, held, tracked };
+};
+
+/** The known assets, the keys already imported and the held assets' ledger. */
+const readPlanningState = async (
+  client: Client,
+  scope: TransactionImportRepository.PlanningScope
+) => {
+  const keys = importKeysOf(scope.rows).filter((key) => key !== null);
+
+  const [known, imported] = await Promise.all([
+    readKnownAssets(client, scope),
+    client.transaction.findMany({
+      where: { portfolioId: scope.portfolioId, importKey: { in: keys } },
+      select: { importKey: true }
+    })
+  ]);
+  const heldInstrumentIds = [
+    ...new Set([...known.held.values()].map(({ instrumentId }) => instrumentId))
+  ];
   const transactions: Array<ExistingTransaction> =
-    held.size === 0
+    heldInstrumentIds.length === 0
       ? []
       : await client.transaction.findMany({
           where: {
-            portfolioId,
-            instrumentId: {
-              in: [...held.values()].map(({ instrumentId }) => instrumentId)
-            }
+            portfolioId: scope.portfolioId,
+            instrumentId: { in: heldInstrumentIds }
           },
           select: LEDGER_SELECTION
         });
 
   return {
-    symbols,
-    held,
-    tracked,
+    ...known,
     transactions,
     existingKeys: new Set(imported.flatMap(({ importKey }) => importKey ?? []))
   };
@@ -230,15 +251,109 @@ const isSameSelection = (plan: ImportPlan, selection: ReadonlySet<string>) =>
   plan.recorded.length === selection.size &&
   plan.recorded.every(({ key }) => selection.has(key));
 
-const storePosition = (
+type SequencedRow = Record<'importKey', string> & Record<'sequence', bigint>;
+
+/**
+ * Inserts every transaction in one statement whatever their number: each
+ * column travels as one array, which `unnest` turns back into rows, in the
+ * planned order so the sequences follow it. The typed `createManyAndReturn`
+ * binds a parameter per value, splits a large import into several statements
+ * and spends most of its time building them.
+ */
+const insertTransactions = (
   transactionClient: Prisma.TransactionClient,
-  where: Prisma.PositionPortfolioIdInstrumentIdCompoundUniqueInput,
-  { quantity, averageCost, investedValue }: RebuiltPosition
+  {
+    portfolioId,
+    importId,
+    recordedAt,
+    entries
+  }: Record<'portfolioId' | 'importId', string> &
+    Record<'recordedAt', Date> &
+    Record<
+      'entries',
+      ReadonlyArray<RecordedEntry & Record<'instrumentId', string>>
+    >
+) => {
+  const recordedAtText = recordedAt.toISOString();
+  const column = <Value>(valueOf: (entry: (typeof entries)[number]) => Value) =>
+    entries.map(valueOf);
+
+  return transactionClient.$queryRaw<Array<SequencedRow>>`
+    INSERT INTO "transactions" (
+      "id", "portfolioId", "instrumentId", "importId", "importKey",
+      "importedRow", "type", "quantity", "unitPrice", "fees", "taxes",
+      "currency", "executedAt", "broker", "notes", "createdAt", "updatedAt"
+    )
+    SELECT
+      entry."id", ${portfolioId}, entry."instrumentId", ${importId},
+      entry."importKey", entry."importedRow", entry."type", entry."quantity",
+      entry."unitPrice", entry."fees", entry."taxes", entry."currency",
+      entry."executedAt", entry."broker", entry."notes",
+      ${recordedAtText}::timestamp(3), ${recordedAtText}::timestamp(3)
+    FROM unnest(
+      ${column(() => randomUUID())}::text[],
+      ${column(({ instrumentId }) => instrumentId)}::text[],
+      ${column(({ key }) => key)}::text[],
+      ${column(({ format, source }) => JSON.stringify({ format, ...source }))}::jsonb[],
+      ${column(({ entry }) => entry.type)}::"TransactionType"[],
+      ${column(({ entry }) => entry.quantity)}::numeric[],
+      ${column(({ entry }) => entry.unitPrice)}::numeric[],
+      ${column(({ entry }) => entry.fees)}::numeric[],
+      ${column(({ entry }) => entry.taxes)}::numeric[],
+      ${column(({ entry }) => entry.currency)}::text[],
+      ${column(({ executedAt }) => executedAt.toISOString())}::timestamp(3)[],
+      ${column(({ entry }) => entry.broker)}::text[],
+      ${column(({ entry }) => entry.notes)}::text[]
+    ) WITH ORDINALITY AS entry(
+      "id", "instrumentId", "importKey", "importedRow", "type", "quantity",
+      "unitPrice", "fees", "taxes", "currency", "executedAt", "broker",
+      "notes", "ordinality"
+    )
+    ORDER BY entry."ordinality"
+    RETURNING "importKey", "sequence"
+  `;
+};
+
+/** Stores the rebuilt figures of every held position in one statement. */
+const storePositions = (
+  transactionClient: Prisma.TransactionClient,
+  portfolioId: string,
+  positions: ReadonlyArray<[instrumentId: string, figures: PositionFigures]>
 ) =>
-  transactionClient.position.update({
-    where: { portfolioId_instrumentId: where },
-    data: { quantity, averageCost, investedValue }
-  });
+  transactionClient.$executeRaw`
+    UPDATE "positions" AS position
+    SET
+      "quantity" = rebuilt."quantity",
+      "averageCost" = rebuilt."averageCost",
+      "investedValue" = rebuilt."investedValue"
+    FROM unnest(
+      ${positions.map(([instrumentId]) => instrumentId)}::text[],
+      ${positions.map(([, { quantity }]) => quantity)}::numeric[],
+      ${positions.map(([, { averageCost }]) => averageCost)}::numeric[],
+      ${positions.map(([, { investedValue }]) => investedValue)}::numeric[]
+    ) AS rebuilt("instrumentId", "quantity", "averageCost", "investedValue")
+    WHERE position."portfolioId" = ${portfolioId}
+      AND position."instrumentId" = rebuilt."instrumentId"
+  `;
+
+const isInPlannedOrder = (
+  recorded: ReadonlyArray<SequencedRow>,
+  planned: ReadonlyArray<RecordedEntry>
+) => {
+  const sequenceByKey = new Map(
+    recorded.map(({ importKey, sequence }) => [importKey, sequence])
+  );
+  const sequences = planned.map(({ key }) => sequenceByKey.get(key));
+
+  return (
+    recorded.length === planned.length &&
+    sequences.every(
+      (sequence, index) =>
+        sequence !== undefined &&
+        (index === 0 || sequence > (sequences[index - 1] ?? sequence))
+    )
+  );
+};
 
 export class TransactionImportRepository {
   private static INSTANCE: TransactionImportRepository;
@@ -256,7 +371,7 @@ export class TransactionImportRepository {
   }
 
   async getUnknownSymbols(params: TransactionImportRepository.PlanningScope) {
-    const { symbols, held, tracked } = await readPlanningState(
+    const { symbols, held, tracked } = await readKnownAssets(
       this.prismaClient,
       params
     );
@@ -296,143 +411,168 @@ export class TransactionImportRepository {
           const recordedSymbols = new Set(
             plan.recorded.map(({ entry }) => entry.symbol)
           );
+          const recordedAssets = plan.assets.filter(({ symbol }) =>
+            recordedSymbols.has(symbol)
+          );
           const instrumentIds = new Map(
             [...state.held, ...state.tracked].map(
               ([symbol, { instrumentId }]) => [symbol, instrumentId]
             )
           );
-          const openedInstrumentIds: Array<string> = [];
+          const newListings = recordedAssets
+            .filter(({ resolution }) => resolution === 'listed')
+            .map(({ symbol }) => {
+              const lookup = listings.get(symbol);
 
-          for (const asset of plan.assets) {
-            if (
-              !recordedSymbols.has(asset.symbol) ||
-              asset.resolution === 'held'
-            )
-              continue;
+              if (lookup?.outcome !== 'listed')
+                throw new Error(`No instrument resolved for ${symbol}`);
 
-            const lookup = listings.get(asset.symbol);
-            const instrumentId =
-              asset.resolution === 'tracked'
-                ? instrumentIds.get(asset.symbol)
-                : lookup?.outcome === 'listed'
-                  ? (
-                      await transactionClient.instrument.create({
-                        data: {
-                          symbol: lookup.listing.symbol,
-                          name: lookup.listing.name,
-                          type: lookup.listing.type,
-                          market: lookup.listing.market,
-                          currency: lookup.listing.currency,
-                          ...(typeof lookup.listing.sector === 'string' && {
-                            sector: lookup.listing.sector
-                          }),
-                          ownerId: userId
-                        },
-                        select: { id: true }
-                      })
-                    ).id
-                  : undefined;
-
-            if (instrumentId === undefined)
-              throw new Error(`No instrument resolved for ${asset.symbol}`);
-
-            await transactionClient.position.create({
-              data: { portfolioId, instrumentId }
+              return { symbol, listing: lookup.listing };
             });
-            instrumentIds.set(asset.symbol, instrumentId);
-            openedInstrumentIds.push(instrumentId);
+
+          if (newListings.length > 0) {
+            const created =
+              await transactionClient.instrument.createManyAndReturn({
+                data: newListings.map(({ listing }) => ({
+                  symbol: listing.symbol,
+                  name: listing.name,
+                  type: listing.type,
+                  market: listing.market,
+                  currency: listing.currency,
+                  ...(typeof listing.sector === 'string' && {
+                    sector: listing.sector
+                  }),
+                  ownerId: userId
+                })),
+                select: { id: true, symbol: true }
+              });
+            const createdIds = new Map(
+              created.map(({ id, symbol }) => [symbol, id])
+            );
+
+            for (const { symbol, listing } of newListings) {
+              const instrumentId = createdIds.get(listing.symbol);
+
+              if (instrumentId === undefined)
+                throw new Error(`No instrument resolved for ${symbol}`);
+
+              instrumentIds.set(symbol, instrumentId);
+            }
           }
 
-          const created = await transactionClient.transactionImport.create({
-            data: {
-              portfolioId,
-              fileName: file.name,
-              fileDigest: file.digest,
-              formats: file.formats,
-              rowCount: rows.length,
-              importedCount: plan.recorded.length,
-              openedInstrumentIds
-            },
-            select: { id: true }
-          });
+          const positions = new Map<
+            string,
+            Record<'figures', PositionFigures> & Record<'isOpened', boolean>
+          >();
 
-          const recorded =
-            await transactionClient.transaction.createManyAndReturn({
-              data: plan.recorded.map(
-                ({ key, format, entry, executedAt, source }) => {
-                  const instrumentId = instrumentIds.get(entry.symbol);
+          for (const { symbol, resolution, after } of recordedAssets) {
+            const instrumentId = instrumentIds.get(symbol);
 
-                  if (instrumentId === undefined)
-                    throw new Error(
-                      `No instrument resolved for ${entry.symbol}`
-                    );
+            if (instrumentId === undefined)
+              throw new Error(`No instrument resolved for ${symbol}`);
+            if (after === null)
+              throw new Error(`No position rebuilt for ${symbol}`);
 
-                  return {
-                    portfolioId,
-                    instrumentId,
-                    importId: created.id,
-                    importKey: key,
-                    importedRow: { format, ...source },
-                    type: entry.type,
-                    quantity: entry.quantity,
-                    unitPrice: entry.unitPrice,
-                    fees: entry.fees,
-                    taxes: entry.taxes,
-                    currency: entry.currency,
-                    executedAt,
-                    broker: entry.broker,
-                    notes: entry.notes
-                  };
-                }
-              ),
-              select: { importKey: true, sequence: true }
+            positions.set(instrumentId, {
+              figures: after,
+              isOpened: resolution !== 'held'
             });
-          const sequenceByKey = new Map(
-            recorded.map(({ importKey, sequence }) => [importKey, sequence])
+          }
+
+          const opened = [...positions].filter(([, { isOpened }]) => isOpened);
+          const held = [...positions]
+            .filter(([, { isOpened }]) => !isOpened)
+            .map(([instrumentId, { figures }]): [string, PositionFigures] => [
+              instrumentId,
+              figures
+            ]);
+          const openedInstrumentIds = opened.map(
+            ([instrumentId]) => instrumentId
           );
-          const sequences = plan.recorded.map(({ key }) =>
-            sequenceByKey.get(key)
-          );
+
+          if (opened.length > 0)
+            await transactionClient.position.createMany({
+              data: opened.map(
+                ([
+                  instrumentId,
+                  {
+                    figures: { quantity, averageCost, investedValue }
+                  }
+                ]) => ({
+                  portfolioId,
+                  instrumentId,
+                  quantity,
+                  averageCost,
+                  investedValue
+                })
+              )
+            });
 
           if (
-            sequences.some(
-              (sequence, index) =>
-                sequence === undefined ||
-                (index > 0 && sequence <= (sequences[index - 1] ?? sequence))
-            )
+            held.length > 0 &&
+            (await storePositions(transactionClient, portfolioId, held)) !==
+              held.length
           )
+            throw new Error('A position the plan rebuilt was not stored');
+
+          const transactionImport =
+            await transactionClient.transactionImport.create({
+              data: {
+                portfolioId,
+                fileName: file.name,
+                fileDigest: file.digest,
+                formats: file.formats,
+                rowCount: rows.length,
+                importedCount: plan.recorded.length,
+                openedInstrumentIds
+              },
+              select: IMPORT_COLUMNS
+            });
+
+          const importedEntries = plan.recorded.map((recordedEntry) => {
+            const instrumentId = instrumentIds.get(recordedEntry.entry.symbol);
+
+            if (instrumentId === undefined)
+              throw new Error(
+                `No instrument resolved for ${recordedEntry.entry.symbol}`
+              );
+
+            return { ...recordedEntry, instrumentId };
+          });
+          const recorded = await insertTransactions(transactionClient, {
+            portfolioId,
+            importId: transactionImport.id,
+            recordedAt: new Date(),
+            entries: importedEntries
+          });
+
+          if (!isInPlannedOrder(recorded, plan.recorded))
             throw new Error(
               'Imported transactions were not sequenced in order'
             );
 
-          for (const asset of plan.assets) {
-            const instrumentId = instrumentIds.get(asset.symbol);
-
-            if (
-              !recordedSymbols.has(asset.symbol) ||
-              instrumentId === undefined
-            )
-              continue;
-
-            if (asset.after === null)
-              throw new Error(`No position rebuilt for ${asset.symbol}`);
-
-            await storePosition(
-              transactionClient,
-              { portfolioId, instrumentId },
-              asset.after
-            );
-          }
-
-          const transactionImport =
-            await transactionClient.transactionImport.findUniqueOrThrow({
-              where: { id: created.id },
-              select: IMPORT_SELECTION
-            });
+          await recordTransactionEvents(
+            transactionClient,
+            [
+              ...Map.groupBy(
+                importedEntries,
+                ({ instrumentId }) => instrumentId
+              )
+            ].map(([instrumentId, entries]) => ({
+              type: 'IMPORTED',
+              portfolioId,
+              instrumentId,
+              importId: transactionImport.id,
+              transactionCount: entries.length
+            }))
+          );
 
           return {
             outcome: 'recorded',
-            transactionImport: toTransactionImport(transactionImport),
+            transactionImport: {
+              ...transactionImport,
+              transactionCount: recorded.length
+            },
             plan
           };
         },
@@ -494,10 +634,10 @@ export class TransactionImportRepository {
           return { outcome: 'already-undone' };
 
         const { portfolioId, openedInstrumentIds } = transactionImport;
-        const imported = await transactionClient.transaction.findMany({
+        const imported = await transactionClient.transaction.groupBy({
+          by: ['instrumentId'],
           where: { importId: id },
-          distinct: ['instrumentId'],
-          select: { instrumentId: true }
+          _count: { _all: true }
         });
         const instrumentIds = [
           ...new Set([
@@ -529,19 +669,40 @@ export class TransactionImportRepository {
           where: { importId: id }
         });
 
+        const closedInstrumentIds = new Set<string>();
+
         for (const [instrumentId, position] of rebuilt) {
           const isEmptied = !remainingByInstrument.has(instrumentId);
 
-          if (isEmptied && openedInstrumentIds.includes(instrumentId))
+          if (isEmptied && openedInstrumentIds.includes(instrumentId)) {
+            await transactionClient.transactionEvent.deleteMany({
+              where: { portfolioId, instrumentId }
+            });
             await transactionClient.position.deleteMany({
               where: { portfolioId, instrumentId }
             });
-          else
+            closedInstrumentIds.add(instrumentId);
+          } else
             await transactionClient.position.updateMany({
               where: { portfolioId, instrumentId },
               data: position
             });
         }
+
+        await recordTransactionEvents(
+          transactionClient,
+          imported
+            .filter(
+              ({ instrumentId }) => !closedInstrumentIds.has(instrumentId)
+            )
+            .map(({ instrumentId, _count }) => ({
+              type: 'IMPORT_UNDONE',
+              portfolioId,
+              instrumentId,
+              importId: id,
+              transactionCount: _count._all
+            }))
+        );
 
         await transactionClient.transactionImport.update({
           where: { id },

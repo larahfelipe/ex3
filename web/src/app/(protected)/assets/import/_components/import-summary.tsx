@@ -17,6 +17,7 @@ type ImportSummaryProps = Record<'preview', ImportPreview> &
 
 type ImportConfirmBarProps = Record<'selectedCount', number> &
   Record<'isReplanning' | 'isImporting', boolean> &
+  Partial<Record<'hasPlanError', boolean>> &
   Record<'error', string | null> &
   Record<'onConfirm', VoidFunction>;
 
@@ -96,11 +97,13 @@ export const ImportConfirmBar: FC<ImportConfirmBarProps> = ({
   selectedCount,
   isReplanning,
   isImporting,
+  hasPlanError = false,
   error,
   onConfirm
 }) => {
   const t = useTranslations('imports');
-  const isBlocked = isReplanning || isImporting || selectedCount === 0;
+  const isBlocked =
+    isReplanning || isImporting || (!hasPlanError && selectedCount === 0);
   const hasStatus = isReplanning || error !== null;
 
   return (
@@ -148,7 +151,9 @@ export const ImportConfirmBar: FC<ImportConfirmBarProps> = ({
               ? t('confirm.importing')
               : isReplanning
                 ? t('confirm.pending')
-                : t('confirm.submit', { count: selectedCount })}
+                : hasPlanError
+                  ? t('confirm.retryPreview')
+                  : t('confirm.submit', { count: selectedCount })}
           </Button>
         </CardContent>
       </Card>

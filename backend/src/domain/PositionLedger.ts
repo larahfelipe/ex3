@@ -51,7 +51,7 @@ const LedgerDecimal = Prisma.Decimal.clone({
 
 const ZERO = new LedgerDecimal(0);
 const ONE = new LedgerDecimal(1);
-const COLUMN_SCALE_FACTOR = new LedgerDecimal(10).pow(DecimalColumn.SCALE);
+const GUARD_SCALE = 2 * DecimalColumn.SCALE;
 const COLUMN_MAGNITUDE_BOUND = new LedgerDecimal(10).pow(
   DecimalColumn.PRECISION - DecimalColumn.SCALE
 );
@@ -70,6 +70,15 @@ const exceedsColumn = (value: Prisma.Decimal) =>
 
 const truncateToColumnScale = (value: Prisma.Decimal) =>
   value.toDecimalPlaces(DecimalColumn.SCALE, LedgerDecimal.ROUND_DOWN);
+
+// The average cost is carried at working precision and only cut to the column
+// on the way out, so truncation never compounds from one entry to the next.
+// Rounding at a guard scale first absorbs the last-digit error of a division,
+// which would otherwise turn an exact 11.15 into 11.149999999999999999.
+const toColumnScale = (value: Prisma.Decimal) =>
+  truncateToColumnScale(
+    value.toDecimalPlaces(GUARD_SCALE, LedgerDecimal.ROUND_HALF_UP)
+  );
 
 const replayLedger = <Entry extends LedgerEntry>(
   ledger: ReadonlyArray<Entry>
@@ -96,10 +105,7 @@ const replayLedger = <Entry extends LedgerEntry>(
         .add(entry.fees)
         .add(entry.taxes);
 
-      averageCost = totalCost
-        .mul(COLUMN_SCALE_FACTOR)
-        .divToInt(heldQuantity)
-        .div(COLUMN_SCALE_FACTOR);
+      averageCost = totalCost.div(heldQuantity);
       quantity = heldQuantity;
     } else if (entry.type === TransactionTypes.SELL) {
       if (entryQuantity.gt(quantity))
@@ -111,7 +117,7 @@ const replayLedger = <Entry extends LedgerEntry>(
             .mul(entry.unitPrice)
             .sub(entry.fees)
             .sub(entry.taxes)
-            .sub(entryQuantity.mul(averageCost))
+            .sub(entryQuantity.mul(toColumnScale(averageCost)))
         )
       );
       quantity = quantity.sub(entryQuantity);
@@ -143,7 +149,7 @@ const replayLedger = <Entry extends LedgerEntry>(
 
           if (wholeQuantity.isZero()) {
             realizedProfitLoss = realizedProfitLoss.add(
-              truncateToColumnScale(proceeds.sub(totalCost))
+              toColumnScale(proceeds.sub(totalCost))
             );
             quantity = ZERO;
             averageCost = ZERO;
@@ -152,18 +158,12 @@ const replayLedger = <Entry extends LedgerEntry>(
             const fractionCost = totalCost.sub(retainedCost);
 
             realizedProfitLoss = realizedProfitLoss.add(
-              truncateToColumnScale(proceeds.sub(fractionCost))
+              toColumnScale(proceeds.sub(fractionCost))
             );
-            averageCost = retainedCost
-              .mul(COLUMN_SCALE_FACTOR)
-              .divToInt(wholeQuantity)
-              .div(COLUMN_SCALE_FACTOR);
+            averageCost = retainedCost.div(wholeQuantity);
             quantity = wholeQuantity;
           } else {
-            averageCost = totalCost
-              .mul(COLUMN_SCALE_FACTOR)
-              .divToInt(wholeQuantity)
-              .div(COLUMN_SCALE_FACTOR);
+            averageCost = totalCost.div(wholeQuantity);
             quantity = wholeQuantity;
           }
         } else {
@@ -173,10 +173,7 @@ const replayLedger = <Entry extends LedgerEntry>(
 
           if (nextQuantity.isZero()) return { outcome: 'out-of-range', entry };
 
-          averageCost = totalCost
-            .mul(COLUMN_SCALE_FACTOR)
-            .divToInt(nextQuantity)
-            .div(COLUMN_SCALE_FACTOR);
+          averageCost = totalCost.div(nextQuantity);
           quantity = nextQuantity;
         }
       }
@@ -184,11 +181,20 @@ const replayLedger = <Entry extends LedgerEntry>(
       throw new Error(`The ledger replay does not implement ${entry.type}`);
     }
 
-    if ([quantity, averageCost, quantity.mul(averageCost)].some(exceedsColumn))
+    const columnAverage = toColumnScale(averageCost);
+
+    if (
+      [quantity, columnAverage, quantity.mul(columnAverage)].some(exceedsColumn)
+    )
       return { outcome: 'out-of-range', entry };
   }
 
-  return { outcome: 'replayed', quantity, averageCost, realizedProfitLoss };
+  return {
+    outcome: 'replayed',
+    quantity,
+    averageCost: toColumnScale(averageCost),
+    realizedProfitLoss
+  };
 };
 
 export const rebuildPosition = (

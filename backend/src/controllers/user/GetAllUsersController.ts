@@ -2,6 +2,8 @@ import type { Response } from 'express';
 
 import type { Controller, ControllerRequest } from '@/interfaces';
 import type { GetAllUsersService } from '@/services/user';
+import { validate } from '@/validation';
+import { PageQuerySchema } from '@/validation/schema';
 
 export class GetAllUsersController implements Controller {
   private static INSTANCE: GetAllUsersController;
@@ -21,10 +23,14 @@ export class GetAllUsersController implements Controller {
   }
 
   async handle(req: ControllerRequest, res: Response) {
-    const { user } = req;
+    const { user, query } = req;
+
+    const { page, pageSize } = await validate(PageQuerySchema, query);
 
     const result = await this.getAllUsersService.execute({
-      isAdmin: user.isAdmin
+      isAdmin: user.isAdmin,
+      page,
+      pageSize
     });
 
     return res.status(200).json(result);

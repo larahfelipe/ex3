@@ -19,7 +19,7 @@ export const feedWithMark = (
           })),
           unreadCount: 0
         }
-      : { notifications: [], unreadCount: 0, total: 0 };
+      : { ...feed, notifications: [], unreadCount: 0, total: 0 };
 
   const marked = new Set(keys);
   const targets = feed.notifications.filter(({ key }) => marked.has(key));
@@ -36,6 +36,7 @@ export const feedWithMark = (
         unreadCount: feed.unreadCount - newlyRead
       }
     : {
+        ...feed,
         notifications: feed.notifications.filter(({ key }) => !marked.has(key)),
         unreadCount: feed.unreadCount - newlyRead,
         total: feed.total - targets.length

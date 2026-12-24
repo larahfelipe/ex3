@@ -23,6 +23,7 @@ import type {
   GetPortfoliosRequestParams,
   Portfolio
 } from '@/app/api/v1/portfolios';
+import type { TransactionEventFilters } from '@/app/api/v1/transaction-events';
 import type { TransactionFilters } from '@/app/api/v1/transactions';
 import { ApiProxyError } from '@/lib/axios';
 import type { Maybe, PageParams } from '@/types';
@@ -94,6 +95,7 @@ export const queryKeys = {
     [...accountPortfolios(), 'page', requestedPage] as const,
   portfolioDetails: (portfolioId: PortfolioId) =>
     [...accountPortfolios(), 'details', portfolioId] as const,
+  everyPortfolio: () => [...accountPortfolios(), 'every'] as const,
   consolidatedPortfolio: (currency: Maybe<string>) =>
     [...accountPortfolios(), 'consolidated', currency] as const,
   netWorth: (currency: Maybe<string>, today: string) =>
@@ -136,6 +138,10 @@ export const queryKeys = {
     [...portfolioScope(portfolioId), 'performance', params] as const,
   transactions: (portfolioId: PortfolioId, filters: TransactionFilters) =>
     [...portfolioScope(portfolioId), 'transactions', filters] as const,
+  transactionEvents: (
+    portfolioId: PortfolioId,
+    filters: TransactionEventFilters
+  ) => [...portfolioScope(portfolioId), 'transaction-events', filters] as const,
   transactionImports: (portfolioId: PortfolioId, requestedPage: PageParams) =>
     [
       ...portfolioScope(portfolioId),

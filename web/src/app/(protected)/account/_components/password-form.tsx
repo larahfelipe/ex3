@@ -3,7 +3,6 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'use-intl';
-import { z } from 'zod';
 
 import { FormField } from '@/components/form-field';
 import { InfoNote } from '@/components/info-note';
@@ -13,9 +12,10 @@ import { CardContent, CardFooter, Input } from '@/components/ui';
 import { useRevalidateOnLocaleChange } from '@/hooks/use-revalidate-on-locale-change';
 import { useChangePassword } from '@/hooks/use-user';
 import type { Translator } from '@/i18n/translator';
-import { newPasswordSchemaFor } from '@/lib/account-schema';
+import { isDerivedFromEmail, newPasswordSchemaFor } from '@/lib/account-schema';
 import { ApiProxyError, isValidationError } from '@/lib/axios';
 import { presentSubmitError } from '@/lib/submit-error';
+import * as z from '@/lib/zod';
 
 type PasswordFormProps = Partial<Record<'email', string>>;
 
@@ -23,7 +23,10 @@ type PasswordFormValues = z.infer<ReturnType<typeof passwordFormSchemaFor>>;
 
 type PasswordFormField = keyof PasswordFormValues;
 
-const passwordFormSchemaFor = (t: Translator<'validation'>) =>
+const passwordFormSchemaFor = (
+  t: Translator<'validation'>,
+  email: string | undefined
+) =>
   z
     .object({
       currentPassword: z.string().min(1, t('password.currentRequired')),
@@ -31,9 +34,14 @@ const passwordFormSchemaFor = (t: Translator<'validation'>) =>
       confirmNewPassword: z.string().min(1, t('password.confirmNewRequired'))
     })
     .refine(
+      ({ newPassword }) =>
+        email === undefined || !isDerivedFromEmail(newPassword, email),
+      { error: t('password.derivedFromEmail'), path: ['newPassword'] }
+    )
+    .refine(
       ({ newPassword, confirmNewPassword }) =>
         newPassword === confirmNewPassword,
-      { message: t('password.mismatch'), path: ['confirmNewPassword'] }
+      { error: t('password.mismatch'), path: ['confirmNewPassword'] }
     );
 
 const FIELDS_BY_API_PATH = new Map<string, PasswordFormField>([
@@ -52,8 +60,8 @@ export const PasswordForm: FC<PasswordFormProps> = ({ email }) => {
   const tValidation = useTranslations('validation');
   const tErrors = useTranslations('errors');
   const passwordFormSchema = useMemo(
-    () => passwordFormSchemaFor(tValidation),
-    [tValidation]
+    () => passwordFormSchemaFor(tValidation, email),
+    [tValidation, email]
   );
 
   const signOutNoteId = useId();
@@ -109,6 +117,14 @@ export const PasswordForm: FC<PasswordFormProps> = ({ email }) => {
 
   return (
     <form method="post" noValidate onSubmit={handleSubmit(replacePassword)}>
+      <input
+        hidden
+        readOnly
+        type="email"
+        autoComplete="username"
+        value={email ?? ''}
+      />
+
       <CardContent className="space-y-5">
         <FormField
           label={t('currentPassword')}

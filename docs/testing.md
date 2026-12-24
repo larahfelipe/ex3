@@ -49,6 +49,15 @@ runner waits for each file's process to finish, and an open pool keeps it alive
 for the whole idle timeout — forgetting it cost 10 s per file, with no test
 failing.
 
+Two files skip the hooks because they never touch the application's database
+client. `GracefulShutdown.integration.ts` drives a bare HTTP server.
+`DatabaseErrors.integration.ts` reproduces connection failures with clients of
+its own: a one-connection pool, local sockets that refuse, hang or drop, and a
+backend it terminates. It also raises, through raw SQL, a unique violation in a
+temporary table and a serializable conflict on a table it creates and drops,
+the errors `isUniqueConstraintViolation` and `isWriteConflict` must recognize
+under the driver adapter. Each closes what it opens.
+
 ## Test database
 
 `.env.test` is the **only** source of the connection string, read through
@@ -88,10 +97,13 @@ generated from `schema.prisma` with `prisma migrate diff --from-empty`. The test
 database is provisioned through the same path as production —
 `prisma migrate deploy` — not through `db push`.
 
-`relationMode = "prisma"` is still in the schema, so the database has no foreign
-keys: fixtures may insert a `Portfolio` with a non-existent `userId` without
-error. It is a limitation inherited from the current model, re-evaluated in
-PHASE 4.
+Since `20261223000000_foreign_keys` the database enforces every relation with a
+foreign key, so a fixture must create a row's parents first: a `Portfolio` with a
+non-existent `userId` is refused. `resetDatabase` truncates with `CASCADE`, which
+the constraints require. Account deletion, which removes a user's rows table by
+table, is covered with rows in every table a user owns (`Authentication`,
+`Finances`, `FinanceExpansion`, `PortfolioExpansion` and `TransactionImports`
+integration tests); deleting a parent before its children makes them fail.
 
 ## Provisioning: a script, not `--test-global-setup`
 
@@ -432,6 +444,62 @@ locale, `lower()` would lower ASCII only, and the key written by the migration
 would diverge from the one the API computes for names with accents.
 `prisma migrate diff`, over the migrated test database, reports no difference.
 
+**Main portfolio.** The `main portfolio` block of `Portfolios.integration.ts`
+and the sign-up test in `Authentication.integration.ts` check that:
+
+* the sign-up's portfolio and an account's first created one are main, a later
+  one only with `isMain: true`, which takes the role from the previous one;
+* a creation asking for the role that fails on a taken name leaves the main one
+  as it was;
+* the listing puts the main portfolio first, stored neither first nor last;
+* `isMain: false` gets 400, and another user's portfolio 404, changing neither
+  account;
+* two portfolios taking the role at once both get 200 and leave one main;
+* the database refuses a second main portfolio for one user by the index
+  `portfolios_one_main_per_user`;
+* deleting the main portfolio hands the role to the oldest remaining one and
+  names it, and deleting another one moves nothing.
+
+Removing the release of the previous main one, the hand-over on deletion, or
+the check that a unique violation is on the name index made these tests fail.
+
+**Main-portfolio migration.** `20261223020000_main_portfolio` was checked on
+2026-12-23 over a scratch database with the previous migrations: of three
+portfolios stored out of creation order, the oldest became main; of two created
+at the same instant, the one with the lower `id`; and an account without
+portfolios got none. The index was in place afterwards, and
+`prisma migrate diff`, over the migrated test database, reports no difference.
+
+**Order.** The `order` block of `Portfolios.integration.ts` checks that the
+saved order rules the listing and the consolidated view's `byPortfolio`, with
+the main portfolio first wherever the order puts it and back in its place once
+another one takes the role; that a new portfolio goes to the end; that deleting
+the main portfolio hands the role to the first of the order; that a list leaving
+one out or naming another user's or a missing portfolio gets 409, changing
+neither account; that an empty, repeated or malformed list gets 400; and that
+the route needs authentication. Dropping the place from the listing's sort,
+creating every portfolio at place 0, or checking only the list's length made
+these tests fail.
+
+**Order migration.** `20261223030000_portfolio_display_order` was checked on
+2026-12-23 over a scratch database with the previous migrations: three
+portfolios stored out of creation order got places 0, 1 and 2 by creation, the
+main one among them, and two created at the same instant were placed by `id`.
+
+**Default benchmark.** The `default benchmark` block of
+`Portfolios.integration.ts` and `PortfolioSettingsSchemas.test.ts` check that a
+benchmark chosen on creation or update is stored as the performance chart sends
+it (`series:cdi` becomes `series:CDI`, ` ^bvsp ` becomes `^BVSP`), that a
+portfolio starts with none, that `null` clears it and leaves the other settings
+alone, that an unsupported series, a symbol over 16 characters and a blank or
+non-text value get 400 without changing it, and that the database refuses a
+blank or too long one by `portfolios_benchmark_check`. Dropping the constraint
+or the upper-casing made these tests fail. The `performance` block checks that
+the performance endpoint compares only with the benchmark the request names: a
+portfolio that stores `BOVA11`, asked for no benchmark, gets a series with no
+`benchmark` and no `BOVA11` history is read. Falling back to the stored one
+made the test fail.
+
 ## Position rebuilt from the ledger
 
 `Position` (table `positions`) keeps `quantity`, `averageCost` and
@@ -713,7 +781,8 @@ test creates its own provider, with its own responses and clock. It covers:
 * an instrument from a market outside the table, with no market or currency, or
   with a symbol outside letters and digits answers `not-found` with no request;
 * a symbol missing from the response answers `not-found` and is cached;
-* caching for `QUOTE_TIME_TO_LIVE_MS` and a new request when it expires; a
+* caching for `QUOTE_TIME_TO_LIVE_MS` and a new request when it expires, at
+  most `QUOTE_CACHE_MAX_ENTRIES` symbols, discarding the oldest; a
   simultaneous lookup of one symbol reuses the request in flight; batches of at
   most `QUOTE_BATCH_SIZE` symbols;
 * with no key, every quote answers `unavailable` with no request;
@@ -745,7 +814,8 @@ test creates its own provider, with its own responses and clock. It covers:
   and the requested modules, `summaryDetail` alone for a fund's yield, read from
   `yield`; a figure outside the format is left out, and so is cash flow in a
   minor-unit currency, such as `GBp`; caching for
-  `FUNDAMENTALS_TIME_TO_LIVE_MS`, with the response and the 404; an instrument
+  `FUNDAMENTALS_TIME_TO_LIVE_MS`, with the response and the 404, at most
+  `FUNDAMENTALS_CACHE_MAX_ENTRIES` of them, discarding the oldest; an instrument
   with no translation as `not-found` with no request; an error status and an
   invalid format answer `unavailable`, are requested again and do not pause the
   quotes;
@@ -840,7 +910,9 @@ ordering by a value both ways before paginating, with the position missing the
 value last and every filtered position quoted; search by symbol and name
 without distinguishing case, class and status, alone and combined, with `total`
 and `totalPages` covering only the filtered positions and a search with no match
-as an empty page; items without the fields that depend on a quote with the
+as an empty page; a holding of the smallest storable quantity listed and counted
+as open, and only one of exactly zero units as closed, which a threshold above
+zero failed; items without the fields that depend on a quote with the
 provider unavailable; an empty portfolio as an empty page at the largest
 `pageSize`; another user's portfolio the same as a non-existent one; a
 `portfolioId`, `page`, `pageSize`, `sortBy`, `sortOrder`, `search`, `type` or
@@ -1041,8 +1113,11 @@ The file-by-file table, with the count of each, is in
 On the web, `bill-dialogs.test.tsx` renders a bill's summary at a fixed
 instant (`mock.timers` with `Date`), since the due distance depends on today;
 `notifications-popover.test.tsx` renders a notice, the phone's top bar with a
-seeded feed (`withQueryData`) and an empty feed, and the top bar's Sign out
-button, inside a router that does nothing (`withRouter`);
+seeded feed (`withQueryData`) and an empty feed, ending with the account menu's
+trigger rather than a sign-out button, inside a router that does nothing
+(`withRouter`) and a language switch that does nothing (`withLocaleSwitch`,
+`test/locale-switch.tsx`); `account-menu.test.tsx` holds the initials and the
+closed trigger in both places;
 `finance-notifications.test.ts` checks the optimistic marks against what the API
 would return; and `icon-button.test.tsx` holds the icon button's naming. Radix
 portals render nothing in static markup, so the popover's panel and the tooltips
@@ -1155,17 +1230,33 @@ truncated content, too many rows, sheets, entries or too long a cell, a legacy
 workbook and a PDF by their signature, and unclosed markup read in linear
 time.
 
+`services/transaction-import/ImportFile.test.ts` reads files in a real worker
+thread: a template's rows and digest, a Negociação sheet shaped as the
+Investor Area exports it (parts prefixed with a byte order mark, a stale
+dimension, the sheet related after the shared strings and styles, a broker
+spelled two ways), refusals in their order (content, then
+name, then layout), and an event loop that never stalls past 200 ms while a
+dense sheet of 6000 rows by 40 cells is read. `infra/workers/SerialWorker.test.ts`
+drives a fixture worker: one worker at a time, the keys with tasks waiting
+taking turns, a key past its pending cap refused while other keys go on, a
+worker past its time or heap ended and logged, and a crash or an exit with no
+answer passed on without holding up the next task. `ImportFile.test.ts` also
+refuses a user's third read with a `429` while another user's goes through.
+
 `domain/transaction-import` has three suites:
 
 | Suite | Covers |
 | --- | --- |
 | `ImportValues.test.ts` | Labels without accents or case; decimals in either convention, with thousands groups and a currency sign, a fraction after a lone zero (`R$ 0.018`), refused when negative or past `DECIMAL(38,18)`; the decimal a written value shows, if any; days as Brazilian text, ISO text or a serial in either epoch, month first when the sheet says so, a slashed day ambiguous under the English header otherwise, and the order a day past 12 shows; the settlement window forward from a trade and back from a settlement, across a year's end; a trading day starting at midnight in São Paulo, or at 01:00 on the day daylight saving time began |
-| `ImportReading.test.ts` | Each format: cash-market trades in whole and odd lots, another market rejected with every problem of the row, a total that disagrees; income withholding and unit value derived from the net amount, products and events EX3 does not model; movements: a settlement transfer read as the purchase or sale, credited or debited, with an odd lot, a variant header, a missing price, another direction and a total that disagrees, the plain purchase and sale entries ignored, custody and lending ignored, bonuses, splits for review, a payment listed twice, a trade the trading statement in the same file lists given way to it, also for each of 2500 trades and settlements of one asset, the statement as the Investor Area exports it, re-saved with decimal points, and with month-first dates refused; the template in both languages, dates and decimals by the sheet's own values or else the file's convention, broker and notes cut. Also a header under a title, unrecognized sheets skipped, unlabeled and repeated columns, and a file past the row limit refused whole |
+| `ImportReading.test.ts` | Each format: cash-market trades in whole and odd lots, another market rejected with every problem of the row, a total that disagrees left for review; income withholding and unit value derived from the net amount, products and events EX3 does not model; movements: a settlement transfer read as the purchase or sale, credited or debited, with an odd lot, a variant header, a missing price, another direction and a total that disagrees, the plain purchase and sale entries ignored, custody and lending ignored, bonuses, splits for review, a payment listed twice, a trade the trading statement in the same file lists given way to it, also for each of 2500 trades and settlements of one asset, the statement as the Investor Area exports it, re-saved with decimal points, and with month-first dates refused; the template in both languages, dates and decimals by the sheet's own values or else the file's convention, broker and notes cut. Also a header under a title, unrecognized sheets skipped, unlabeled and repeated columns, and a file past the row limit refused whole |
 | `ImportPlan.test.ts` | Keys independent of the row's position, equal rows told apart, rows that record nothing unkeyed; duplicates, unresolved symbols, a missing currency filled from the instrument or ledger, possible duplicates matched one to one and at UTC midnight too, and a B3 trade matched to one recorded at its price on the day it was made or settled, each of 5000 settlements to its own trade among 5000 of the same type and quantity; selection by default and by key; the same-day order, the effect on a held position, an asset whose rows break its ledger refused whole and recorded once the breaking row is left out |
 
 `PositionLedger.test.ts` covers `locateLedgerRefusal`: the entry a sale
 exceeding the holding stops at, the one a position past the columns stops at,
-and none for a ledger that replays or one in several currencies.
+and none for a ledger that replays or one in several currencies. It also checks
+that the average cost is cut to the column once, however many purchases came
+before, and that a division's last digit does not turn an exact average into
+one 10⁻¹⁸ short.
 
 `TransactionImports.integration.ts` runs the four routes against the test
 database, with the fake quote provider. It checks:
@@ -1205,17 +1296,63 @@ the transactions it reads back.
 
 On the web, `lib/transaction-import.test.ts` covers the file checked before it
 is sent and encoded byte for byte, which rows may be selected and how they are
-filtered and counted, a selection matching a plan only with the same keys, and
-a row's costs summed at the finer scale. `import-display.test.tsx` renders
+filtered and counted, a selection matching a plan only with the same keys,
+a row's costs summed at the finer scale, and the portfolio an import works on:
+the active one until an import starts, then the one it started on, with its
+latest details, whatever another tab makes active. Following the active one
+during an import fails that test. `import-display.test.tsx` renders
 every status, reason, warning and problem in both locales, the rows' filter
 as a segmented control from `md` up and a labelled select below it, checkboxes
 only for selectable rows, the original cells collapsed, a rejected row without invented
 values, an asset's figures beside their previous values with the refusal
-that cleared it, and the settlement-date note only for a file with a movement
-statement. `api-proxy.test.ts` covers the payload bound (counted in
+that cleared it, the settlement-date note only for a file with a movement
+statement, and each table's label apart from its section's title in both
+locales, which the rows table's old label failed. `api-proxy.test.ts` covers the payload bound (counted in
 bytes, refused unread when the declared length is past it, cancelled when a
 stream runs past it), and `api-error-message.test.ts` that each import refusal
 gets its own message.
+
+## Transaction history
+
+`src/routes/TransactionEvents.integration.ts` covers the
+[history](domain-model.md#transaction-history) through the HTTP API, against
+the test database:
+
+* **Recording:** a transaction added, edited and deleted is recorded with its
+  values as stored, an edit with only the fields it changed; an edit that
+  changes nothing, however its values are written, records nothing; a write
+  the ledger refuses records nothing; a write whose event fails to store is
+  rolled back, transaction and position included; the database refuses an
+  event whose columns do not match its type; an income is recorded as a trade
+  is.
+* **Reading:** newest first, a page at a time; only the requested position of
+  the requested portfolio, matching the symbol in any case; a symbol with no
+  events answers an empty page; another user's portfolio answers exactly like
+  one that does not exist; a session, a portfolio and a symbol are required.
+* **Lifetime:** the history follows the position when its symbol changes, and
+  is deleted with the position (an asset added again starts with none), with
+  its portfolio, leaving the other portfolios', and with the account.
+
+`TransactionImports.integration.ts` checks that an import records, in each
+position it fills, how many transactions it brought and from which file; that
+an undo is recorded in a position it leaves open; and that an undo that closes
+a position deletes its history, edits included. `TransactionEvents.test.ts`
+checks the snapshot (amounts in their shortest form, the time in UTC, from a
+request or a stored row) and the changes (each changed field with its old and
+new value and no other, and none between two spellings of the same values).
+
+On the web, `assets/[symbol]/_components/asset-history.test.tsx` renders the
+history in both locales: every event newest first under its own title and day;
+an import and its undo with the count and the file; what an added or deleted
+transaction was, with its fees, taxes and broker; an edit's fields in the
+form's order whatever order they were stored in, a split's quantity as its
+factor, the price labelled after the type, and each side of a change in its
+own currency; every amount and unit price masked in privacy mode; why the
+history can be empty; and the other pages. The checks of the fields' order,
+the split factor, the fees, each side's currency, the masking and the
+description were each seen to fail with that behaviour removed.
+`finance-display.test.tsx` still covers the finance history after it moved onto
+the shared timeline.
 
 ## Timing
 
@@ -1236,11 +1373,12 @@ alone, and a password changed between the verification and the write.
 | `domain/FixedIncomeCurve.test.ts` | DU/252 prefixed 12% p.a. compounding (`1.12` within `1e-9`), zero accrual on Carnaval/Corpus Christi, D−1 CDI/Selic accrual producing `dayChange > 0`, missing index `isPartial`/`lastIndexDate`, unpublished IPCA last-known estimate (`isEstimated`), FIFO multi-lot regressive IR brackets |
 | `domain/EconomicBenchmarks.test.ts` | `series:CDI`/`SELIC`/`IPCA` namespace parsing, intra-month IPCA pro-rata parity with `FixedIncomeCurve`, short-window (`1W`/`1M`) real-return deflation with estimated IPCA (`inflationAvailableThrough`, `inflationEstimated`) |
 | `domain/ConsolidatedPortfolio.test.ts` | Cross-portfolio merging, `resolveDefaultBaseCurrency` frequency winner and alphabetical tie-breaker, concentration metrics (`largestPosition`, `topFiveShare`, `hhi`) |
-| `domain/PortfolioPerformance.test.ts` | Market-close transfer cash-flow valuation keeping TWR neutral for `TRANSFER_IN` (below/above market) and `TRANSFER_OUT` (`unitPrice = 0`), plus reverse-split fraction proceeds |
+| `domain/PortfolioPerformance.test.ts` | Market-close transfer cash-flow valuation keeping TWR neutral for `TRANSFER_IN` (below/above market) and `TRANSFER_OUT` (`unitPrice = 0`), plus reverse-split fraction proceeds, `summary.investmentGain` and the `statistics` attached to the series |
+| `domain/PerformanceStatistics.test.ts` | Against values computed separately in Python `decimal`: the money-weighted return equal to the time-weighted one without flows, raised or lowered by the timing of contributions, with distributions as money out, left out when the rate is not unique or not asked for; drawdown with and without recovery and its dates; volatility with its 20-return minimum; annual figures only from the first invested day and only for a year or more |
 | `domain/PositionLedger.test.ts` | Reverse-split whole-unit flooring, proportional cost allocation and realized P&L with auction proceeds, zero-whole-share liquidation |
-| `domain/AllocationTargets.test.ts` | Shared class and per-asset target comparison core, tolerance bands including exact boundary, untargeted holdings / unheld targets, `splitContributionByAsset` minor-unit rounding without overshooting |
+| `domain/AllocationTargets.test.ts` | Class target comparison and per-asset targets measured within each class (`classAllocation`, gaps against the class's value, `portfolioTarget`, classes not adding up to 1), tolerance bands including exact boundary, untargeted holdings / unheld targets, the two-level `splitContributionByAsset` with minor-unit rounding without overshooting |
 | `domain/PortfolioGoals.test.ts` | Linear and compound `requiredMonthlyContribution`, `simulateGoalProjection` (0% vs positive return, already achieved, unachievable), multi-currency `NET_VALUE` conversion |
-| `domain/FinanceIncome.test.ts` | Per-receipt month attribution in `projectCashFlow`, `overdueCarryIn` shifting month-0 cumulative projection, `startsFromZero: true`, partial settlement |
+| `domain/FinanceIncome.test.ts` | Per-receipt month attribution in `projectCashFlow`, `overdueCarryIn` shifting month-0 cumulative projection, `startsFromZero: true`, partial settlement, savings rate over earned income (investment withdrawals and refunds left out, `null` with no earned income) |
 | `domain/FinanceBudgets.test.ts` | `REACHED` (100%) and `EXCEEDED` (>100%) statuses and alerts, 3-month chained rollover, `rolloverNegative` carry vs. clamp, credit card purchase-date attribution |
 | `domain/CardStatementSummary.test.ts` | `limitUsageRatio`, statement grouping/status, currency-safe statement payment summaries |
 | `domain/NetWorth.test.ts` | Consolidated assets minus converted open liabilities, incomplete FX flags, negative net worth |
@@ -1257,7 +1395,7 @@ alone, and a password changed between the verification and the write.
 | `routes/Capabilities.integration.ts` | End-to-end flows across fixed income, benchmarks, consolidation, aliases/imports, goals/asset targets, personal finances, theme and net worth |
 | `routes/FixedIncome.integration.ts` | 16-char fixed-income creation, D−1 CDI accrual, `PATCH /v1/asset/:symbol` curve updates, FIFO lot tax regression, `series:` benchmarks, estimated short-window real return, homonymous catalog `CDI`, 400/404/409/422 negative and cross-user isolation checks |
 | `routes/PortfolioExpansion.integration.ts` | Multi-portfolio consolidation + concentration + default currency, `/v1/net-worth` parity, neutral-TWR transfers, reverse-split flooring/proceeds, catalog alias migration + LGPD account deletion (`instrumentAlias` & `incomeReceipt` count = 0), compound/multi-currency goals + `/v1/portfolio/goals/simulate`, asset targets + `scope=asset` split, 400/404/409 checks |
-| `routes/FinanceExpansion.integration.ts` | Partial receipts across months in cash flow, receipt voiding (`DELETE .../receipts/:receiptId`) + `FinanceEvent`, `overdueCarryIn`, recurring occurrence cancel, exact 100% `BUDGET_REACHED` in budgets & notifications, credit card purchase-date budget attribution, 3-month chained rollover + `rolloverNegative`, card `limitUsageRatio` & batch statement pay, 400/404/409/422 checks |
+| `routes/FinanceExpansion.integration.ts` | Partial receipts across months in cash flow, receipt voiding (`DELETE .../receipts/:receiptId`) + `FinanceEvent`, `overdueCarryIn`, recurring occurrence cancel, exact 100% `BUDGET_REACHED` in budgets & notifications, credit card purchase-date budget attribution, 3-month chained rollover + `rolloverNegative`, card `limitUsageRatio` & batch statement pay, 400/404/409/422 checks, savings rate over earned income through `GET /v1/finances/cash-flow` |
 
 ### Web unit & component suites
 
@@ -1265,12 +1403,26 @@ alone, and a password changed between the verification and the write.
 | --- | --- |
 | `lib/theme.test.ts` | SSR theme class resolution, media-qualified `themeColorOf`, `node:vm` execution of `themeInitScript()` for dark/light OS and fallback |
 | `providers/privacy-provider.test.tsx` | `Option+P` (`key: 'π', code: 'KeyP'`), `Alt+P`, ignoring editable inputs, `localStorage` persistence |
-| `components/financial.test.tsx` | Privacy masking via `Money`, `ProfitLoss`, `useFormat()` (`formatMoney`/`formatCompactMoney` vs. `formatPercent`/`formatPublicMoney`), `<Price sensitive>` vs. market quotes, `<Metric as="div">` without `<dt>`/`<dd>` |
+| `components/performance-statistics.test.tsx` | Each risk and return figure with its dates in both locales, figures the API leaves out kept out, an unrecovered drop, and the note when the real return omits the money-weighted return |
+| `components/financial.test.tsx` | Privacy masking via `Money`, `ProfitLoss`, `useFormat()` (`formatMoney`/`formatCompactMoney` vs. `formatPercent`/`formatPublicMoney`), `<Price sensitive>` vs. market quotes, `<Metric as="div">` without `<dt>`/`<dd>`, and a `Metric`'s info button held on the line of its label's last word, the label read unchanged |
 | `components/command-palette.test.tsx` | WAI-ARIA `listbox`/`group`/`option` structure (no `ul`/`li`/`button`), localized bill due dates, keyboard navigation (`aria-activedescendant`), focus return to opener after `Escape` |
 | `components/notifications-popover.test.tsx` | `BUDGET_WARNING`, `BUDGET_REACHED` (100%), `BUDGET_EXCEEDED` and statement alert rendering |
-| `components/benchmark-picker.test.ts` | `series:` prefix handling, ticker normalization and labels |
+| `components/account-menu.test.tsx` | Initials from the first and last name (accented and astral letters kept whole, none without a first name), the closed trigger in the top bar and the rail, and no sign-out outside the menu |
+| `components/benchmark-picker.test.ts` | `series:` prefix handling, ticker normalization and labels; the benchmark the address names beats the portfolio's default, `none` shows no comparison over it, and the default applies only when the address names none; the trigger carries the description it is given. Letting the default beat the address or dropping the description each made a test fail |
 | `lib/transaction-effect.test.ts` | `TRANSFER_IN`/`TRANSFER_OUT`, reverse-split fraction proceeds and split ratio formatting |
 | `(overview)/_components/goal-form-schema.test.ts` | Goal annual return percent/fraction conversions, multi-currency validation and simulator schema |
-| `net-worth/_components/net-worth-view.test.tsx` | Verifies liability links render without `<dt>`/`<dd>` tags outside `<dl>` |
+| `net-worth/_components/net-worth-view.test.tsx` | Verifies liability links render without `<dt>`/`<dd>` tags outside `<dl>`, and each kind's bill count under its name below `sm`, in its own column from `sm` |
+| `components/portfolio-slices-table.test.tsx` | Below `sm`, no amount under a portfolio's name, which carries its share when there is one, and the result under the value; from `sm`, the share and the result in their own columns |
+| `portfolios/consolidated/_components/consolidated-view.test.tsx` | A class's value under its share below `sm`, in its own column from `sm` |
+| `(overview)/_components/positions-summary.test.tsx`, `assets/_components/positions-table.test.tsx` | Below `sm`, no amount under the name, which carries the quantity and the share, and the result under the value; the "Hide closed positions" switch reflecting the portfolio's setting and labelled by its own text, the open positions asked for while it is on, the count of hidden ones, a `status` left in an old link ignored, and "Show closed positions" in the all-closed empty state as a button that turns the setting off |
+| `hooks/use-portfolio.test.ts` | Besides switching and refreshing portfolios, the saved preference: the portfolio and every cached page that lists it change before the API answers, while other pages stay untouched; a refused save puts every page back and warns once; two quick changes of one portfolio reach the API one after the other, in order. The active portfolio falls back to the main one wherever the page lists it, and to the first one when none is marked. A change to the portfolios list reloads the listed pages, the consolidated view and the net worth, and not a portfolio's own queries. Removing the mutation scope, the rollback or the page update each made one of these tests fail, as did opening the first portfolio instead of the main one or leaving the net worth out of the reload. Reading every portfolio asks for each page once, in order, stops after a single page and keeps the first place of a portfolio a later page repeats; skipping the last page or keeping the repeat each made a test fail. A new default comparison shows at once and keeps the closed-positions choice saved before it |
+| `portfolios/_components/portfolio-order.test.ts` | A move swaps a portfolio with its neighbour and changes nothing at either end or for one not listed; the arranged list keeps the saved order until something moves, then follows the moved order, leaves out a portfolio gone since and puts a new one last; two orders match only with every portfolio in the same place. Swapping always upwards or dropping the new portfolios each made a test fail |
+| `portfolios/_components/portfolio-deletion.test.ts`, `portfolio-card.test.tsx`, `components/portfolio-form-dialog.test.tsx` | Deleting the main portfolio names the next listed one as the new main, and says it shows next only when it was the active one; deleting another active one names the main portfolio, or none from a page that does not list it; nothing more for one neither main nor active. The form starts a new portfolio not main and with no default comparison, sends `isMain` only when an edit gives the role to a portfolio that lacks it, and sends the default comparison in the API's format, or `null` for none; sending the picker's raw value failed a test. The card's starred "Main" badge only on the main one and its actions in one menu named after it. Taking the next-listed rule, the "shows next" flag, the `isMain` guard or the badge away each fails a test |
+| `components/portfolio-switcher.test.tsx` | Hidden with a single portfolio; with two, the active one in a combobox labelled "Portfolio"; the link to every portfolio only when the account has more than the switcher lists; locked, a disabled combobox still showing the active one, described by the visible reason, and no link; unlocked, neither disabled nor described. Rendering it with one portfolio, dropping the link or leaving the locked select enabled each fails a test |
+| `components/portfolio-settings-button.test.tsx` | The button carries the portfolio's name in its accessible name and renders no dialog until pressed |
+| `components/ui/searchable-select.test.tsx` | Besides searching, the option's badge as a chip after its label, and a plain label without one |
 | `finances/_components/{income-view,budgets-view,cards-view}.test.tsx` | Income pagination, recurring cancel vs. delete, form field `aria-invalid` validation, budget `rolloverNegative` & `REACHED` rendering, pay-statement dialog semantic markup without stray `dt`/`dd` |
+| `lib/long-press.test.ts` | The press behind the touch tooltip, on mock timers: it shows only after 500 ms, a quick tap and a finger moved past 10 px show nothing and keep their click, another finger is ignored, a trigger that cannot show then gets nothing, one click after a long press is swallowed, the tooltip hides 1.5 s after lifting or at once on a cancel, a new press drops the pending hide, and nothing fires once disposed |
+| `finances/_components/calendar-view.test.tsx` | A day with bills holds only its number in its button, whose name gives the full date and what falls due, with the counts in a hidden layer beside it; a day with none draws no layer. The old day, with the counts in its button, fails it |
+| `finances/_components/finance-display.test.tsx` | Besides the history, a change against the last period keeps its percentage at exactly 100% either way and drops it above, even by the smallest step; moving the boundary or putting the old rule back fails it |
 

@@ -1,10 +1,15 @@
 import type { Request, Response } from 'express';
 
-import { PortfolioRepository, TransactionRepository } from '@/infra/database';
+import {
+  PortfolioRepository,
+  TransactionEventRepository,
+  TransactionRepository
+} from '@/infra/database';
 import {
   CreateTransactionService,
   DeleteTransactionService,
   GetAllTransactionsService,
+  GetTransactionEventsService,
   GetTransactionService,
   UpdateTransactionService
 } from '@/services/transaction';
@@ -13,6 +18,7 @@ import { CreateTransactionController } from './CreateTransactionController';
 import { DeleteTransactionController } from './DeleteTransactionController';
 import { GetAllTransactionsController } from './GetAllTransactionsController';
 import { GetTransactionController } from './GetTransactionController';
+import { GetTransactionEventsController } from './GetTransactionEventsController';
 import { UpdateTransactionController } from './UpdateTransactionController';
 
 export const createTransactionControllerHandler = (
@@ -85,6 +91,24 @@ export const getTransactionControllerHandler = (
   );
 
   return getTransactionController.handle(req, res);
+};
+
+export const getTransactionEventsControllerHandler = (
+  req: Request,
+  res: Response
+) => {
+  const transactionEventRepository = TransactionEventRepository.getInstance();
+  const portfolioRepository = PortfolioRepository.getInstance();
+
+  const getTransactionEventsService = GetTransactionEventsService.getInstance(
+    transactionEventRepository,
+    portfolioRepository
+  );
+
+  const getTransactionEventsController =
+    GetTransactionEventsController.getInstance(getTransactionEventsService);
+
+  return getTransactionEventsController.handle(req, res);
 };
 
 export const updateTransactionControllerHandler = (

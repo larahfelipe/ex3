@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { extname, join } from 'node:path';
 
 import { ImportLimits, TransactionImportMessages } from '@/config/Constants';
 import { formatCalendarDay } from '@/domain/CalendarDay';
@@ -6,29 +7,34 @@ import type { ListingSource } from '@/domain/MarketDataProvider';
 import {
   importCurrenciesOf,
   pickListing,
-  readImportRows,
   type ImportPlan,
   type ImportReading,
-  type ImportWorkbook,
   type ListingResolution,
   type ReadRow
 } from '@/domain/transaction-import';
-import { DomainError } from '@/errors';
+import { DomainError, ThrottledError } from '@/errors';
+import type { SheetFormatError, Spreadsheet } from '@/infra/spreadsheet';
 import {
-  readSpreadsheet,
-  SheetFormatError,
-  type Spreadsheet
-} from '@/infra/spreadsheet';
+  createSerialWorker,
+  WorkerBusyError,
+  WorkerLimitError
+} from '@/infra/workers';
 
-const SPREADSHEET_LIMITS = {
-  maxSheets: ImportLimits.SHEETS,
-  maxRows: ImportLimits.SHEET_ROWS,
-  maxColumns: ImportLimits.COLUMNS,
-  maxCellLength: ImportLimits.CELL_LENGTH,
-  maxEntries: ImportLimits.ZIP_ENTRIES,
-  maxEntryBytes: ImportLimits.ZIP_ENTRY_BYTES,
-  maxTotalBytes: ImportLimits.ZIP_TOTAL_BYTES
-};
+import type {
+  ImportFileWorkerInput,
+  ImportFileWorkerOutput
+} from './ImportFileWorker';
+
+const readInWorker = createSerialWorker<
+  ImportFileWorkerInput,
+  ImportFileWorkerOutput
+>({
+  name: 'transaction-import',
+  workerFile: join(__dirname, `ImportFileWorker${extname(__filename)}`),
+  timeoutMs: ImportLimits.READ_TIMEOUT_MS,
+  maxHeapMb: ImportLimits.READ_HEAP_MB,
+  maxPendingPerKey: ImportLimits.PENDING_READS_PER_USER
+});
 
 const EXTENSIONS = {
   xlsx: '.xlsx',
@@ -48,46 +54,48 @@ const READING_MESSAGES = {
   'too-many-rows': TransactionImportMessages.TOO_MANY_ROWS
 } satisfies Record<Exclude<ImportReading['outcome'], 'read'>, string>;
 
-const decimalSeparatorOf = (spreadsheet: Spreadsheet): ',' | '.' =>
-  spreadsheet.format === 'csv' && spreadsheet.delimiter === ',' ? '.' : ',';
-
 export type ImportFile = Record<'name' | 'digest', string> &
   Record<'formats', Array<string>> &
   Record<'rows', Array<ReadRow>>;
 
-export const readImportFile = (
-  { name, content }: Record<'name', string> & Record<'content', Buffer>,
+/** Reads a file in the import worker, where each user's reads take turns. */
+export const readImportFile = async (
+  {
+    name,
+    content,
+    userId
+  }: Record<'name' | 'userId', string> & Record<'content', Buffer>,
   now: Date = new Date()
-): ImportFile => {
+): Promise<ImportFile> => {
   if (content.length === 0)
     throw new DomainError(TransactionImportMessages.NO_ROWS);
 
   if (content.length > ImportLimits.FILE_BYTES)
     throw new DomainError(TransactionImportMessages.FILE_TOO_LARGE);
 
-  let spreadsheet: Spreadsheet;
+  let output: ImportFileWorkerOutput;
 
   try {
-    spreadsheet = readSpreadsheet(content, SPREADSHEET_LIMITS);
+    output = await readInWorker(
+      { content, today: formatCalendarDay(now) },
+      userId
+    );
   } catch (error) {
-    if (error instanceof SheetFormatError)
-      throw new DomainError(FORMAT_MESSAGES[error.reason]);
+    if (error instanceof WorkerLimitError)
+      throw new DomainError(TransactionImportMessages.FILE_TOO_LARGE);
+    if (error instanceof WorkerBusyError)
+      throw new ThrottledError(TransactionImportMessages.READ_BUSY);
 
     throw error;
   }
 
-  if (!name.toLowerCase().endsWith(EXTENSIONS[spreadsheet.format]))
+  if (output.outcome === 'refused')
+    throw new DomainError(FORMAT_MESSAGES[output.reason]);
+
+  if (!name.toLowerCase().endsWith(EXTENSIONS[output.format]))
     throw new DomainError(TransactionImportMessages.FILE_UNSUPPORTED);
 
-  const workbook: ImportWorkbook = {
-    sheets: spreadsheet.sheets,
-    date1904: spreadsheet.format === 'xlsx' && spreadsheet.date1904,
-    decimalSeparator: decimalSeparatorOf(spreadsheet)
-  };
-  const reading = readImportRows(workbook, {
-    today: formatCalendarDay(now),
-    maxRows: ImportLimits.DATA_ROWS
-  });
+  const { reading } = output;
 
   if (reading.outcome !== 'read')
     throw new DomainError(READING_MESSAGES[reading.outcome]);

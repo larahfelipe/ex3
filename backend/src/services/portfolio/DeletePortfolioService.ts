@@ -1,4 +1,5 @@
 import { PortfolioMessages } from '@/config';
+import type { Portfolio } from '@/domain/models';
 import { DomainError, NotFoundError } from '@/errors';
 import type { PortfolioRepository } from '@/infra/database';
 
@@ -37,12 +38,14 @@ export class DeletePortfolioService {
       throw new DomainError(PortfolioMessages.LAST_PORTFOLIO);
 
     return {
-      message: PortfolioMessages.DELETED
+      message: PortfolioMessages.DELETED,
+      newMainPortfolio: result.newMain
     };
   }
 }
 
 namespace DeletePortfolioService {
   export type DTO = PortfolioScope;
-  export type Result = Record<'message', string>;
+  export type Result = Record<'message', string> &
+    Record<'newMainPortfolio', Pick<Portfolio, 'id' | 'name'> | null>;
 }

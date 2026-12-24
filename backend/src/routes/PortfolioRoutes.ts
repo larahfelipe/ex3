@@ -19,6 +19,7 @@ import {
   getPortfolioPositionsControllerHandler,
   getPositionFundamentalsControllerHandler,
   getPositionIndicatorsControllerHandler,
+  reorderPortfoliosControllerHandler,
   simulatePortfolioGoalControllerHandler,
   updateAllocationTargetsControllerHandler,
   updateAssetAllocationTargetsControllerHandler,
@@ -147,6 +148,12 @@ portfolioRouter.get(
   '/v1/portfolios',
   authMiddleware,
   getAllPortfoliosControllerHandler as Application
+);
+
+portfolioRouter.put(
+  '/v1/portfolios/order',
+  authMiddleware,
+  reorderPortfoliosControllerHandler as Application
 );
 
 portfolioRouter.post(

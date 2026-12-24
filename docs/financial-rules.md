@@ -18,7 +18,13 @@ scale of 18 places.
   [Target allocation](#target-allocation).
 * **Intermediate precision.** The ledger replay computes with
   `2 × 38 + 1 = 77` digits and the valuation with `4 × 38 = 152`, enough that no
-  intermediate operation rounds before the final truncation.
+  intermediate operation rounds before the final truncation. The replay carries
+  the average cost at that precision from one entry to the next and cuts it to
+  the column only where it is exposed or used, so truncation never compounds
+  over the purchases. A division's last digit can still fall short of an exact
+  quotient — 11.15 held as 11.1499…9 — so the replay rounds half up at 36
+  places before it truncates at 18. That can exceed the exact value only by
+  less than 10⁻³⁶.
 * **Percentages are fractions.** `profitLossPercent = 0.1` means 10%.
   Formatting as a percentage is the frontend's job.
 * **An absent field ≠ zero.** When the quote or the exchange rate is missing, or
@@ -37,7 +43,8 @@ scale of 18 places.
   quote, not at the quote of each transaction's day.
 
 Notation: `q` quantity, `p` unit price, `f` fees, `t` taxes, `P` market price,
-`c` average cost, `x` exchange rate to the base currency.
+`c` average cost, `x` exchange rate to the base currency. `⌊v⌋₁₈` truncates
+toward zero at 18 places; `⟨v⟩` is `⌊v⌋₁₈` after rounding half up at 36 places.
 
 ## Average cost (`averageCost`)
 
@@ -45,32 +52,33 @@ The average cost per unit, rebuilt from the whole ledger on every write — neve
 incremented over the previous value. Entries are ordered by `executedAt` and, on
 a tie, by the write order (`sequence`).
 
-Initial state `q₀ = 0`, `c₀ = 0`. For each entry `i`:
+Initial state `q₀ = 0`, `c₀ = 0`. Each `cᵢ` is kept at the replay's precision;
+the average cost exposed and stored is `⟨cᵢ⟩`. For each entry `i`:
 
 ```text
 BUY, BONUS, TRANSFER_IN
              qᵢ = qᵢ₋₁ + q
              total cost = qᵢ₋₁ · cᵢ₋₁ + q · p + f + t
-             cᵢ = ⌊total cost · 10¹⁸ ÷ qᵢ⌋ ÷ 10¹⁸      (integer division)
+             cᵢ = total cost ÷ qᵢ
 SELL         qᵢ = qᵢ₋₁ − q,  refused if q > qᵢ₋₁
-             realized += ⌊q · p − f − t − q · cᵢ₋₁⌋₁₈
+             realized += ⌊q · p − f − t − q · ⟨cᵢ₋₁⟩⌋₁₈
              cᵢ = cᵢ₋₁, and 0 when qᵢ = 0
 TRANSFER_OUT qᵢ = qᵢ₋₁ − q,  refused if q > qᵢ₋₁
              cᵢ = cᵢ₋₁, and 0 when qᵢ = 0               (no realized P&L)
 SPLIT        if qᵢ₋₁ = 0: unchanged; else total cost = qᵢ₋₁ · cᵢ₋₁ + f + t
   forward (q ≥ 1):
              qᵢ = ⌊qᵢ₋₁ · q⌋₁₈                          (refused if 0)
-             cᵢ = ⌊total cost · 10¹⁸ ÷ qᵢ⌋ ÷ 10¹⁸
+             cᵢ = total cost ÷ qᵢ
   reverse (q < 1), raw = qᵢ₋₁ · q, whole = ⌊raw⌋₀, frac = raw − whole, proceeds = p:
              if whole = 0:
-               qᵢ = 0, cᵢ = 0, realized += ⌊proceeds − total cost⌋₁₈
+               qᵢ = 0, cᵢ = 0, realized += ⟨proceeds − total cost⟩
              else if frac > 0 and proceeds > 0:
                retainedCost = total cost · whole ÷ raw
                fractionCost = total cost − retainedCost
-               realized += ⌊proceeds − fractionCost⌋₁₈
-               qᵢ = whole, cᵢ = ⌊retainedCost · 10¹⁸ ÷ whole⌋ ÷ 10¹⁸
+               realized += ⟨proceeds − fractionCost⟩
+               qᵢ = whole, cᵢ = retainedCost ÷ whole
              else:
-               qᵢ = whole, cᵢ = ⌊total cost · 10¹⁸ ÷ whole⌋ ÷ 10¹⁸
+               qᵢ = whole, cᵢ = total cost ÷ whole
 DIVIDEND, JCP, INTEREST
              qᵢ = qᵢ₋₁,  cᵢ = cᵢ₋₁
 ```
@@ -116,7 +124,7 @@ cannot represent.
 ## Cost (`investedValue`)
 
 ```text
-investedValue = ⌊q · c⌋₁₈
+investedValue = ⌊q · ⟨c⟩⌋₁₈
 ```
 
 What the position cost, in the ledger's currency, truncated at the column's
@@ -317,27 +325,53 @@ nothing is said.
 ## Target allocation
 
 A portfolio can store both class targets (`AllocationTarget`, by
-`Instrument.type`) and per-asset targets (`AssetAllocationTarget`, by held
-instrument, up to 100 assets). In each plan, every `share` is in `[0.0001, 1]`
-with up to 4 places, adding up to exactly `1`. Any held class or asset left out
-of its plan counts as a target of `0`. Each target may also carry an optional
-`tolerance` band in `[0.0001, 1]` with up to 4 places.
+`Instrument.type`) and per-asset targets (`AssetAllocationTarget`, by
+instrument, up to 100 assets). Class targets are shares of the portfolio and
+form one plan. Asset targets are shares **of the asset's class** and form one
+plan per class: each class with asset targets is planned on its own, and a
+class without any has no per-asset plan. In each plan, every `share` is in
+`[0.0001, 1]` with up to 4 places, adding up to exactly `1`. Any held class,
+or held asset of a planned class, left out of its plan counts as a target of
+`0`. Each target may also carry an optional `tolerance` band in
+`[0.0001, 1]` with up to 4 places, in points of the same whole (the portfolio
+for a class, the class for an asset).
 
 ```text
-gap(item)           = target − allocation                      (exact; absent if allocation is absent)
-gapValue(item)      = ⌊target × totalValue − marketValue⌋₁₈
-isOutsideBand(item) = |gap(item)| > tolerance                  (present only when tolerance is set)
+gap(class)            = target − allocation                     (exact; absent if allocation is absent)
+gapValue(class)       = ⌊target × totalValue − marketValue⌋₁₈
+classAllocation(asset) = ⌊marketValue ÷ classValue⌋₁₈
+gap(asset)            = target − classAllocation
+gapValue(asset)       = ⌊target × classValue − marketValue⌋₁₈
+portfolioTarget(asset) = ⌊classTarget × target⌋₁₈               (only with class targets saved)
+isOutsideBand(item)   = |gap(item)| > tolerance                 (present only when tolerance is set)
 ```
 
-A positive gap is below target and a negative one above it, in fractions the
-web shows as percentage points. Both are absent while a position of the group
-has no value, or while `totalValue` is absent or zero.
+`classValue` is the market value of the asset's class. A positive gap is
+below target and a negative one above it, in fractions the web shows as
+percentage points. Both are absent while a position of the group has no value,
+or while the whole they are measured against is absent or zero.
+
+Example: Ações hold 60% of the portfolio and Fundos imobiliários 40%; within
+Ações, one asset should hold 50% and another 50%. The first asset's target of
+the portfolio is `0.6 × 0.5 = 30%`, and changing the class target to 50%
+moves it to 25% without editing the asset targets.
+
+An asset whose instrument changes `type` keeps its target, so its old and new
+classes may stop adding up to 1. `assetTargetClasses` reports each planned
+class's `targetSum` and `addsUpToWhole`, the web flags the classes that do not,
+and the split by asset answers `422` until the targets are saved again.
 
 **Splitting a contribution.** `GET /v1/portfolio/allocation/contribution` accepts
 `scope=type` (default, using class targets and returning `byType`) or
-`scope=asset` (using per-asset targets and returning `byAsset`). For an amount
-`C` in the base currency, an item (class or asset) with target `tᵢ` and value
-`vᵢ`, and `T = totalValue`:
+`scope=asset`, which splits in two levels: first across the classes by the
+class targets (`byType`), then the part of each planned class across its assets
+by their targets of the class (`byAsset`). A class without asset targets keeps
+its part whole, shown in `byType` only. `scope=asset` therefore needs class
+targets (`422` `TARGETS_REQUIRED` otherwise), asset targets (`422`), and every
+planned class adding up to 1 (`422`). For an amount `C` in the base currency,
+an item (class or asset) with target `tᵢ` and value `vᵢ`, and `T = totalValue`
+(for the assets of a class, `T` is the class's value and `C` the class's
+part):
 
 ```text
 shortfallᵢ       = max(0, tᵢ × (T + C) − vᵢ)
@@ -346,6 +380,9 @@ contributionᵢ    = ⌊exactᵢ⌋ at the currency's minor unit, plus one minor
                    for each item with the largest remainders, until Σ = C
 allocationAfterᵢ = ⌊(vᵢ + contributionᵢ) ÷ (T + C)⌋₁₈
 ```
+
+An asset also carries `classAllocationAfter`, its share of its class after the
+split, and `allocationAfter`, its share of the portfolio after it.
 
 The leftover minor units are the one exception to truncation: the parts must
 add up to the amount the user typed, so each is its truncation or one minor
@@ -415,6 +452,16 @@ if r_m > 0:   G = (1 + r_m)^n
 `GET /v1/portfolios/consolidated` aggregates every portfolio owned by the user
 into a single target currency (`currency` query, or the deterministic default
 base currency).
+
+* **Portfolios left out (`includeInConsolidated`):** a portfolio whose setting
+  is `false` enters none of the values below, the default base currency
+  included, and goes to `excludedPortfolios` (`[{ id, name }]`, by name) so the
+  screen can say what the sum leaves out. When every portfolio is left out,
+  the view answers as an account with no portfolios.
+* **Hiding closed positions (`hideClosedPositions`) changes no calculation:**
+  a position with no units already contributes zero value and zero
+  allocation, and its realized history stays in the transactions and in the
+  performance.
 
 * **Default base currency (`resolveDefaultBaseCurrency`):** selects the most
   frequent `baseCurrency` across the user's portfolios, breaking ties
@@ -497,12 +544,20 @@ The period's `summary`, from the first point to the last:
 valueChange        = value_last − value_first
 valueChangePercent = valueChange ÷ value_first                       (absent if value_first = 0)
 netContribution    = Σ netContributionᵢ, i > 1
+investmentGain     = ⌊valueChange − netContribution⌋₁₈
 twr                = twr_last
 ```
 
 `valueChange` is not a return: it includes the money put in or taken out,
 `netContribution`, and the movement of prices and exchange rates. The web shows
 it as the change in value, next to that money, and keeps `twr` for the return.
+`investmentGain` is what the investments themselves produced in money: since
+distributions count as money out and fees as money in, it includes the income
+paid out and is net of fees. The web shows it as the "investment result" when
+`netContribution ≠ 0`.
+
+The response also carries `statistics`, defined in
+[Performance statistics](#performance-statistics).
 
 `trackPortfolioPerformance`, in `backend/src/domain/PortfolioPerformance.ts`
 
@@ -712,6 +767,12 @@ realTwr(day)         = ⌊(1 + nominalTwr(day)) ÷ inflationFactor(day) − 1⌋
   `inflationAvailableThrough` (`YYYY-MM` of the latest published IPCA month
   applied, or `null`) and `inflationEstimated` (`true` when any month in the
   window used fallback estimation).
+* When the deflation is applied, `statistics` is recomputed from the deflated
+  series, so the drawdown, volatility and annualized return are real, and
+  `moneyWeighted` is left out: deflating it would need each flow restated in
+  the money of one date, which this endpoint does not do. When IPCA is not
+  available (`inflationAvailable: false`) the nominal `statistics` are kept,
+  with the nominal series.
 
 `benchmarkReturnsOf`, in `backend/src/domain/PortfolioPerformance.ts`, and
 `economicBenchmarkOf` / `applyRealReturnDeflation`, in
@@ -725,7 +786,9 @@ coupling writes between the two domains (`calculateNetWorth` in
 `backend/src/domain/NetWorth.ts`):
 
 * **Assets:** delegates to `GetConsolidatedPortfolioService`, inheriting its
-  explicit `currency` query or deterministic default base currency. When the
+  explicit `currency` query or deterministic default base currency, and its
+  `excludedPortfolios`: a portfolio left out of the consolidation is left out
+  of the net worth too. When the
   user holds no units across all portfolios, `assets.total = '0'`; if quotes or
   FX rates are missing for any held position, `assets.total = null`.
 * **Liabilities:** reads all open (`cancelledAt = null`, `settledOn = null`)
@@ -744,18 +807,91 @@ coupling writes between the two domains (`calculateNetWorth` in
 * `liabilities` also breaks down `overdue`, `creditCards` and `byKind`
   (`oneTime`, `installments`, `recurring`), each as `{ amount, count }`.
 
-## Drawdown and risk metrics
+## Performance statistics
 
-**Not implemented.** No route returns `maxDrawdown`, `currentDrawdown`,
-`recovery`, volatility, Sharpe, beta or correlation, and there is no domain
-function that computes them. The series of `GET /v1/portfolio/performance` is
-the input those numbers would need, and no web screen displays a risk measure.
+`GET /v1/portfolio/performance` returns `statistics` computed from the same
+series as the chart (`performanceStatisticsOf`, in
+`backend/src/domain/PerformanceStatistics.ts`). It is absent when the series has
+fewer than two points or they fall on the same day. Arithmetic runs at 40
+significant digits; outputs are truncated to 18 decimal places, except the
+solved money-weighted return, which is rounded half-even to 18 places so that
+an approximation such as `0.2099…9` reads `0.21`.
+
+Each point's wealth index is `Wᵢ = 1 + twrᵢ`.
+
+**Drawdown** (always present):
+
+```text
+peakᵢ    = max(W₁ … Wᵢ)
+max      = min over i of (Wᵢ ÷ peakᵢ − 1)           ≤ 0
+current  = W_last ÷ peak_last − 1                  ≤ 0
+```
+
+When `max < 0`, `peakOn` is the date of the peak before the deepest point,
+`troughOn` the date of that point, and `recoveredOn` the first later date with
+`W ≥` that peak, absent while it has not recovered. Because it is computed on
+the time-weighted return, a withdrawal is never a drop and a contribution never
+a recovery.
+
+The annual figures below count only from the first point with a nonzero value,
+`since`, so days before the first money went in do not dilute them. `days` is
+the number of calendar days from `since` to the last point.
+
+**Annualized time-weighted return** (only when `days ≥ 365`):
+
+```text
+annualized = (W_last ÷ W_since)^(365 ÷ days) − 1
+```
+
+Shorter spans are not annualized, following the GIPS rule that a return for
+less than a year is not stated as an annual rate.
+
+**Money-weighted return** (`moneyWeighted`, internal rate of return). With
+`V₀` the value at `since`, `V_K` the last value, and `CFⱼ` each point's nonzero
+`netContribution` at calendar day `kⱼ` after `since`, it is the daily growth
+`g > 0` that solves
+
+```text
+V₀ · g^K + Σⱼ CFⱼ · g^(K − kⱼ) = V_K
+periodReturn = g^K − 1
+annualized   = g^365 − 1                           (only when K ≥ 365)
+```
+
+Flows count at the end of their point's day, as in the time-weighted return.
+The root is searched for in a period growth `g^K` from 0.01 to 100 (a period
+return from −99% to +9 900%), on a 48-step logarithmic grid followed by the
+Illinois method, until consecutive estimates of `g` differ by at most 10⁻³⁰.
+
+The equation can have several roots or none. The value is returned only when
+the root found is provably the only one: the balance carried at that rate,
+`B₀ = V₀`, `Bⱼ = Bⱼ₋₁ · g^(kⱼ − kⱼ₋₁) + CFⱼ`, is never negative and is positive
+over at least one day. Then the terminal balance minus `V_K` has the sign of
+`g − g*` for every other `g`, so no other root exists. Otherwise
+`moneyWeighted` is absent rather than one of several rates. It is computed only
+for the nominal series; see [IPCA-deflated real return](#ipca-deflated-real-return).
+
+**Volatility** (only with at least 20 returns):
+
+```text
+rᵢ          = Wᵢ ÷ Wᵢ₋₁ − 1                         for points whose previous value ≠ 0 and Wᵢ₋₁ > 0
+s           = sample standard deviation of the rᵢ (n − 1)
+perYear     = n · 365 ÷ (calendar days spanned by the n returns)
+annualized  = s · √perYear
+```
+
+`observations` is `n`. Scaling by the observed number of returns per year,
+instead of a fixed 252, keeps the result right when holidays or missing closes
+remove days from the series.
+
+Not computed: Sharpe or Sortino ratios (they need a risk-free series chosen
+per currency), beta and correlation (they need a benchmark with the same
+points), and value at risk.
 
 ## What these definitions do not do
 
 * **No automated trade orders or sell suggestions.** Contribution splitting
-  computes target amounts by asset class (`scope=type`) or by held asset
-  (`scope=asset`) without placing orders or recommending sales; see
+  computes target amounts by asset class (`scope=type`) or by class and then
+  asset (`scope=asset`) without placing orders or recommending sales; see
   [Target allocation](#target-allocation).
 * **Recorded income is not converted.** `GET /v1/portfolio/income` (and
   `MONTHLY_INCOME` goals) keeps each currency apart; see

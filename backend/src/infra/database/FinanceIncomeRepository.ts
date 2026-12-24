@@ -16,9 +16,9 @@ import {
   incomeStatusOf,
   settleIncomeReceipts,
   type CashFlowExpenseRow,
+  type CashFlowIncomeRow,
   type CashFlowPaymentRow,
-  type CashFlowReceiptRow,
-  type IncomeSettlementRow
+  type CashFlowReceiptRow
 } from '@/domain/FinanceIncome';
 import { decimalOf, monthlyEquivalentOf } from '@/domain/FinanceMoney';
 import type {
@@ -1028,7 +1028,7 @@ export class FinanceIncomeRepository {
     from: Date;
     to: Date;
   }): Promise<{
-    incomes: Array<IncomeSettlementRow>;
+    incomes: Array<CashFlowIncomeRow>;
     receipts: Array<CashFlowReceiptRow>;
     expenses: Array<CashFlowExpenseRow>;
     payments: Array<CashFlowPaymentRow>;
@@ -1057,7 +1057,8 @@ export class FinanceIncomeRepository {
             receivedAmount: true,
             expectedDate: true,
             receivedOn: true,
-            cancelledAt: true
+            cancelledAt: true,
+            category: true
           }
         }),
         this.prismaClient.incomeReceipt.findMany({
@@ -1110,7 +1111,8 @@ export class FinanceIncomeRepository {
         receivedAmount: row.receivedAmount.toFixed(),
         expectedDate: row.expectedDate,
         receivedOn: row.receivedOn,
-        cancelledAt: row.cancelledAt
+        cancelledAt: row.cancelledAt,
+        category: row.category
       })),
       receipts: receiptRows.map((row) => ({
         amount: row.amount.toFixed(),

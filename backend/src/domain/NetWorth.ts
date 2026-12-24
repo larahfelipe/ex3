@@ -1,4 +1,4 @@
-import type { ConsolidatedPortfolioResult } from './ConsolidatedPortfolio';
+import type { ConsolidatedPortfolioSummary } from './ConsolidatedPortfolio';
 import { decimalOf, ZERO } from './FinanceMoney';
 import type { QuoteLookup } from './MarketDataProvider';
 import type { ExpenseKind } from './models';
@@ -29,7 +29,7 @@ export type NetWorthSnapshot = {
     heldPositionCount: number;
     portfolioCount: number;
     missingQuoteCount: number;
-    byPortfolio: ConsolidatedPortfolioResult['byPortfolio'];
+    byPortfolio: ConsolidatedPortfolioSummary['byPortfolio'];
   };
   liabilities: {
     total: string;
@@ -65,7 +65,7 @@ const convertToCurrency = (
 
 export const calculateNetWorth = (params: {
   currency: string;
-  consolidated: ConsolidatedPortfolioResult;
+  consolidated: ConsolidatedPortfolioSummary;
   liabilities: ReadonlyArray<OpenLiabilityRow>;
   exchangeRates: ReadonlyMap<string, QuoteLookup>;
   today: Date;

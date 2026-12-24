@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { memo, type FC } from 'react';
 
 import Link from 'next/link';
 
@@ -13,7 +13,11 @@ import { useTranslations } from 'use-intl';
 
 import type { FixedIncomeCurveStatus } from '@/app/api/v1/assets';
 import type { PortfolioPosition } from '@/app/api/v1/portfolio';
-import { assetDetailRoute, STATUS_TONES } from '@/common/constants';
+import {
+  assetDetailRoute,
+  LIST_SEPARATOR,
+  STATUS_TONES
+} from '@/common/constants';
 import {
   Money,
   Percentage,
@@ -28,6 +32,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   TableCell,
   TableRow,
   TableRowHeader,
@@ -37,6 +44,7 @@ import {
   TruncatedText
 } from '@/components/ui';
 import { useFormat } from '@/i18n/format';
+import { curveStatusNoticesOf } from '@/lib/fixed-income-curve';
 import { cn } from '@/lib/utils';
 
 type PositionRowProps = Record<'position', PortfolioPosition> &
@@ -54,32 +62,20 @@ const CurveStatusBadge: FC<Record<'status', FixedIncomeCurveStatus>> = ({
   status
 }) => {
   const t = useTranslations('investments.asset.fixedIncome.curveStatus');
-  const { formatCalendarDay, formatCalendarMonth } = useFormat();
+  const format = useFormat();
+  const notices = curveStatusNoticesOf(status, t, format);
 
-  if (!status.isPartial && !status.isEstimated) return null;
+  if (notices.length === 0) return null;
 
   const badgeLabel = status.isPartial ? t('partialBadge') : t('estimatedBadge');
-  const detail = status.isPartial
-    ? status.lastIndexDate
-      ? t('partialWithDate', {
-          date: formatCalendarDay(status.lastIndexDate) ?? status.lastIndexDate
-        })
-      : t('partialUnavailable')
-    : status.lastIndexDate
-      ? t('estimatedWithMonth', {
-          month:
-            formatCalendarMonth(status.lastIndexDate.slice(0, 7)) ??
-            status.lastIndexDate.slice(0, 7)
-        })
-      : t('estimated');
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button
           type="button"
           className={cn(
-            'relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.6875rem] leading-none font-medium ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+            'relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.6875rem] leading-none font-medium ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
             STATUS_TONES.warning
           )}
         >
@@ -87,14 +83,41 @@ const CurveStatusBadge: FC<Record<'status', FixedIncomeCurveStatus>> = ({
 
           {badgeLabel}
         </button>
-      </TooltipTrigger>
+      </PopoverTrigger>
 
-      <TooltipContent>{detail}</TooltipContent>
-    </Tooltip>
+      <PopoverContent align="start" className="max-w-72 space-y-1 p-3 text-xs">
+        {notices.map((notice) => (
+          <p key={notice}>{notice}</p>
+        ))}
+      </PopoverContent>
+    </Popover>
   );
 };
 
-export const PositionRow: FC<PositionRowProps> = ({
+const Holding: FC<
+  Record<'position', PortfolioPosition> &
+    Partial<Record<'shareClassName', string>>
+> = ({ position, shareClassName }) => {
+  const t = useTranslations('investments');
+
+  return (
+    <>
+      {t.rich('positions.held', {
+        quantity: () => <Quantity value={position.quantity} />
+      })}
+
+      {position.allocation !== undefined && (
+        <span className={shareClassName}>
+          {LIST_SEPARATOR}
+
+          <Percentage value={position.allocation} />
+        </span>
+      )}
+    </>
+  );
+};
+
+const PositionRowBase: FC<PositionRowProps> = ({
   position,
   onAddTransaction,
   onDeleteAsset
@@ -122,12 +145,8 @@ export const PositionRow: FC<PositionRowProps> = ({
             {position.name}
           </TruncatedText>
 
-          <span className="text-sm tabular-nums sm:hidden">
-            <ProfitLoss
-              value={position.profitLoss}
-              percent={position.profitLossPercent}
-              currency={position.baseCurrency}
-            />
+          <span className="text-xs text-muted-foreground tabular-nums sm:hidden">
+            <Holding position={position} />
           </span>
         </div>
       </TableRowHeader>
@@ -186,10 +205,16 @@ export const PositionRow: FC<PositionRowProps> = ({
             />
           </span>
 
-          <span className="text-xs text-muted-foreground xl:hidden">
-            {t.rich('positions.held', {
-              quantity: () => <Quantity value={position.quantity} />
-            })}
+          <span className="text-xs sm:hidden">
+            <ProfitLoss
+              value={position.profitLoss}
+              percent={position.profitLossPercent}
+              currency={position.baseCurrency}
+            />
+          </span>
+
+          <span className="text-xs text-muted-foreground max-sm:hidden xl:hidden">
+            <Holding position={position} shareClassName="md:hidden" />
           </span>
         </div>
       </TableCell>
@@ -234,7 +259,7 @@ export const PositionRow: FC<PositionRowProps> = ({
           </Tooltip>
 
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem asChild className="gap-2">
+            <DropdownMenuItem asChild>
               <Link href={assetDetailRoute(position.symbol)}>
                 <ArrowUpRight
                   aria-hidden="true"
@@ -246,7 +271,6 @@ export const PositionRow: FC<PositionRowProps> = ({
             </DropdownMenuItem>
 
             <DropdownMenuItem
-              className="gap-2"
               onSelect={() => onAddTransaction(position.symbol)}
             >
               <Plus
@@ -260,7 +284,7 @@ export const PositionRow: FC<PositionRowProps> = ({
             <DropdownMenuSeparator />
 
             <DropdownMenuItem
-              className="gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+              className="text-destructive focus:bg-destructive/10 focus:text-destructive"
               onSelect={() => onDeleteAsset(position.symbol)}
             >
               <Trash2 aria-hidden="true" className="size-4" />
@@ -273,3 +297,5 @@ export const PositionRow: FC<PositionRowProps> = ({
     </TableRow>
   );
 };
+
+export const PositionRow = memo(PositionRowBase);

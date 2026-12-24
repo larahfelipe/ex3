@@ -144,7 +144,7 @@ The production policy of a page, in `web/src/proxy.ts`:
 default-src 'self'
 script-src 'self' 'nonce-…' 'strict-dynamic' https://challenges.cloudflare.com
 style-src 'self' 'unsafe-inline'
-style-src-elem 'self' 'nonce-…' 'sha256-…'
+style-src-elem 'self' 'nonce-…' 'sha256-…' 'sha256-…'
 style-src-attr 'unsafe-inline'
 img-src 'self' data: blob:
 font-src 'self'
@@ -162,9 +162,19 @@ to what a nonced script loads. Turnstile is the only external origin. Developmen
 adds `'unsafe-eval'` to `script-src` and allows inline `<style>`, which Next's
 overlay and hot reload need.
 
+**No `eval`, not even a probe.** When zod builds its first object schema, it
+tries `new Function` once to see whether it may compile parsers. Without
+`'unsafe-eval'` the attempt fails, and zod falls back to parsing without
+compiling. The browser still reports the attempt as a violation, on every page
+with a form. `web/src/lib/zod.ts` turns compilation off (`jitless`), which
+removes the probe and changes nothing else, since the browser never compiled
+anyway. Every module takes zod from there (`import * as z from '@/lib/zod'`).
+ESLint refuses an import straight from `zod`, and `zod.test.ts` checks that
+parsing builds no `Function`.
+
 **Styles are split in two.** A `<style>` element can restyle anything and is what
 markup injection would use, so `style-src-elem` closes it: only this site's
-stylesheets, a nonced element, or the one hashed stylesheet. A `style` attribute
+stylesheets, a nonced element, or one of the two hashed sheets. A `style` attribute
 styles only its own element, and a nonce cannot authorize one, so
 `style-src-attr` stays `'unsafe-inline'`. `style-src 'self' 'unsafe-inline'` is
 what a browser without CSP3 falls back to, which keeps the application working
@@ -176,8 +186,8 @@ there at the cost of this distinction.
 | `framer-motion` `PopChild` | `<style>` | nonce, through `MotionConfig` in `MotionScope` |
 | Radix Select viewport | `<style>` | nonce prop, in `components/ui/select.tsx` |
 | `next-nprogress-bar` | `<style>` | nonce prop, in `AppProvider` |
-| TanStack Query devtools, development only | `<style>` | `styleNonce` prop |
-| Sonner | `<style>` injected as the module loads, with no nonce option | SHA-256 of its stylesheet (`TOASTER_STYLESHEET_HASH`) |
+| TanStack Query devtools, development only | constructable stylesheet (`adoptedStyleSheets`), since 5.108 | nothing: a stylesheet built through the CSSOM is not an inline `<style>`, and the old `styleNonce` prop does nothing now |
+| Sonner | `<style>` injected as the module loads, with no nonce option; it is appended empty and filled afterwards | SHA-256 of its stylesheet (`TOASTER_STYLESHEET_HASH`) and of the empty sheet (`EMPTY_STYLESHEET_HASH`), which can carry no rule |
 | Turnstile | its own elements, inside its frame and on the page | nonce of the script tag it was loaded with |
 | 14 data-driven `style` props in the application, plus Radix positioning, Recharts and the toaster | attribute | `style-src-attr 'unsafe-inline'` |
 
@@ -200,14 +210,22 @@ by `middleware/RateLimitMiddleware.ts`. The numbers are assumed, not measured.
 | `SIGN_IN_PER_ACCOUNT` | sign-in | 1 h | 50 | email digest | failures only |
 | `SIGN_UP_PER_ADDRESS_DAILY` | sign-up | 1 day | 20 | client address | every attempt |
 | `SIGN_UP_PER_ADDRESS` | sign-up | 1 h | 10 | client address | every attempt |
-| `ACCOUNT_CHANGE` | `PATCH` and `DELETE /v1/user` | 15 min | 10 | session digest; without one, the address | failures only |
-| `API` | all but the probes | 1 min | 120 | session digest; without one, the address | every request |
+| `ACCOUNT_CHANGE` | `PATCH` and `DELETE /v1/user` | 15 min | 10 | session digest of a token the API signed; otherwise the address | failures only |
+| `API` | all but the probes | 1 min | 120 | session digest of a token the API signed; otherwise the address | every request |
 | `INSTRUMENT_SEARCH` | instrument search | 1 min | 30 | user id | every request |
 
 "Failures only" gives the attempt back when the response is below 400, so
 whoever types the right password spends nothing. A missing or empty email falls
 back to the address key. IPv6 counts by the /56 prefix (`ipKeyGenerator`), which
 a subscriber receives whole.
+
+A session earns its own budget only when the API signed its token, expired or
+not (`Jwt.isSignedHere`). Both session budgets run before authentication, so
+keying them by whatever bearer arrived would give each invented string a fresh
+budget and a counter row of its own. Anything else counts under the client
+address, which for these routes is the web's: one shared budget for requests
+that authentication refuses anyway, since every other route besides sign-in and
+sign-up requires a session.
 
 **Shared counters.** `RateLimitStore` (`infra/database/RateLimitStore.ts`) keeps
 every budget in the `rate_limit_counters` table, so any number of API processes
@@ -472,7 +490,7 @@ context of this architecture.
 | Supply chain | yes | [Dependencies](#dependencies-and-supply-chain) |
 | Race conditions and duplicates | yes | [Financial integrity](#financial-integrity); a concurrent sign-up for one email creates one account |
 | Token replay | yes | The session's `sessionVersion`; Turnstile tokens are single-use, and JWT replay is in [Authentication and sessions](#authentication-and-sessions) |
-| Resource exhaustion | yes | Body cap, `Pagination.MAX_SIZE`, length-capped text, the 72-byte password limit, budgets and outbound timeouts. Traffic against the web is the gap (TD-065) |
+| Resource exhaustion | yes | Body cap, `Pagination.MAX_SIZE`, length-capped text, the 72-byte password limit, budgets, outbound timeouts, and bounded waits for a database connection and a query's answer (`DatabaseLimits`); a query that times out is abandoned by the API, not cancelled on the database. Traffic against the web is the gap (TD-065) |
 | Unrestricted sensitive business flows | yes | Sign-up: challenge and every-attempt budgets |
 | Unsafe consumption of third-party APIs | yes | Provider and `siteverify` answers are schema-parsed; a failure is `UNAVAILABLE`, never success |
 | Security misconfiguration | yes | Boot refuses an unsafe configuration; containers run as a non-root user, and in production on a read-only filesystem, with no capabilities and no published port |
@@ -491,11 +509,15 @@ context of this architecture.
   web, and also `bcrypt` and Prisma's in the backend.
 * The only package added by this work is `get-nonce` 1.0.1, the channel
   `react-style-singleton` already reads for its nonce.
-* As of 2026-11-01 `pnpm audit --prod` reports nothing in either package. The
-  full audit reports one moderate advisory, GHSA-g3hv-75wg-m249 in `minimatch`,
-  only through `eslint`. It runs on the repository's own glob patterns, not on
-  input from a user, and the patched major does not fit what `eslint` requires, so
-  forcing it would risk the toolchain; it waits for `eslint`.
+* As of 2026-12-17 `pnpm audit`, full and `--prod`, reports no advisory in
+  either package. The two advisories it reported before, the `semver` ReDoS
+  (GHSA-rfgr-cjwv-66j6, moderate) and a `minimatch` one (GHSA-3924-r96c-gp9w,
+  low; this note used to cite it under a Next.js advisory's ID), closed with
+  `semver` 7.8.6 and 6.3.2 and `minimatch` 11.0.13, which the lockfiles took
+  when the dependency review resolved them again
+  ([`toolchain.md`](toolchain.md)). The backend keeps two overrides,
+  `effect` and, since 2026-12-22, `mysql2`, which `prisma` would otherwise hold
+  on vulnerable releases.
 * Dockerfile base images are pinned by tag, not by digest.
 
 ## Risk register
@@ -517,7 +539,7 @@ controls in place. These are judgments, not measurements.
 | — | No database backup | High | Low | A dropped table or a broken migration cannot be undone | **Open**: Supabase Pro or a nightly dump ([`deployment.md`](deployment.md#backups)) |
 | — | Tenant isolation only in the application | High | Low | One missing `userId` filter exposes another person's data | **Mitigated**: single access path and cross-user tests; no row-level security |
 | — | Duplicate submission without idempotency | Low | Low | A repeated record, which the person can delete | **Open, accepted**: no money moves |
-| — | A crafted spreadsheet occupying the API | Medium | Low | One request holds CPU and up to tens of MiB while a file is inflated and read | **Mitigated**: signed-in callers only, 30 requests a minute, 2 MiB files, inflate, row, column and cell budgets, linear-time XML; not measured under load |
+| — | A crafted spreadsheet occupying the API | Medium | Low | A file of 140 KB within the budgets takes about 8.6 s of CPU to read, measured on the development machine; on the main thread every request waited that long | **Mitigated**: signed-in callers only, 30 requests a minute, 2 MiB files, inflate, row, column and cell budgets, linear-time XML; read in a worker thread, one file at a time, ended past 15 s or a 256 MB heap, so the event loop stays free. Users with reads waiting take turns and each may hold two, so heavy files from one person delay another's read by one file at most |
 | — | Session token not bound to a client | Medium | Low | A stolen token works until revoked or expired | **Accepted**: the cookie's attributes and one live session limit it |
 | — | Cloudflare outage | Medium | Low | Nobody can sign in or up; open sessions continue | **Accepted**: failing closed is the decision |
 | — | Shared address behind NAT or CGNAT | Low | Medium | Legitimate people share a budget and meet `429` | **Accepted**: measure before tightening |
@@ -632,8 +654,10 @@ log contents, secrets in client bundles, and the correctness of rounding.
 * Several instances were simulated by separate stores in one process, not by
   separate processes or machines.
 * The latency of a Postgres write per request, and the budgets, are unmeasured.
-* No real B3 export was parsed, and the import's time and memory on a file at
-  its limits were not measured.
+* No real B3 export was parsed. The import's time and memory on a file at its
+  limits were measured on the development machine only (see
+  [Transaction import](transaction-import.md#security)), not on the deployed
+  host.
 * No DAST scan and no penetration test were run.
 * Smuggling, TLS, and the `X-Forwarded-For` assumptions need the deployed
   platform.

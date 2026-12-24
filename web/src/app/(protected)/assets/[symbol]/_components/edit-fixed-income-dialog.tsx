@@ -134,7 +134,7 @@ export const EditFixedIncomeDialog: FC<EditFixedIncomeDialogProps> = ({
           <form
             id={formId}
             noValidate
-            className="grid gap-3 sm:grid-cols-2"
+            className="grid gap-4 sm:grid-cols-2"
             onSubmit={handleSubmit(submitForm)}
           >
             <FixedIncomeFields
@@ -156,7 +156,11 @@ export const EditFixedIncomeDialog: FC<EditFixedIncomeDialogProps> = ({
             {tActions('cancel')}
           </Button>
 
-          <SubmitButton form={formId} isPending={isSubmitting}>
+          <SubmitButton
+            form={formId}
+            isPending={isSubmitting}
+            disabled={!isDirty}
+          >
             {tActions('saveChanges')}
           </SubmitButton>
         </DialogFooter>

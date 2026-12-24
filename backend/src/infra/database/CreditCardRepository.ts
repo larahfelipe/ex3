@@ -2,6 +2,7 @@ import type { CreditCard as CreditCardRow } from '@prisma/client';
 
 import {
   endOfMonth,
+  formatCalendarDay,
   formatCalendarMonth,
   parseCalendarMonth
 } from '@/domain/CalendarDay';
@@ -11,8 +12,10 @@ import {
   summarizeCardStatements,
   summarizeStatementPayments,
   type StatementCurrencyTotal,
+  type StatementExpenseInput,
   type StatementSummary
 } from '@/domain/CardStatementSummary';
+import { expenseStatusOf } from '@/domain/ExpenseSettlement';
 import type {
   CalendarMonth,
   CardBrand,
@@ -29,8 +32,7 @@ import {
   OPEN_EXPENSE_WHERE,
   recordFinanceEvent,
   toExpense,
-  UNPAID_EXPENSE_WHERE,
-  WITH_CREDIT_CARD
+  UNPAID_EXPENSE_WHERE
 } from './FinanceRecords';
 import { PrismaClient } from './PrismaClient';
 
@@ -241,36 +243,35 @@ export class CreditCardRepository {
 
     if (!row) return null;
 
-    const [expenseRows, unpaidBillCount] = await Promise.all([
-      this.prismaClient.expense.findMany({
-        where: { userId, creditCardId: id, cancelledAt: null },
-        orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-        include: WITH_CREDIT_CARD
-      }),
-      this.prismaClient.expense.count({
-        where: { userId, creditCardId: id, ...UNPAID_EXPENSE_WHERE }
-      })
-    ]);
+    const summaryRows = await this.prismaClient.expense.findMany({
+      where: { userId, creditCardId: id, cancelledAt: null },
+      select: {
+        dueDate: true,
+        currency: true,
+        amount: true,
+        settledAmount: true,
+        settledOn: true,
+        cancelledAt: true
+      }
+    });
 
-    const counts = await installmentCountsOf(this.prismaClient, [
-      ...new Set(
-        expenseRows.flatMap(({ installmentPlanId }) =>
-          installmentPlanId === null ? [] : [installmentPlanId]
-        )
-      )
-    ]);
-    const expenses = expenseRows.map((expense) =>
-      toExpense(
-        expense,
-        today,
-        expense.installmentPlanId === null
-          ? null
-          : (counts.get(expense.installmentPlanId) ?? null)
-      )
+    const summaryExpenses: Array<StatementExpenseInput> = summaryRows.map(
+      (expense) => ({
+        cancelledAt: expense.cancelledAt,
+        dueDate: formatCalendarDay(expense.dueDate),
+        currency: expense.currency,
+        amount: expense.amount.toFixed(),
+        settledAmount: expense.settledAmount.toFixed(),
+        outstandingAmount: expense.amount
+          .minus(expense.settledAmount)
+          .toFixed(),
+        status: expenseStatusOf(expense, today)
+      })
     );
-    const openExpenses = expenses.filter(
+    const openExpenses = summaryExpenses.filter(
       ({ status }) => status === 'PENDING' || status === 'OVERDUE'
     );
+    const unpaidBillCount = openExpenses.length;
     const usage = cardLimitUsageOf(
       row.creditLimit === null ? null : row.creditLimit.toFixed(),
       openExpenses,
@@ -278,7 +279,7 @@ export class CreditCardRepository {
     );
     const statements = summarizeCardStatements({
       cycle: row,
-      expenses,
+      expenses: summaryExpenses,
       today
     });
     const currentMonth = formatCalendarMonth(today);
@@ -287,9 +288,42 @@ export class CreditCardRepository {
       .find(({ status }) => status !== 'PAID');
     const selectedMonth =
       month ?? activeStatement?.month ?? statements[0]?.month ?? currentMonth;
-    const items = expenses.filter(({ dueDate }) =>
-      dueDate.startsWith(selectedMonth)
+    const selectedStart = parseCalendarMonth(selectedMonth) as Date;
+    const selectedEnd = endOfMonth(selectedStart);
+    const hasSelectedMonthExpenses = statements.some(
+      (statement) => statement.month === selectedMonth
     );
+
+    let items: Array<Expense> = [];
+
+    if (hasSelectedMonthExpenses) {
+      const selectedRows = await this.prismaClient.expense.findMany({
+        where: {
+          userId,
+          creditCardId: id,
+          cancelledAt: null,
+          dueDate: { gte: selectedStart, lte: selectedEnd }
+        },
+        orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]
+      });
+      const counts = await installmentCountsOf(this.prismaClient, [
+        ...new Set(
+          selectedRows.flatMap(({ installmentPlanId }) =>
+            installmentPlanId === null ? [] : [installmentPlanId]
+          )
+        )
+      ]);
+
+      items = selectedRows.map((expense) =>
+        toExpense(
+          { ...expense, creditCard: row },
+          today,
+          expense.installmentPlanId === null
+            ? null
+            : (counts.get(expense.installmentPlanId) ?? null)
+        )
+      );
+    }
 
     return {
       card: toCreditCard(row, unpaidBillCount, usage),

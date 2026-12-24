@@ -1,8 +1,10 @@
 import type { Express } from 'express';
+import jwt from 'jsonwebtoken';
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import request from 'supertest';
 
+import { Jwt } from '@/infra/cryptography';
 import { UserRepository } from '@/infra/database';
 import { PrismaClient } from '@/infra/database/PrismaClient';
 import { RateLimitStore } from '@/infra/database/RateLimitStore';
@@ -494,18 +496,54 @@ describe('HTTP hardening', () => {
       assert.equal(res.headers['ratelimit'], undefined);
     });
 
-    it('counts API requests against the session, not across sessions', async () => {
+    describe('the general budget', () => {
       const probeAs = (session: string) =>
         request(app)
           .get(COUNTED_ROUTE)
           .set('Authorization', `Bearer ${session}`);
 
-      await probeAs(PROBE_SESSION);
-      const repeated = await probeAs(PROBE_SESSION);
-      const other = await probeAs(OTHER_SESSION);
+      const issuedSession = (sub: string) =>
+        Jwt.getInstance(envs.jwtSecret, envs.jwtExpirationSeconds).encrypt({
+          sub,
+          sessionVersion: 0
+        });
 
-      assert.equal(remainingBudgetOf(repeated), RateLimits.API.limit - 2);
-      assert.equal(remainingBudgetOf(other), RateLimits.API.limit - 1);
+      it('counts API requests against the session, not across sessions', async () => {
+        const session = await issuedSession('session-owner');
+        const expiredSession = jwt.sign({ sessionVersion: 0 }, envs.jwtSecret, {
+          algorithm: 'HS256',
+          subject: 'expired-session-owner',
+          expiresIn: '-1s'
+        });
+
+        await probeAs(session);
+        const repeated = await probeAs(session);
+        const other = await probeAs(await issuedSession('other-owner'));
+        const expired = await probeAs(expiredSession);
+
+        assert.equal(remainingBudgetOf(repeated), RateLimits.API.limit - 2);
+        assert.equal(remainingBudgetOf(other), RateLimits.API.limit - 1);
+        assert.equal(remainingBudgetOf(expired), RateLimits.API.limit - 1);
+      });
+
+      it('counts tokens the API did not issue under the address, not one budget each', async () => {
+        const foreignSession = jwt.sign(
+          { sessionVersion: 0 },
+          'b'.repeat(envs.jwtSecret.length),
+          { algorithm: 'HS256', subject: 'session-owner' }
+        );
+
+        const first = await probeAs(PROBE_SESSION);
+        const second = await probeAs(OTHER_SESSION);
+        const foreign = await probeAs(foreignSession);
+        const anonymous = await request(app).get(COUNTED_ROUTE);
+
+        assert.equal(first.status, Errors.AUTHENTICATION.status);
+        assert.equal(remainingBudgetOf(first), RateLimits.API.limit - 1);
+        assert.equal(remainingBudgetOf(second), RateLimits.API.limit - 2);
+        assert.equal(remainingBudgetOf(foreign), RateLimits.API.limit - 3);
+        assert.equal(remainingBudgetOf(anonymous), RateLimits.API.limit - 4);
+      });
     });
   });
 });

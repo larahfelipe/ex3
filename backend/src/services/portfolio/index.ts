@@ -14,6 +14,7 @@ export * from './GetPortfolioService';
 export * from './GetPositionFundamentalsService';
 export * from './GetPositionIndicatorsService';
 export * from './PortfolioGoalService';
+export * from './ReorderPortfoliosService';
 export * from './UpdateAllocationTargetsService';
 export * from './UpdateAssetAllocationTargetsService';
 export * from './UpdatePortfolioService';

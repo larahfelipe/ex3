@@ -79,29 +79,33 @@ const checkedOptionBoxOf = (group: HTMLElement) => {
 
 const useIndicatorPlacement = (
   groupRef: React.RefObject<HTMLElement | null>,
-  checkedValue: string | null
+  checkedValue: string | null,
+  optionCount: number
 ) => {
   const [placement, setPlacement] = React.useState<IndicatorPlacement | null>(
     null
   );
+  const placementRef = React.useRef<IndicatorPlacement | null>(null);
 
   React.useLayoutEffect(() => {
     const group = groupRef.current;
 
     if (group === null) return;
 
-    // Measures against the committed placement and dispatches only on change:
-    // React can replay queued updates from an older base state, so an updater
-    // run here after every commit would keep yielding a new object and loop.
+    // Measures against the latest committed placement and dispatches only on
+    // change so ResizeObserver updates and selection changes never loop.
     const place = (cause: PlacementCause) => {
       const next = nextPlacement(
-        placement,
+        placementRef.current,
         checkedValue,
         checkedOptionBoxOf(group),
         cause
       );
 
-      if (next !== placement) setPlacement(next);
+      if (next !== placementRef.current) {
+        placementRef.current = next;
+        setPlacement(next);
+      }
     };
 
     place('selection');
@@ -114,12 +118,18 @@ const useIndicatorPlacement = (
       .forEach((option) => observer.observe(option));
 
     return () => observer.disconnect();
-  });
+  }, [groupRef, checkedValue, optionCount]);
 
   const settle = React.useCallback(
     ({ currentTarget }: React.TransitionEvent<HTMLElement>) => {
       if (currentTarget.getAnimations().length === 0)
-        setPlacement(settledPlacement);
+        setPlacement((current) => {
+          const next = settledPlacement(current);
+
+          placementRef.current = next;
+
+          return next;
+        });
     },
     []
   );
@@ -138,7 +148,12 @@ const SegmentedControl = ({
 }: SegmentedControlProps) => {
   const groupRef = React.useRef<HTMLDivElement>(null);
   const checkedValue = useCheckedValue(groupRef);
-  const { placement, settle } = useIndicatorPlacement(groupRef, checkedValue);
+  const optionCount = React.Children.count(children);
+  const { placement, settle } = useIndicatorPlacement(
+    groupRef,
+    checkedValue,
+    optionCount
+  );
 
   return (
     <div
@@ -149,6 +164,7 @@ const SegmentedControl = ({
         isFullWidthBelowSm && 'max-sm:w-full',
         className
       )}
+      role="radiogroup"
       {...props}
     >
       {placement !== null && (

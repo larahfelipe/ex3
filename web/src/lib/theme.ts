@@ -1,7 +1,6 @@
-import {
-  APP_STORAGE_KEYS,
-  PREFERENCE_MAX_AGE_SECONDS
-} from '@/common/constants';
+import { APP_STORAGE_KEYS } from '@/common/constants';
+
+import { preferenceCookieOf } from './preference-cookie';
 
 export const THEMES = ['dark', 'light', 'system'] as const;
 
@@ -49,4 +48,4 @@ export const themeInitScript = () =>
   `try{var d=window.matchMedia('${DARK_MEDIA_QUERY}').matches,r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';}catch(e){}`;
 
 export const themeCookieOf = (theme: ThemePreference) =>
-  `${APP_STORAGE_KEYS.Theme}=${theme}; path=/; max-age=${PREFERENCE_MAX_AGE_SECONDS}; samesite=lax`;
+  preferenceCookieOf(APP_STORAGE_KEYS.Theme, theme);

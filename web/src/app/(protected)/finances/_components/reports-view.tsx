@@ -13,7 +13,8 @@ import type {
 import {
   billDetailRoute,
   billsRouteFor,
-  FINANCE_LIMITS
+  FINANCE_LIMITS,
+  LIST_SEPARATOR
 } from '@/common/constants';
 import { updateUrlQuery } from '@/common/utils';
 import {
@@ -189,6 +190,14 @@ const MonthPicker: FC<
 > = ({ label, value, months, onChange }) => {
   const format = useFormat();
   const pickerId = useId();
+  const monthOptions = useMemo(
+    () =>
+      months.map((month) => ({
+        value: month,
+        label: monthText(month, format)
+      })),
+    [months, format]
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
@@ -208,9 +217,9 @@ const MonthPicker: FC<
         </SelectTrigger>
 
         <SelectContent>
-          {months.map((month) => (
-            <SelectItem key={month} value={month}>
-              {monthText(month, format)}
+          {monthOptions.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>
@@ -273,14 +282,14 @@ const PaymentRow: FC<Record<'payment', ListedPayment>> = ({ payment }) => {
             {tFinances(`categories.${category}`)}
 
             <span className="sm:hidden">
-              {' · '}
+              {LIST_SEPARATOR}
 
               <CalendarDayText day={paidOn} />
             </span>
 
             {method !== null && (
               <span className="md:hidden">
-                {' · '}
+                {LIST_SEPARATOR}
 
                 {tFinances(`paymentMethods.${method}`)}
               </span>
@@ -500,7 +509,7 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
 
         <LinkedMetric
           label={t('metrics.owed')}
-          href={billsRouteFor(spanFilters)}
+          href={billsRouteFor({ ...spanFilters, status: 'OPEN' })}
           detail={t('metrics.owedDetail', {
             count: totals.outstanding.count
           })}

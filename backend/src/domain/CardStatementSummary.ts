@@ -58,9 +58,20 @@ export const statementDatesForMonth = (
   };
 };
 
+export type StatementExpenseInput = Pick<
+  Expense,
+  | 'cancelledAt'
+  | 'dueDate'
+  | 'currency'
+  | 'amount'
+  | 'settledAmount'
+  | 'outstandingAmount'
+  | 'status'
+>;
+
 export const summarizeCardStatements = (params: {
   cycle: CreditCardCycle;
-  expenses: ReadonlyArray<Expense>;
+  expenses: ReadonlyArray<StatementExpenseInput>;
   today: Date;
 }): Array<StatementSummary> => {
   const { cycle, expenses, today } = params;
