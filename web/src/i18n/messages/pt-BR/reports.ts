@@ -11,6 +11,7 @@ export default {
   loadFailed: 'Não foi possível carregar o relatório',
   empty: 'Nada venceu nem foi pago em {currency} {span}',
   metrics: {
+    title: 'Resumo do período',
     planned: 'Previsto',
     paid: 'Pago',
     owed: 'Em aberto',

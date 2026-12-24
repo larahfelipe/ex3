@@ -11,6 +11,7 @@ export default {
     'Add a bill, an installment purchase or a recurring expense to see here what is outstanding and what falls due.',
   emptyCurrency: 'No bills in {currency}',
   metrics: {
+    title: 'Month summary',
     outstanding: 'Total outstanding',
     nothingOwed: 'Nothing outstanding',
     outstandingDetail:

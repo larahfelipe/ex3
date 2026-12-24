@@ -13,7 +13,7 @@ import type {
 import { translatorOf } from '@/i18n/translator';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 
-import { CashFlowContent } from './cash-flow-section';
+import { CashFlowTable, CashFlowTotals } from './cash-flow-section';
 import {
   ALL_STATUSES_VALUE,
   IncomeEntriesSection,
@@ -404,7 +404,13 @@ describe('cash flow section', () => {
         savingsRate: '0.4'
       }
     };
-    const markup = renderWithIntl(<CashFlowContent cashFlow={cashFlow} />);
+    const markup = renderWithIntl(
+      <>
+        <CashFlowTotals cashFlow={cashFlow} />
+
+        <CashFlowTable cashFlow={cashFlow} />
+      </>
+    );
     const plain = textOf(markup);
 
     assert.ok(plain.includes('Acumulado a partir de zero'));

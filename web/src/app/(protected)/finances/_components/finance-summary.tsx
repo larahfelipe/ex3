@@ -1,23 +1,24 @@
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 
 import Link from 'next/link';
 
 import { CircleAlert, Clock } from 'lucide-react';
+import { useTranslations } from 'use-intl';
 
-import type { Change, CurrencyAmount } from '@/app/api/v1/finances';
+import type {
+  Change,
+  CurrencyAmount,
+  PeriodTotals
+} from '@/app/api/v1/finances';
 import { LIST_SEPARATOR } from '@/common/constants';
-import { Card, CardContent } from '@/components/ui';
+import { EmberGauge } from '@/components/ember-gauge';
 import { useFormat, type Format } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
 import { compareDecimals, isNonzeroDecimal } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
+import type { DecimalString } from '@/types';
 
 type AlertTone = 'negative' | 'warning';
-
-type LinkedMetricProps = Record<'label' | 'href', string> &
-  Record<'children', ReactNode> &
-  Partial<Record<'detail' | 'className', string>> &
-  Partial<Record<'tone', 'negative'>>;
 
 const ALERT_TONES: Record<AlertTone, string> = {
   negative: 'border-negative/40 bg-negative/5',
@@ -113,40 +114,25 @@ export const changeTextOf = (
     : t('more', { amount: amountText, period });
 };
 
-export const LinkedMetric: FC<LinkedMetricProps> = ({
-  label,
-  href,
-  detail,
-  tone,
-  className,
-  children
-}) => (
-  <Link
-    href={href}
-    className={cn(
-      'group block rounded-xl ring-offset-background outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
-      className
-    )}
-  >
-    <Card className="h-full transition-colors group-hover:border-primary/40">
-      <CardContent className="space-y-1 p-3 sm:p-5">
-        <p className="text-sm text-muted-foreground group-hover:text-foreground">
-          {label}
-        </p>
+export const SettledGauge: FC<
+  Pick<PeriodTotals, 'settled'> &
+    Record<'scheduled', DecimalString> &
+    Record<'currency', string>
+> = ({ settled, scheduled, currency }) => {
+  const t = useTranslations('finances.summary');
+  const { formatMoney } = useFormat();
 
-        <p
-          className={cn(
-            'text-lg font-semibold tabular-nums wrap-break-word sm:text-2xl',
-            tone === 'negative' && 'text-negative'
-          )}
-        >
-          {children}
-        </p>
+  if (!isNonzeroDecimal(scheduled)) return null;
 
-        {detail !== undefined && (
-          <p className="text-xs text-muted-foreground">{detail}</p>
-        )}
-      </CardContent>
-    </Card>
-  </Link>
-);
+  return (
+    <EmberGauge
+      label={t('settledLabel')}
+      text={t('settled', {
+        settled: formatMoney(settled, currency),
+        scheduled: formatMoney(scheduled, currency)
+      })}
+      value={Number(settled)}
+      max={Number(scheduled)}
+    />
+  );
+};

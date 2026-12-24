@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState, type FC, type ReactNode } from 'react';
+import { useId, useMemo, useState, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
@@ -23,12 +23,13 @@ import {
   LoadingState,
   StaleState
 } from '@/components/data-state';
-import { Money, UnavailableValue } from '@/components/financial';
+import { EmberPlate } from '@/components/ember-plate';
+import { Money, MoneyFigure, UnavailableValue } from '@/components/financial';
+import { LinkedMetric } from '@/components/linked-metric';
 import { PageHeader } from '@/components/page-header';
 import { PageNavigation } from '@/components/page-navigation';
-import { SectionHeader } from '@/components/section-header';
+import { Section } from '@/components/section';
 import {
-  Card,
   CardContent,
   Label,
   Select,
@@ -74,7 +75,7 @@ import {
   useCurrencyParam
 } from './finance-currency';
 import { CalendarDayText, RowLink } from './finance-display';
-import { changeTextOf, LinkedMetric } from './finance-summary';
+import { changeTextOf, SettledGauge } from './finance-summary';
 
 type Report = GetFinanceReportResponseData;
 
@@ -92,8 +93,6 @@ const PICKABLE_MONTHS_AHEAD = FINANCE_LIMITS.OccurrenceHorizonMonths;
 const PAYMENTS_PAGE_SIZE = 20;
 
 const PAYMENTS_SECTION_ID = 'report-payments';
-
-const [SCHEDULED_COLOR, PAID_COLOR] = FINANCE_SERIES_COLORS;
 
 const COLUMN_VISIBILITY = {
   paidOn: 'max-sm:hidden',
@@ -225,28 +224,6 @@ const MonthPicker: FC<
         </SelectContent>
       </Select>
     </div>
-  );
-};
-
-const ReportSection: FC<
-  Record<'title', string> &
-    Partial<Record<'id' | 'description' | 'className', string>> &
-    Record<'children', ReactNode>
-> = ({ id, title, description, children, className }) => {
-  const headingId = useId();
-
-  return (
-    <section
-      id={id}
-      aria-labelledby={headingId}
-      className={cn('min-w-0', className)}
-    >
-      <Card className="h-full">
-        <SectionHeader id={headingId} title={title} description={description} />
-
-        <CardContent>{children}</CardContent>
-      </Card>
-    </section>
   );
 };
 
@@ -432,6 +409,7 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
   const t = useTranslations('reports');
   const tSummary = useTranslations('finances.summary');
   const tFinances = useTranslations('finances');
+  const headingId = useId();
   const format = useFormat();
   const { formatList, formatMoney } = format;
   const {
@@ -451,8 +429,16 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
   const previousText = periodTextOf(previous, 'comparedTo', t, format);
   const trendSeries = useMemo<ReadonlyArray<ChartSeries<'scheduled' | 'paid'>>>(
     () => [
-      { key: 'scheduled', label: t('trend.planned'), color: SCHEDULED_COLOR },
-      { key: 'paid', label: t('trend.paid'), color: PAID_COLOR }
+      {
+        key: 'scheduled',
+        label: t('trend.planned'),
+        color: FINANCE_SERIES_COLORS.ash
+      },
+      {
+        key: 'paid',
+        label: t('trend.paid'),
+        color: FINANCE_SERIES_COLORS.ember
+      }
     ],
     [t]
   );
@@ -477,59 +463,83 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
   ].filter((adjustment) => typeof adjustment === 'string');
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <LinkedMetric
-          label={t('metrics.planned')}
-          href={billsRouteFor(spanFilters)}
-          detail={changeTextOf(
-            change.scheduled,
-            currency,
-            previousText,
-            tSummary,
-            format
-          )}
-        >
-          <Money value={totals.scheduled.amount} currency={currency} />
-        </LinkedMetric>
+    <div className="space-y-8">
+      <section aria-labelledby={headingId} className="min-w-0">
+        <EmberPlate>
+          <CardContent className="space-y-5 pt-5 sm:pt-6">
+            <h2 id={headingId} className="sr-only">
+              {t('metrics.title')}
+            </h2>
 
-        <LinkedMetric
-          label={t('metrics.paid')}
-          href={`#${PAYMENTS_SECTION_ID}`}
-          detail={changeTextOf(
-            change.paid,
-            currency,
-            previousText,
-            tSummary,
-            format
-          )}
-        >
-          <Money value={totals.paid.amount} currency={currency} />
-        </LinkedMetric>
+            <LinkedMetric
+              isHero
+              label={t('metrics.planned')}
+              href={billsRouteFor(spanFilters)}
+              detail={changeTextOf(
+                change.scheduled,
+                currency,
+                previousText,
+                tSummary,
+                format
+              )}
+            >
+              <MoneyFigure
+                value={totals.scheduled.amount}
+                currency={currency}
+              />
+            </LinkedMetric>
 
-        <LinkedMetric
-          label={t('metrics.owed')}
-          href={billsRouteFor({ ...spanFilters, status: 'OPEN' })}
-          detail={t('metrics.owedDetail', {
-            count: totals.outstanding.count
-          })}
-        >
-          <Money value={totals.outstanding.amount} currency={currency} />
-        </LinkedMetric>
+            <div className="max-w-md">
+              <SettledGauge
+                settled={totals.settled}
+                scheduled={totals.scheduled.amount}
+                currency={currency}
+              />
+            </div>
 
-        <LinkedMetric
-          label={t('metrics.overdue')}
-          href={billsRouteFor({ ...spanFilters, status: 'OVERDUE' })}
-          tone={totals.overdue.count > 0 ? 'negative' : undefined}
-          detail={
-            totals.overdue.count === 0
-              ? t('metrics.nothingOverdue')
-              : t('metrics.overdueDetail', { count: totals.overdue.count })
-          }
-        >
-          <Money value={totals.overdue.amount} currency={currency} />
-        </LinkedMetric>
-      </div>
+            <div className="grid gap-5 border-t pt-5 min-[360px]:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
+              <LinkedMetric
+                label={t('metrics.paid')}
+                href={`#${PAYMENTS_SECTION_ID}`}
+                detail={changeTextOf(
+                  change.paid,
+                  currency,
+                  previousText,
+                  tSummary,
+                  format
+                )}
+              >
+                <Money value={totals.paid.amount} currency={currency} />
+              </LinkedMetric>
+
+              <LinkedMetric
+                label={t('metrics.owed')}
+                href={billsRouteFor({ ...spanFilters, status: 'OPEN' })}
+                detail={t('metrics.owedDetail', {
+                  count: totals.outstanding.count
+                })}
+              >
+                <Money value={totals.outstanding.amount} currency={currency} />
+              </LinkedMetric>
+
+              <LinkedMetric
+                label={t('metrics.overdue')}
+                href={billsRouteFor({ ...spanFilters, status: 'OVERDUE' })}
+                tone={totals.overdue.count > 0 ? 'negative' : undefined}
+                detail={
+                  totals.overdue.count === 0
+                    ? t('metrics.nothingOverdue')
+                    : t('metrics.overdueDetail', {
+                        count: totals.overdue.count
+                      })
+                }
+              >
+                <Money value={totals.overdue.amount} currency={currency} />
+              </LinkedMetric>
+            </div>
+          </CardContent>
+        </EmberPlate>
+      </section>
 
       {adjustments.length > 0 && (
         <p className="text-sm text-muted-foreground">
@@ -537,10 +547,7 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
         </p>
       )}
 
-      <ReportSection
-        title={t('trend.title')}
-        description={t('trend.description')}
-      >
+      <Section title={t('trend.title')} description={t('trend.description')}>
         <MonthColumnChart
           title={t('trend.title')}
           currency={currency}
@@ -553,10 +560,10 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
             href: monthBillsRoute(month, {})
           }))}
         />
-      </ReportSection>
+      </Section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ReportSection
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+        <Section
           title={t('categories.title')}
           description={t('categories.description')}
         >
@@ -577,12 +584,9 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
               }))}
             />
           )}
-        </ReportSection>
+        </Section>
 
-        <ReportSection
-          title={t('kinds.title')}
-          description={t('kinds.description')}
-        >
+        <Section title={t('kinds.title')} description={t('kinds.description')}>
           <CategoryBars
             currency={currency}
             bars={kinds.map(({ kind, scheduled, paid }) => ({
@@ -596,10 +600,10 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
               href: billsRouteFor({ ...spanFilters, kind })
             }))}
           />
-        </ReportSection>
+        </Section>
       </div>
 
-      <ReportSection
+      <Section
         id={PAYMENTS_SECTION_ID}
         title={t('payments.title')}
         description={t('payments.description', {
@@ -612,7 +616,7 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
           currency={currency}
           period={period}
         />
-      </ReportSection>
+      </Section>
     </div>
   );
 };

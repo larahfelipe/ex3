@@ -46,11 +46,14 @@ export type CategoryBar = Record<'key' | 'label', string> &
   Record<'share', DecimalString | null> &
   Partial<Record<'href' | 'detail', string>>;
 
-export const FINANCE_SERIES_COLORS: ReadonlyArray<SeriesColor> = [
-  { bar: 'bg-chart-2', swatch: 'bg-chart-2' },
-  { bar: 'bg-chart-1', swatch: 'bg-chart-1' },
-  { bar: 'bg-chart-3', swatch: 'bg-chart-3' }
-];
+export const FINANCE_SERIES_COLORS = {
+  ash: { bar: 'bg-chart-ash', swatch: 'bg-chart-ash' },
+  ember: {
+    bar: 'bg-linear-to-t from-chart-1 to-ember-tip',
+    swatch: 'bg-chart-1'
+  },
+  plum: { bar: 'bg-chart-plum', swatch: 'bg-chart-plum' }
+} as const satisfies Record<string, SeriesColor>;
 
 const DENSE_COLUMN_COUNT = 12;
 
@@ -325,6 +328,7 @@ export const MonthColumnChart = <Key extends string>({
         <Button
           variant="ghost"
           size="xs"
+          className="-mr-2.5 ml-auto"
           aria-expanded={isTableShown}
           aria-controls={tableId}
           onClick={() => setIsTableShown((isShown) => !isShown)}
@@ -473,10 +477,8 @@ export const MonthColumnChart = <Key extends string>({
 };
 
 export const CategoryBars: FC<
-  Record<'bars', ReadonlyArray<CategoryBar>> &
-    Record<'currency', string> &
-    Partial<Record<'color', SeriesColor>>
-> = ({ bars, currency, color = FINANCE_SERIES_COLORS[0] }) => {
+  Record<'bars', ReadonlyArray<CategoryBar>> & Record<'currency', string>
+> = ({ bars, currency }) => {
   const { formatPercent } = useFormat();
   const { percentOf } = scaleOf(bars.map(({ value }) => Number(value)));
 
@@ -506,9 +508,8 @@ export const CategoryBars: FC<
               <span
                 style={{ width: `${percentOf(Number(value))}%` }}
                 className={cn(
-                  'block h-full rounded-full',
-                  isNonzeroDecimal(value) && 'min-w-1',
-                  color.bar
+                  'block h-full rounded-full bg-linear-to-r from-chart-1 to-ember-tip',
+                  isNonzeroDecimal(value) && 'min-w-1'
                 )}
               />
             </span>

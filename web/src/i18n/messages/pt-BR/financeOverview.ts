@@ -9,6 +9,7 @@ export default {
     'Adicione uma conta, uma compra parcelada ou uma despesa recorrente para ver aqui o que está em aberto e o que vence.',
   emptyCurrency: 'Nenhuma conta em {currency}',
   metrics: {
+    title: 'Resumo do mês',
     outstanding: 'Total em aberto',
     nothingOwed: 'Nada em aberto',
     outstandingDetail:

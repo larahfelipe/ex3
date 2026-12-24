@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FC } from 'react';
+import { useId, useState, type FC } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
@@ -18,16 +18,12 @@ import {
   LoadingState,
   StaleState
 } from '@/components/data-state';
-import {
-  HEADLINE_VALUE_CLASS,
-  Metric,
-  Money,
-  PROMINENT_VALUE_CLASS
-} from '@/components/financial';
+import { EmberGauge } from '@/components/ember-gauge';
+import { EmberPlate } from '@/components/ember-plate';
+import { HERO_VALUE_CLASS, Metric, MoneyFigure } from '@/components/financial';
 import { PageHeader } from '@/components/page-header';
 import {
   Button,
-  Card,
   CardContent,
   DialogPresence,
   IconButton,
@@ -69,7 +65,8 @@ export const BudgetsView: FC = () => {
   const tCategories = useTranslations('finances.categories');
   const tActions = useTranslations('common.actions');
   const tErrors = useTranslations('errors');
-  const { formatLongCalendarMonth } = useFormat();
+  const { formatLongCalendarMonth, formatMoney } = useFormat();
+  const totalsHeadingId = useId();
   const today = useReferenceDay();
 
   const currentMonth = calendarMonthOfDay(today) ?? today.slice(0, 7);
@@ -119,6 +116,8 @@ export const BudgetsView: FC = () => {
   };
 
   const data = budgetsQuery.data;
+  const isOverLimit =
+    data !== undefined && signOf(data.totals.remaining) === 'negative';
   const previousMonth = shiftCalendarMonth(month, -1);
   const nextMonth = shiftCalendarMonth(month, 1);
   const rawMonthLabel = formatLongCalendarMonth(month) ?? month;
@@ -180,7 +179,7 @@ export const BudgetsView: FC = () => {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 max-sm:flex-1 sm:w-fit sm:gap-3">
+        <div className="flex items-center justify-between gap-2 max-sm:flex-1 sm:-ml-2 sm:w-fit">
           <IconButton
             icon={ChevronLeft}
             label={t('previousMonth')}
@@ -189,7 +188,9 @@ export const BudgetsView: FC = () => {
             }}
           />
 
-          <span className="text-sm font-semibold">{monthLabel}</span>
+          <span className="font-display text-lg leading-tight font-semibold tracking-[-0.01em]">
+            {monthLabel}
+          </span>
 
           <IconButton
             icon={ChevronRight}
@@ -250,37 +251,43 @@ export const BudgetsView: FC = () => {
             budgetsQuery.isPlaceholderData && 'opacity-60'
           )}
         >
-          <Card>
-            <CardContent className="pt-4 sm:pt-5">
-              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <Metric
-                  label={t('totals.limit')}
-                  className="col-span-2 sm:col-span-1"
-                  valueClassName={HEADLINE_VALUE_CLASS}
-                >
-                  <Money value={data.totals.limit} currency={currency} />
-                </Metric>
+          <section aria-labelledby={totalsHeadingId} className="min-w-0">
+            <EmberPlate>
+              <CardContent className="space-y-5 pt-5 sm:pt-6">
+                <h2 id={totalsHeadingId} className="sr-only">
+                  {t('totals.title')}
+                </h2>
 
-                <Metric
-                  label={t('totals.spent')}
-                  valueClassName={PROMINENT_VALUE_CLASS}
-                >
-                  <Money value={data.totals.spent} currency={currency} />
-                </Metric>
+                <dl>
+                  <Metric
+                    label={t('totals.remaining')}
+                    valueClassName={cn(
+                      HERO_VALUE_CLASS,
+                      isOverLimit && 'text-negative'
+                    )}
+                  >
+                    <MoneyFigure
+                      value={data.totals.remaining}
+                      currency={currency}
+                    />
+                  </Metric>
+                </dl>
 
-                <Metric
-                  label={t('totals.remaining')}
-                  valueClassName={cn(
-                    PROMINENT_VALUE_CLASS,
-                    signOf(data.totals.remaining) === 'negative' &&
-                      'text-negative'
-                  )}
-                >
-                  <Money value={data.totals.remaining} currency={currency} />
-                </Metric>
-              </dl>
-            </CardContent>
-          </Card>
+                <div className="max-w-md">
+                  <EmberGauge
+                    label={t('totals.gaugeLabel')}
+                    text={t('totals.gauge', {
+                      spent: formatMoney(data.totals.spent, currency),
+                      limit: formatMoney(data.totals.limit, currency)
+                    })}
+                    value={Number(data.totals.spent)}
+                    max={Number(data.totals.limit)}
+                    tone={isOverLimit ? 'negative' : undefined}
+                  />
+                </div>
+              </CardContent>
+            </EmberPlate>
+          </section>
 
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.budgets.map((budget) => (

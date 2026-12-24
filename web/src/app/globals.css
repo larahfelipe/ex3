@@ -123,6 +123,9 @@
   --color-chart-8: hsl(var(--chart-8));
   --color-chart-9: hsl(var(--chart-9));
   --color-chart-10: hsl(var(--chart-10));
+  --color-chart-ash: hsl(var(--chart-ash));
+  --color-chart-plum: hsl(var(--chart-plum));
+  --color-ember-tip: hsl(var(--ember-tip));
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display:
@@ -210,6 +213,9 @@
     --chart-8: 243 75% 59%;
     --chart-9: 85 85% 33%;
     --chart-10: 293 69% 49%;
+    --chart-ash: 28 10% 54%;
+    --chart-plum: 315 55% 34%;
+    --ember-tip: 26 100% 43%;
     --brand-glow-base: 36 30% 97%;
     --brand-glow-core: 40 100% 99%;
     --brand-glow-highlight: 36 100% 70%;
@@ -262,6 +268,9 @@
     --chart-8: 234 89% 74%;
     --chart-9: 82 85% 67%;
     --chart-10: 292 91% 73%;
+    --chart-ash: 28 8% 54%;
+    --chart-plum: 315 60% 48%;
+    --ember-tip: 32 100% 60%;
     --brand-glow-base: 20 12% 4.5%;
     --brand-glow-core: 40 100% 96%;
     --brand-glow-highlight: 32 100% 62%;

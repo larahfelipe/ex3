@@ -316,6 +316,16 @@ current ones. They were computed from the tokens, and the overview was
 rendered in Chromium at 1440 px (light and dark), 390 and 320 px: axe found no
 contrast violation.
 
+**The finance charts.** Three tokens joined the palette: `--chart-ash` for what
+was planned and for one-time bills, `--chart-plum` for installments, and
+`--ember-tip`, the light end of an ember bar. Over the page they measure 3.22:1,
+7.81:1 and 3.50:1 in the light palette and 5.74:1, 4.01:1 and 9.65:1 in the
+dark one, above the 3:1 a graphic needs. Under simulated colour-vision
+deficiency the closest pair of ash, ember and plum stays apart in both
+palettes (OKLab ΔE × 100 of 11.3 light and 9.3 dark, against a target of 8).
+The legend, the tooltip and the table still name each series, so colour is
+never the only cue.
+
 **The ember plate.** `EmberPlate` is dark in both themes. Its text uses the
 dark palette over the glow, a background image, which axe does not measure.
 So each line of text on the overview's plate was measured against the

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FC, type ReactNode } from 'react';
+import { useMemo, useState, type FC } from 'react';
 
 import dynamic from 'next/dynamic';
 
@@ -16,8 +16,8 @@ import {
   StaleState
 } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
-import { SectionHeader } from '@/components/section-header';
-import { Button, Card, CardContent, DialogPresence } from '@/components/ui';
+import { Section } from '@/components/section';
+import { Button, DialogPresence } from '@/components/ui';
 import {
   useCreditCards,
   useFinanceSummary,
@@ -43,10 +43,9 @@ import {
 } from './finance-currency';
 import { AlertTotals } from './finance-summary';
 import {
-  CashFlowAndBudgetsHighlights,
   CommitmentSummaries,
   monthBillsRoute,
-  MonthMetrics,
+  MonthPlate,
   UpcomingBills
 } from './overview-cards';
 
@@ -57,8 +56,6 @@ const ReminderSettingsDialog = dynamic(() =>
 );
 
 type Summary = GetFinanceSummaryResponseData;
-
-const [SCHEDULED_COLOR, PAID_COLOR, RECURRING_COLOR] = FINANCE_SERIES_COLORS;
 
 const isEmptySummary = ({
   outstanding,
@@ -81,20 +78,6 @@ const isEmptySummary = ({
       !isNonzeroDecimal(scheduled) && !isNonzeroDecimal(paid)
   ) &&
   commitments.every(({ total }) => !isNonzeroDecimal(total));
-
-const ChartCard: FC<
-  Record<'id' | 'title', string> &
-    Partial<Record<'description', string>> &
-    Record<'children', ReactNode>
-> = ({ id, title, description, children }) => (
-  <section aria-labelledby={id} className="h-full min-w-0">
-    <Card className="flex h-full flex-col">
-      <SectionHeader id={id} title={title} description={description} />
-
-      <CardContent className="flex flex-1 flex-col">{children}</CardContent>
-    </Card>
-  </section>
-);
 
 const SummaryContent: FC<
   Record<'summary', Summary> &
@@ -119,8 +102,16 @@ const SummaryContent: FC<
   const dueSoonTo = shiftCalendarDay(today, reminderLeadDays) ?? today;
   const trendSeries = useMemo<ReadonlyArray<ChartSeries<'scheduled' | 'paid'>>>(
     () => [
-      { key: 'scheduled', label: t('trend.planned'), color: SCHEDULED_COLOR },
-      { key: 'paid', label: t('trend.paid'), color: PAID_COLOR }
+      {
+        key: 'scheduled',
+        label: t('trend.planned'),
+        color: FINANCE_SERIES_COLORS.ash
+      },
+      {
+        key: 'paid',
+        label: t('trend.paid'),
+        color: FINANCE_SERIES_COLORS.ember
+      }
     ],
     [t]
   );
@@ -131,24 +122,24 @@ const SummaryContent: FC<
       {
         key: 'oneTime',
         label: t('commitments.oneTime'),
-        color: SCHEDULED_COLOR
+        color: FINANCE_SERIES_COLORS.ash
       },
       {
         key: 'installments',
         label: t('commitments.installments'),
-        color: PAID_COLOR
+        color: FINANCE_SERIES_COLORS.plum
       },
       {
         key: 'recurring',
         label: t('commitments.recurring'),
-        color: RECURRING_COLOR
+        color: FINANCE_SERIES_COLORS.ember
       }
     ],
     [t]
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {dueSoon.count > 0 && (
         <AlertTotals
           tone="warning"
@@ -167,14 +158,12 @@ const SummaryContent: FC<
         />
       )}
 
-      <MonthMetrics summary={summary} />
+      <MonthPlate summary={summary} />
 
-      <CashFlowAndBudgetsHighlights currency={currency} month={month} />
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-8 xl:grid-cols-5">
         <div className="xl:col-span-3">
-          <ChartCard
-            id="finance-trend"
+          <Section
+            contentClassName="flex flex-col"
             title={t('trend.title')}
             description={t('trend.description', {
               count: trend.length,
@@ -193,7 +182,7 @@ const SummaryContent: FC<
                 href: monthBillsRoute(trendMonth, { currency })
               }))}
             />
-          </ChartCard>
+          </Section>
         </div>
 
         <div className="xl:col-span-2">
@@ -201,9 +190,9 @@ const SummaryContent: FC<
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard
-          id="finance-commitments"
+      <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2">
+        <Section
+          contentClassName="flex flex-col"
           title={t('commitments.title')}
           description={t('commitments.description', { month: monthName })}
         >
@@ -226,10 +215,10 @@ const SummaryContent: FC<
               })
             )}
           />
-        </ChartCard>
+        </Section>
 
-        <ChartCard
-          id="finance-categories"
+        <Section
+          contentClassName="flex flex-col"
           title={t('categories.title')}
           description={t('categories.description', {
             month: monthName,
@@ -257,7 +246,7 @@ const SummaryContent: FC<
               }))}
             />
           )}
-        </ChartCard>
+        </Section>
       </div>
 
       <CommitmentSummaries
