@@ -41,8 +41,6 @@ type PriceChartProps = Record<'closes', ReadonlyArray<PriceClose>> &
   Record<'tone', SeriesTone> &
   Partial<Record<'className', string>>;
 
-const WHOLE_BAR_PERCENT = 100;
-
 const FLAT_YEAR_PLACEMENT = 0.5;
 
 const CHANGE_TONES: Record<ValueSign, SeriesTone> = {
@@ -67,7 +65,7 @@ const YearRange: FC<PriceIndicatorsProps> = ({ prices }) => {
   const { formatPercent } = useFormat();
   const { currency, yearLow, yearHigh } = prices;
   const placement = closePlacementOf(prices);
-  const closeOffset = `${placement * WHOLE_BAR_PERCENT}%`;
+  const closeOffset = `calc(0.375rem + (100% - 0.75rem) * ${placement})`;
 
   return (
     <div className="space-y-3">
