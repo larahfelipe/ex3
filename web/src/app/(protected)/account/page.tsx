@@ -29,14 +29,14 @@ export default function Account() {
   const preferencesHeadingId = useId();
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-8">
       <PageHeader
         title={tNavigation('pages.account')}
         description={t('description')}
       />
 
       <section aria-labelledby={profileHeadingId} className="min-w-0">
-        <Card>
+        <Card frame="open">
           <SectionHeader
             id={profileHeadingId}
             title={t('profile.title')}
@@ -58,7 +58,7 @@ export default function Account() {
       </section>
 
       <section aria-labelledby={securityHeadingId} className="min-w-0">
-        <Card>
+        <Card frame="open">
           <SectionHeader
             id={securityHeadingId}
             title={t('security.title')}
@@ -70,7 +70,7 @@ export default function Account() {
       </section>
 
       <section aria-labelledby={preferencesHeadingId} className="min-w-0">
-        <Card>
+        <Card frame="open">
           <SectionHeader
             id={preferencesHeadingId}
             title={t('preferences.title')}
