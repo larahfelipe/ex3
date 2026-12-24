@@ -108,7 +108,6 @@ const SummaryContent: FC<
     currency,
     month,
     today,
-    overdue,
     dueSoon,
     reminders,
     trend,
@@ -118,7 +117,6 @@ const SummaryContent: FC<
   const monthName = formatLongCalendarMonth(month) ?? month;
   const { reminderLeadDays } = reminders;
   const dueSoonTo = shiftCalendarDay(today, reminderLeadDays) ?? today;
-  const showsOverdue = reminders.remindOverdue && overdue.count > 0;
   const trendSeries = useMemo<ReadonlyArray<ChartSeries<'scheduled' | 'paid'>>>(
     () => [
       { key: 'scheduled', label: t('trend.planned'), color: SCHEDULED_COLOR },
@@ -151,42 +149,22 @@ const SummaryContent: FC<
 
   return (
     <div className="space-y-6">
-      {(showsOverdue || dueSoon.count > 0) && (
-        <div
-          className={cn(
-            'grid gap-3',
-            showsOverdue && dueSoon.count > 0 && 'sm:grid-cols-2'
-          )}
-        >
-          {showsOverdue && (
-            <AlertTotals
-              tone="negative"
-              title={tAlerts('overdue', { count: overdue.count })}
-              totals={[{ currency, amount: overdue.amount }]}
-              href={billsRouteFor({ currency, status: 'OVERDUE' })}
-            />
-          )}
-
-          {dueSoon.count > 0 && (
-            <AlertTotals
-              tone="warning"
-              title={tAlerts('dueSoon', {
-                count: dueSoon.count,
-                days: reminderLeadDays
-              })}
-              totals={[{ currency, amount: dueSoon.amount }]}
-              href={billsRouteFor({
-                currency,
-                status: 'PENDING',
-                dueFrom: today,
-                dueTo: dueSoonTo,
-                ...(reminders.remindUpcomingBills
-                  ? {}
-                  : { kind: 'INSTALLMENT' })
-              })}
-            />
-          )}
-        </div>
+      {dueSoon.count > 0 && (
+        <AlertTotals
+          tone="warning"
+          title={tAlerts('dueSoon', {
+            count: dueSoon.count,
+            days: reminderLeadDays
+          })}
+          totals={[{ currency, amount: dueSoon.amount }]}
+          href={billsRouteFor({
+            currency,
+            status: 'PENDING',
+            dueFrom: today,
+            dueTo: dueSoonTo,
+            ...(reminders.remindUpcomingBills ? {} : { kind: 'INSTALLMENT' })
+          })}
+        />
       )}
 
       <MonthMetrics summary={summary} />

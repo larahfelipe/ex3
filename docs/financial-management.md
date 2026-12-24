@@ -698,7 +698,7 @@ the body. Earlier creation proxies use `…/create` (for example
 
 | Route | Shows | URL state |
 | --- | --- | --- |
-| `/finances` | Overview:<br>• overdue and due-soon alerts, as the reminder switches allow;<br>• the total still owed, linking to the unpaid bills, and the month's still owed, overdue, paid and planned, each linking to its records;<br>• planned against paid for 6 months;<br>• next bills;<br>• coming months by kind;<br>• by category;<br>• installment and recurring summaries;<br>• the reminder settings | `currency` |
+| `/finances` | Overview:<br>• the due-soon alert, as the reminder switches allow; overdue bills show in the red *Overdue* figure;<br>• the total still owed, linking to the unpaid bills, and the month's still owed, overdue, paid and planned, each linking to its records;<br>• planned against paid for 6 months;<br>• next bills;<br>• coming months by kind;<br>• by category;<br>• installment and recurring summaries;<br>• the reminder settings | `currency` |
 | `/finances/bills` | Every bill:<br>• search by description, subcategory or bank account or card (not notes), filters, sorting and pagination;<br>• the bill's dialog, with payments (record, correct, void), edit, cancel or restore, delete and history | `search`, `status`, `kind`, `category`, `currency`, `dueFrom`, `dueTo`, `minAmount`, `maxAmount`, `sortBy`, `sortOrder`, `page`, `expense` |
 | `/finances/installments` | Plans with progress and next installment:<br>• the plan's dialog, with every installment "n of N", pay, edit, reschedule, cancel, delete and history | `status`, `page`, `plan` |
 | `/finances/recurring` | Series with the next bill and the monthly equivalent:<br>• the series' dialog, with upcoming and earlier bills, pay, edit from a date, stop, delete and history | `status`, `page`, `series` |
@@ -837,9 +837,12 @@ no push service and no scheduler. Reminders are therefore **in-app only**:
   `reminderLeadDays` (0–30, default 3). Each group follows its switch:
   overdue bills, bills due soon and installments due soon can each be turned
   off. Both are set in the overview's Reminders card.
-* The sidebar badge counts the overdue bills the alerts return, and the
-  overview and the bills list show both groups. The overview's *Overdue*
-  figure stays, because it is a total, not a reminder.
+* The sidebar badge counts the overdue bills the alerts return, and the bills
+  list shows both groups. The overview shows only the bills due soon above its
+  figures: its *Overdue* figure, red while any bill is overdue, already gives
+  that total and leads to the same list, which an overdue alert above it
+  repeated. The figure does not follow the switch, because it is a total, not
+  a reminder.
 
 **The notification feed** (`GET /v1/finances/notifications`) turns the same
 conditions into notices with a read state. The notices are derived from the
