@@ -17,6 +17,7 @@ import {
 } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
 import { PerformanceChart } from '@/components/performance-chart';
+import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { Button } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
 import {
@@ -37,7 +38,6 @@ import {
 } from './_components/getting-started';
 import { IncomeSummary } from './_components/income-summary';
 import { PortfolioGoalsCard } from './_components/portfolio-goals-card';
-import { PortfolioSwitcher } from './_components/portfolio-switcher';
 import { PortfolioValueCard } from './_components/portfolio-value-card';
 import {
   POSITIONS_PAGE_PARAM,

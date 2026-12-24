@@ -11,11 +11,17 @@ import { APP_ROUTES } from '@/common/constants';
 import { AssetDialogs, type AssetDialog } from '@/components/asset-dialogs';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
+import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { Button } from '@/components/ui';
+import { usePageParam } from '@/hooks/use-page-param';
 import { useActivePortfolio } from '@/hooks/use-portfolio';
+import { FIRST_PAGE } from '@/lib/pagination';
 import type { Maybe } from '@/types';
 
-import { PositionsTable } from './_components/positions-table';
+import {
+  POSITION_LISTING_PARAMS,
+  PositionsTable
+} from './_components/positions-table';
 
 export default function Assets() {
   const [assetDialog, setAssetDialog] = useState<Maybe<AssetDialog>>(null);
@@ -24,6 +30,9 @@ export default function Assets() {
   const t = useTranslations('investments.overview');
   const tImports = useTranslations('imports');
   const tNavigation = useTranslations('navigation.pages');
+  const [positionsPage, goToPositionsPage] = usePageParam(
+    POSITION_LISTING_PARAMS.Page
+  );
 
   const {
     data: portfolio,
@@ -59,30 +68,40 @@ export default function Assets() {
         }
         action={
           portfolio && (
-            <div className="flex flex-wrap gap-2 max-sm:w-full">
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="gap-1.5 max-sm:flex-1"
-              >
-                <Link href={APP_ROUTES.Protected.AssetImport}>
-                  <Upload size={16} aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full sm:gap-3">
+              <PortfolioSwitcher
+                portfolio={portfolio}
+                onSwitch={() => {
+                  if (positionsPage !== FIRST_PAGE)
+                    goToPositionsPage(FIRST_PAGE);
+                }}
+              />
 
-                  {tImports('open')}
-                </Link>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 max-sm:flex-1"
+                >
+                  <Link href={APP_ROUTES.Protected.AssetImport}>
+                    <Upload size={16} aria-hidden="true" />
 
-              <Button
-                ref={addAssetButtonRef}
-                size="sm"
-                className="gap-1.5 max-sm:flex-1"
-                onClick={() => setAssetDialog({ kind: 'add-asset' })}
-              >
-                <Plus size={16} aria-hidden="true" />
+                    {tImports('open')}
+                  </Link>
+                </Button>
 
-                {t('addAsset')}
-              </Button>
+                <Button
+                  ref={addAssetButtonRef}
+                  size="sm"
+                  className="gap-1.5 max-sm:flex-1"
+                  onClick={() => setAssetDialog({ kind: 'add-asset' })}
+                >
+                  <Plus size={16} aria-hidden="true" />
+
+                  {t('addAsset')}
+                </Button>
+              </div>
             </div>
           )
         }

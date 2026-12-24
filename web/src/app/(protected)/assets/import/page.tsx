@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl';
 import { APP_ROUTES } from '@/common/constants';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
+import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { Button } from '@/components/ui';
 import { useActivePortfolio } from '@/hooks/use-portfolio';
 
@@ -34,6 +35,7 @@ export default function AssetImport() {
         description={
           portfolio ? t('description', { name: portfolio.name }) : undefined
         }
+        action={portfolio && <PortfolioSwitcher portfolio={portfolio} />}
         navigation={
           <Button
             asChild

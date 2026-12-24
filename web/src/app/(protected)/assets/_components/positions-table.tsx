@@ -83,7 +83,7 @@ const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZES = [DEFAULT_PAGE_SIZE, 25, 50];
 const DEFAULT_SORT_FIELD: PositionSortField = 'symbol';
 
-const LISTING_PARAMS = {
+export const POSITION_LISTING_PARAMS = {
   Page: 'page',
   PageSize: 'pageSize',
   SortBy: 'sortBy',
@@ -150,28 +150,28 @@ const DEFAULT_SORT_ORDER = firstOrderOf(DEFAULT_SORT_FIELD);
 const listingFrom = (params: URLSearchParams): PositionListing => {
   const sortBy =
     POSITION_SORT_FIELDS.find(
-      (field) => field === params.get(LISTING_PARAMS.SortBy)
+      (field) => field === params.get(POSITION_LISTING_PARAMS.SortBy)
     ) ?? DEFAULT_SORT_FIELD;
 
   const search = params
-    .get(LISTING_PARAMS.Search)
+    .get(POSITION_LISTING_PARAMS.Search)
     ?.trim()
     .slice(0, SEARCH_MAX_LENGTH);
 
   return {
-    page: pageNumberFrom(params.get(LISTING_PARAMS.Page)),
+    page: pageNumberFrom(params.get(POSITION_LISTING_PARAMS.Page)),
     pageSize:
       PAGE_SIZES.find(
-        (size) => String(size) === params.get(LISTING_PARAMS.PageSize)
+        (size) => String(size) === params.get(POSITION_LISTING_PARAMS.PageSize)
       ) ?? DEFAULT_PAGE_SIZE,
     sortBy,
     sortOrder:
       SORT_ORDERS.find(
-        (order) => order === params.get(LISTING_PARAMS.SortOrder)
+        (order) => order === params.get(POSITION_LISTING_PARAMS.SortOrder)
       ) ?? firstOrderOf(sortBy),
     search: search || undefined,
     type: INSTRUMENT_TYPES.find(
-      (type) => type === params.get(LISTING_PARAMS.Type)
+      (type) => type === params.get(POSITION_LISTING_PARAMS.Type)
     )
   };
 };
@@ -191,28 +191,28 @@ const paramsFor = (current: URLSearchParams, listing: PositionListing) => {
 
   writeParam(
     params,
-    LISTING_PARAMS.Page,
+    POSITION_LISTING_PARAMS.Page,
     listing.page === FIRST_PAGE ? undefined : String(listing.page)
   );
   writeParam(
     params,
-    LISTING_PARAMS.PageSize,
+    POSITION_LISTING_PARAMS.PageSize,
     listing.pageSize === DEFAULT_PAGE_SIZE
       ? undefined
       : String(listing.pageSize)
   );
   writeParam(
     params,
-    LISTING_PARAMS.SortBy,
+    POSITION_LISTING_PARAMS.SortBy,
     hasDefaultSort ? undefined : listing.sortBy
   );
   writeParam(
     params,
-    LISTING_PARAMS.SortOrder,
+    POSITION_LISTING_PARAMS.SortOrder,
     hasDefaultSort ? undefined : listing.sortOrder
   );
-  writeParam(params, LISTING_PARAMS.Search, listing.search);
-  writeParam(params, LISTING_PARAMS.Type, listing.type);
+  writeParam(params, POSITION_LISTING_PARAMS.Search, listing.search);
+  writeParam(params, POSITION_LISTING_PARAMS.Type, listing.type);
 
   return params;
 };
