@@ -699,3 +699,12 @@ both themes:
 - **Locked portfolio switcher.** While an import is in progress the switcher
   is a disabled `button`, out of the tab order. The reason is visible text
   under it, and the select's `aria-describedby` points to it (3.3.2, 4.1.2).
+- **Calendar days.** Each day of the bills calendar is a button named with its
+  full date and what falls due ("quinta-feira, 10 de dezembro de 2026: 1 conta
+  vencida"), but the counts ("1 vencida", or "1" on a phone) were inside it,
+  so its visible text was not in its name word for word, and axe's
+  experimental `label-content-name-mismatch` (2.5.3) flagged every day with
+  bills. The counts are now drawn over the button, in an `aria-hidden` layer
+  the pointer passes through: the button's text is only the day number, which
+  its name contains, it looks the same, and a tap on the counts still picks
+  the day. A test renders a day and finds only its number in the button.

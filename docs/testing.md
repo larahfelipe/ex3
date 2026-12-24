@@ -1422,5 +1422,6 @@ alone, and a password changed between the verification and the write.
 | `components/portfolio-settings-button.test.tsx` | The button carries the portfolio's name in its accessible name and renders no dialog until pressed |
 | `components/ui/searchable-select.test.tsx` | Besides searching, the option's badge as a chip after its label, and a plain label without one |
 | `finances/_components/{income-view,budgets-view,cards-view}.test.tsx` | Income pagination, recurring cancel vs. delete, form field `aria-invalid` validation, budget `rolloverNegative` & `REACHED` rendering, pay-statement dialog semantic markup without stray `dt`/`dd` |
+| `finances/_components/calendar-view.test.tsx` | A day with bills holds only its number in its button, whose name gives the full date and what falls due, with the counts in a hidden layer beside it; a day with none draws no layer. The old day, with the counts in its button, fails it |
 | `finances/_components/finance-display.test.tsx` | Besides the history, a change against the last period keeps its percentage at exactly 100% either way and drops it above, even by the smallest step; moving the boundary or putting the old rule back fails it |
 
