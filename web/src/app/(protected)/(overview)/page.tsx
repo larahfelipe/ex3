@@ -17,6 +17,7 @@ import {
 } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
 import { PerformanceChart } from '@/components/performance-chart';
+import { PortfolioSettingsButton } from '@/components/portfolio-settings-button';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { Button } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
@@ -112,12 +113,17 @@ export default function Overview() {
         action={
           portfolio && (
             <div className="flex flex-wrap items-center gap-2 max-sm:w-full sm:gap-3">
-              <PortfolioSwitcher
-                portfolio={portfolio}
-                onSwitch={resetPositionsPage}
-              />
+              <div className="flex min-w-0 items-center gap-2 max-sm:has-[[role=combobox]]:w-full">
+                <PortfolioSwitcher
+                  portfolio={portfolio}
+                  onSwitch={resetPositionsPage}
+                  className="min-w-0 max-sm:w-auto max-sm:flex-1"
+                />
 
-              <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+                <PortfolioSettingsButton portfolio={portfolio} />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 max-sm:contents">
                 {hasMultiplePortfolios && (
                   <Button
                     asChild

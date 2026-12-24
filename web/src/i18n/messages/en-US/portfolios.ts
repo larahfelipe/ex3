@@ -24,6 +24,8 @@ export default {
   useNamed: 'Use {name}',
   activeHint: 'In use on the overview and the assets',
   settingsSummary: 'Settings of {name}',
+  portfolioSettings: 'Portfolio settings',
+  portfolioSettingsFor: 'Open the settings of {name}',
   closedHidden: 'Closed hidden',
   outsideConsolidation: 'Outside consolidation',
   soleNote:

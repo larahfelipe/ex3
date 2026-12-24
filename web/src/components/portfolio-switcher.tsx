@@ -13,13 +13,16 @@ import {
   selectActivePortfolio,
   usePortfolios
 } from '@/hooks/use-portfolio';
+import { cn } from '@/lib/utils';
 
 type PortfolioSwitcherProps = Record<'portfolio', Portfolio> &
-  Partial<Record<'onSwitch', VoidFunction>>;
+  Partial<Record<'onSwitch', VoidFunction>> &
+  Partial<Record<'className', string>>;
 
 export const PortfolioSwitcher: FC<PortfolioSwitcherProps> = ({
   portfolio,
-  onSwitch
+  onSwitch,
+  className
 }) => {
   const selectId = useId();
   const t = useTranslations('investments.overview');
@@ -54,7 +57,12 @@ export const PortfolioSwitcher: FC<PortfolioSwitcherProps> = ({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-2 max-sm:w-full',
+        className
+      )}
+    >
       <Label
         htmlFor={selectId}
         className="text-sm font-normal text-muted-foreground"

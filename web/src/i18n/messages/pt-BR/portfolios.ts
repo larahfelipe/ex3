@@ -22,6 +22,8 @@ export default {
   useNamed: 'Usar {name}',
   activeHint: 'Em uso na visão geral e nos ativos',
   settingsSummary: 'Configurações de {name}',
+  portfolioSettings: 'Configurações da carteira',
+  portfolioSettingsFor: 'Abrir as configurações de {name}',
   closedHidden: 'Encerradas ocultas',
   outsideConsolidation: 'Fora da consolidação',
   soleNote:

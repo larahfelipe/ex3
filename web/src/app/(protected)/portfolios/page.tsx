@@ -15,6 +15,10 @@ import { EmptyState, LoadingState } from '@/components/data-state';
 import { InfoNote } from '@/components/info-note';
 import { PageHeader } from '@/components/page-header';
 import { PageNavigation } from '@/components/page-navigation';
+import {
+  PortfolioFormDialog,
+  portfolioUpdateOf
+} from '@/components/portfolio-form-dialog';
 import { QuerySection } from '@/components/query-section';
 import { Button, DialogPresence } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
@@ -32,10 +36,6 @@ import type { Maybe } from '@/types';
 
 import { PortfolioCard } from './_components/portfolio-card';
 import { deletionConsequenceOf } from './_components/portfolio-deletion';
-import {
-  PortfolioFormDialog,
-  portfolioUpdateOf
-} from './_components/portfolio-form-dialog';
 
 type PortfolioDialog =
   | { kind: 'create' }
