@@ -361,7 +361,9 @@ success.
 **Domain hooks:** a component knows no URL, no Axios and no query key.
 `hooks/use-portfolio.ts` (active portfolio, falling back to the main one through
 `mainPortfolioOf`, list, portfolio creation, edit, "Make main" and
-deletion, overview, positions, position by symbol, position indicators,
+deletion, which reload the listed pages, the consolidated view and the net
+worth through `refreshPortfolioListings` because all three follow the
+portfolios' order with the main one first, overview, positions, position by symbol, position indicators,
 allocation and performance; the positions keep the previous page while the
 requested one, with another ordering, search or filter, loads, and none of them
 retries the request that answered 404, by the general `retry` rule),

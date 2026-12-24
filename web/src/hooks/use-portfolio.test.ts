@@ -24,6 +24,7 @@ import {
   mainPortfolioOf,
   portfolioPreferenceMutation,
   previousPageOfPortfolio,
+  refreshPortfolioListings,
   refreshPortfolioScope,
   type PortfolioPreferenceChange
 } from './use-portfolio';
@@ -253,6 +254,50 @@ describe('refreshing a portfolio', () => {
     assert.equal(await failingWith(503), 'failed');
     assert.equal(await failingWith(429), 'failed');
     assert.equal(await failingWith(404), 'reloaded');
+  });
+});
+
+describe('refreshPortfolioListings', () => {
+  it('reloads the listed pages, the consolidated view and the net worth, and leaves a portfolio of its own alone', async () => {
+    const queryClient = newQueryClient();
+    const fetches = new Map<string, number>();
+    const counted = (name: string) => () => {
+      fetches.set(name, (fetches.get(name) ?? 0) + 1);
+
+      return Promise.resolve(name);
+    };
+
+    observe(
+      queryClient,
+      queryKeys.portfolioPage({ page: 1, limit: 100 }),
+      counted('page')
+    );
+    observe(
+      queryClient,
+      queryKeys.consolidatedPortfolio(null),
+      counted('consolidated')
+    );
+    observe(
+      queryClient,
+      queryKeys.netWorth(null, '2026-12-24'),
+      counted('netWorth')
+    );
+    observe(
+      queryClient,
+      queryKeys.portfolioOverview(RETIREMENT.id),
+      counted('overview')
+    );
+    await settled(queryClient);
+
+    await refreshPortfolioListings(queryClient);
+    await settled(queryClient);
+
+    assert.deepEqual(Object.fromEntries(fetches), {
+      page: 2,
+      consolidated: 2,
+      netWorth: 2,
+      overview: 1
+    });
   });
 });
 

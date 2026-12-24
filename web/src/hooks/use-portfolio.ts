@@ -332,6 +332,11 @@ export const usePortfolios = (requestedPage: GetPortfoliosRequestParams) =>
     placeholderData: keepPreviousData
   });
 
+export const refreshPortfolioListings = async (queryClient: QueryClient) => {
+  void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
+  await queryClient.invalidateQueries({ queryKey: queryKeys.portfolios() });
+};
+
 const useAnnouncePortfoliosChange = (
   change: 'created' | 'updated' | 'deleted'
 ) => {
@@ -341,10 +346,7 @@ const useAnnouncePortfoliosChange = (
   return useCallback(
     async (description?: string) => {
       toast.success(t(change), { description });
-      void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.portfolios()
-      });
+      await refreshPortfolioListings(queryClient);
     },
     [queryClient, change, t]
   );
@@ -412,7 +414,7 @@ export const useMakeMainPortfolio = () => {
       } satisfies UpdatePortfolioRequestPayload),
     onSuccess: async (_response, { name }) => {
       toast.success(t('madeMain', { name }));
-      await queryClient.invalidateQueries({ queryKey: queryKeys.portfolios() });
+      await refreshPortfolioListings(queryClient);
     },
     onError: () => toast.error(t('makeMainFailed'))
   });
