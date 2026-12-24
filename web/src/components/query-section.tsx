@@ -10,11 +10,19 @@ import type { ApiProxyErrorData } from '@/lib/axios';
 import { APPEAR_CLASS } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
+type QuerySectionSurface = 'card' | 'plate' | 'open';
+
+const SURFACES = {
+  card: Card,
+  plate: EmberPlate,
+  open: 'div'
+} as const satisfies Record<QuerySectionSurface, unknown>;
+
 type QuerySectionProps<Content> = {
   title: string;
   action?: ReactNode;
   className?: string;
-  isHero?: boolean;
+  surface?: QuerySectionSurface;
   query: Pick<
     UseQueryResult<Content, ApiProxyErrorData>,
     'data' | 'isError' | 'isRefetchError' | 'isFetching' | 'refetch'
@@ -30,7 +38,7 @@ export const QuerySection = <Content,>({
   title,
   action,
   className,
-  isHero = false,
+  surface = 'card',
   query,
   errorMessage,
   loading,
@@ -44,7 +52,8 @@ export const QuerySection = <Content,>({
   const { data, isError, isRefetchError, isFetching, refetch } = query;
 
   const isLoading = data === undefined && !isError;
-  const Surface = isHero ? EmberPlate : Card;
+  const Surface = SURFACES[surface];
+  const isOpen = surface === 'open';
   const shownContent = data !== undefined && !isEmpty(data) ? data : undefined;
   const previousShownContent = useRef(shownContent);
 
@@ -80,9 +89,13 @@ export const QuerySection = <Content,>({
           id={headingId}
           title={title}
           action={action}
+          className={cn(isOpen && 'px-0 pt-0 sm:px-0 sm:pt-0')}
         />
 
-        <CardContent aria-busy={isLoading}>
+        <CardContent
+          aria-busy={isLoading}
+          className={cn(isOpen && 'px-0 pb-0 sm:px-0 sm:pb-0')}
+        >
           {isRefetchError && (
             <div className="mb-4">
               <StaleState isRetrying={isFetching} onRetry={refetch} />

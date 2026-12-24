@@ -4,7 +4,7 @@ import { CardHeader } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
 type SectionHeaderProps = Record<'id' | 'title', string> &
-  Partial<Record<'description', string>> &
+  Partial<Record<'description' | 'className', string>> &
   Partial<Record<'action', ReactNode>> &
   Partial<Record<'ref', Ref<HTMLHeadingElement>>>;
 
@@ -13,12 +13,14 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
   title,
   description,
   action,
+  className,
   ref
 }) => (
   <CardHeader
     className={cn(
       'flex-row flex-wrap justify-between gap-3 space-y-0',
-      description !== undefined ? 'items-start' : 'items-center'
+      description !== undefined ? 'items-start' : 'items-center',
+      className
     )}
   >
     <div className="min-w-0 flex-1 space-y-1.5 sm:basis-44">

@@ -183,6 +183,7 @@ export default function Portfolios() {
 
       <QuerySection
         title={t('listTitle')}
+        surface="open"
         query={portfoliosQuery}
         errorMessage={t('loadFailed')}
         loading={<LoadingState label={t('loading')} />}
