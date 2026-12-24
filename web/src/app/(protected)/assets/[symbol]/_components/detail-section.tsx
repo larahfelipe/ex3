@@ -25,15 +25,23 @@ export const DetailSection: FC<DetailSectionProps> = ({
   children
 }) => {
   const headingId = useId();
-  const Surface = isHero ? EmberPlate : Card;
+  const content = (
+    <>
+      <SectionHeader id={headingId} title={title} action={action} />
+
+      <CardContent className="space-y-5">{children}</CardContent>
+    </>
+  );
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <Surface className="h-full">
-        <SectionHeader id={headingId} title={title} action={action} />
-
-        <CardContent className="space-y-5">{children}</CardContent>
-      </Surface>
+      {isHero ? (
+        <EmberPlate className="h-full">{content}</EmberPlate>
+      ) : (
+        <Card frame="open" className="h-full">
+          {content}
+        </Card>
+      )}
     </section>
   );
 };

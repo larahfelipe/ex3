@@ -335,7 +335,7 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                   <Table label={caption} regionClassName="lg:max-h-96">
                     <TableCaption className="sr-only">{caption}</TableCaption>
 
-                    <TableHeader className="sticky top-0 z-10 bg-surface">
+                    <TableHeader className="sticky top-0 z-10 bg-background">
                       <TableRow>
                         <TableHead>
                           {t(`allocation.views.${selectedView}`)}

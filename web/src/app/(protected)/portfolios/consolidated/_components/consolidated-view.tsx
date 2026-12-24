@@ -203,7 +203,7 @@ export const ConsolidatedView: FC = () => {
                 aria-labelledby={byPortfolioHeadingId}
                 className="min-w-0"
               >
-                <Card className="h-full min-w-0">
+                <Card frame="open" className="h-full min-w-0">
                   <SectionHeader
                     id={byPortfolioHeadingId}
                     title={tConsolidated('byPortfolioTitle')}
@@ -230,7 +230,7 @@ export const ConsolidatedView: FC = () => {
               </section>
 
               <section aria-labelledby={byTypeHeadingId} className="min-w-0">
-                <Card className="h-full min-w-0">
+                <Card frame="open" className="h-full min-w-0">
                   <SectionHeader
                     id={byTypeHeadingId}
                     title={tConsolidated('byTypeTitle')}

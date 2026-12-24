@@ -5,18 +5,12 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { ErrorState, StaleState } from '@/components/data-state';
 import { EmberPlate } from '@/components/ember-plate';
 import { SectionHeader } from '@/components/section-header';
-import { Card, CardContent } from '@/components/ui';
+import { Card, CardContent, type CardFrame } from '@/components/ui';
 import type { ApiProxyErrorData } from '@/lib/axios';
 import { APPEAR_CLASS } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
-type QuerySectionSurface = 'card' | 'plate' | 'open';
-
-const SURFACES = {
-  card: Card,
-  plate: EmberPlate,
-  open: 'div'
-} as const satisfies Record<QuerySectionSurface, unknown>;
+type QuerySectionSurface = CardFrame | 'plate';
 
 type QuerySectionProps<Content> = {
   title: string;
@@ -38,7 +32,7 @@ export const QuerySection = <Content,>({
   title,
   action,
   className,
-  surface = 'card',
+  surface = 'open',
   query,
   errorMessage,
   loading,
@@ -52,8 +46,6 @@ export const QuerySection = <Content,>({
   const { data, isError, isRefetchError, isFetching, refetch } = query;
 
   const isLoading = data === undefined && !isError;
-  const Surface = SURFACES[surface];
-  const isOpen = surface === 'open';
   const shownContent = data !== undefined && !isEmpty(data) ? data : undefined;
   const previousShownContent = useRef(shownContent);
 
@@ -83,19 +75,15 @@ export const QuerySection = <Content,>({
         if (relatedTarget !== null) hasFocusWithin.current = false;
       }}
     >
-      <Surface className="h-full">
+      <QuerySectionSurface surface={surface}>
         <SectionHeader
           ref={headingRef}
           id={headingId}
           title={title}
           action={action}
-          className={cn(isOpen && 'px-0 pt-0 sm:px-0 sm:pt-0')}
         />
 
-        <CardContent
-          aria-busy={isLoading}
-          className={cn(isOpen && 'px-0 pb-0 sm:px-0 sm:pb-0')}
-        >
+        <CardContent aria-busy={isLoading}>
           {isRefetchError && (
             <div className="mb-4">
               <StaleState isRetrying={isFetching} onRetry={refetch} />
@@ -115,7 +103,19 @@ export const QuerySection = <Content,>({
               <div className={APPEAR_CLASS}>{children(data)}</div>
             ))}
         </CardContent>
-      </Surface>
+      </QuerySectionSurface>
     </section>
   );
 };
+
+const QuerySectionSurface = ({
+  surface,
+  children
+}: Record<'surface', QuerySectionSurface> & Record<'children', ReactNode>) =>
+  surface === 'plate' ? (
+    <EmberPlate className="h-full">{children}</EmberPlate>
+  ) : (
+    <Card frame={surface} className="h-full">
+      {children}
+    </Card>
+  );

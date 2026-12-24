@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 
+import { CardFrameProvider } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { Children } from '@/types';
 
@@ -22,6 +23,6 @@ export const EmberPlate: FC<EmberPlateProps> = ({ className, children }) => (
       className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[min(75%,11rem)] fluted-glass"
     />
 
-    {children}
+    <CardFrameProvider value="sheet">{children}</CardFrameProvider>
   </div>
 );

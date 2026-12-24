@@ -780,7 +780,7 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
                 <Table label={t('table')} regionClassName="mt-3 max-h-72">
                   <TableCaption className="sr-only">{caption}</TableCaption>
 
-                  <TableHeader className="sticky top-0 z-10 bg-surface">
+                  <TableHeader className="sticky top-0 z-10 bg-background">
                     <TableRow>
                       <TableHead className="whitespace-nowrap">
                         {t('columns.day')}

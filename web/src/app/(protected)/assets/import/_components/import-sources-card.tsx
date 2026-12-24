@@ -36,7 +36,7 @@ export const ImportSourcesCard: FC = () => {
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <Card className="h-full">
+      <Card frame="open" className="h-full">
         <SectionHeader id={headingId} title={t('title')} />
 
         <CardContent className="space-y-6">

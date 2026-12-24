@@ -94,7 +94,7 @@ export const ImportFileCard: FC<ImportFileCardProps> = ({
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <Card className="flex h-full flex-col">
+      <Card frame="open" className="flex h-full flex-col">
         <SectionHeader
           id={headingId}
           title={t('title')}
