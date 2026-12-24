@@ -533,7 +533,7 @@ tests render static markup.
 | Change | Accessibility |
 | --- | --- |
 | Edit, delete, correct, void, page steps, month steps, sort order and clear-day are `IconButton`s | the label is the accessible name and the tooltip, so what is seen is what is announced (2.5.3); a name that adds the item starts with the label ("Delete Nubank"); the icon is `aria-hidden`; a deletion is told apart by its icon and colour, never colour alone, and still confirms (3.3.4) |
-| Tooltips replace every `title` attribute on a control | a `title` never shows on touch or keyboard focus; the tooltip shows on hover and on `:focus-visible`, and never after focus returns from a dialog the pointer opened |
+| Tooltips replace every `title` attribute on a control | a `title` never shows on touch or keyboard focus; the tooltip shows on hover and on `:focus-visible`, and never after focus returns from a dialog the pointer opened. Since 2026-12-24 it also shows on a long press on touch (see [Import, calendar and touch labels](#import-calendar-and-touch-labels--2026-12-24)) |
 | Clipped text shows whole in a tooltip while clipped (`TruncatedText`) | on hover, on keyboard focus — clipped text outside a control becomes a tab stop — and on a tap; a screen reader reads the whole text regardless (1.4.10, 1.4.13: the tooltip is hoverable and dismissed with Escape, from Radix) |
 | The *Notifications* popover | a button with `aria-haspopup="dialog"`, its name carrying the unread count ("Notifications, 3 unread"); the panel is labelled by its title and takes focus on open, so Tab leads into the list; an unread notice says "Unread" before its bill; mark-read and dismiss are named with the bill; Escape and a press outside close it, returning focus to the trigger |
 | The phone's top bar | a `header` with the wordmark link and the bell, 44 px targets; the bottom bar stays navigation only |
@@ -711,3 +711,13 @@ both themes:
 - **Date picker.** The popover holding the calendar was a `dialog` with no
   name, which axe reports as `aria-dialog-name`. It is now named "Escolher
   data" ("Choose a date") (4.1.2).
+- **Tooltips on touch.** A tooltip never showed on a touch screen, so an icon
+  button's name reached only screen readers. Holding a tooltip's trigger for
+  half a second now shows the tooltip without pressing the control: the click
+  that follows the press is swallowed, and the tooltip stays 1.5 s after the
+  finger lifts. Moving the finger more than 10 px first, as a scroll does,
+  cancels it, and a quick tap acts as before. A trigger whose menu opens on
+  the press itself, as the actions menus do, shows its menu and no tooltip,
+  and a tooltip its caller controls (clipped text, the expanded rail, the open
+  notifications) is left to that caller. Checked with Chromium's touch
+  emulation, not on a phone.
