@@ -59,6 +59,7 @@ export default {
       '<from></from><hidden> changed to </hidden><arrow></arrow><to></to>'
   },
   calendar: {
+    dialog: 'Choose a date',
     month: 'Month',
     year: 'Year',
     today: 'Today'

@@ -708,3 +708,6 @@ both themes:
   the pointer passes through: the button's text is only the day number, which
   its name contains, it looks the same, and a tap on the counts still picks
   the day. A test renders a day and finds only its number in the button.
+- **Date picker.** The popover holding the calendar was a `dialog` with no
+  name, which axe reports as `aria-dialog-name`. It is now named "Escolher
+  data" ("Choose a date") (4.1.2).
