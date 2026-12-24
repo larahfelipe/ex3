@@ -83,10 +83,10 @@ const CardTile: FC<{
   return (
     <Card
       className={cn(
-        'relative h-full min-w-0 overflow-hidden transition-colors',
+        'relative h-full min-w-0 overflow-hidden transition-shadow',
         isSelected
-          ? 'border-primary ring-1 ring-primary/30'
-          : 'hover:border-primary/40'
+          ? 'ring-2 ring-primary'
+          : 'hover:ring-1 hover:ring-primary/50'
       )}
     >
       <CardContent className="flex h-full min-w-0 flex-col justify-between gap-4 pt-4 sm:pt-5">
@@ -157,7 +157,7 @@ const CardTile: FC<{
                     ? 'bg-negative'
                     : (usagePercent ?? 0) >= 75
                       ? 'bg-warning'
-                      : 'bg-primary'
+                      : 'bg-linear-to-r from-chart-1 to-ember-tip'
                 )}
                 style={{ width: `${usagePercent ?? 0}%` }}
               />

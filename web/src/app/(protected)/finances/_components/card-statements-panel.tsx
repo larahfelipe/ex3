@@ -31,11 +31,9 @@ import {
   PROMINENT_VALUE_CLASS,
   UnavailableValue
 } from '@/components/financial';
-import { SectionHeader } from '@/components/section-header';
+import { Section } from '@/components/section';
 import {
   Button,
-  Card,
-  CardContent,
   Skeleton,
   Table,
   TableBody,
@@ -190,198 +188,186 @@ export const CardStatementsPanel: FC<CardStatementsPanelProps> = ({
   const displayCard = overview?.card ?? card;
 
   return (
-    <section aria-labelledby="card-statements-section" className="min-w-0">
-      <Card>
-        <SectionHeader
-          id="card-statements-section"
-          title={t('statementsFor', { card: card.name })}
-          action={
-            activeStatement &&
-            activeStatement.openItemCount > 0 && (
-              <Button
-                size="sm"
-                className="gap-1.5 max-sm:w-full"
-                onClick={() => onPayStatement(activeStatement)}
-              >
-                <CheckCircle2 size={16} aria-hidden="true" />
+    <Section
+      title={t('statementsFor', { card: card.name })}
+      action={
+        activeStatement &&
+        activeStatement.openItemCount > 0 && (
+          <Button
+            size="sm"
+            className="gap-1.5 max-sm:w-full"
+            onClick={() => onPayStatement(activeStatement)}
+          >
+            <CheckCircle2 size={16} aria-hidden="true" />
 
-                {t('payStatement')}
-              </Button>
-            )
-          }
-        />
+            {t('payStatement')}
+          </Button>
+        )
+      }
+      isBusy={isPending || isPlaceholderData}
+      contentClassName="space-y-5"
+    >
+      <CardLimitHeader card={displayCard} />
 
-        <CardContent
-          aria-busy={isPending || isPlaceholderData}
-          className="space-y-5"
+      {isPending && !overview && (
+        <LoadingState label={t('loading')}>
+          <Skeleton aria-hidden="true" className="h-40 w-full" />
+        </LoadingState>
+      )}
+
+      {isError && !overview && (
+        <ErrorState message={t('loadFailed')} onRetry={onRetry} />
+      )}
+
+      {isRefetchError && (
+        <StaleState isRetrying={isFetching} onRetry={onRetry} />
+      )}
+
+      {overview && orderedStatements.length === 0 && (
+        <EmptyState icon={CreditCardIcon} message={t('emptyStatements')} />
+      )}
+
+      {overview && orderedStatements.length > 0 && (
+        <div
+          className={cn(
+            'space-y-5 transition-opacity',
+            isPlaceholderData && 'opacity-60'
+          )}
         >
-          <CardLimitHeader card={displayCard} />
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            {orderedStatements.map((statement) => {
+              const isCurrent =
+                statement.month ===
+                (activeStatement?.month ?? overview.selectedMonth);
+              const chipMonth = capitalizeFirst(
+                formatCalendarMonth(statement.month) ?? statement.month
+              );
 
-          {isPending && !overview && (
-            <LoadingState label={t('loading')}>
-              <Skeleton aria-hidden="true" className="h-40 w-full" />
-            </LoadingState>
-          )}
+              return (
+                <button
+                  key={`${statement.month}:${statement.currency}`}
+                  type="button"
+                  onClick={() => onSelectMonth(statement.month)}
+                  aria-pressed={isCurrent}
+                  className={cn(
+                    'flex shrink-0 cursor-pointer flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus',
+                    isCurrent
+                      ? 'border-primary bg-primary/10'
+                      : 'bg-background hover:bg-muted/50'
+                  )}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold whitespace-nowrap">
+                      {chipMonth}
+                    </span>
 
-          {isError && !overview && (
-            <ErrorState message={t('loadFailed')} onRetry={onRetry} />
-          )}
-
-          {isRefetchError && (
-            <StaleState isRetrying={isFetching} onRetry={onRetry} />
-          )}
-
-          {overview && orderedStatements.length === 0 && (
-            <EmptyState icon={CreditCardIcon} message={t('emptyStatements')} />
-          )}
-
-          {overview && orderedStatements.length > 0 && (
-            <div
-              className={cn(
-                'space-y-5 transition-opacity',
-                isPlaceholderData && 'opacity-60'
-              )}
-            >
-              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-                {orderedStatements.map((statement) => {
-                  const isCurrent =
-                    statement.month ===
-                    (activeStatement?.month ?? overview.selectedMonth);
-                  const chipMonth = capitalizeFirst(
-                    formatCalendarMonth(statement.month) ?? statement.month
-                  );
-
-                  return (
-                    <button
-                      key={`${statement.month}:${statement.currency}`}
-                      type="button"
-                      onClick={() => onSelectMonth(statement.month)}
-                      aria-pressed={isCurrent}
+                    <span
                       className={cn(
-                        'flex shrink-0 cursor-pointer flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus',
-                        isCurrent
-                          ? 'border-primary bg-primary/10'
-                          : 'bg-background hover:bg-muted/50'
+                        'rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap',
+                        CARD_STATEMENT_STATUS_TONES[statement.status],
+                        // Opaque over the chip's own background, so the selected chip's tint doesn't add to the badge's and drop its text below AA contrast.
+                        'bg-[color-mix(in_srgb,currentColor_10%,var(--color-background))]'
                       )}
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold whitespace-nowrap">
-                          {chipMonth}
-                        </span>
+                      {t(`statuses.${statement.status}`)}
+                    </span>
+                  </div>
 
-                        <span
-                          className={cn(
-                            'rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap',
-                            CARD_STATEMENT_STATUS_TONES[statement.status],
-                            // Opaque over the chip's own background, so the selected chip's tint doesn't add to the badge's and drop its text below AA contrast.
-                            'bg-[color-mix(in_srgb,currentColor_10%,var(--color-background))]'
-                          )}
-                        >
-                          {t(`statuses.${statement.status}`)}
-                        </span>
-                      </div>
+                  <span className="font-medium whitespace-nowrap tabular-nums">
+                    <Money
+                      value={statement.totalAmount}
+                      currency={statement.currency}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-                      <span className="font-medium whitespace-nowrap tabular-nums">
-                        <Money
-                          value={statement.totalAmount}
-                          currency={statement.currency}
-                        />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+          {activeStatement && <StatementDetails statement={activeStatement} />}
 
-              {activeStatement && (
-                <StatementDetails statement={activeStatement} />
-              )}
+          <Table label={t('itemsTable')}>
+            <TableCaption className="sr-only">{t('itemsTable')}</TableCaption>
 
-              <Table label={t('itemsTable')}>
-                <TableCaption className="sr-only">
-                  {t('itemsTable')}
-                </TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('columns.description')}</TableHead>
 
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('columns.description')}</TableHead>
+                <TableHead className={COLUMN_VISIBILITY.category}>
+                  {t('columns.category')}
+                </TableHead>
 
-                    <TableHead className={COLUMN_VISIBILITY.category}>
-                      {t('columns.category')}
-                    </TableHead>
+                <TableHead className={COLUMN_VISIBILITY.dueDate}>
+                  {t('columns.dueDate')}
+                </TableHead>
 
-                    <TableHead className={COLUMN_VISIBILITY.dueDate}>
-                      {t('columns.dueDate')}
-                    </TableHead>
+                <TableHead className={COLUMN_VISIBILITY.status}>
+                  {t('columns.status')}
+                </TableHead>
 
-                    <TableHead className={COLUMN_VISIBILITY.status}>
-                      {t('columns.status')}
-                    </TableHead>
+                <TableHead className="text-right">
+                  {t('columns.amount')}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
 
-                    <TableHead className="text-right">
-                      {t('columns.amount')}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-
-                <TableBody>
-                  {overview.items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableRowHeader className="py-3">
-                        <div className="flex min-w-0 flex-col items-start gap-0.5">
-                          <Link
-                            href={billDetailRoute(item.id)}
-                            className="max-w-full rounded-sm font-medium underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                          >
-                            <TruncatedText className="max-sm:line-clamp-2 max-sm:wrap-anywhere sm:max-w-72 sm:truncate">
-                              {item.description}
-                            </TruncatedText>
-                          </Link>
-
-                          <span className="text-xs text-muted-foreground lg:hidden">
-                            {tCategories(item.category)}
-
-                            <span className="md:hidden">
-                              {LIST_SEPARATOR}
-
-                              <CalendarDayText day={item.dueDate} />
-                            </span>
-                          </span>
-
-                          <ExpenseStatusBadge
-                            status={item.status}
-                            className="mt-1 sm:hidden"
-                          />
-                        </div>
-                      </TableRowHeader>
-
-                      <TableCell className={COLUMN_VISIBILITY.category}>
-                        {tCategories(item.category)}
-                      </TableCell>
-
-                      <TableCell
-                        className={cn(
-                          'whitespace-nowrap',
-                          COLUMN_VISIBILITY.dueDate
-                        )}
+            <TableBody>
+              {overview.items.map((item) => (
+                <TableRow key={item.id}>
+                  <TableRowHeader className="py-3">
+                    <div className="flex min-w-0 flex-col items-start gap-0.5">
+                      <Link
+                        href={billDetailRoute(item.id)}
+                        className="max-w-full rounded-sm font-medium underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                       >
-                        <CalendarDayText day={item.dueDate} />
-                      </TableCell>
+                        <TruncatedText className="max-sm:line-clamp-2 max-sm:wrap-anywhere sm:max-w-72 sm:truncate">
+                          {item.description}
+                        </TruncatedText>
+                      </Link>
 
-                      <TableCell className={COLUMN_VISIBILITY.status}>
-                        <ExpenseStatusBadge status={item.status} />
-                      </TableCell>
+                      <span className="text-xs text-muted-foreground lg:hidden">
+                        {tCategories(item.category)}
 
-                      <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                        <Money value={item.amount} currency={item.currency} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </section>
+                        <span className="md:hidden">
+                          {LIST_SEPARATOR}
+
+                          <CalendarDayText day={item.dueDate} />
+                        </span>
+                      </span>
+
+                      <ExpenseStatusBadge
+                        status={item.status}
+                        className="mt-1 sm:hidden"
+                      />
+                    </div>
+                  </TableRowHeader>
+
+                  <TableCell className={COLUMN_VISIBILITY.category}>
+                    {tCategories(item.category)}
+                  </TableCell>
+
+                  <TableCell
+                    className={cn(
+                      'whitespace-nowrap',
+                      COLUMN_VISIBILITY.dueDate
+                    )}
+                  >
+                    <CalendarDayText day={item.dueDate} />
+                  </TableCell>
+
+                  <TableCell className={COLUMN_VISIBILITY.status}>
+                    <ExpenseStatusBadge status={item.status} />
+                  </TableCell>
+
+                  <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
+                    <Money value={item.amount} currency={item.currency} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </Section>
   );
 };

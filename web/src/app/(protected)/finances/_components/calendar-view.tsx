@@ -188,7 +188,7 @@ export const DayCell: FC<DayCellProps> = ({
   const format = useFormat();
 
   return (
-    <td className="p-0.5 align-top">
+    <td className="border-t p-0.5 align-top">
       <div className="grid">
         <button
           type="button"
@@ -385,10 +385,10 @@ const DayBills: FC<
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <Card>
+      <Card frame="open">
         <SectionHeader
           id={headingId}
-          title={formatWeekdayCalendarDay(day) ?? day}
+          title={capitalizeFirst(formatWeekdayCalendarDay(day) ?? day)}
           description={description}
         />
 
@@ -585,9 +585,9 @@ export const CalendarView: FC = () => {
     <div className="space-y-6">
       <PageHeader title={t('title')} description={t('description')} />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+      <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <section aria-labelledby={headingId} className="min-w-0">
-          <Card className="@container">
+          <Card frame="open" className="@container">
             <SectionHeader
               id={headingId}
               title={monthLabel}
@@ -596,7 +596,7 @@ export const CalendarView: FC = () => {
 
             <CardContent
               aria-busy={isLoading || isPlaceholderData}
-              className="space-y-4 max-sm:px-2"
+              className="space-y-4"
             >
               {isLoading && <MonthGridSkeleton />}
 
@@ -646,7 +646,10 @@ export const CalendarView: FC = () => {
                         <tr key={week.find((day) => day !== null)}>
                           {week.map((day, weekday) =>
                             day === null ? (
-                              <td key={weekdays[weekday].short} />
+                              <td
+                                key={weekdays[weekday].short}
+                                className="border-t"
+                              />
                             ) : (
                               <DayCell
                                 key={day}
@@ -678,7 +681,7 @@ export const CalendarView: FC = () => {
 
         <div ref={dayBillsRef} className="min-w-0">
           {selectedDay === null ? (
-            <Card>
+            <Card frame="open">
               <CardContent className="pt-4 sm:pt-5">
                 <p className="text-sm text-muted-foreground">
                   {t('chooseDay')}
