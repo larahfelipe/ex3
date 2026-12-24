@@ -61,7 +61,7 @@ export default {
     descriptionLabel: 'Description',
     descriptionPlaceholder: "E.g. retirement, emergency fund, kids' education",
     descriptionHint:
-      "Shows on the portfolio's card and in the overview's switcher. Up to {max, number} characters.",
+      "Shows on the portfolio's card and in the portfolio switcher. Up to {max, number} characters.",
     descriptionCount: '{count, number}/{max, number}',
     color: 'Color',
     colorHint:

@@ -145,7 +145,7 @@ clears the optional ones):
 
 | Field | Values | Default | Effect |
 | --- | --- | --- | --- |
-| `description` | 1 to 280 characters, trimmed, or `null` | `null` | Shown on the portfolio's card and in the overview's switcher |
+| `description` | 1 to 280 characters, trimmed, or `null` | `null` | Shown on the portfolio's card and in the portfolio switcher |
 | `color` | one of `orange`, `sky`, `emerald`, `violet`, `amber`, `rose`, `teal`, `indigo`, `lime`, `fuchsia`, or `null` | `null` | Marks the portfolio in the list, the consolidated view and the net worth; the web draws it with the chart tokens `chart-1`…`chart-10` |
 | `hideClosedPositions` | boolean | `false` | The web lists only the positions with units on the assets screen and the overview; a switch on both, "Hide closed positions", saves this setting as soon as it is flipped |
 | `includeInConsolidated` | boolean | `true` | `false` leaves the portfolio out of the consolidated view and the net worth |

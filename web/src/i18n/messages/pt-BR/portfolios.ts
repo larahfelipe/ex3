@@ -59,7 +59,7 @@ export default {
     descriptionLabel: 'Descrição',
     descriptionPlaceholder: 'Ex.: aposentadoria, reserva, estudos dos filhos',
     descriptionHint:
-      'Aparece no cartão da carteira e no seletor da visão geral. Até {max, number} caracteres.',
+      'Aparece no cartão da carteira e no seletor de carteiras. Até {max, number} caracteres.',
     descriptionCount: '{count, number}/{max, number}',
     color: 'Cor',
     colorHint:
