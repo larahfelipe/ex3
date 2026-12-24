@@ -9,7 +9,7 @@ import { LIST_SEPARATOR } from '@/common/constants';
 import { Card, CardContent } from '@/components/ui';
 import { useFormat, type Format } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
-import { isNonzeroDecimal } from '@/lib/decimal';
+import { compareDecimals, isNonzeroDecimal } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
 
 type AlertTone = 'negative' | 'warning';
@@ -83,6 +83,14 @@ export const AlertTotals: FC<
 
 const UNSIGNED: Intl.NumberFormatOptions = { signDisplay: 'never' };
 
+const LARGEST_SHOWN_CHANGE = '1';
+
+const isShownPercent = (
+  percent: Change['percent']
+): percent is NonNullable<Change['percent']> =>
+  percent !== null &&
+  compareDecimals(percent.replace(/^-/, ''), LARGEST_SHOWN_CHANGE) <= 0;
+
 export const changeTextOf = (
   { amount, percent }: Change,
   currency: string,
@@ -93,13 +101,12 @@ export const changeTextOf = (
   if (!isNonzeroDecimal(amount)) return t('same', { period });
 
   const money = formatMoney(amount, currency, UNSIGNED);
-  const amountText =
-    percent === null
-      ? money
-      : t('withPercent', {
-          amount: money,
-          percent: formatPercent(percent, UNSIGNED)
-        });
+  const amountText = isShownPercent(percent)
+    ? t('withPercent', {
+        amount: money,
+        percent: formatPercent(percent, UNSIGNED)
+      })
+    : money;
 
   return amount.startsWith('-')
     ? t('less', { amount: amountText, period })
