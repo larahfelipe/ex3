@@ -13,6 +13,7 @@ import { useTranslations } from 'use-intl';
 
 import type { Portfolio } from '@/app/api/v1/portfolios';
 import { APP_ROUTES, STATUS_TONES } from '@/common/constants';
+import { MainPortfolioBadge } from '@/components/main-portfolio-badge';
 import {
   PortfolioColorDot,
   portfolioSwatchOf
@@ -90,13 +91,7 @@ export const PortfolioCard: FC<PortfolioCardProps> = ({
                 {portfolio.name}
               </OptimisticLink>
 
-              {portfolio.isMain && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                  <Star aria-hidden="true" className="size-3 fill-current" />
-
-                  {t('main')}
-                </span>
-              )}
+              {portfolio.isMain && <MainPortfolioBadge />}
 
               {isActive && (
                 <span

@@ -65,3 +65,10 @@ export type GetPortfolioResponseData = Portfolio;
 
 export type DeletePortfolioResponseData = WithMessage &
   Record<'newMainPortfolio', Maybe<Pick<Portfolio, 'id' | 'name'>>>;
+
+export type ReorderPortfoliosRequestPayload = Record<
+  'portfolioIds',
+  ReadonlyArray<Portfolio['id']>
+>;
+
+export type ReorderPortfoliosResponseData = WithMessage;

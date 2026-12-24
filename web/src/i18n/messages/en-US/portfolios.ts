@@ -4,6 +4,7 @@ export default {
   description:
     'The main portfolio opens by default; the active one is the one the overview and the assets show now',
   newPortfolio: 'New portfolio',
+  arrange: 'Arrange',
   consolidatedView: 'Consolidated view',
   listTitle: 'Your portfolios',
   loadFailed: "Couldn't load your portfolios",
@@ -116,6 +117,23 @@ export default {
     marketDataUnavailable: 'Quotes unavailable',
     degraded: 'Stale or fallback prices'
   },
+  order: {
+    title: 'Arrange portfolios',
+    description:
+      'Set the order of your portfolios in this list, the switcher, the consolidated view and the net worth.',
+    listLabel: 'Portfolio order',
+    up: 'Move up',
+    down: 'Move down',
+    moveUp: 'Move {name} up',
+    moveDown: 'Move {name} down',
+    moved: '{name} is now {position, number} of {total, number}',
+    mainPinned:
+      'The main portfolio always comes first. To change it, make another portfolio main.',
+    save: 'Save order',
+    saveFailed: "Couldn't save the order",
+    changed:
+      'Your portfolios changed while you were arranging them. Check the current order and save again.'
+  },
   notifications: {
     created: 'Portfolio created',
     updated: 'Portfolio updated',
@@ -123,6 +141,7 @@ export default {
     preferenceFailed: "Couldn't save the preference, so it's back as it was",
     madeMain: '{name} is now your main portfolio',
     makeMainFailed: "Couldn't make the portfolio your main one",
-    newMain: '{name} is now your main portfolio.'
+    newMain: '{name} is now your main portfolio.',
+    orderSaved: 'Portfolio order saved'
   }
 } as const satisfies LocaleMessages<Messages['portfolios']>;

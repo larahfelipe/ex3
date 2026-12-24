@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
-import { Layers, Plus, Wallet } from 'lucide-react';
+import { ArrowUpDown, Layers, Plus, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
@@ -36,13 +36,16 @@ import type { Maybe } from '@/types';
 
 import { PortfolioCard } from './_components/portfolio-card';
 import { deletionConsequenceOf } from './_components/portfolio-deletion';
+import { PortfolioOrderDialog } from './_components/portfolio-order-dialog';
 
 type PortfolioDialog =
   | { kind: 'create' }
+  | { kind: 'order' }
   | { kind: 'edit'; portfolio: Portfolio }
   | { kind: 'delete'; portfolio: Portfolio };
 
 const PORTFOLIOS_PAGE_SIZE = 12;
+const FEWEST_PORTFOLIOS_TO_ARRANGE = 3;
 const PORTFOLIOS_PAGE_PARAM = 'page';
 
 export default function Portfolios() {
@@ -69,6 +72,7 @@ export default function Portfolios() {
   const listedPortfolios = portfoliosQuery.data?.portfolios;
   const totalPortfolios = portfoliosQuery.data?.pagination.total ?? 0;
   const hasMultiplePortfolios = totalPortfolios > 1;
+  const canArrange = totalPortfolios >= FEWEST_PORTFOLIOS_TO_ARRANGE;
   const isEmptyList =
     portfoliosQuery.data !== undefined && totalPortfolios === 0;
 
@@ -146,6 +150,19 @@ export default function Portfolios() {
 
                     {t('consolidatedView')}
                   </Link>
+                </Button>
+              )}
+
+              {canArrange && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 max-sm:flex-1"
+                  onClick={() => setDialog({ kind: 'order' })}
+                >
+                  <ArrowUpDown size={16} aria-hidden="true" />
+
+                  {t('arrange')}
                 </Button>
               )}
 
@@ -239,6 +256,10 @@ export default function Portfolios() {
               closeDialog();
             }}
           />
+        )}
+
+        {dialog?.kind === 'order' && (
+          <PortfolioOrderDialog key="order" onClose={closeDialog} />
         )}
 
         {dialog?.kind === 'edit' && (

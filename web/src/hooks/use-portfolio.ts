@@ -54,6 +54,8 @@ import type {
   GetPortfoliosRequestParams,
   GetPortfoliosResponseData,
   Portfolio,
+  ReorderPortfoliosRequestPayload,
+  ReorderPortfoliosResponseData,
   UpdatePortfolioRequestPayload,
   UpdatePortfolioResponseData
 } from '@/app/api/v1/portfolios';
@@ -332,6 +334,47 @@ export const usePortfolios = (requestedPage: GetPortfoliosRequestParams) =>
     placeholderData: keepPreviousData
   });
 
+const EVERY_PORTFOLIO_PAGE_SIZE = 100;
+
+export const fetchEveryPortfolio = async (
+  fetchPage: (page: number) => Promise<GetPortfoliosResponseData>
+): Promise<ReadonlyArray<Portfolio>> => {
+  const { portfolios, pagination } = await fetchPage(FIRST_PAGE);
+  const fetched = [...portfolios];
+
+  for (let page = FIRST_PAGE + 1; page <= pagination.totalPages; page++)
+    fetched.push(...(await fetchPage(page)).portfolios);
+
+  return [
+    ...new Map(fetched.map((portfolio) => [portfolio.id, portfolio])).values()
+  ];
+};
+
+export const useEveryPortfolio = () =>
+  useQuery<
+    Pick<AxiosResponse<ReadonlyArray<Portfolio>>, 'data'>,
+    ApiProxyErrorData,
+    ReadonlyArray<Portfolio>
+  >({
+    queryKey: queryKeys.everyPortfolio(),
+    queryFn: async () => ({
+      data: await fetchEveryPortfolio(
+        async (page) =>
+          (
+            await api
+              .getInstance()
+              .get<GetPortfoliosResponseData>('/v1/portfolios', {
+                params: {
+                  page,
+                  limit: EVERY_PORTFOLIO_PAGE_SIZE
+                } satisfies GetPortfoliosRequestParams
+              })
+          ).data
+      )
+    }),
+    select: ({ data }) => data
+  });
+
 export const refreshPortfolioListings = async (queryClient: QueryClient) => {
   void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
   await queryClient.invalidateQueries({ queryKey: queryKeys.portfolios() });
@@ -417,6 +460,29 @@ export const useMakeMainPortfolio = () => {
       await refreshPortfolioListings(queryClient);
     },
     onError: () => toast.error(t('makeMainFailed'))
+  });
+};
+
+export const useReorderPortfolios = () => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('portfolios.notifications');
+
+  return useMutation<
+    AxiosResponse<ReorderPortfoliosResponseData>,
+    ApiProxyErrorData,
+    ReorderPortfoliosRequestPayload
+  >({
+    mutationFn: (payload) =>
+      api
+        .getInstance()
+        .put(
+          '/v1/portfolios/order',
+          payload satisfies ReorderPortfoliosRequestPayload
+        ),
+    onSuccess: async () => {
+      toast.success(t('orderSaved'));
+      await refreshPortfolioListings(queryClient);
+    }
   });
 };
 

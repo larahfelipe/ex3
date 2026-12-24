@@ -190,7 +190,11 @@ portfolio always first; a portfolio that stops being main returns to its place.
 A new portfolio goes to the end. Migration
 `20261223030000_portfolio_display_order` numbered each account's portfolios in
 creation order, the order they were listed in until then; places that tie fall
-back to creation order.
+back to creation order. On the web, "Arrange" on the portfolios screen, shown
+from three portfolios on, since with fewer the main one leaves nothing to move,
+reads every page of the listing and sends the whole order, the main portfolio
+first; a `409` reloads the current list with what changed and asks for the
+order to be saved again.
 
 **Active portfolio.** The web operates one portfolio at a time: the one chosen
 on the portfolios screen, kept in the browser's `localStorage`

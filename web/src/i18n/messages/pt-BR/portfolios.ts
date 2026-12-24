@@ -2,6 +2,7 @@ export default {
   description:
     'A carteira principal abre por padrão; a ativa é a que aparece agora na visão geral e nos ativos',
   newPortfolio: 'Nova carteira',
+  arrange: 'Organizar',
   consolidatedView: 'Visão consolidada',
   listTitle: 'Suas carteiras',
   loadFailed: 'Não foi possível carregar suas carteiras',
@@ -114,6 +115,23 @@ export default {
     marketDataUnavailable: 'Cotações indisponíveis',
     degraded: 'Cotações desatualizadas ou em fallback'
   },
+  order: {
+    title: 'Organizar carteiras',
+    description:
+      'Defina a ordem das carteiras nesta lista, no seletor, na visão consolidada e no patrimônio.',
+    listLabel: 'Ordem das carteiras',
+    up: 'Subir',
+    down: 'Descer',
+    moveUp: 'Subir {name}',
+    moveDown: 'Descer {name}',
+    moved: '{name} está na posição {position, number} de {total, number}',
+    mainPinned:
+      'A carteira principal fica sempre em primeiro. Para trocá-la, torne outra carteira principal.',
+    save: 'Salvar ordem',
+    saveFailed: 'Não foi possível salvar a ordem',
+    changed:
+      'Suas carteiras mudaram enquanto você as organizava. Confira a ordem atual e salve de novo.'
+  },
   notifications: {
     created: 'Carteira criada',
     updated: 'Carteira atualizada',
@@ -122,6 +140,7 @@ export default {
       'Não foi possível salvar a preferência, então ela voltou ao que era',
     madeMain: '{name} agora é a sua carteira principal',
     makeMainFailed: 'Não foi possível tornar a carteira principal',
-    newMain: '{name} agora é a sua carteira principal.'
+    newMain: '{name} agora é a sua carteira principal.',
+    orderSaved: 'Ordem das carteiras salva'
   }
 } as const;

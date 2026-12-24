@@ -20,6 +20,7 @@ import { queryKeys } from '@/lib/react-query';
 import { PORTFOLIO_DEFAULTS } from '@/test/fixtures/portfolios';
 
 import {
+  fetchEveryPortfolio,
   listedPortfolioOf,
   mainPortfolioOf,
   portfolioPreferenceMutation,
@@ -254,6 +255,51 @@ describe('refreshing a portfolio', () => {
     assert.equal(await failingWith(503), 'failed');
     assert.equal(await failingWith(429), 'failed');
     assert.equal(await failingWith(404), 'reloaded');
+  });
+});
+
+describe('fetchEveryPortfolio', () => {
+  const pageOf = (
+    portfolios: Array<Portfolio>,
+    page: number,
+    totalPages: number
+  ): GetPortfoliosResponseData => ({
+    portfolios,
+    pagination: { page, limit: 100, total: 3, totalPages }
+  });
+
+  it('asks for each page once, in order, and keeps the first place of a portfolio a later page repeats', async () => {
+    const OTHER = portfolioNamed('5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a', 'C');
+    const pages = [
+      pageOf([RETIREMENT, TRADING], 1, 3),
+      pageOf([TRADING], 2, 3),
+      pageOf([OTHER], 3, 3)
+    ];
+    const asked: Array<number> = [];
+
+    const portfolios = await fetchEveryPortfolio((page) => {
+      asked.push(page);
+
+      return Promise.resolve(pages[page - 1]);
+    });
+
+    assert.deepEqual(asked, [1, 2, 3]);
+    assert.deepEqual(
+      portfolios.map(({ name }) => name),
+      ['A', 'B', 'C']
+    );
+  });
+
+  it('stops after the first page when it is the only one', async () => {
+    const asked: Array<number> = [];
+
+    await fetchEveryPortfolio((page) => {
+      asked.push(page);
+
+      return Promise.resolve(pageOf([RETIREMENT], 1, 1));
+    });
+
+    assert.deepEqual(asked, [1]);
   });
 });
 

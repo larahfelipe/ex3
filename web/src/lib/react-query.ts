@@ -95,6 +95,7 @@ export const queryKeys = {
     [...accountPortfolios(), 'page', requestedPage] as const,
   portfolioDetails: (portfolioId: PortfolioId) =>
     [...accountPortfolios(), 'details', portfolioId] as const,
+  everyPortfolio: () => [...accountPortfolios(), 'every'] as const,
   consolidatedPortfolio: (currency: Maybe<string>) =>
     [...accountPortfolios(), 'consolidated', currency] as const,
   netWorth: (currency: Maybe<string>, today: string) =>
