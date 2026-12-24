@@ -93,6 +93,23 @@ describe('performance chart', () => {
     assert.doesNotMatch(text, /\+10%|Rentabilidade|VOO|S&amp;P|S&P/);
   });
 
+  it('dates the value with its last day and leaves the period to the change', () => {
+    const value = textOf(renderSeries('value'));
+    const valueAt = value.indexOf(nbsp('R$ 1.500,00'));
+    const changeAt = value.indexOf(nbsp('+R$ 500,00'));
+
+    assert.ok(valueAt >= 0 && changeAt > valueAt);
+    assert.ok(value.slice(valueAt, changeAt).includes('28/10/2026'));
+    assert.ok(!value.slice(valueAt, changeAt).includes('no último mês'));
+    assert.ok(value.slice(changeAt).includes('no último mês'));
+
+    const returns = textOf(renderSeries('return'));
+
+    const periodAt = returns.indexOf('no último mês');
+
+    assert.ok(periodAt >= 0 && periodAt < returns.indexOf('28/10/2026'));
+  });
+
   it('reads the return as a percentage, never as money', () => {
     const markup = renderSeries('return');
     const text = textOf(markup);

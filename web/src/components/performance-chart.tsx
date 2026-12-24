@@ -285,7 +285,9 @@ export const PerformanceSeries: FC<PerformanceSeriesProps> = ({
           </p>
 
           <p className="text-sm text-muted-foreground">
-            {activeIndex === null ? period : formatSeriesDay(readPoint.date)}
+            {activeIndex === null && metric === 'return'
+              ? period
+              : formatSeriesDay(readPoint.date)}
           </p>
         </div>
 
