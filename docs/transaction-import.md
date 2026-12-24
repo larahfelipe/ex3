@@ -360,6 +360,13 @@ different plan, or loses the unique key, and answers `409`.
 4. Import records the selection and shows the result; the history below lists
    past imports with an undo, confirmed in a dialog.
 
+The import belongs to the portfolio it started on. From the moment a file is
+chosen until it is imported, the portfolio switcher in the header is disabled,
+with a line saying to finish the import or start over; "Start over" unlocks it.
+Choosing a portfolio in another tab doesn't move the import: the screen stays
+on its portfolio, result included, and follows the newly active one only
+after "Start over" or "Import another file".
+
 Every message comes from the `imports` catalog in both languages; API refusals
 are worded by `lib/api-error-message.ts`.
 

@@ -683,3 +683,12 @@ reports `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one` and
 and axe then sees the page without its `main` and `h1`. This happens with
 every menu and dialog the app already had, and it is not a defect of this
 menu. With the menu closed, and inside the menu itself, axe reports nothing.
+
+## Import, calendar and touch labels — 2026-12-24
+
+Checked in Chromium against the test backend, at 320, 390 and 1440 px, in
+both themes:
+
+- **Locked portfolio switcher.** While an import is in progress the switcher
+  is a disabled `button`, out of the tab order. The reason is visible text
+  under it, and the select's `aria-describedby` points to it (3.3.2, 4.1.2).

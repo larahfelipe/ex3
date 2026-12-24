@@ -30,7 +30,8 @@ const TRADING = portfolioNamed('portfolio-2', 'Trading');
 const render = (
   portfolios: ReadonlyArray<Portfolio>,
   active: Portfolio,
-  total = portfolios.length
+  total = portfolios.length,
+  lockedHint?: string
 ) =>
   renderWithIntl(
     withQueryData(
@@ -43,7 +44,7 @@ const render = (
           }
         ]
       ],
-      <PortfolioSwitcher portfolio={active} />
+      <PortfolioSwitcher portfolio={active} lockedHint={lockedHint} />
     )
   );
 
@@ -68,5 +69,29 @@ describe('PortfolioSwitcher', () => {
       render([MAIN, TRADING], MAIN, 101),
       /<a[^>]*href="\/portfolios"[^>]*>Todas as carteiras<\/a>/
     );
+  });
+
+  it('keeps the active portfolio while locked, saying why and offering no other way to switch', () => {
+    const hint = 'Para trocar de carteira, conclua a importação ou recomece.';
+    const markup = render([MAIN, TRADING], TRADING, 101, hint);
+    const describedBy = /<button[^>]*role="combobox"[^>]*>/
+      .exec(markup)?.[0]
+      .match(/aria-describedby="([^"]+)"/)?.[1];
+
+    assert.match(markup, /<button[^>]*role="combobox"[^>]*disabled=""/);
+    assert.ok(describedBy !== undefined);
+    assert.ok(markup.includes(`<p id="${describedBy}"`));
+    assert.ok(textOf(markup).includes(hint));
+    assert.ok(textOf(markup).includes('Trading\u00a0· BRL'));
+    assert.ok(!textOf(markup).includes('Todas as carteiras'));
+  });
+
+  it('can be switched while unlocked', () => {
+    const combobox = /<button[^>]*role="combobox"[^>]*>/.exec(
+      render([MAIN, TRADING], TRADING)
+    )?.[0];
+
+    assert.ok(combobox !== undefined);
+    assert.doesNotMatch(combobox, / disabled=""| aria-describedby=/);
   });
 });

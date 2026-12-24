@@ -4,6 +4,7 @@ export default {
   description:
     'Bring your history from B3 or another broker into {name}. Nothing is recorded before you review the preview.',
   back: 'Back to assets',
+  switchLocked: 'To switch portfolios, finish the import or start over.',
   open: 'Import',
   file: {
     title: 'File',

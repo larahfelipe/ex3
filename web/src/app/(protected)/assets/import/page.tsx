@@ -1,18 +1,25 @@
 'use client';
 
+import { useState } from 'react';
+
 import Link from 'next/link';
 
 import { ArrowLeft, Wallet } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
+import type { Portfolio } from '@/app/api/v1/portfolios';
 import { APP_ROUTES } from '@/common/constants';
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { Button } from '@/components/ui';
 import { useActivePortfolio } from '@/hooks/use-portfolio';
+import { importPortfolioOf } from '@/lib/transaction-import';
 
-import { ImportWorkspace } from './_components/import-workspace';
+import {
+  ImportWorkspace,
+  type ImportStage
+} from './_components/import-workspace';
 
 export default function AssetImport() {
   const t = useTranslations('imports');
@@ -20,22 +27,50 @@ export default function AssetImport() {
   const tNavigation = useTranslations('navigation.pages');
 
   const {
-    data: portfolio,
+    data: activePortfolio,
     isPending,
     isError,
     isSuccess,
     refetch
   } = useActivePortfolio();
+  const [importStage, setImportStage] = useState<ImportStage>('idle');
+  const [pinnedPortfolio, setPinnedPortfolio] = useState<Portfolio | null>(
+    null
+  );
+
+  const portfolio = importPortfolioOf(pinnedPortfolio, activePortfolio);
+
+  const changeImportStage = (stage: ImportStage) => {
+    setImportStage(stage);
+    setPinnedPortfolio((pinned) =>
+      stage === 'idle' ? null : (pinned ?? portfolio ?? null)
+    );
+  };
+
+  const leaveImport = () => {
+    setImportStage('idle');
+    setPinnedPortfolio(null);
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={tNavigation('assetImport')}
-        isPending={isPending}
+        isPending={isPending && !portfolio}
         description={
           portfolio ? t('description', { name: portfolio.name }) : undefined
         }
-        action={portfolio && <PortfolioSwitcher portfolio={portfolio} />}
+        action={
+          portfolio && (
+            <PortfolioSwitcher
+              portfolio={portfolio}
+              lockedHint={
+                importStage === 'in-progress' ? t('switchLocked') : undefined
+              }
+              onSwitch={leaveImport}
+            />
+          )
+        }
         navigation={
           <Button
             asChild
@@ -52,7 +87,7 @@ export default function AssetImport() {
         }
       />
 
-      {isPending && (
+      {isPending && !portfolio && (
         <LoadingState label={tOverview('loading')} className="h-96" />
       )}
 
@@ -73,7 +108,11 @@ export default function AssetImport() {
       )}
 
       {portfolio && (
-        <ImportWorkspace key={portfolio.id} portfolio={portfolio} />
+        <ImportWorkspace
+          key={portfolio.id}
+          portfolio={portfolio}
+          onStageChange={changeImportStage}
+        />
       )}
     </div>
   );

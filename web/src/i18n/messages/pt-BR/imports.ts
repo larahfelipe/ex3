@@ -2,6 +2,7 @@ export default {
   description:
     'Traga o histórico da B3 ou de outra corretora para {name}. Nada é registrado antes de você revisar a prévia.',
   back: 'Voltar para ativos',
+  switchLocked: 'Para trocar de carteira, conclua a importação ou recomece.',
   open: 'Importar',
   file: {
     title: 'Arquivo',

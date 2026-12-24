@@ -3,7 +3,7 @@ import type {
   ImportRowStatus
 } from '@/app/api/v1/transaction-imports';
 import { TRANSACTION_IMPORT } from '@/common/constants';
-import type { DecimalString } from '@/types';
+import type { DecimalString, Maybe } from '@/types';
 
 import { decimalOfUnits, decimalPlacesOf, unitsOf } from './decimal';
 
@@ -129,3 +129,8 @@ export const costsOf = ({
 
   return decimalOfUnits(unitsOf(fees, scale) + unitsOf(taxes, scale), scale);
 };
+
+export const importPortfolioOf = <Scope extends Record<'id', string>>(
+  pinned: Scope | null,
+  active: Maybe<Scope>
+) => (pinned !== null && active?.id !== pinned.id ? pinned : active);
