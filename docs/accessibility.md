@@ -328,12 +328,17 @@ never the only cue.
 
 **The ember plate.** `EmberPlate` is dark in both themes. Its text uses the
 dark palette over the glow, a background image, which axe does not measure.
-So each line of text on the overview's plate was measured against the
-brightest pixel behind it, sampled from a screenshot with the text hidden, at
-1440, 768, 390 and 320 px. Every line passes its threshold; the lowest is the
-quote time, 4.62:1 at 320 px. The glow is capped in height, dimmer below `sm`,
-and the plate keeps a band without text along its bottom edge, where the glow
-is brightest.
+So each line of text was measured against the brightest pixel behind it,
+sampled from a screenshot with the text hidden, at 1440, 768, 390 and 320 px,
+on all nine plates: the overview, the consolidated view, the asset, the
+finance overview, income, budgets, reports, net worth and the 404. Muted text failed first, down
+to 4.00:1 on net worth and 4.26:1 on the finance overview, so the plate sets
+its own `--muted-foreground`, `28 12% 76%`. Every line now passes its
+threshold. The lowest are the unit and the cents of a negative net worth,
+4.88:1 where 4.5:1 is needed, and an overdue total set large on reports,
+4.79:1 where 3:1 is. The glow is capped in height, dimmer below `sm`, and the
+plate keeps a band without text along its bottom edge, where the glow is
+brightest.
 
 ## Automated audit — TASK 20.6
 

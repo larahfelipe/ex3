@@ -42,7 +42,7 @@ export const HEADLINE_VALUE_CLASS =
   'font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums sm:text-[2rem]';
 
 export const HERO_VALUE_CLASS =
-  'font-display text-[2.75rem] leading-none font-semibold tracking-[-0.035em] tabular-nums sm:text-[3.5rem]';
+  'font-display text-[2.25rem] leading-none font-semibold tracking-[-0.035em] tabular-nums min-[375px]:text-[2.75rem] sm:text-[3.5rem]';
 
 export const PROMINENT_VALUE_CLASS =
   'font-display text-lg leading-snug font-semibold tracking-[-0.01em] tabular-nums';
@@ -110,9 +110,9 @@ export const Money: FC<MoneyProps> = ({ value, currency, signed }) => {
 };
 
 const MONEY_PART_CLASSES: Readonly<Record<MoneyPartRole, string>> = {
-  unit: 'mr-[0.12em] align-[0.62em] text-[0.42em] font-medium tracking-normal text-current/55',
+  unit: 'mr-[0.12em] align-[0.62em] text-[0.42em] font-medium tracking-normal',
   whole: '',
-  fraction: 'text-[0.55em] tracking-normal text-current/55'
+  fraction: 'text-[0.55em] tracking-normal'
 };
 
 export const MoneyFigure: FC<CurrencyValueProps> = ({ value, currency }) => {
@@ -124,10 +124,19 @@ export const MoneyFigure: FC<CurrencyValueProps> = ({ value, currency }) => {
 
   if (isPrivate) return <MaskedValue />;
 
+  const minorPartTone =
+    signOf(value) === 'negative' ? 'text-current/80' : 'text-current/55';
+
   return (
     <span className="whitespace-nowrap">
       {formatMoneyParts(value, currency).map(({ role, text }, index) => (
-        <span key={index} className={MONEY_PART_CLASSES[role]}>
+        <span
+          key={index}
+          className={cn(
+            MONEY_PART_CLASSES[role],
+            role !== 'whole' && minorPartTone
+          )}
+        >
           {text}
         </span>
       ))}

@@ -9,7 +9,7 @@ type EmberPlateProps = Children & Partial<Record<'className', string>>;
 export const EmberPlate: FC<EmberPlateProps> = ({ className, children }) => (
   <div
     className={cn(
-      'dark relative isolate overflow-hidden rounded-3xl bg-background pb-10 text-foreground shadow-sheet sm:pb-12',
+      'dark relative isolate overflow-hidden rounded-3xl bg-background pb-10 text-foreground shadow-sheet [--muted-foreground:28_12%_76%] sm:pb-12',
       className
     )}
   >
