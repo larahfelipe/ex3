@@ -494,7 +494,11 @@ portfolio starts with none, that `null` clears it and leaves the other settings
 alone, that an unsupported series, a symbol over 16 characters and a blank or
 non-text value get 400 without changing it, and that the database refuses a
 blank or too long one by `portfolios_benchmark_check`. Dropping the constraint
-or the upper-casing made these tests fail.
+or the upper-casing made these tests fail. The `performance` block checks that
+the performance endpoint compares only with the benchmark the request names: a
+portfolio that stores `BOVA11`, asked for no benchmark, gets a series with no
+`benchmark` and no `BOVA11` history is read. Falling back to the stored one
+made the test fail.
 
 ## Position rebuilt from the ledger
 

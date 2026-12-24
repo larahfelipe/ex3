@@ -3054,6 +3054,38 @@ describe('portfolios', () => {
       });
     });
 
+    it('compares only with the benchmark the request names, whatever the portfolio stores', async (t) => {
+      const { user, accessToken } = await signInUser();
+      const portfolio = await createPortfolio(user.id);
+      await prismaClient.portfolio.update({
+        where: { id: portfolio.id },
+        data: { benchmark: BENCHMARK.symbol }
+      });
+      await holdPosition(portfolio.id, PETR4, PETR4_POSITION);
+      await createInstrument(BENCHMARK);
+      const { getHistoricalPrices } = historyFrom(
+        t,
+        new FakeMarketDataProvider({
+          PETR4: closesOf('BRL', '50', '55'),
+          BOVA11: closesOf('BRL', '120', '132')
+        })
+      );
+
+      const res = await requestPerformance(accessToken, {
+        portfolioId: portfolio.id,
+        range: '1M'
+      });
+
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.equal('benchmark' in res.body, false);
+      assert.deepEqual(
+        getHistoricalPrices.mock.calls.map(
+          ({ arguments: [instrument] }) => instrument.symbol
+        ),
+        ['PETR4']
+      );
+    });
+
     it('returns a benchmark quoted in another currency in the base currency, at the rate of each day', async (t) => {
       const { user, accessToken } = await signInUser();
       const portfolio = await createPortfolio(user.id);
