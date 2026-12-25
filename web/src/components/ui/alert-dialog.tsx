@@ -40,7 +40,7 @@ const AlertDialogContent = ({
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) => {
-  const focusReturn = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
+  const focusReturn = useFocusReturn({ onCloseAutoFocus });
   const isClosing = useIsDialogClosing();
 
   return (
@@ -48,7 +48,8 @@ const AlertDialogContent = ({
       <AlertDialogOverlay />
 
       <AlertDialogPrimitive.Content
-        {...focusReturn}
+        onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={focusReturn.onCloseAutoFocus}
         inert={isClosing}
         className={cn(
           DIALOG_CONTENT_CLASS,
@@ -57,7 +58,7 @@ const AlertDialogContent = ({
         )}
         {...props}
       >
-        <DialogContentSignal />
+        <DialogContentSignal onBeforeFocus={focusReturn.rememberOpener} />
 
         {children}
       </AlertDialogPrimitive.Content>

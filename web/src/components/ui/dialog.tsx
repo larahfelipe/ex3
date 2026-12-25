@@ -55,7 +55,7 @@ const DialogContent = ({
   onCloseAutoFocus,
   ...props
 }: DialogContentProps) => {
-  const focusReturn = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
+  const focusReturn = useFocusReturn({ onCloseAutoFocus });
   const isClosing = useIsDialogClosing();
   const t = useTranslations('common.actions');
 
@@ -64,7 +64,8 @@ const DialogContent = ({
       <DialogOverlay />
 
       <DialogPrimitive.Content
-        {...focusReturn}
+        onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={focusReturn.onCloseAutoFocus}
         inert={isClosing}
         className={cn(
           DIALOG_CONTENT_CLASS,
@@ -78,7 +79,7 @@ const DialogContent = ({
         }}
         {...props}
       >
-        <DialogContentSignal />
+        <DialogContentSignal onBeforeFocus={focusReturn.rememberOpener} />
 
         {children}
 

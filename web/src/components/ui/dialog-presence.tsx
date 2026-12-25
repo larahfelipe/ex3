@@ -127,7 +127,11 @@ const PresenceBoundary = ({
     [entryKey, isPresent, onRemove]
   );
 
-  return <PresenceItemContext value={value}>{children}</PresenceItemContext>;
+  return (
+    <PresenceItemContext value={value}>
+      <React.Suspense fallback={null}>{children}</React.Suspense>
+    </PresenceItemContext>
+  );
 };
 
 const DialogPresence = ({ children }: Children) => {
@@ -216,10 +220,16 @@ const withDialogPresence = <Props extends Partial<Record<'open', boolean>>>(
   return PresentRoot;
 };
 
-const DialogContentSignal = () => {
+const DialogContentSignal = ({
+  onBeforeFocus
+}: Record<'onBeforeFocus', VoidFunction>) => {
   const onContentMountChange = React.use(
     DialogPresenceContext
   )?.onContentMountChange;
+
+  React.useLayoutEffect(() => {
+    onBeforeFocus();
+  }, [onBeforeFocus]);
 
   React.useEffect(() => {
     onContentMountChange?.(true);
