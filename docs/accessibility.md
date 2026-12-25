@@ -340,6 +340,33 @@ threshold. The lowest are the unit and the cents of a negative net worth,
 plate keeps a band without text along its bottom edge, where the glow is
 brightest.
 
+### Palette revision — 2026-12-25 (flat surfaces, more chart colours)
+
+The owner asked for gradients only on the signed-out pages and for more
+colourful charts. It replaces the finance chart colours and the ember plate
+described in the 2026-12-24 revision above; `EmberPlate`, `--chart-ash`,
+`--chart-plum` and `--ember-tip` are gone. The surfaces, tones and `--primary`
+of that revision stay.
+
+- **Key figures** sit in an ordinary card that follows the theme, so axe can
+  measure their text; it could not over the glow.
+- **Charts** use `--chart-1` to `--chart-10`, chosen per theme. The lowest
+  contrast over the page is 3.03:1 in the light palette (`--chart-5`) and
+  4.31:1 in the dark one (`--chart-6`, 4.06:1 over a card), above the 3:1 a
+  graphic needs.
+- **Colour-vision deficiency:** the closest neighbours stay apart under
+  simulated red-green deficiency (OKLab ΔE × 100 of 13.1 in both palettes,
+  against a target of 8). Under tritan deficiency they fall to 5.0 light and
+  3.6 dark, so there colour alone does not tell them apart. Every chart names its
+  series in a legend, labels or a table, so colour is never the only cue.
+- **Dialogs** give focus back to the button that opened them. Two on the
+  overview, *Add asset* and the targets by asset, used to leave it on the page.
+  Eight dialogs were opened and closed by keyboard in Chromium and all return it.
+
+Every signed-in screen was rendered in Chromium at 1440 px (light and dark),
+768 px, 390 px (dark) and 320 px: axe found no violation and no page scrolled
+sideways.
+
 ## Automated audit — TASK 20.6
 
 Run on 2026-09-20 against the production build served by `next start`, with the
