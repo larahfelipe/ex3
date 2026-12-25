@@ -80,6 +80,8 @@ type TargetActionsProps = Record<'scope', ContributionScope> &
 
 type AssetClassHeaderProps = Record<'section', AssetClassSection>;
 
+const UNSCROLLED_ROWS = 10;
+
 const CHART_LAYOUT_CLASS_NAME =
   'flex flex-col items-center gap-6 @lg:flex-row @lg:items-start';
 
@@ -332,7 +334,14 @@ export const AllocationChart: FC<AllocationChartProps> = ({
                     activeKey={activeKey}
                   />
 
-                  <Table label={caption} regionClassName="lg:max-h-96">
+                  <Table
+                    label={caption}
+                    regionClassName={
+                      groups.length > UNSCROLLED_ROWS
+                        ? 'lg:max-h-[36rem]'
+                        : undefined
+                    }
+                  >
                     <TableCaption className="sr-only">{caption}</TableCaption>
 
                     <TableHeader className="sticky top-0 z-10 bg-background">

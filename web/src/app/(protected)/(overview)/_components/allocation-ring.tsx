@@ -16,15 +16,11 @@ type RingArc = Record<'key' | 'className', string> &
 const RING_CIRCUMFERENCE = 100;
 const RING_RADIUS = RING_CIRCUMFERENCE / (2 * Math.PI);
 const RING_THICKNESS = 4.5;
-const RING_CAP = RING_THICKNESS / 2;
+const RING_GAP = 0.8;
+const SMALLEST_ARC = 0.4;
 const RING_CENTER = RING_RADIUS + RING_THICKNESS / 2;
 const RING_SIZE = 2 * RING_CENTER;
 const RING_VIEW_BOX = `0 0 ${RING_SIZE} ${RING_SIZE}`;
-const RING_MASK_STROKES = [
-  { strokeWidth: RING_THICKNESS, strokeLinecap: 'round' },
-  { strokeWidth: RING_THICKNESS + 0.5, strokeLinecap: 'butt' }
-] as const;
-
 export const RING_SIZE_CLASS_NAME = 'size-40 shrink-0 @lg:size-48';
 
 export const ringArcsOf = (
@@ -66,11 +62,7 @@ export const AllocationRing: FC<AllocationRingProps> = ({
   const { isPrivate } = usePrivacy();
   const maskId = useId();
   const arcs = useMemo(() => ringArcsOf(groups), [groups]);
-  const [firstArc] = arcs;
-  const leadLength =
-    firstArc === undefined
-      ? 0
-      : Math.max(0, Math.min(RING_CAP, firstArc.length - RING_THICKNESS));
+  const gap = arcs.length > 1 ? RING_GAP : 0;
 
   return (
     <div className={cn('relative', RING_SIZE_CLASS_NAME)}>
@@ -87,22 +79,17 @@ export const AllocationRing: FC<AllocationRingProps> = ({
           width={RING_SIZE}
           height={RING_SIZE}
         >
-          {RING_MASK_STROKES.map(({ strokeWidth, strokeLinecap }) => (
-            <circle
-              key={strokeLinecap}
-              cx={RING_CENTER}
-              cy={RING_CENTER}
-              r={RING_RADIUS}
-              fill="none"
-              stroke="white"
-              strokeWidth={strokeWidth}
-              strokeLinecap={strokeLinecap}
-              strokeDasharray={`${RING_CIRCUMFERENCE} 0`}
-              strokeDashoffset={-RING_CAP}
-              className="animate-ring-sweep"
-              style={{ '--ring-length': RING_CIRCUMFERENCE } as CSSProperties}
-            />
-          ))}
+          <circle
+            cx={RING_CENTER}
+            cy={RING_CENTER}
+            r={RING_RADIUS}
+            fill="none"
+            stroke="white"
+            strokeWidth={RING_THICKNESS + 0.5}
+            strokeDasharray={`${RING_CIRCUMFERENCE} 0`}
+            className="animate-ring-sweep"
+            style={{ '--ring-length': RING_CIRCUMFERENCE } as CSSProperties}
+          />
         </mask>
 
         <circle
@@ -114,50 +101,30 @@ export const AllocationRing: FC<AllocationRingProps> = ({
           className="stroke-muted"
         />
 
-        <g
-          mask={`url(#${maskId})`}
-          fill="none"
-          strokeWidth={RING_THICKNESS}
-          strokeLinecap="round"
-        >
-          {arcs.map(({ key, className, start, length }) => (
-            <circle
-              key={key}
-              cx={RING_CENTER}
-              cy={RING_CENTER}
-              r={RING_RADIUS}
-              strokeDasharray={`${length} ${RING_CIRCUMFERENCE - length}`}
-              strokeDashoffset={-(start + RING_CAP)}
-              className={
-                activeKey === null
-                  ? className
-                  : cn(
-                      className,
-                      'transition-opacity duration-150',
-                      activeKey !== key && 'opacity-30'
-                    )
-              }
-            />
-          ))}
+        <g mask={`url(#${maskId})`} fill="none" strokeWidth={RING_THICKNESS}>
+          {arcs.map(({ key, className, start, length }) => {
+            const drawn = Math.max(length - gap, SMALLEST_ARC);
 
-          {firstArc !== undefined && (
-            <circle
-              cx={RING_CENTER}
-              cy={RING_CENTER}
-              r={RING_RADIUS}
-              strokeDasharray={`${leadLength} ${RING_CIRCUMFERENCE - leadLength}`}
-              strokeDashoffset={-RING_CAP}
-              className={
-                activeKey === null
-                  ? firstArc.className
-                  : cn(
-                      firstArc.className,
-                      'transition-opacity duration-150',
-                      activeKey !== firstArc.key && 'opacity-30'
-                    )
-              }
-            />
-          )}
+            return (
+              <circle
+                key={key}
+                cx={RING_CENTER}
+                cy={RING_CENTER}
+                r={RING_RADIUS}
+                strokeDasharray={`${drawn} ${RING_CIRCUMFERENCE - drawn}`}
+                strokeDashoffset={-(start + (length - drawn) / 2)}
+                className={
+                  activeKey === null
+                    ? className
+                    : cn(
+                        className,
+                        'transition-opacity duration-150',
+                        activeKey !== key && 'opacity-30'
+                      )
+                }
+              />
+            );
+          })}
         </g>
       </svg>
 
