@@ -40,6 +40,7 @@ import { isNonzeroDecimal } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
 
 import { CardLabel } from './credit-card-display';
+import { CategoryIcon } from './finance-colors';
 import {
   CalendarDayText,
   dueDistanceOf,
@@ -263,9 +264,11 @@ const UpcomingBill: FC<
     <li>
       <Link
         href={billDetailRoute(expense.id)}
-        className="-mx-2 flex items-start justify-between gap-3 rounded-md px-2 py-2.5 ring-offset-background outline-hidden hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-focus"
+        className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 ring-offset-background outline-hidden transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-focus"
       >
-        <span className="min-w-0 space-y-0.5">
+        <CategoryIcon category={expense.category} />
+
+        <span className="min-w-0 flex-1 space-y-0.5">
           <TruncatedText className="line-clamp-2 text-sm font-medium wrap-anywhere">
             {expense.description}
           </TruncatedText>

@@ -1,9 +1,11 @@
 import { useId, type FC } from 'react';
 
+import { HandCoins } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import type { CurrencyIncome } from '@/app/api/v1/portfolio';
 import type { Portfolio } from '@/app/api/v1/portfolios';
+import { APP_ROUTES } from '@/common/constants';
 import { EmptyState, LoadingState } from '@/components/data-state';
 import { Metric, Money, PROMINENT_VALUE_CLASS } from '@/components/financial';
 import { QuerySection } from '@/components/query-section';
@@ -124,6 +126,7 @@ const CurrencyIncomeSummary: FC<CurrencyIncomeSummaryProps> = ({
 export const IncomeSummary: FC<IncomeSummaryProps> = ({ portfolio }) => {
   const incomeQuery = useIncome(portfolio);
   const t = useTranslations('investments.overview.income');
+  const tRecent = useTranslations('investments.overview.recentTransactions');
   const { formatSeriesDay } = useFormat();
 
   return (
@@ -133,7 +136,16 @@ export const IncomeSummary: FC<IncomeSummaryProps> = ({ portfolio }) => {
       errorMessage={t('loadFailed')}
       loading={<LoadingState label={t('loading')} className="h-32" />}
       isEmpty={({ byCurrency }) => byCurrency.length === 0}
-      empty={<EmptyState message={t('empty')} />}
+      empty={
+        <EmptyState
+          icon={HandCoins}
+          message={t('empty')}
+          action={{
+            label: tRecent('viewAll'),
+            href: APP_ROUTES.Protected.Assets
+          }}
+        />
+      }
     >
       {({ trailingFrom, byCurrency }) => (
         <div className="space-y-6">

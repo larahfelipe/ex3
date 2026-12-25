@@ -27,6 +27,7 @@ import { Money, MoneyFigure, UnavailableValue } from '@/components/financial';
 import { LinkedMetric } from '@/components/linked-metric';
 import { PageHeader } from '@/components/page-header';
 import { PageNavigation } from '@/components/page-navigation';
+import { ScreenSkeleton } from '@/components/screen-skeleton';
 import { Section } from '@/components/section';
 import {
   Card,
@@ -700,7 +701,7 @@ export const ReportsView: FC = () => {
       </div>
 
       {report === undefined && !reportQuery.isError && (
-        <LoadingState label={t('loading')} className="h-96" />
+        <ScreenSkeleton label={t('loading')} />
       )}
 
       {report === undefined && reportQuery.isError && (

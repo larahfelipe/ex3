@@ -9,16 +9,12 @@ import { useTranslations } from 'use-intl';
 
 import { APP_ROUTES } from '@/common/constants';
 import { AssetDialogs, type AssetDialog } from '@/components/asset-dialogs';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  StaleState
-} from '@/components/data-state';
+import { EmptyState, ErrorState, StaleState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
 import { PerformanceChart } from '@/components/performance-chart';
 import { PortfolioSettingsButton } from '@/components/portfolio-settings-button';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
+import { ScreenSkeleton } from '@/components/screen-skeleton';
 import { Button } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
 import {
@@ -157,9 +153,7 @@ export default function Overview() {
         }
       />
 
-      {isPending && (
-        <LoadingState label={t('loading')} className="h-64 rounded-2xl" />
-      )}
+      {isPending && <ScreenSkeleton label={t('loading')} />}
 
       {isError && !portfolio && (
         <ErrorState message={t('loadFailed')} onRetry={refetch} />
@@ -184,7 +178,7 @@ export default function Overview() {
       {portfolio && (
         <>
           {isResolvingGuide ? (
-            <LoadingState label={t('loading')} className="h-64 rounded-2xl" />
+            <ScreenSkeleton label={t('loading')} />
           ) : isGuideShown ? (
             <GettingStarted
               portfolio={portfolio}

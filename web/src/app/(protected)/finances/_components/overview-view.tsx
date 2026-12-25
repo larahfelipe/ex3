@@ -9,13 +9,9 @@ import { useTranslations } from 'use-intl';
 
 import type { GetFinanceSummaryResponseData } from '@/app/api/v1/finances';
 import { billsRouteFor } from '@/common/constants';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  StaleState
-} from '@/components/data-state';
+import { EmptyState, ErrorState, StaleState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
+import { ScreenSkeleton } from '@/components/screen-skeleton';
 import { Section } from '@/components/section';
 import { Button, DialogPresence } from '@/components/ui';
 import {
@@ -320,7 +316,7 @@ export const OverviewView: FC = () => {
       />
 
       {summary === undefined && !summaryQuery.isError && (
-        <LoadingState label={t('loading')} className="h-96" />
+        <ScreenSkeleton label={t('loading')} />
       )}
 
       {summary === undefined && summaryQuery.isError && (

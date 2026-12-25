@@ -119,7 +119,7 @@ export const NetWorthView: FC = () => {
       {query.isPending && !snapshot && (
         <LoadingState label={t('loading')}>
           <div className="space-y-4">
-            <Skeleton aria-hidden="true" className="h-56 w-full rounded-3xl" />
+            <Skeleton aria-hidden="true" className="h-56 w-full rounded-2xl" />
 
             <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2">
               <Skeleton
