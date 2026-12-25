@@ -5,7 +5,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cn } from '@/lib/utils';
 
 const BUTTON_BASE =
-  'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100 motion-safe:active:scale-98';
+  'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-[color,background-color,border-color,box-shadow,scale] duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100 motion-safe:active:scale-98';
 
 const BUTTON_VARIANTS = {
   default: 'bg-primary text-primary-foreground hover:bg-primary/90',
@@ -15,12 +15,12 @@ const BUTTON_VARIANTS = {
     'border border-destructive/25 bg-destructive/10 text-destructive hover:border-destructive/40 hover:bg-destructive/12 active:bg-destructive/14',
   success: 'bg-positive text-positive-foreground hover:bg-positive/90',
   outline:
-    'border border-input bg-transparent hover:border-input-hover hover:bg-accent hover:text-accent-foreground',
+    'border border-foreground/15 bg-surface shadow-surface hover:border-foreground/30 hover:bg-accent hover:text-accent-foreground',
   secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
   ghost: 'hover:bg-accent hover:text-accent-foreground',
   'ghost-destructive':
     'text-destructive hover:bg-destructive/10 hover:text-destructive',
-  link: 'text-primary underline-offset-4 hover:underline'
+  link: 'text-foreground underline decoration-foreground/25 underline-offset-4 hover:decoration-primary hover:decoration-2 in-[td,th]:decoration-transparent in-[td,th]:hover:decoration-primary'
 } as const;
 
 const BUTTON_SIZES = {

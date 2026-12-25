@@ -27,7 +27,7 @@ describe('segmented control', () => {
     const markup = renderControl('6M');
 
     assert.doesNotMatch(markup, /aria-hidden/);
-    assert.equal(markup.match(/peer-checked:bg-primary/g)?.length, 3);
+    assert.equal(markup.match(/peer-checked:bg-surface-elevated/g)?.length, 3);
     assert.match(markup, /<input [^>]*checked="" value="6M"\/>/);
   });
 
