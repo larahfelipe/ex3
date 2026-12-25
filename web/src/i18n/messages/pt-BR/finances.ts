@@ -152,6 +152,8 @@ export default {
       'Interrompida a partir de {day}; {dropped, plural, =0 {nenhuma ocorrência não paga removida} one {# ocorrência não paga removida} other {# ocorrências não pagas removidas}}'
   },
   summary: {
+    settledLabel: 'Quanto do previsto já foi quitado',
+    settled: '{settled} quitados de {scheduled} previstos',
     withPercent: '{amount} ({percent})',
     same: '{period, select, lastMonth {Igual ao mês passado} other {Mesmo valor que {period}}}',
     more: '{amount} a mais que {period, select, lastMonth {no mês passado} other {{period}}}',
@@ -538,9 +540,10 @@ export default {
     limitReached: 'Limite mensal atingido',
     overBy: 'Excedido em <amount></amount>',
     totals: {
-      limit: 'Limite total efetivo',
-      spent: 'Gasto no mês',
-      remaining: 'Saldo disponível'
+      title: 'Total dos orçamentos',
+      remaining: 'Ainda disponível para gastar',
+      gaugeLabel: 'Quanto do limite total já foi gasto',
+      gauge: '{spent} gastos de {limit} de limite efetivo'
     },
     statuses: {
       OK: 'Dentro do limite',

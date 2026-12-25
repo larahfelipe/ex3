@@ -17,6 +17,7 @@ import {
 } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import {
@@ -282,21 +283,28 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
           />
         </div>
 
-        <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           {SIGN_UP_STEPS.map(({ title: stepKey }, index) => {
             const label = t(`signUp.steps.${stepKey}`);
             const isDone = index < step;
             const isCurrent = index === step;
 
             return (
-              <li key={stepKey} className="inline-flex items-center gap-1.5">
+              <li key={stepKey} className="inline-flex items-center gap-2">
                 {isDone ? (
                   <button
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => goToStep(index)}
-                    className="rounded-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                    className="inline-flex items-center gap-1 rounded-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
                   >
+                    <Check
+                      size={12}
+                      strokeWidth={3}
+                      aria-hidden="true"
+                      className="text-primary"
+                    />
+
                     {label}
                   </button>
                 ) : (
@@ -305,7 +313,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
                     className={
                       isCurrent
                         ? 'font-medium text-foreground'
-                        : 'text-muted-foreground/70'
+                        : 'text-muted-foreground'
                     }
                   >
                     {label}
@@ -469,7 +477,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
             variant="outline"
             size="lg"
             disabled={isSubmitting}
-            className="flex-1 px-4 sm:px-6"
+            className="px-4 min-[360px]:flex-1 sm:px-6"
             onClick={() => goToStep(step - 1)}
           >
             {tActions('back')}
@@ -480,12 +488,16 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
           <SubmitButton
             isPending={isSubmitting}
             size="lg"
-            className="flex-1 px-4 sm:px-6"
+            className="px-4 min-[360px]:flex-1 sm:px-6"
           >
             {t('signUp.submit')}
           </SubmitButton>
         ) : (
-          <Button type="submit" size="lg" className="flex-1 px-4 sm:px-6">
+          <Button
+            type="submit"
+            size="lg"
+            className="px-4 min-[360px]:flex-1 sm:px-6"
+          >
             {t('signUp.continue')}
           </Button>
         )}

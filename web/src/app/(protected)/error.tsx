@@ -29,7 +29,7 @@ export default function PageError({ retry }: ErrorProps) {
           <h1
             ref={headingRef}
             tabIndex={-1}
-            className="font-display text-xl font-bold tracking-tight focus:outline-hidden sm:text-2xl"
+            className="font-display text-xl font-semibold tracking-[-0.015em] text-balance focus:outline-hidden sm:text-2xl"
           >
             {t('title')}
           </h1>

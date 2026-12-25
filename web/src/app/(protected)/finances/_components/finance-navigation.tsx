@@ -84,8 +84,8 @@ export const FinanceNavigation: FC = () => {
                   href={path}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={cn(
-                    '-mb-px inline-flex h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset sm:h-10',
-                    isCurrent && 'border-primary text-foreground'
+                    'relative -mb-px inline-flex h-11 items-center px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-300 after:ease-out hover:text-foreground focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset sm:h-10',
+                    isCurrent && 'text-foreground after:scale-x-100'
                   )}
                 >
                   {t(name)}

@@ -30,15 +30,17 @@ import {
 } from '@/components/display-currency-select';
 import { ExcludedPortfoliosNote } from '@/components/excluded-portfolios-note';
 import {
-  HEADLINE_VALUE_CLASS,
+  HERO_VALUE_CLASS,
   Metric,
   METRIC_ROW_CLASS,
   Money,
+  MoneyFigure,
   PROMINENT_VALUE_CLASS
 } from '@/components/financial';
+import { LinkedMetric } from '@/components/linked-metric';
 import { PageHeader } from '@/components/page-header';
 import { PortfolioSlicesTable } from '@/components/portfolio-slices-table';
-import { SectionHeader } from '@/components/section-header';
+import { Section } from '@/components/section';
 import {
   Button,
   Card,
@@ -58,15 +60,11 @@ import { useNetWorth } from '@/hooks/use-net-worth';
 import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 
-const HIGHLIGHT_LINK_CLASS =
-  'group flex min-w-0 items-start justify-between gap-2 rounded-lg border p-3 ring-offset-background transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2';
-
 export const NetWorthView: FC = () => {
   const t = useTranslations('netWorth');
   const tExclusion = useTranslations('portfolios.exclusion');
   const { formatList, formatPercent } = useFormat();
-  const assetsHeadingId = useId();
-  const liabilitiesHeadingId = useId();
+  const summaryHeadingId = useId();
   const [requestedCurrency, setRequestedCurrency] = useDisplayCurrencyParam();
   const query = useNetWorth(requestedCurrency);
   const snapshot = query.data;
@@ -121,9 +119,9 @@ export const NetWorthView: FC = () => {
       {query.isPending && !snapshot && (
         <LoadingState label={t('loading')}>
           <div className="space-y-4">
-            <Skeleton aria-hidden="true" className="h-32 w-full rounded-2xl" />
+            <Skeleton aria-hidden="true" className="h-56 w-full rounded-2xl" />
 
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2">
               <Skeleton
                 aria-hidden="true"
                 className="h-64 w-full rounded-2xl"
@@ -156,100 +154,107 @@ export const NetWorthView: FC = () => {
         <div
           aria-busy={query.isPlaceholderData}
           className={cn(
-            'min-w-0 space-y-6 transition-opacity',
+            'min-w-0 space-y-8 transition-opacity',
             query.isPlaceholderData && 'opacity-60'
           )}
         >
-          <Card className="min-w-0">
-            <CardContent className="min-w-0 space-y-5 pt-4 sm:pt-5">
-              <dl className={METRIC_ROW_CLASS}>
-                <Metric
-                  label={t('metrics.netWorth')}
-                  info={t('metrics.netWorthInfo')}
-                  className="max-sm:basis-full"
-                  valueClassName={cn(
-                    HEADLINE_VALUE_CLASS,
-                    snapshot.netWorth !== null &&
-                      Number(snapshot.netWorth) < 0 &&
-                      'text-negative'
-                  )}
-                >
-                  <Money
-                    value={snapshot.netWorth ?? undefined}
-                    currency={snapshot.currency}
-                  />
-                </Metric>
+          <section aria-labelledby={summaryHeadingId} className="min-w-0">
+            <Card>
+              <CardContent className="min-w-0 space-y-5 pt-5 sm:pt-6">
+                <h2 id={summaryHeadingId} className="sr-only">
+                  {t('title')}
+                </h2>
 
-                <Metric
-                  label={t('metrics.assets')}
-                  info={t('metrics.assetsInfo')}
-                  valueClassName={PROMINENT_VALUE_CLASS}
-                >
-                  <Money
-                    value={snapshot.assets.total ?? undefined}
-                    currency={snapshot.currency}
-                  />
-                </Metric>
-
-                <Metric
-                  label={t('metrics.liabilities')}
-                  info={t('metrics.liabilitiesInfo')}
-                  valueClassName={PROMINENT_VALUE_CLASS}
-                >
-                  <Money
-                    value={snapshot.liabilities.total}
-                    currency={snapshot.currency}
-                  />
-                </Metric>
-              </dl>
-
-              {assetsShare !== null && liabilitiesShare !== null && (
-                <div className="space-y-1.5 border-t pt-4">
-                  <div
-                    role="img"
-                    aria-label={t('proportionLabel')}
-                    className="flex h-2 overflow-hidden rounded-full bg-muted"
-                  >
-                    <div
-                      className="h-full bg-positive transition-all"
-                      style={{ width: `${assetsShare * 100}%` }}
-                    />
-
-                    {liabilitiesShare > 0 && (
-                      <div
-                        className="h-full bg-negative/80 transition-all"
-                        style={{ width: `${liabilitiesShare * 100}%` }}
-                      />
+                <dl>
+                  <Metric
+                    label={t('metrics.netWorth')}
+                    info={t('metrics.netWorthInfo')}
+                    valueClassName={cn(
+                      HERO_VALUE_CLASS,
+                      snapshot.netWorth !== null &&
+                        Number(snapshot.netWorth) < 0 &&
+                        'text-negative'
                     )}
-                  </div>
+                  >
+                    <MoneyFigure
+                      value={snapshot.netWorth ?? undefined}
+                      currency={snapshot.currency}
+                    />
+                  </Metric>
+                </dl>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        aria-hidden="true"
-                        className="size-2 rounded-full bg-positive"
+                <dl className={cn(METRIC_ROW_CLASS, 'border-t pt-5')}>
+                  <Metric
+                    label={t('metrics.assets')}
+                    info={t('metrics.assetsInfo')}
+                    valueClassName={PROMINENT_VALUE_CLASS}
+                  >
+                    <Money
+                      value={snapshot.assets.total ?? undefined}
+                      currency={snapshot.currency}
+                    />
+                  </Metric>
+
+                  <Metric
+                    label={t('metrics.liabilities')}
+                    info={t('metrics.liabilitiesInfo')}
+                    valueClassName={PROMINENT_VALUE_CLASS}
+                  >
+                    <Money
+                      value={snapshot.liabilities.total}
+                      currency={snapshot.currency}
+                    />
+                  </Metric>
+                </dl>
+
+                {assetsShare !== null && liabilitiesShare !== null && (
+                  <div className="max-w-2xl space-y-2">
+                    <div
+                      role="img"
+                      aria-label={t('proportionLabel')}
+                      className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-foreground/10"
+                    >
+                      <div
+                        className="h-full bg-chart-7 transition-all"
+                        style={{ width: `${assetsShare * 100}%` }}
                       />
 
-                      {t('assetsShare', {
-                        share: formatPercent(assetsShare)
-                      })}
-                    </span>
+                      {liabilitiesShare > 0 && (
+                        <div
+                          className="h-full bg-chart-1 transition-all"
+                          style={{ width: `${liabilitiesShare * 100}%` }}
+                        />
+                      )}
+                    </div>
 
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        aria-hidden="true"
-                        className="size-2 rounded-full bg-negative/80"
-                      />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="size-2 rounded-full bg-chart-7"
+                        />
 
-                      {t('liabilitiesShare', {
-                        share: formatPercent(liabilitiesShare)
-                      })}
-                    </span>
+                        {t('assetsShare', {
+                          share: formatPercent(assetsShare)
+                        })}
+                      </span>
+
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="size-2 rounded-full bg-chart-1"
+                        />
+
+                        {t('liabilitiesShare', {
+                          share: formatPercent(liabilitiesShare)
+                        })}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                )}
+              </CardContent>
+            </Card>
+          </section>
 
           {!snapshot.isComplete && (
             <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm">
@@ -279,242 +284,194 @@ export const NetWorthView: FC = () => {
             </div>
           )}
 
-          <div className="grid min-w-0 gap-6 xl:grid-cols-2">
-            <section aria-labelledby={assetsHeadingId} className="min-w-0">
-              <Card className="h-full min-w-0">
-                <SectionHeader
-                  id={assetsHeadingId}
-                  title={t('assets.title')}
-                  description={t('assets.description', {
-                    portfolios: snapshot.assets.portfolioCount,
-                    positions: snapshot.assets.heldPositionCount
-                  })}
-                  action={
-                    <Button
-                      asChild
-                      variant="link"
-                      size="sm"
-                      className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
-                    >
-                      <Link
-                        href={
-                          requestedCurrency !== null
-                            ? `${APP_ROUTES.Protected.Consolidated}?currency=${requestedCurrency}`
-                            : APP_ROUTES.Protected.Consolidated
-                        }
-                        className="inline-flex items-center gap-1"
-                      >
-                        {t('assets.viewConsolidated')}
+          <div className="grid min-w-0 gap-x-10 gap-y-8 xl:grid-cols-2">
+            <Section
+              title={t('assets.title')}
+              description={t('assets.description', {
+                portfolios: snapshot.assets.portfolioCount,
+                positions: snapshot.assets.heldPositionCount
+              })}
+              action={
+                <Button
+                  asChild
+                  variant="link"
+                  size="sm"
+                  className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
+                >
+                  <Link
+                    href={
+                      requestedCurrency !== null
+                        ? `${APP_ROUTES.Protected.Consolidated}?currency=${requestedCurrency}`
+                        : APP_ROUTES.Protected.Consolidated
+                    }
+                    className="inline-flex items-center gap-1"
+                  >
+                    {t('assets.viewConsolidated')}
 
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </Link>
-                    </Button>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                </Button>
+              }
+              contentClassName="min-w-0 space-y-4"
+            >
+              {snapshot.assets.byPortfolio.length === 0 ||
+              snapshot.assets.heldPositionCount === 0 ? (
+                <EmptyState
+                  icon={Layers}
+                  message={
+                    snapshot.assets.portfolioCount === 0 &&
+                    snapshot.assets.excludedPortfolios.length > 0
+                      ? tExclusion('allExcluded')
+                      : t('assets.empty')
                   }
+                  action={{
+                    label: t('assets.managePortfolios'),
+                    href: APP_ROUTES.Protected.Portfolios
+                  }}
                 />
+              ) : (
+                <PortfolioSlicesTable
+                  label={t('assets.title')}
+                  slices={snapshot.assets.byPortfolio}
+                  currency={snapshot.currency}
+                  columns={{
+                    portfolio: t('assets.columns.portfolio'),
+                    share: t('assets.columns.share'),
+                    value: t('assets.columns.value'),
+                    profitLoss: t('assets.columns.profitLoss')
+                  }}
+                />
+              )}
 
-                <CardContent className="min-w-0 space-y-4">
-                  {snapshot.assets.byPortfolio.length === 0 ||
-                  snapshot.assets.heldPositionCount === 0 ? (
-                    <EmptyState
-                      icon={Layers}
-                      message={
-                        snapshot.assets.portfolioCount === 0 &&
-                        snapshot.assets.excludedPortfolios.length > 0
-                          ? tExclusion('allExcluded')
-                          : t('assets.empty')
+              {snapshot.assets.portfolioCount > 0 && (
+                <ExcludedPortfoliosNote
+                  portfolios={snapshot.assets.excludedPortfolios}
+                />
+              )}
+            </Section>
+
+            <Section
+              title={t('liabilities.title')}
+              description={t('liabilities.description', {
+                count: snapshot.liabilities.count
+              })}
+              action={
+                <Button
+                  asChild
+                  variant="link"
+                  size="sm"
+                  className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
+                >
+                  <Link
+                    href={billsRouteFor({ status: 'OPEN' })}
+                    className="inline-flex items-center gap-1"
+                  >
+                    {t('liabilities.viewBills')}
+
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                </Button>
+              }
+              contentClassName="min-w-0 space-y-4"
+            >
+              {snapshot.liabilities.count === 0 ? (
+                <EmptyState
+                  icon={ReceiptText}
+                  message={t('liabilities.empty')}
+                />
+              ) : (
+                <>
+                  <Table label={t('liabilities.title')}>
+                    <TableCaption className="sr-only">
+                      {t('liabilities.title')}
+                    </TableCaption>
+
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{t('liabilities.columns.kind')}</TableHead>
+
+                        <TableHead className="text-right max-sm:hidden">
+                          {t('liabilities.columns.bills')}
+                        </TableHead>
+
+                        <TableHead className="text-right">
+                          {t('liabilities.columns.amount')}
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+
+                    <TableBody>
+                      {(
+                        [
+                          ['oneTime', snapshot.liabilities.byKind.oneTime],
+                          [
+                            'installments',
+                            snapshot.liabilities.byKind.installments
+                          ],
+                          ['recurring', snapshot.liabilities.byKind.recurring]
+                        ] as const
+                      ).map(([key, bucket]) => (
+                        <TableRow key={key}>
+                          <TableRowHeader>
+                            {t(`liabilities.kinds.${key}`)}
+
+                            <span className="block text-xs text-muted-foreground tabular-nums sm:hidden">
+                              {t('liabilities.billCount', {
+                                count: bucket.count
+                              })}
+                            </span>
+                          </TableRowHeader>
+
+                          <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
+                            {bucket.count}
+                          </TableCell>
+
+                          <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
+                            <Money
+                              value={bucket.amount}
+                              currency={snapshot.currency}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+
+                  <div className="grid min-w-0 gap-x-8 gap-y-4 border-t pt-4 sm:grid-cols-2">
+                    <LinkedMetric
+                      label={t('liabilities.overdue')}
+                      href={billsRouteFor({ status: 'OVERDUE' })}
+                      tone={
+                        snapshot.liabilities.overdue.count > 0
+                          ? 'negative'
+                          : undefined
                       }
-                      action={{
-                        label: t('assets.managePortfolios'),
-                        href: APP_ROUTES.Protected.Portfolios
-                      }}
-                    />
-                  ) : (
-                    <PortfolioSlicesTable
-                      label={t('assets.title')}
-                      slices={snapshot.assets.byPortfolio}
-                      currency={snapshot.currency}
-                      columns={{
-                        portfolio: t('assets.columns.portfolio'),
-                        share: t('assets.columns.share'),
-                        value: t('assets.columns.value'),
-                        profitLoss: t('assets.columns.profitLoss')
-                      }}
-                    />
-                  )}
-
-                  {snapshot.assets.portfolioCount > 0 && (
-                    <ExcludedPortfoliosNote
-                      portfolios={snapshot.assets.excludedPortfolios}
-                    />
-                  )}
-                </CardContent>
-              </Card>
-            </section>
-
-            <section aria-labelledby={liabilitiesHeadingId} className="min-w-0">
-              <Card className="h-full min-w-0">
-                <SectionHeader
-                  id={liabilitiesHeadingId}
-                  title={t('liabilities.title')}
-                  description={t('liabilities.description', {
-                    count: snapshot.liabilities.count
-                  })}
-                  action={
-                    <Button
-                      asChild
-                      variant="link"
-                      size="sm"
-                      className="-my-2 h-auto px-0 py-2 sm:my-0 sm:py-0"
+                      detail={t('liabilities.overdueCount', {
+                        count: snapshot.liabilities.overdue.count
+                      })}
                     >
-                      <Link
-                        href={billsRouteFor({ status: 'OPEN' })}
-                        className="inline-flex items-center gap-1"
-                      >
-                        {t('liabilities.viewBills')}
+                      <Money
+                        value={snapshot.liabilities.overdue.amount}
+                        currency={snapshot.currency}
+                      />
+                    </LinkedMetric>
 
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </Link>
-                    </Button>
-                  }
-                />
-
-                <CardContent className="min-w-0 space-y-4">
-                  {snapshot.liabilities.count === 0 ? (
-                    <EmptyState
-                      icon={ReceiptText}
-                      message={t('liabilities.empty')}
-                    />
-                  ) : (
-                    <>
-                      <Table label={t('liabilities.title')}>
-                        <TableCaption className="sr-only">
-                          {t('liabilities.title')}
-                        </TableCaption>
-
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>
-                              {t('liabilities.columns.kind')}
-                            </TableHead>
-
-                            <TableHead className="text-right max-sm:hidden">
-                              {t('liabilities.columns.bills')}
-                            </TableHead>
-
-                            <TableHead className="text-right">
-                              {t('liabilities.columns.amount')}
-                            </TableHead>
-                          </TableRow>
-                        </TableHeader>
-
-                        <TableBody>
-                          {(
-                            [
-                              ['oneTime', snapshot.liabilities.byKind.oneTime],
-                              [
-                                'installments',
-                                snapshot.liabilities.byKind.installments
-                              ],
-                              [
-                                'recurring',
-                                snapshot.liabilities.byKind.recurring
-                              ]
-                            ] as const
-                          ).map(([key, bucket]) => (
-                            <TableRow key={key}>
-                              <TableRowHeader>
-                                {t(`liabilities.kinds.${key}`)}
-
-                                <span className="block text-xs text-muted-foreground tabular-nums sm:hidden">
-                                  {t('liabilities.billCount', {
-                                    count: bucket.count
-                                  })}
-                                </span>
-                              </TableRowHeader>
-
-                              <TableCell className="text-right whitespace-nowrap tabular-nums max-sm:hidden">
-                                {bucket.count}
-                              </TableCell>
-
-                              <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                                <Money
-                                  value={bucket.amount}
-                                  currency={snapshot.currency}
-                                />
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-
-                      <div className="grid min-w-0 gap-3 border-t pt-4 sm:grid-cols-2">
-                        <Link
-                          href={billsRouteFor({ status: 'OVERDUE' })}
-                          className={HIGHLIGHT_LINK_CLASS}
-                        >
-                          <div className="min-w-0 space-y-1">
-                            <Metric
-                              as="div"
-                              label={t('liabilities.overdue')}
-                              valueClassName={cn(
-                                snapshot.liabilities.overdue.count > 0 &&
-                                  'text-negative'
-                              )}
-                            >
-                              <Money
-                                value={snapshot.liabilities.overdue.amount}
-                                currency={snapshot.currency}
-                              />
-                            </Metric>
-
-                            <p className="text-xs text-muted-foreground">
-                              {t('liabilities.overdueCount', {
-                                count: snapshot.liabilities.overdue.count
-                              })}
-                            </p>
-                          </div>
-
-                          <ArrowUpRight
-                            size={15}
-                            aria-hidden="true"
-                            className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          />
-                        </Link>
-
-                        <Link
-                          href={APP_ROUTES.Protected.FinanceCards}
-                          className={HIGHLIGHT_LINK_CLASS}
-                        >
-                          <div className="min-w-0 space-y-1">
-                            <Metric
-                              as="div"
-                              label={t('liabilities.creditCards')}
-                            >
-                              <Money
-                                value={snapshot.liabilities.creditCards.amount}
-                                currency={snapshot.currency}
-                              />
-                            </Metric>
-
-                            <p className="text-xs text-muted-foreground">
-                              {t('liabilities.creditCardsCount', {
-                                count: snapshot.liabilities.creditCards.count
-                              })}
-                            </p>
-                          </div>
-
-                          <ArrowUpRight
-                            size={15}
-                            aria-hidden="true"
-                            className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          />
-                        </Link>
-                      </div>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            </section>
+                    <LinkedMetric
+                      label={t('liabilities.creditCards')}
+                      href={APP_ROUTES.Protected.FinanceCards}
+                      detail={t('liabilities.creditCardsCount', {
+                        count: snapshot.liabilities.creditCards.count
+                      })}
+                    >
+                      <Money
+                        value={snapshot.liabilities.creditCards.amount}
+                        currency={snapshot.currency}
+                      />
+                    </LinkedMetric>
+                  </div>
+                </>
+              )}
+            </Section>
           </div>
         </div>
       )}

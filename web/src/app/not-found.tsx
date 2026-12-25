@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { APP_ROUTES } from '@/common/constants';
-import { Button } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 import { getServerTranslator } from '@/i18n/server';
 
 const NOT_FOUND_STATUS = 404;
@@ -16,23 +16,25 @@ export default async function NotFound() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-md space-y-6 text-center">
-        <p className="font-display text-sm font-semibold tracking-widest text-primary">
+      <Card className="w-full max-w-lg p-6 sm:p-10">
+        <p className="font-display text-[clamp(6rem,28vw,10rem)] leading-[0.8] font-semibold tracking-[-0.02em] tabular-nums">
           {NOT_FOUND_STATUS}
         </p>
 
-        <div className="space-y-2">
-          <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+        <div className="mt-10 space-y-2">
+          <h1 className="font-display text-xl font-semibold tracking-[-0.015em] text-balance sm:text-2xl">
             {t('title')}
           </h1>
 
-          <p className="text-sm text-muted-foreground">{t('description')}</p>
+          <p className="max-w-sm text-sm text-pretty text-muted-foreground">
+            {t('description')}
+          </p>
         </div>
 
-        <Button asChild className="max-sm:w-full">
+        <Button asChild variant="secondary" className="mt-6 max-sm:w-full">
           <Link href={APP_ROUTES.Protected.Overview}>{t('action')}</Link>
         </Button>
-      </div>
+      </Card>
     </main>
   );
 }

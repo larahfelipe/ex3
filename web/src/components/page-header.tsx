@@ -19,7 +19,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
 
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
       <div className="min-w-0 space-y-1 sm:flex-1 sm:basis-56">
-        <h1 className="font-display text-xl leading-tight font-bold tracking-tight lining-nums wrap-anywhere sm:text-2xl">
+        <h1 className="font-display text-2xl leading-[1.1] font-semibold tracking-[-0.02em] lining-nums wrap-anywhere sm:text-[2rem]">
           {title}
         </h1>
 

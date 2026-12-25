@@ -14,6 +14,7 @@ const {
   formatDecimal,
   formatList,
   formatMoney,
+  formatMoneyParts,
   formatPercent,
   formatPercentagePoints,
   formatPrice,
@@ -44,6 +45,46 @@ describe('currencies', () => {
     );
 
     assert.deepEqual(new Set(figures), new Set([nbsp(' 98.765,43')]));
+  });
+
+  it('splits an amount into its unit, whole part and fraction', () => {
+    assert.deepEqual(formatMoneyParts('2399', 'BRL'), [
+      { role: 'unit', text: nbsp('R$ ') },
+      { role: 'whole', text: '2.399' },
+      { role: 'fraction', text: ',00' }
+    ]);
+    assert.deepEqual(formatMoneyParts('-1234.5', 'BRL'), [
+      { role: 'whole', text: '-' },
+      { role: 'unit', text: nbsp('R$ ') },
+      { role: 'whole', text: '1.234' },
+      { role: 'fraction', text: ',50' }
+    ]);
+    assert.deepEqual(english.formatMoneyParts('1234.56', 'USD'), [
+      { role: 'unit', text: '$' },
+      { role: 'whole', text: '1,234' },
+      { role: 'fraction', text: '.56' }
+    ]);
+    assert.deepEqual(formatMoneyParts('1234.56', 'JPY'), [
+      { role: 'unit', text: nbsp('JP¥ ') },
+      { role: 'whole', text: '1.235' }
+    ]);
+  });
+
+  it('reads the same in parts as in one piece', () => {
+    for (const [value, currency] of [
+      ['0', 'BRL'],
+      ['-0.01', 'EUR'],
+      ['12345678901234.56', 'BRL'],
+      ['98765.43', 'USD']
+    ] as const)
+      for (const format of [formatOf('pt-BR'), english])
+        assert.equal(
+          format
+            .formatMoneyParts(value, currency)
+            .map(({ text }) => text)
+            .join(''),
+          format.formatMoney(value, currency)
+        );
   });
 
   it('follows each currency’s own minor units', () => {

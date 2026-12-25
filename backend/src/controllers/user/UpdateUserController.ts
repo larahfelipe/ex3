@@ -25,8 +25,14 @@ export class UpdateUserController implements Controller {
   async handle(req: ControllerRequest, res: Response) {
     const { user, body } = req;
 
-    const { firstName, lastName, locale, theme, passwordChange } =
-      await validate(UpdateUserSchema, body);
+    const {
+      firstName,
+      lastName,
+      locale,
+      theme,
+      gettingStartedDismissed,
+      passwordChange
+    } = await validate(UpdateUserSchema, body);
 
     const result = await this.updateUserService.execute({
       user,
@@ -34,6 +40,7 @@ export class UpdateUserController implements Controller {
       lastName,
       locale,
       theme,
+      gettingStartedDismissed,
       passwordChange
     });
 

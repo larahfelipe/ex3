@@ -139,7 +139,7 @@ describe('allocation ring', () => {
     );
   });
 
-  it('starts each round-capped arc half a thickness late, sweeps them in and puts the total in the middle', () => {
+  it('centres each arc on its share with a gap to the next, sweeps them in and puts the total in the middle', () => {
     const markup = renderAllocation({
       totalValue: '1234567.89',
       byAsset: [
@@ -163,26 +163,22 @@ describe('allocation ring', () => {
     const [, maskId] = /<mask id="([^"]+)"/.exec(markup) ?? [];
 
     assert.ok(maskId);
+    assert.match(markup, new RegExp(`<g mask="url\\(#${maskId}\\)"`));
     assert.match(
       markup,
-      new RegExp(`<g mask="url\\(#${maskId}\\)"[^>]*stroke-linecap="round"`)
-    );
-    assert.match(
-      markup,
-      /<mask [^>]*><circle [^>]*stroke-width="4.5" stroke-linecap="round" stroke-dasharray="100 0" stroke-dashoffset="-2.25" class="animate-ring-sweep" style="--ring-length:100"><\/circle><circle [^>]*stroke-width="5" stroke-linecap="butt" stroke-dasharray="100 0" stroke-dashoffset="-2.25" class="animate-ring-sweep"/
+      /<mask [^>]*><circle [^>]*stroke-width="5" stroke-dasharray="100 0" class="animate-ring-sweep" style="--ring-length:100"/
     );
     assert.deepEqual(arcClassesOf(markup), [
       'stroke-chart-1',
-      'stroke-chart-2',
-      'stroke-chart-1'
+      'stroke-chart-2'
     ]);
     assert.match(
       markup,
-      /stroke-dasharray="30 70" stroke-dashoffset="-72.25" class="stroke-chart-2"/
+      /stroke-dasharray="29.2 70.8" stroke-dashoffset="-70.4" class="stroke-chart-2"/
     );
     assert.match(
       markup,
-      /stroke-dasharray="2.25 97.75" stroke-dashoffset="-2.25" class="stroke-chart-1"/
+      /stroke-dasharray="69.2 [^"]*" stroke-dashoffset="-0.39[^"]*" class="stroke-chart-1"/
     );
     assert.ok(
       textOf(markup).includes(

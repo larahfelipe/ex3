@@ -11,6 +11,7 @@ export type User = {
   password: string;
   sessionVersion: number;
   isAdmin: boolean;
+  gettingStartedDismissed: boolean;
   portfolios: Array<Portfolio>;
   createdAt: Date;
   updatedAt: Date;

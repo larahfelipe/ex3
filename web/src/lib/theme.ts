@@ -17,8 +17,8 @@ export const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 export const LIGHT_MEDIA_QUERY = '(prefers-color-scheme: light)';
 
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
-  dark: '#0a0a0a',
-  light: '#ffffff'
+  dark: '#0d0b0a',
+  light: '#faf8f5'
 };
 
 export const isSupportedTheme = (value: unknown): value is ThemePreference =>

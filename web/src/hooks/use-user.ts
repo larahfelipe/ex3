@@ -2,7 +2,12 @@ import { createElement } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient
+} from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
@@ -18,6 +23,7 @@ import type {
 } from '@/app/api/v1/sign-up';
 import type {
   ChangePasswordRequestPayload,
+  DismissGettingStartedRequestPayload,
   GetCurrentUserResponseData,
   UpdateCurrentUserResponseData,
   UpdateLocaleRequestPayload,
@@ -128,6 +134,15 @@ export const useSignOut = () => {
 
 type CurrentUserResponse = AxiosResponse<GetCurrentUserResponseData>;
 
+const storeCurrentUser = (
+  queryClient: QueryClient,
+  user: GetCurrentUserResponseData['user']
+) =>
+  queryClient.setQueryData<CurrentUserResponse>(
+    queryKeys.currentUser(),
+    (current) => current && { ...current, data: { user } }
+  );
+
 export const useUpdateProfile = () => {
   const queryClient = useQueryClient();
   const currentUserKey = queryKeys.currentUser();
@@ -171,10 +186,7 @@ export const useUpdateProfile = () => {
       void queryClient.invalidateQueries({ queryKey: currentUserKey });
     },
     onSuccess: ({ data }) => {
-      queryClient.setQueryData<CurrentUserResponse>(
-        currentUserKey,
-        (current) => current && { ...current, data: { user: data.user } }
-      );
+      storeCurrentUser(queryClient, data.user);
       toast.success(t('saved'));
     }
   });
@@ -195,11 +207,7 @@ export const useSaveLocale = () => {
       api
         .getInstance()
         .patch('/v1/user', { locale } satisfies UpdateLocaleRequestPayload),
-    onSuccess: ({ data }) =>
-      queryClient.setQueryData<CurrentUserResponse>(
-        queryKeys.currentUser(),
-        (current) => current && { ...current, data: { user: data.user } }
-      )
+    onSuccess: ({ data }) => storeCurrentUser(queryClient, data.user)
   });
 };
 
@@ -218,11 +226,22 @@ export const useSaveTheme = () => {
       api
         .getInstance()
         .patch('/v1/user', { theme } satisfies UpdateThemeRequestPayload),
-    onSuccess: ({ data }) =>
-      queryClient.setQueryData<CurrentUserResponse>(
-        queryKeys.currentUser(),
-        (current) => current && { ...current, data: { user: data.user } }
-      )
+    onSuccess: ({ data }) => storeCurrentUser(queryClient, data.user)
+  });
+};
+
+export const useDismissGettingStarted = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    AxiosResponse<UpdateCurrentUserResponseData>,
+    ApiProxyErrorData
+  >({
+    mutationFn: () =>
+      api.getInstance().patch('/v1/user', {
+        gettingStartedDismissed: true
+      } satisfies DismissGettingStartedRequestPayload),
+    onSuccess: ({ data }) => storeCurrentUser(queryClient, data.user)
   });
 };
 

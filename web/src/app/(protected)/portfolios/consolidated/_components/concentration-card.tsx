@@ -51,7 +51,7 @@ export const ConcentrationCard: FC<
 
   return (
     <section aria-labelledby="consolidated-concentration" className="min-w-0">
-      <Card className="min-w-0">
+      <Card frame="open" className="min-w-0">
         <SectionHeader
           id="consolidated-concentration"
           title={t('concentrationTitle')}

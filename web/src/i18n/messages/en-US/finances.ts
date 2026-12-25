@@ -153,6 +153,8 @@ export default {
       'Stopped from {day}; {dropped, plural, =0 {no unpaid occurrences removed} one {# unpaid occurrence removed} other {# unpaid occurrences removed}}'
   },
   summary: {
+    settledLabel: 'How much of the planned amount is settled',
+    settled: '{settled} settled of {scheduled} planned',
     withPercent: '{amount} ({percent})',
     same: '{period, select, lastMonth {Same as last month} other {Same amount as {period}}}',
     more: '{amount} more than {period, select, lastMonth {last month} other {{period}}}',
@@ -535,9 +537,10 @@ export default {
     limitReached: 'Monthly limit reached',
     overBy: 'Over budget by <amount></amount>',
     totals: {
-      limit: 'Total effective limit',
-      spent: 'Spent this month',
-      remaining: 'Available balance'
+      title: 'All budgets',
+      remaining: 'Still available to spend',
+      gaugeLabel: 'How much of the total limit is spent',
+      gauge: '{spent} spent of {limit} effective limit'
     },
     statuses: {
       OK: 'On track',

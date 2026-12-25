@@ -4,7 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 
 import { ErrorState, StaleState } from '@/components/data-state';
 import { SectionHeader } from '@/components/section-header';
-import { Card, CardContent } from '@/components/ui';
+import { Card, CardContent, type CardFrame } from '@/components/ui';
 import type { ApiProxyErrorData } from '@/lib/axios';
 import { APPEAR_CLASS } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,7 @@ type QuerySectionProps<Content> = {
   title: string;
   action?: ReactNode;
   className?: string;
+  surface?: CardFrame;
   query: Pick<
     UseQueryResult<Content, ApiProxyErrorData>,
     'data' | 'isError' | 'isRefetchError' | 'isFetching' | 'refetch'
@@ -28,6 +29,7 @@ export const QuerySection = <Content,>({
   title,
   action,
   className,
+  surface = 'open',
   query,
   errorMessage,
   loading,
@@ -70,7 +72,7 @@ export const QuerySection = <Content,>({
         if (relatedTarget !== null) hasFocusWithin.current = false;
       }}
     >
-      <Card className="h-full">
+      <Card frame={surface} className="flex h-full flex-col">
         <SectionHeader
           ref={headingRef}
           id={headingId}

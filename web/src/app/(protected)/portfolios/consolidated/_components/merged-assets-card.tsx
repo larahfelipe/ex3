@@ -36,7 +36,7 @@ export const MergedAssetsCard: FC<MergedAssetsCardProps> = ({
 
   return (
     <section aria-labelledby="consolidated-merged-assets" className="min-w-0">
-      <Card className="min-w-0">
+      <Card frame="open" className="min-w-0">
         <SectionHeader
           id="consolidated-merged-assets"
           title={t('consolidated.mergedAssetsTitle')}
@@ -51,7 +51,7 @@ export const MergedAssetsCard: FC<MergedAssetsCardProps> = ({
               {t('consolidated.mergedAssetsTitle')}
             </TableCaption>
 
-            <TableHeader className="sticky top-0 z-10 bg-surface">
+            <TableHeader className="sticky top-0 z-10 bg-background">
               <TableRow>
                 <TableHead>{t('metrics.asset')}</TableHead>
 

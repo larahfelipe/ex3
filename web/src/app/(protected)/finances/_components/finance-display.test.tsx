@@ -14,6 +14,7 @@ import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 
 import { CardLabel } from './credit-card-display';
 import { CategoryBars, MonthColumnChart } from './finance-charts';
+import { categoryColorOf, FINANCE_SERIES_COLORS } from './finance-colors';
 import {
   describeEvent,
   dueDistanceOf,
@@ -24,7 +25,7 @@ import {
   PlanStatusBadge,
   SeriesStatusBadge
 } from './finance-display';
-import { changeTextOf, totalsText } from './finance-summary';
+import { changeTextOf, SettledGauge, totalsText } from './finance-summary';
 
 const t = translatorOf('pt-BR', 'finances');
 const format = formatOf('pt-BR');
@@ -33,12 +34,12 @@ const SERIES = [
   {
     key: 'paid',
     label: 'Pago',
-    color: { bar: 'bg-chart-2', swatch: 'bg-chart-2' }
+    color: FINANCE_SERIES_COLORS.paid
   },
   {
     key: 'owed',
     label: 'Em aberto',
-    color: { bar: 'bg-chart-1', swatch: 'bg-chart-1' }
+    color: FINANCE_SERIES_COLORS.planned
   }
 ] as const;
 
@@ -280,6 +281,34 @@ describe('finance labels', () => {
     );
   });
 
+  it('shows how much of the planned amount is settled, and nothing when nothing was planned', () => {
+    const markup = renderWithIntl(
+      <SettledGauge settled="250" scheduled="1000" currency="BRL" />
+    );
+
+    assert.match(markup, /role="progressbar"/);
+    assert.match(markup, /aria-valuenow="25"/);
+    assert.match(markup, /style="width:25%"/);
+    assert.equal(
+      textOf(markup),
+      `${nbsp('R$ 250,00')} quitados de ${nbsp('R$ 1.000,00')} previstos`
+    );
+
+    const untouched = renderWithIntl(
+      <SettledGauge settled="0" scheduled="1000" currency="BRL" />
+    );
+
+    assert.match(untouched, /aria-valuenow="0"/);
+    assert.doesNotMatch(untouched, /style="width/);
+
+    assert.equal(
+      renderWithIntl(
+        <SettledGauge settled="0" scheduled="0.00" currency="BRL" />
+      ),
+      ''
+    );
+  });
+
   it('lists the totals of each currency apart, never summed', () => {
     assert.equal(
       totalsText(
@@ -385,7 +414,8 @@ describe('finance charts', () => {
   it('labels the axis and the months in Portuguese', () => {
     const element = (text: string) => `>${text}</span>`;
 
-    assert.ok(chart.includes(element(nbsp('R$ 1,2 mil'))));
+    assert.ok(chart.includes(element(nbsp('R$ 1,5 mil'))));
+    assert.ok(chart.includes(element(nbsp('R$ 750'))));
     assert.ok(chart.includes(element(nbsp('R$ 0'))));
     assert.ok(chart.includes(element('set.')));
     assert.ok(chart.includes(element('out.')));
@@ -398,8 +428,20 @@ describe('finance charts', () => {
         <CategoryBars
           currency="BRL"
           bars={[
-            { key: 'FOOD', label: 'Alimentação', value: '750', share: '0.75' },
-            { key: 'HEALTH', label: 'Saúde', value: '250', share: '0.25' }
+            {
+              key: 'FOOD',
+              label: 'Alimentação',
+              value: '750',
+              share: '0.75',
+              color: categoryColorOf('FOOD')
+            },
+            {
+              key: 'HEALTH',
+              label: 'Saúde',
+              value: '250',
+              share: '0.25',
+              color: categoryColorOf('HEALTH')
+            }
           ]}
         />
       )

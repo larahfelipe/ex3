@@ -9,6 +9,7 @@ export type UserProperties = {
   email: string;
   locale: string | null;
   theme?: string | null;
+  gettingStartedDismissed: boolean;
 };
 
 export type User = WithId & WithAccessToken & WithTimestamps & UserProperties;

@@ -8,6 +8,7 @@ import {
   formatFileSize,
   formatList,
   formatMoney,
+  formatMoneyParts,
   formatPercent,
   formatPercentagePoints,
   formatPrice,
@@ -42,6 +43,7 @@ const LOCALE_FORMATTERS = {
   formatFileSize,
   formatList,
   formatMoney,
+  formatMoneyParts,
   formatPublicMoney: formatMoney,
   formatPercent,
   formatPercentagePoints,
@@ -113,6 +115,7 @@ const privateFormatOf = (locale: Locale): Format => {
   const masked: Format = {
     ...base,
     formatMoney: () => PRIVATE_MASK,
+    formatMoneyParts: () => [{ role: 'whole', text: PRIVATE_MASK }],
     formatCompactMoney: () => PRIVATE_MASK
   };
 

@@ -19,7 +19,7 @@ export const ConsolidatedIncomeCard: FC<Record<'income', PortfolioIncome>> = ({
 
   return (
     <section aria-labelledby="consolidated-income" className="min-w-0">
-      <Card className="min-w-0">
+      <Card frame="open" className="min-w-0">
         <SectionHeader
           id="consolidated-income"
           title={t('consolidated.incomeTitle')}

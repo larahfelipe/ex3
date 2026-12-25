@@ -354,7 +354,7 @@ export const PositionsTable: FC<PositionsTableProps> = ({
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <Card>
+      <Card frame="open">
         <SectionHeader
           id={headingId}
           title={t('positions.title')}

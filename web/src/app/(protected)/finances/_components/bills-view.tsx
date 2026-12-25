@@ -23,11 +23,9 @@ import {
 } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
 import { PageNavigation } from '@/components/page-navigation';
-import { SectionHeader } from '@/components/section-header';
+import { Section } from '@/components/section';
 import {
   Button,
-  Card,
-  CardContent,
   DialogPresence,
   Input,
   Label,
@@ -143,7 +141,6 @@ export const BillsView: FC = () => {
   const [isAdding, setIsAdding] = useState(false);
   const [payingExpense, setPayingExpense] = useState<Expense | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const headingId = useId();
   const searchId = useId();
 
   const { mutateAsync: recordPayment } = useRecordPayment();
@@ -243,191 +240,177 @@ export const BillsView: FC = () => {
 
       <AlertsStrip />
 
-      <section aria-labelledby={headingId} className="min-w-0">
-        <Card>
-          <SectionHeader id={headingId} title={t('allBills')} />
+      <Section title={t('allBills')} contentClassName="space-y-4">
+        <div role="search" aria-label={t('filter')}>
+          <BillFilters
+            listing={listing}
+            refine={refine}
+            searchField={
+              <>
+                <Label htmlFor={searchId} className="sr-only">
+                  {t('search')}
+                </Label>
 
-          <CardContent className="space-y-4">
-            <div role="search" aria-label={t('filter')}>
-              <BillFilters
-                listing={listing}
-                refine={refine}
-                searchField={
-                  <>
-                    <Label htmlFor={searchId} className="sr-only">
-                      {t('search')}
-                    </Label>
-
-                    <Input
-                      ref={searchInputRef}
-                      id={searchId}
-                      type="search"
-                      placeholder={t('searchPlaceholder')}
-                      maxLength={FINANCE_LIMITS.SearchMaxLength}
-                      value={searchInput}
-                      onChange={({ target }) => setSearchInput(target.value)}
-                      className="h-(--control-height)"
-                      leftElement={
-                        <Search
-                          aria-hidden="true"
-                          size={16}
-                          className="text-muted-foreground"
-                        />
-                      }
+                <Input
+                  ref={searchInputRef}
+                  id={searchId}
+                  type="search"
+                  placeholder={t('searchPlaceholder')}
+                  maxLength={FINANCE_LIMITS.SearchMaxLength}
+                  value={searchInput}
+                  onChange={({ target }) => setSearchInput(target.value)}
+                  className="h-(--control-height)"
+                  leftElement={
+                    <Search
+                      aria-hidden="true"
+                      size={16}
+                      className="text-muted-foreground"
                     />
-                  </>
-                }
-                onClear={clearRefinements}
+                  }
+                />
+              </>
+            }
+            onClear={clearRefinements}
+          />
+        </div>
+
+        <div aria-busy={isLoading || isPlaceholderData} className="space-y-4">
+          {isLoading && (
+            <LoadingState label={t('loading')}>
+              <div aria-hidden="true" className="divide-y border-b">
+                {SKELETON_ROWS.map((row) => (
+                  <div key={row} className="flex items-center gap-4 px-2 py-3">
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-40" />
+
+                      <Skeleton className="h-3 w-28" />
+                    </div>
+
+                    <Skeleton
+                      className={cn('h-4 w-24', COLUMN_VISIBILITY.due)}
+                    />
+
+                    <Skeleton className="h-4 w-20" />
+
+                    <Skeleton
+                      className={cn(
+                        'h-5 w-16 rounded-full',
+                        COLUMN_VISIBILITY.status
+                      )}
+                    />
+
+                    <Skeleton
+                      className={cn('h-8 w-12', COLUMN_VISIBILITY.pay)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </LoadingState>
+          )}
+
+          {data === undefined && isError && (
+            <ErrorState message={t('loadFailed')} onRetry={refetch} />
+          )}
+
+          {isRefetchError && (
+            <StaleState isRetrying={isFetching} onRetry={refetch} />
+          )}
+
+          {data?.total === 0 && !hasRefinement && (
+            <EmptyState
+              icon={ReceiptText}
+              title={t('emptyTitle')}
+              message={t('empty')}
+              action={{
+                label: t('add'),
+                onSelect: () => setIsAdding(true)
+              }}
+            />
+          )}
+
+          {data?.total === 0 && hasRefinement && (
+            <NoResultsState
+              message={t('noResults')}
+              onClear={clearRefinements}
+            />
+          )}
+
+          {data !== undefined && data.total > 0 && data.items.length === 0 && (
+            <EmptyState
+              message={t('emptyPage', { page: data.page })}
+              action={{
+                label: t('goToPage', { page: data.totalPages }),
+                onSelect: () => refine({ page: data.totalPages })
+              }}
+            />
+          )}
+
+          {data !== undefined && data.items.length > 0 && (
+            <Table
+              label={t('table')}
+              className={cn(
+                'transition-opacity',
+                isPlaceholderData && 'opacity-60'
+              )}
+            >
+              <TableCaption className="sr-only">
+                {t('caption', {
+                  field: t(`sort.fields.${listing.sortBy}`),
+                  order: listing.sortOrder
+                })}
+              </TableCaption>
+
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>{t('columns.bill')}</TableHead>
+
+                  <TableHead className={COLUMN_VISIBILITY.due}>
+                    {t('columns.due')}
+                  </TableHead>
+
+                  <TableHead className="text-right">
+                    {t('columns.amount')}
+                  </TableHead>
+
+                  <TableHead
+                    className={cn('text-right', COLUMN_VISIBILITY.status)}
+                  >
+                    {t('columns.status')}
+                  </TableHead>
+
+                  <TableHead className={cn('w-0', COLUMN_VISIBILITY.pay)}>
+                    <span className="sr-only">{t('columns.actions')}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {data.items.map((expense) => (
+                  <BillRow
+                    key={expense.id}
+                    expense={expense}
+                    href={billHref(expense.id)}
+                    today={today}
+                    onPay={setPayingExpense}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
+          {data !== undefined && data.total > 0 && (
+            <div className="sm:flex sm:justify-end">
+              <PageNavigation
+                label={t('pages')}
+                page={data.page}
+                totalPages={data.totalPages}
+                detail={pageDetailOf(data, t)}
+                onPageChange={(page) => refine({ page })}
               />
             </div>
-
-            <div
-              aria-busy={isLoading || isPlaceholderData}
-              className="space-y-4"
-            >
-              {isLoading && (
-                <LoadingState label={t('loading')}>
-                  <div aria-hidden="true" className="divide-y border-b">
-                    {SKELETON_ROWS.map((row) => (
-                      <div
-                        key={row}
-                        className="flex items-center gap-4 px-2 py-3"
-                      >
-                        <div className="flex-1 space-y-2">
-                          <Skeleton className="h-4 w-40" />
-
-                          <Skeleton className="h-3 w-28" />
-                        </div>
-
-                        <Skeleton
-                          className={cn('h-4 w-24', COLUMN_VISIBILITY.due)}
-                        />
-
-                        <Skeleton className="h-4 w-20" />
-
-                        <Skeleton
-                          className={cn(
-                            'h-5 w-16 rounded-full',
-                            COLUMN_VISIBILITY.status
-                          )}
-                        />
-
-                        <Skeleton
-                          className={cn('h-8 w-12', COLUMN_VISIBILITY.pay)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </LoadingState>
-              )}
-
-              {data === undefined && isError && (
-                <ErrorState message={t('loadFailed')} onRetry={refetch} />
-              )}
-
-              {isRefetchError && (
-                <StaleState isRetrying={isFetching} onRetry={refetch} />
-              )}
-
-              {data?.total === 0 && !hasRefinement && (
-                <EmptyState
-                  icon={ReceiptText}
-                  title={t('emptyTitle')}
-                  message={t('empty')}
-                  action={{
-                    label: t('add'),
-                    onSelect: () => setIsAdding(true)
-                  }}
-                />
-              )}
-
-              {data?.total === 0 && hasRefinement && (
-                <NoResultsState
-                  message={t('noResults')}
-                  onClear={clearRefinements}
-                />
-              )}
-
-              {data !== undefined &&
-                data.total > 0 &&
-                data.items.length === 0 && (
-                  <EmptyState
-                    message={t('emptyPage', { page: data.page })}
-                    action={{
-                      label: t('goToPage', { page: data.totalPages }),
-                      onSelect: () => refine({ page: data.totalPages })
-                    }}
-                  />
-                )}
-
-              {data !== undefined && data.items.length > 0 && (
-                <Table
-                  label={t('table')}
-                  className={cn(
-                    'transition-opacity',
-                    isPlaceholderData && 'opacity-60'
-                  )}
-                >
-                  <TableCaption className="sr-only">
-                    {t('caption', {
-                      field: t(`sort.fields.${listing.sortBy}`),
-                      order: listing.sortOrder
-                    })}
-                  </TableCaption>
-
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>{t('columns.bill')}</TableHead>
-
-                      <TableHead className={COLUMN_VISIBILITY.due}>
-                        {t('columns.due')}
-                      </TableHead>
-
-                      <TableHead className="text-right">
-                        {t('columns.amount')}
-                      </TableHead>
-
-                      <TableHead
-                        className={cn('text-right', COLUMN_VISIBILITY.status)}
-                      >
-                        {t('columns.status')}
-                      </TableHead>
-
-                      <TableHead className={cn('w-0', COLUMN_VISIBILITY.pay)}>
-                        <span className="sr-only">{t('columns.actions')}</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-
-                  <TableBody>
-                    {data.items.map((expense) => (
-                      <BillRow
-                        key={expense.id}
-                        expense={expense}
-                        href={billHref(expense.id)}
-                        today={today}
-                        onPay={setPayingExpense}
-                      />
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-
-              {data !== undefined && data.total > 0 && (
-                <div className="sm:flex sm:justify-end">
-                  <PageNavigation
-                    label={t('pages')}
-                    page={data.page}
-                    totalPages={data.totalPages}
-                    detail={pageDetailOf(data, t)}
-                    onPageChange={(page) => refine({ page })}
-                  />
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </section>
+          )}
+        </div>
+      </Section>
 
       <DialogPresence>
         {openBillId !== null && (

@@ -14,6 +14,7 @@ export default {
   loadFailed: "Couldn't load the report",
   empty: 'Nothing came due or was paid in {currency} {span}',
   metrics: {
+    title: 'Period summary',
     planned: 'Planned',
     paid: 'Paid',
     owed: 'Outstanding',

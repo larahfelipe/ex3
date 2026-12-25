@@ -26,11 +26,9 @@ import {
 import { Money } from '@/components/financial';
 import { PageHeader } from '@/components/page-header';
 import { PageNavigation } from '@/components/page-navigation';
-import { SectionHeader } from '@/components/section-header';
+import { Section } from '@/components/section';
 import {
   Button,
-  Card,
-  CardContent,
   DialogPresence,
   Label,
   Select,
@@ -170,7 +168,6 @@ export const RecurringView: FC = () => {
   const tFinances = useTranslations('finances');
   const searchParams = useSearchParams();
   const today = useReferenceDay();
-  const headingId = useId();
   const statusId = useId();
   const [isAdding, setIsAdding] = useState(false);
 
@@ -282,111 +279,101 @@ export const RecurringView: FC = () => {
         }
       />
 
-      <section aria-labelledby={headingId} className="min-w-0">
-        <Card>
-          <SectionHeader
-            id={headingId}
-            title={t('list')}
-            action={statusFilter}
-          />
+      <Section
+        title={t('list')}
+        action={statusFilter}
+        isBusy={isLoading || isPlaceholderData}
+        contentClassName="space-y-4"
+      >
+        {isLoading && (
+          <LoadingState label={t('loading')}>
+            <div aria-hidden="true" className="divide-y">
+              {SKELETON_ROWS.map((row) => (
+                <div
+                  key={row}
+                  className="grid gap-x-6 gap-y-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                >
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-44" />
 
-          <CardContent
-            aria-busy={isLoading || isPlaceholderData}
-            className="space-y-4"
-          >
-            {isLoading && (
-              <LoadingState label={t('loading')}>
-                <div aria-hidden="true" className="divide-y">
-                  {SKELETON_ROWS.map((row) => (
-                    <div
-                      key={row}
-                      className="grid gap-x-6 gap-y-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-                    >
-                      <div className="space-y-2">
-                        <Skeleton className="h-4 w-44" />
+                    <Skeleton className="h-3 w-56" />
+                  </div>
 
-                        <Skeleton className="h-3 w-56" />
-                      </div>
-
-                      <Skeleton className="h-4 w-24" />
-                    </div>
-                  ))}
+                  <Skeleton className="h-4 w-24" />
                 </div>
-              </LoadingState>
-            )}
+              ))}
+            </div>
+          </LoadingState>
+        )}
 
-            {data === undefined && isError && (
-              <ErrorState message={t('loadFailed')} onRetry={refetch} />
-            )}
+        {data === undefined && isError && (
+          <ErrorState message={t('loadFailed')} onRetry={refetch} />
+        )}
 
-            {isRefetchError && (
-              <StaleState isRetrying={isFetching} onRetry={refetch} />
-            )}
+        {isRefetchError && (
+          <StaleState isRetrying={isFetching} onRetry={refetch} />
+        )}
 
-            {data?.total === 0 && status === undefined && (
-              <EmptyState
-                icon={Repeat}
-                title={t('emptyTitle')}
-                message={t('empty')}
-                action={{
-                  label: t('add'),
-                  onSelect: () => setIsAdding(true)
-                }}
+        {data?.total === 0 && status === undefined && (
+          <EmptyState
+            icon={Repeat}
+            title={t('emptyTitle')}
+            message={t('empty')}
+            action={{
+              label: t('add'),
+              onSelect: () => setIsAdding(true)
+            }}
+          />
+        )}
+
+        {data?.total === 0 && status !== undefined && (
+          <NoResultsState
+            message={t('noResults', { status })}
+            onClear={() => updateListing({ status: undefined })}
+          />
+        )}
+
+        {data !== undefined && data.total > 0 && data.items.length === 0 && (
+          <EmptyState
+            message={t('emptyPage', { page: data.page })}
+            action={{
+              label: t('goToPage', { page: data.totalPages }),
+              onSelect: () => updateListing({ page: data.totalPages })
+            }}
+          />
+        )}
+
+        {data !== undefined && data.items.length > 0 && (
+          <ul
+            aria-label={t('list')}
+            className={cn(
+              'divide-y transition-opacity',
+              isPlaceholderData && 'opacity-60'
+            )}
+          >
+            {data.items.map((series) => (
+              <SeriesRow
+                key={series.id}
+                series={series}
+                href={seriesHref(series.id)}
+                today={today}
               />
-            )}
+            ))}
+          </ul>
+        )}
 
-            {data?.total === 0 && status !== undefined && (
-              <NoResultsState
-                message={t('noResults', { status })}
-                onClear={() => updateListing({ status: undefined })}
-              />
-            )}
-
-            {data !== undefined &&
-              data.total > 0 &&
-              data.items.length === 0 && (
-                <EmptyState
-                  message={t('emptyPage', { page: data.page })}
-                  action={{
-                    label: t('goToPage', { page: data.totalPages }),
-                    onSelect: () => updateListing({ page: data.totalPages })
-                  }}
-                />
-              )}
-
-            {data !== undefined && data.items.length > 0 && (
-              <ul
-                aria-label={t('list')}
-                className={cn(
-                  'divide-y transition-opacity',
-                  isPlaceholderData && 'opacity-60'
-                )}
-              >
-                {data.items.map((series) => (
-                  <SeriesRow
-                    key={series.id}
-                    series={series}
-                    href={seriesHref(series.id)}
-                    today={today}
-                  />
-                ))}
-              </ul>
-            )}
-
-            {data !== undefined && data.total > 0 && (
-              <div className="sm:flex sm:justify-end">
-                <PageNavigation
-                  label={t('pages')}
-                  page={data.page}
-                  totalPages={data.totalPages}
-                  detail={t('count', { count: data.total })}
-                  onPageChange={(nextPage) => updateListing({ page: nextPage })}
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+        {data !== undefined && data.total > 0 && (
+          <div className="sm:flex sm:justify-end">
+            <PageNavigation
+              label={t('pages')}
+              page={data.page}
+              totalPages={data.totalPages}
+              detail={t('count', { count: data.total })}
+              onPageChange={(nextPage) => updateListing({ page: nextPage })}
+            />
+          </div>
+        )}
+      </Section>
 
       <DialogPresence>
         {openSeriesId !== null && (

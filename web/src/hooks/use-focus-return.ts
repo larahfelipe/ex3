@@ -5,34 +5,28 @@ import { useCallback, useRef } from 'react';
 const FIELD_SELECTOR =
   'input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), [role="combobox"]:not([aria-disabled="true"])';
 
-type AutoFocusHandlers = Partial<
-  Record<'onOpenAutoFocus' | 'onCloseAutoFocus', (event: Event) => void>
+type CloseAutoFocusHandler = Partial<
+  Record<'onCloseAutoFocus', (event: Event) => void>
 >;
 
 export const useFocusReturn = ({
-  onOpenAutoFocus,
   onCloseAutoFocus
-}: AutoFocusHandlers = {}) => {
+}: CloseAutoFocusHandler = {}) => {
   const opener = useRef<HTMLElement | null>(null);
 
-  const handleOpenAutoFocus = useCallback(
-    (event: Event) => {
-      const { activeElement } = document;
-      const menuTriggerId = activeElement
-        ?.closest('[role="menu"]')
-        ?.getAttribute('aria-labelledby');
-      const menuTrigger = menuTriggerId
-        ? document.getElementById(menuTriggerId)
-        : null;
+  const rememberOpener = useCallback(() => {
+    const { activeElement } = document;
+    const menuTriggerId = activeElement
+      ?.closest('[role="menu"]')
+      ?.getAttribute('aria-labelledby');
+    const menuTrigger = menuTriggerId
+      ? document.getElementById(menuTriggerId)
+      : null;
 
-      opener.current =
-        menuTrigger ??
-        (activeElement instanceof HTMLElement ? activeElement : null);
-
-      onOpenAutoFocus?.(event);
-    },
-    [onOpenAutoFocus]
-  );
+    opener.current =
+      menuTrigger ??
+      (activeElement instanceof HTMLElement ? activeElement : null);
+  }, []);
 
   const handleCloseAutoFocus = useCallback(
     (event: Event) => {
@@ -52,10 +46,7 @@ export const useFocusReturn = ({
     [onCloseAutoFocus]
   );
 
-  return {
-    onOpenAutoFocus: handleOpenAutoFocus,
-    onCloseAutoFocus: handleCloseAutoFocus
-  };
+  return { rememberOpener, onCloseAutoFocus: handleCloseAutoFocus };
 };
 
 export const focusContentWithoutFields = (event: Event) => {

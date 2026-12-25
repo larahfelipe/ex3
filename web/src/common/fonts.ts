@@ -1,11 +1,12 @@
-import { Inter, Raleway } from 'next/font/google';
+import { Bricolage_Grotesque, Inter } from 'next/font/google';
 
 export const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter'
 });
 
-export const raleway = Raleway({
+export const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
-  variable: '--font-raleway'
+  axes: ['opsz'],
+  variable: '--font-bricolage'
 });

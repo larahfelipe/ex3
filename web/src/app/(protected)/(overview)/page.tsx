@@ -9,16 +9,12 @@ import { useTranslations } from 'use-intl';
 
 import { APP_ROUTES } from '@/common/constants';
 import { AssetDialogs, type AssetDialog } from '@/components/asset-dialogs';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  StaleState
-} from '@/components/data-state';
+import { EmptyState, ErrorState, StaleState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
 import { PerformanceChart } from '@/components/performance-chart';
 import { PortfolioSettingsButton } from '@/components/portfolio-settings-button';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
+import { ScreenSkeleton } from '@/components/screen-skeleton';
 import { Button } from '@/components/ui';
 import { usePageParam } from '@/hooks/use-page-param';
 import {
@@ -51,7 +47,7 @@ import {
 
 export default function Overview() {
   const [assetDialog, setAssetDialog] = useState<Maybe<AssetDialog>>(null);
-  const [isGuideDismissed, dismissGuide] = useGettingStartedDismissal();
+  const guideDismissal = useGettingStartedDismissal();
   const addAssetButtonRef = useRef<HTMLButtonElement>(null);
   const t = useTranslations('investments.overview');
   const tNavigation = useTranslations('navigation.pages');
@@ -79,17 +75,19 @@ export default function Overview() {
     recentTransactions?.total,
     addAssetButtonRef
   );
+  const isGuideDismissed = guideDismissal.isDismissed;
+  const isGuideStageShown =
+    guideStage === 'open' ||
+    guideStage === 'complete' ||
+    guideStage === 'leaving';
   const isResolvingGuide =
     !isGuideDismissed &&
     portfolio !== undefined &&
     portfolio !== null &&
-    recentTransactions === undefined &&
-    !recentTransactionsQuery.isError;
+    ((recentTransactions === undefined && !recentTransactionsQuery.isError) ||
+      (guideDismissal.isPending && isGuideStageShown));
   const isGuideShown =
-    !isGuideDismissed &&
-    (guideStage === 'open' ||
-      guideStage === 'complete' ||
-      guideStage === 'leaving');
+    !isGuideDismissed && !guideDismissal.isPending && isGuideStageShown;
 
   const openAddAssetDialog = () => setAssetDialog({ kind: 'add-asset' });
 
@@ -155,9 +153,7 @@ export default function Overview() {
         }
       />
 
-      {isPending && (
-        <LoadingState label={t('loading')} className="h-64 rounded-2xl" />
-      )}
+      {isPending && <ScreenSkeleton label={t('loading')} />}
 
       {isError && !portfolio && (
         <ErrorState message={t('loadFailed')} onRetry={refetch} />
@@ -182,7 +178,7 @@ export default function Overview() {
       {portfolio && (
         <>
           {isResolvingGuide ? (
-            <LoadingState label={t('loading')} className="h-64 rounded-2xl" />
+            <ScreenSkeleton label={t('loading')} />
           ) : isGuideShown ? (
             <GettingStarted
               portfolio={portfolio}
@@ -191,7 +187,7 @@ export default function Overview() {
               onAddAsset={openAddAssetDialog}
               onDismiss={() => {
                 addAssetButtonRef.current?.focus();
-                dismissGuide();
+                guideDismissal.dismiss();
               }}
               onRecordTransaction={(symbol) =>
                 setAssetDialog({ kind: 'add-transaction', symbol })

@@ -97,7 +97,8 @@ export class UserRepository {
   }
 
   async update(params: UserRepository.UpdateParams) {
-    const { id, names, locale, theme, password } = params;
+    const { id, names, locale, theme, gettingStartedDismissed, password } =
+      params;
 
     return this.prismaClient.user.update({
       where: { id },
@@ -105,6 +106,7 @@ export class UserRepository {
         ...names,
         ...(locale && { locale }),
         ...(theme && { theme }),
+        ...(gettingStartedDismissed && { gettingStartedDismissed }),
         ...(password && {
           password: await this.bcrypt.hash(password),
           sessionVersion: { increment: 1 }
@@ -215,6 +217,7 @@ namespace UserRepository {
     names: Pick<User, 'name' | 'firstName' | 'lastName'> | null;
     locale: User['locale'];
     theme: User['theme'];
+    gettingStartedDismissed: true | null;
     password: string | null;
   };
 }

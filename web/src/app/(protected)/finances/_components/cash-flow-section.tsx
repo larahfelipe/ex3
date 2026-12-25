@@ -3,13 +3,14 @@ import { useId, type FC } from 'react';
 import { useTranslations } from 'use-intl';
 
 import type { GetCashFlowResponseData } from '@/app/api/v1/finances';
-import { capitalizeFirst, signedValueTone } from '@/common/utils';
+import { capitalizeFirst, signedValueTone, signOf } from '@/common/utils';
 import { ErrorState, LoadingState } from '@/components/data-state';
 import {
-  HEADLINE_VALUE_CLASS,
+  HERO_VALUE_CLASS,
   Metric,
   METRIC_ROW_CLASS,
   Money,
+  MoneyFigure,
   Percentage,
   PROMINENT_VALUE_CLASS,
   UnavailableValue
@@ -46,21 +47,32 @@ type CashFlowSectionProps = {
   onRetry: VoidFunction;
 };
 
-export const CashFlowContent: FC<
+export const CashFlowTotals: FC<
   Record<'cashFlow', GetCashFlowResponseData>
 > = ({ cashFlow }) => {
   const t = useTranslations('finances.income.cashFlow');
-  const { formatCalendarMonth } = useFormat();
-  const hasOverdueCarryIn =
-    isNonzeroDecimal(cashFlow.overdueCarryIn.income) ||
-    isNonzeroDecimal(cashFlow.overdueCarryIn.expenses);
 
   return (
     <>
-      <dl className={METRIC_ROW_CLASS}>
+      <dl>
+        <Metric
+          label={t('netPlanned')}
+          valueClassName={cn(
+            HERO_VALUE_CLASS,
+            signOf(cashFlow.totals.netPlanned) === 'negative' && 'text-negative'
+          )}
+        >
+          <MoneyFigure
+            value={cashFlow.totals.netPlanned}
+            currency={cashFlow.currency}
+          />
+        </Metric>
+      </dl>
+
+      <dl className={cn(METRIC_ROW_CLASS, 'border-t pt-5')}>
         <Metric
           label={t('plannedIncome')}
-          valueClassName={HEADLINE_VALUE_CLASS}
+          valueClassName={PROMINENT_VALUE_CLASS}
         >
           <Money
             value={cashFlow.totals.plannedIncome}
@@ -99,19 +111,6 @@ export const CashFlowContent: FC<
         </Metric>
 
         <Metric
-          label={t('netPlanned')}
-          valueClassName={cn(
-            PROMINENT_VALUE_CLASS,
-            signedValueTone(cashFlow.totals.netPlanned)
-          )}
-        >
-          <Money
-            value={cashFlow.totals.netPlanned}
-            currency={cashFlow.currency}
-          />
-        </Metric>
-
-        <Metric
           label={t('savingsRate')}
           info={t('savingsRateInfo')}
           valueClassName={PROMINENT_VALUE_CLASS}
@@ -123,7 +122,21 @@ export const CashFlowContent: FC<
           )}
         </Metric>
       </dl>
+    </>
+  );
+};
 
+export const CashFlowTable: FC<Record<'cashFlow', GetCashFlowResponseData>> = ({
+  cashFlow
+}) => {
+  const t = useTranslations('finances.income.cashFlow');
+  const { formatCalendarMonth } = useFormat();
+  const hasOverdueCarryIn =
+    isNonzeroDecimal(cashFlow.overdueCarryIn.income) ||
+    isNonzeroDecimal(cashFlow.overdueCarryIn.expenses);
+
+  return (
+    <>
       {cashFlow.startsFromZero && (
         <InfoNote>{t('startsFromZeroNote')}</InfoNote>
       )}
@@ -133,7 +146,7 @@ export const CashFlowContent: FC<
 
         <TableHeader>
           <TableRow>
-            <TableHead className="sticky left-0 z-10 bg-surface">
+            <TableHead className="sticky left-0 z-10 bg-background">
               {t('columns.month')}
             </TableHead>
 
@@ -174,7 +187,7 @@ export const CashFlowContent: FC<
         <TableBody>
           {hasOverdueCarryIn && (
             <TableRow className="bg-warning/5">
-              <TableRowHeader className="sticky left-0 z-10 bg-[color-mix(in_srgb,var(--color-warning)_5%,var(--color-surface))] font-medium whitespace-nowrap text-warning">
+              <TableRowHeader className="sticky left-0 z-10 bg-[color-mix(in_srgb,var(--color-warning)_5%,var(--color-background))] font-medium whitespace-nowrap text-warning">
                 {t('overdueRow')}
               </TableRowHeader>
 
@@ -241,7 +254,7 @@ export const CashFlowContent: FC<
 
             return (
               <TableRow key={row.month}>
-                <TableRowHeader className="sticky left-0 z-10 bg-surface whitespace-nowrap">
+                <TableRowHeader className="sticky left-0 z-10 bg-background whitespace-nowrap">
                   {monthLabel}
                 </TableRowHeader>
 
@@ -328,13 +341,14 @@ export const CashFlowSection: FC<CashFlowSectionProps> = ({
   onRetry
 }) => {
   const t = useTranslations('finances.income.cashFlow');
+  const headingId = useId();
   const horizonName = useId();
 
   return (
-    <section aria-labelledby="cash-flow-projection" className="min-w-0">
+    <section aria-labelledby={headingId} className="min-w-0 space-y-6">
       <Card>
         <SectionHeader
-          id="cash-flow-projection"
+          id={headingId}
           title={t('title')}
           description={t('description', { months })}
           action={
@@ -369,9 +383,11 @@ export const CashFlowSection: FC<CashFlowSectionProps> = ({
             <ErrorState message={t('loadFailed')} onRetry={onRetry} />
           )}
 
-          {cashFlow && <CashFlowContent cashFlow={cashFlow} />}
+          {cashFlow && <CashFlowTotals cashFlow={cashFlow} />}
         </CardContent>
       </Card>
+
+      {cashFlow && <CashFlowTable cashFlow={cashFlow} />}
     </section>
   );
 };

@@ -40,6 +40,7 @@ export default {
         "Transaction recorded. The overview now shows the portfolio's value, performance and allocation.",
       done: 'done',
       dismiss: 'Hide guide',
+      dismissFailed: "Couldn't hide the guide. Try again.",
       loadFailed: "Couldn't check this portfolio's assets",
       portfolio: {
         title: 'Check the portfolio',

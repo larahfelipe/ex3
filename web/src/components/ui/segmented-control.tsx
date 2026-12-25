@@ -160,7 +160,7 @@ const SegmentedControl = ({
       ref={groupRef}
       data-full-width={isFullWidthBelowSm || undefined}
       className={cn(
-        'group/segmented relative flex min-h-(--control-height) max-w-full rounded-md border border-input bg-background/60 p-0.5 in-data-invalid:border-negative max-sm:p-1',
+        'group/segmented relative flex min-h-(--control-height) max-w-full rounded-md border bg-muted/70 p-0.5 in-data-invalid:border-negative max-sm:p-1',
         isFullWidthBelowSm && 'max-sm:w-full',
         className
       )}
@@ -170,7 +170,7 @@ const SegmentedControl = ({
       {placement !== null && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 rounded-sm bg-primary group-has-[input:checked:disabled]/segmented:opacity-50"
+          className="pointer-events-none absolute top-0 left-0 rounded-sm bg-surface-elevated shadow-surface ring-1 ring-input ring-inset group-has-[input:checked:disabled]/segmented:opacity-50"
           style={{
             width: placement.box.width,
             height: placement.box.height,
@@ -213,8 +213,9 @@ const SegmentedControlItem = ({
 
       <span
         className={cn(
-          'relative flex h-full items-center justify-center rounded-sm px-3 py-1 text-center text-sm font-medium text-muted-foreground ring-offset-background transition-colors peer-not-checked:hover:text-foreground peer-checked:text-primary-foreground peer-checked:duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-disabled:pointer-events-none peer-disabled:opacity-50 max-sm:group-data-full-width/segmented:px-1 max-sm:group-data-full-width/segmented:whitespace-nowrap',
-          !hasIndicator && 'peer-checked:bg-primary'
+          'relative flex h-full items-center justify-center rounded-sm px-3 py-1 text-center text-sm font-medium text-muted-foreground ring-offset-background transition-colors peer-not-checked:hover:text-foreground peer-checked:text-foreground peer-checked:duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-disabled:pointer-events-none peer-disabled:opacity-50 max-sm:group-data-full-width/segmented:px-1 max-sm:group-data-full-width/segmented:whitespace-nowrap',
+          !hasIndicator &&
+            'peer-checked:bg-surface-elevated peer-checked:shadow-surface peer-checked:ring-1 peer-checked:ring-input peer-checked:ring-inset'
         )}
       >
         {children}

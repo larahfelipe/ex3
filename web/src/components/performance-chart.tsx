@@ -285,7 +285,9 @@ export const PerformanceSeries: FC<PerformanceSeriesProps> = ({
           </p>
 
           <p className="text-sm text-muted-foreground">
-            {activeIndex === null ? period : formatSeriesDay(readPoint.date)}
+            {activeIndex === null && metric === 'return'
+              ? period
+              : formatSeriesDay(readPoint.date)}
           </p>
         </div>
 
@@ -778,7 +780,7 @@ export const PerformanceChart: FC<PerformanceChartProps> = ({
                 <Table label={t('table')} regionClassName="mt-3 max-h-72">
                   <TableCaption className="sr-only">{caption}</TableCaption>
 
-                  <TableHeader className="sticky top-0 z-10 bg-surface">
+                  <TableHeader className="sticky top-0 z-10 bg-background">
                     <TableRow>
                       <TableHead className="whitespace-nowrap">
                         {t('columns.day')}

@@ -280,6 +280,93 @@ card, the focus ring 5.70:1 and the first chart colour 4.71:1. The figures in
 the contrast table above are updated to match. The values were sampled from the
 screenshot and checked by calculation; no browser rendered the palette.
 
+### Palette revision — 2026-12-24 (Ember)
+
+The owner chose the "Ember" identity: the sign-in page's ember light grown
+into the whole product, on warm graphite in the dark theme and warm paper in
+the light one, with the orange kept as the accent and gains and losses kept
+green and red.
+
+| Change | Reason |
+| --- | --- |
+| Light: `--background` `#faf8f5` (warm paper), cards a near-white `40 40% 99.6%`, the neutrals (`--secondary`, `--muted`, `--accent`, `--border`, `--input`) moved to hue 25–36 | a warm page with near-white sheets on it instead of white on white; the card is cut out by `shadow-sheet`'s 1 px ring and long shadow, not a border |
+| Dark: `--background` `#0d0b0a`, `--surface` `#161312`, `--surface-elevated` `#1c1918`, `--popover` `#221f1d`, hue 20 | the levels of the 2026-11-16 revision, a card about 5 L* above the page, in warm graphite instead of neutral grey |
+| Light `--primary` 21 100% 35%, dark 21 100% 52% | the same orange in both, tuned per palette so a primary button's label and orange text pass 4.5:1 |
+| The tones (`--positive`, `--negative`, `--warning`, `--info`, `--destructive`) re-tuned for the warm surfaces; light `--chart-9` 35% → 33% | light `--chart-9` measured 3.00:1 over the card, on the threshold, and now 3.34:1 |
+| Card: no `border`, `shadow-sheet` with the new `--sheet-edge` | the ring is decorative, as the border was; every control keeps its own `--input` border |
+| The account menu's initials over `--primary` at 12% instead of 15% | axe flagged the light pair at 4.39:1 in the browser; at 12% it measures 4.60:1 light and 5.72:1 dark |
+| `APP_THEME_COLOR` `#faf8f5` light, `#0d0b0a` dark | follows `--background` |
+
+All 95 pairs the contrast script measures pass in the light palette. The
+lowest are `--negative` over `bg-negative/10` on the page, 4.66:1, `--primary`
+over `bg-primary/10` on the page, 4.74:1, a primary button's label on hover,
+4.79:1, `--destructive` over `bg-destructive/10` on the page, 4.77:1, the
+field border at rest, 4.46:1 over the page and 4.70:1 over a card, and
+`--chart-5`, 3.13:1 over the card.
+
+In the dark palette 92 of 95 pass. The three below are the field border at
+rest, the exception C2 records, kept at 32% lightness: 2.49:1 over the page,
+2.34:1 over a card and 2.21:1 over a dialog (2.13:1 before). Under the
+pointer `--input-hover` gives 3.68:1, 3.46:1 and 3.26:1. Muted text measures
+8.13:1 over the page and 7.64:1 over a card, `--primary` 4.83:1 over
+`--accent`, its lowest, and the focus ring 5.39:1 over a popover.
+
+The values in the table above are from earlier revisions; these are the
+current ones. They were computed from the tokens, and the overview was
+rendered in Chromium at 1440 px (light and dark), 390 and 320 px: axe found no
+contrast violation.
+
+**The finance charts.** Three tokens joined the palette: `--chart-ash` for what
+was planned and for one-time bills, `--chart-plum` for installments, and
+`--ember-tip`, the light end of an ember bar. Over the page they measure 3.22:1,
+7.81:1 and 3.50:1 in the light palette and 5.74:1, 4.01:1 and 9.65:1 in the
+dark one, above the 3:1 a graphic needs. Under simulated colour-vision
+deficiency the closest pair of ash, ember and plum stays apart in both
+palettes (OKLab ΔE × 100 of 11.3 light and 9.3 dark, against a target of 8).
+The legend, the tooltip and the table still name each series, so colour is
+never the only cue.
+
+**The ember plate.** `EmberPlate` is dark in both themes. Its text uses the
+dark palette over the glow, a background image, which axe does not measure.
+So each line of text was measured against the brightest pixel behind it,
+sampled from a screenshot with the text hidden, at 1440, 768, 390 and 320 px,
+on all nine plates: the overview, the consolidated view, the asset, the
+finance overview, income, budgets, reports, net worth and the 404. Muted text failed first, down
+to 4.00:1 on net worth and 4.26:1 on the finance overview, so the plate sets
+its own `--muted-foreground`, `28 12% 76%`. Every line now passes its
+threshold. The lowest are the unit and the cents of a negative net worth,
+4.88:1 where 4.5:1 is needed, and an overdue total set large on reports,
+4.79:1 where 3:1 is. The glow is capped in height, dimmer below `sm`, and the
+plate keeps a band without text along its bottom edge, where the glow is
+brightest.
+
+### Palette revision — 2026-12-25 (flat surfaces, more chart colours)
+
+The owner asked for gradients only on the signed-out pages and for more
+colourful charts. It replaces the finance chart colours and the ember plate
+described in the 2026-12-24 revision above; `EmberPlate`, `--chart-ash`,
+`--chart-plum` and `--ember-tip` are gone. The surfaces, tones and `--primary`
+of that revision stay.
+
+- **Key figures** sit in an ordinary card that follows the theme, so axe can
+  measure their text; it could not over the glow.
+- **Charts** use `--chart-1` to `--chart-10`, chosen per theme. The lowest
+  contrast over the page is 3.03:1 in the light palette (`--chart-5`) and
+  4.31:1 in the dark one (`--chart-6`, 4.06:1 over a card), above the 3:1 a
+  graphic needs.
+- **Colour-vision deficiency:** the closest neighbours stay apart under
+  simulated red-green deficiency (OKLab ΔE × 100 of 13.1 in both palettes,
+  against a target of 8). Under tritan deficiency they fall to 5.0 light and
+  3.6 dark, so there colour alone does not tell them apart. Every chart names its
+  series in a legend, labels or a table, so colour is never the only cue.
+- **Dialogs** give focus back to the button that opened them. Two on the
+  overview, *Add asset* and the targets by asset, used to leave it on the page.
+  Eight dialogs were opened and closed by keyboard in Chromium and all return it.
+
+Every signed-in screen was rendered in Chromium at 1440 px (light and dark),
+768 px, 390 px (dark) and 320 px: axe found no violation and no page scrolled
+sideways.
+
 ## Automated audit — TASK 20.6
 
 Run on 2026-09-20 against the production build served by `next start`, with the
@@ -675,7 +762,9 @@ at 320, 390, 768, 1024 and 1440 px, in both themes:
   colour-contrast violation with the menu open or the trigger hovered.
 - **Sign out.** It sits inside the menu, so a stray tap on the phone's top bar
   no longer ends the session. It stays open with a spinner and `aria-disabled`
-  while it runs, and a second press does nothing.
+  while it runs, and a second press does nothing. Since 2026-12-25 the rail
+  shows it as its own button when the window is tall enough, and the menu then
+  leaves it out, so there is always exactly one.
 
 While any Radix menu or dialog is open, an axe run over the whole document
 reports `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one` and

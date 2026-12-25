@@ -15,6 +15,7 @@ import {
 import { AccountMenu } from '@/components/account-menu';
 import { openCommandPalette } from '@/components/command-palette';
 import { NotificationsPopover } from '@/components/notifications-popover';
+import { SignOutButton } from '@/components/sign-out-button';
 import {
   Tooltip,
   TooltipContent,
@@ -39,13 +40,11 @@ import {
   NAVIGATION_ITEM_CLASS,
   NavigationLink,
   NET_WORTH_SECTION,
-  PORTFOLIO_SECTIONS
+  PORTFOLIO_SECTIONS,
+  type NavigationState
 } from './navigation-config';
 
 export { NavigationHeader } from './navigation-header';
-
-type NavigationState =
-  (typeof NAVIGATION_STATES)[keyof typeof NAVIGATION_STATES];
 
 type SidebarProps = Record<'initialState', NavigationState>;
 
@@ -274,7 +273,14 @@ export const Sidebar: FC<SidebarProps> = ({ initialState }) => {
           </li>
 
           <li className="flex min-w-0 flex-1">
-            <AccountMenu placement="sidebar" />
+            <AccountMenu
+              placement="sidebar"
+              navigationState={navigationState}
+            />
+          </li>
+
+          <li className="hidden min-w-0 flex-1 navigation-tall:flex">
+            <SignOutButton />
           </li>
         </ul>
       </div>

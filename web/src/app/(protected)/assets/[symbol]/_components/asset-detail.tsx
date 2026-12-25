@@ -21,9 +21,11 @@ import {
 import { EmptyState, ErrorState, LoadingState } from '@/components/data-state';
 import {
   HEADLINE_VALUE_CLASS,
+  HERO_VALUE_CLASS,
   Metric,
   METRIC_ROW_CLASS,
   Money,
+  MoneyFigure,
   Percentage,
   Price,
   ProfitLoss,
@@ -99,10 +101,10 @@ const PositionSection: FC<PositionSectionProps> = ({
   const t = useTranslations('investments.asset.position');
 
   return (
-    <DetailSection title={t('title')}>
+    <DetailSection title={t('title')} isHero>
       <dl className={METRIC_ROW_CLASS}>
-        <Metric label={t('marketValue')} valueClassName={HEADLINE_VALUE_CLASS}>
-          <Money value={marketValue} currency={baseCurrency} />
+        <Metric label={t('marketValue')} valueClassName={HERO_VALUE_CLASS}>
+          <MoneyFigure value={marketValue} currency={baseCurrency} />
         </Metric>
 
         <Metric
@@ -117,7 +119,7 @@ const PositionSection: FC<PositionSectionProps> = ({
         </Metric>
       </dl>
 
-      <dl className="grid grid-cols-2 gap-4 border-t pt-5">
+      <dl className="grid grid-cols-2 gap-4 border-t pt-5 sm:grid-cols-4">
         <Metric label={t('quantity')}>
           <Quantity value={quantity} />
         </Metric>
@@ -174,7 +176,7 @@ const PositionReturns: FC<PositionReturnsProps> = ({
         )}
       </dl>
 
-      <dl className="grid grid-cols-2 gap-4 border-t pt-5">
+      <dl className="grid grid-cols-2 gap-4 border-t pt-5 sm:grid-cols-4">
         {incomeKind !== null && (
           <>
             <Metric label={t('trailingIncome', { kind: incomeKind })}>
@@ -384,6 +386,8 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
 
       {portfolio && heldPosition && (
         <>
+          <PositionSection position={heldPosition} />
+
           <FixedIncomeSection
             position={heldPosition}
             onEdit={() => setIsEditingFixedIncome(true)}
@@ -391,11 +395,7 @@ export const AssetDetail: FC<AssetDetailProps> = ({ symbol }) => {
 
           <MarketSection position={heldPosition} query={indicatorsQuery} />
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <PositionSection position={heldPosition} />
-
-            <ReturnsSection type={heldPosition.type} query={indicatorsQuery} />
-          </div>
+          <ReturnsSection type={heldPosition.type} query={indicatorsQuery} />
 
           {heldPosition.fixedIncome === undefined &&
             !NON_FUNDAMENTAL_TYPES.has(heldPosition.type) && (
