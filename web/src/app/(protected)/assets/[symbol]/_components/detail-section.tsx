@@ -21,7 +21,7 @@ export const DetailSection: FC<DetailSectionProps> = ({
   ...section
 }) => (
   <Section
-    surface={isHero ? 'plate' : 'open'}
+    surface={isHero ? 'sheet' : 'open'}
     contentClassName="space-y-5"
     {...section}
   />

@@ -63,10 +63,10 @@ export const NET_WORTH_SECTION: NavigationSection = {
 };
 
 export const NAVIGATION_ITEM_CLASS =
-  'group/item relative flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 py-1 text-[0.625rem] tracking-tight font-medium text-muted-foreground outline-hidden ring-offset-background transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:active:scale-95 aria-[current=page]:text-foreground min-[360px]:text-[0.6875rem] min-[360px]:tracking-normal sm:min-w-11 sm:px-0 sm:py-2 navigation-expanded:flex-row navigation-expanded:justify-start navigation-expanded:gap-3 navigation-expanded:px-3 navigation-expanded:text-sm navigation-expanded:hover:bg-accent navigation-expanded:aria-[current=page]:bg-linear-to-r navigation-expanded:aria-[current=page]:from-primary/12 navigation-expanded:aria-[current=page]:to-transparent';
+  'group/item relative flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 py-1 text-[0.625rem] tracking-tight font-medium text-muted-foreground outline-hidden ring-offset-background transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-safe:active:scale-95 aria-[current=page]:text-foreground min-[360px]:text-[0.6875rem] min-[360px]:tracking-normal sm:min-w-11 sm:px-0 sm:py-2 navigation-expanded:flex-row navigation-expanded:justify-start navigation-expanded:gap-3 navigation-expanded:px-3 navigation-expanded:text-sm navigation-expanded:hover:bg-accent navigation-expanded:aria-[current=page]:bg-accent';
 
 export const NAVIGATION_ICON_CLASS =
-  'flex h-7 w-12 shrink-0 items-center justify-center rounded-full transition-colors group-hover/item:bg-accent group-aria-[current=page]/item:bg-primary/15 group-aria-[current=page]/item:text-primary group-aria-[current=page]/item:shadow-ember-soft navigation-expanded:h-auto navigation-expanded:w-auto navigation-expanded:bg-transparent navigation-expanded:group-hover/item:bg-transparent navigation-expanded:group-aria-[current=page]/item:bg-transparent navigation-expanded:group-aria-[current=page]/item:shadow-none';
+  'flex h-7 w-12 shrink-0 items-center justify-center rounded-full transition-colors group-hover/item:bg-accent group-aria-[current=page]/item:bg-primary/15 group-aria-[current=page]/item:text-primary navigation-expanded:h-auto navigation-expanded:w-auto navigation-expanded:bg-transparent navigation-expanded:group-hover/item:bg-transparent navigation-expanded:group-aria-[current=page]/item:bg-transparent';
 
 export const HEADER_ACTION_CLASS =
   'flex size-11 items-center justify-center rounded-md text-muted-foreground ring-offset-background transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-95';
@@ -122,7 +122,7 @@ export const NavigationLink: FC<NavigationLinkProps> = ({
       {isActive && (
         <span
           aria-hidden="true"
-          className="absolute inset-y-2 left-0 hidden w-1 rounded-full bg-primary shadow-ember navigation-expanded:block motion-safe:animate-ember-ignite"
+          className="absolute inset-y-2 left-0 hidden w-1 rounded-full bg-primary navigation-expanded:block motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in-0"
         />
       )}
 

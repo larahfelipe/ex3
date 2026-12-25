@@ -1,12 +1,9 @@
 import { useId, type FC, type ReactNode } from 'react';
 
-import { EmberPlate } from '@/components/ember-plate';
 import { SectionHeader } from '@/components/section-header';
 import { Card, CardContent, type CardFrame } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { Children } from '@/types';
-
-export type SectionSurfaceKind = CardFrame | 'plate';
 
 type SectionProps = Children &
   Record<'title', string> &
@@ -15,18 +12,7 @@ type SectionProps = Children &
   > &
   Partial<Record<'action', ReactNode>> &
   Partial<Record<'isBusy', boolean>> &
-  Partial<Record<'surface', SectionSurfaceKind>>;
-
-export const SectionSurface: FC<
-  Children & Record<'surface', SectionSurfaceKind>
-> = ({ surface, children }) =>
-  surface === 'plate' ? (
-    <EmberPlate className="h-full">{children}</EmberPlate>
-  ) : (
-    <Card frame={surface} className="flex h-full flex-col">
-      {children}
-    </Card>
-  );
+  Partial<Record<'surface', CardFrame>>;
 
 export const Section: FC<SectionProps> = ({
   id,
@@ -47,7 +33,7 @@ export const Section: FC<SectionProps> = ({
       aria-labelledby={headingId}
       className={cn('min-w-0', className)}
     >
-      <SectionSurface surface={surface}>
+      <Card frame={surface} className="flex h-full flex-col">
         <SectionHeader
           id={headingId}
           title={title}
@@ -61,7 +47,7 @@ export const Section: FC<SectionProps> = ({
         >
           {children}
         </CardContent>
-      </SectionSurface>
+      </Card>
     </section>
   );
 };

@@ -18,7 +18,6 @@ import {
   DisplayCurrencySelect,
   useDisplayCurrencyParam
 } from '@/components/display-currency-select';
-import { EmberPlate } from '@/components/ember-plate';
 import { ExcludedPortfoliosNote } from '@/components/excluded-portfolios-note';
 import { Money, Percentage } from '@/components/financial';
 import { PageHeader } from '@/components/page-header';
@@ -180,7 +179,7 @@ export const ConsolidatedView: FC = () => {
             )}
           >
             <section aria-labelledby={summaryHeadingId} className="min-w-0">
-              <EmberPlate>
+              <Card>
                 <SectionHeader
                   id={summaryHeadingId}
                   title={tConsolidated('summaryTitle')}
@@ -193,7 +192,7 @@ export const ConsolidatedView: FC = () => {
                     linkSymbols={false}
                   />
                 </CardContent>
-              </EmberPlate>
+              </Card>
             </section>
 
             <ConcentrationCard concentration={consolidated.concentration} />

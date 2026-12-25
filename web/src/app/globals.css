@@ -125,7 +125,6 @@
   --color-chart-10: hsl(var(--chart-10));
   --color-chart-ash: hsl(var(--chart-ash));
   --color-chart-plum: hsl(var(--chart-plum));
-  --color-ember-tip: hsl(var(--ember-tip));
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display:
@@ -147,17 +146,6 @@
     0 12px 32px -12px hsl(0 0% 0% / 0.55);
 
   --animate-ring-sweep: ring-sweep 900ms cubic-bezier(0.33, 1, 0.68, 1) both;
-  --animate-ember-ignite: ember-ignite 360ms cubic-bezier(0.34, 1.56, 0.64, 1)
-    both;
-  --shadow-ember: 0 0 12px 0 hsl(var(--primary) / 0.65);
-  --shadow-ember-soft: 0 0 18px -6px hsl(var(--primary) / 0.7);
-
-  @keyframes ember-ignite {
-    from {
-      opacity: 0;
-      transform: scaleY(0.3);
-    }
-  }
 
   @keyframes ring-sweep {
     from {
@@ -215,7 +203,6 @@
     --chart-10: 293 69% 49%;
     --chart-ash: 28 10% 54%;
     --chart-plum: 315 55% 34%;
-    --ember-tip: 26 100% 43%;
     --brand-glow-base: 36 30% 97%;
     --brand-glow-core: 40 100% 99%;
     --brand-glow-highlight: 36 100% 70%;
@@ -270,7 +257,6 @@
     --chart-10: 292 91% 73%;
     --chart-ash: 28 8% 54%;
     --chart-plum: 315 60% 48%;
-    --ember-tip: 32 100% 60%;
     --brand-glow-base: 20 12% 4.5%;
     --brand-glow-core: 40 100% 96%;
     --brand-glow-highlight: 32 100% 62%;

@@ -49,7 +49,7 @@ export type CategoryBar = Record<'key' | 'label', string> &
 export const FINANCE_SERIES_COLORS = {
   ash: { bar: 'bg-chart-ash', swatch: 'bg-chart-ash' },
   ember: {
-    bar: 'bg-linear-to-t from-chart-1 to-ember-tip',
+    bar: 'bg-chart-1',
     swatch: 'bg-chart-1'
   },
   plum: { bar: 'bg-chart-plum', swatch: 'bg-chart-plum' }
@@ -508,7 +508,7 @@ export const CategoryBars: FC<
               <span
                 style={{ width: `${percentOf(Number(value))}%` }}
                 className={cn(
-                  'block h-full rounded-full bg-linear-to-r from-chart-1 to-ember-tip',
+                  'block h-full rounded-full bg-chart-1',
                   isNonzeroDecimal(value) && 'min-w-1'
                 )}
               />

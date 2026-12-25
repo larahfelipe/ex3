@@ -28,7 +28,6 @@ import {
   DisplayCurrencySelect,
   useDisplayCurrencyParam
 } from '@/components/display-currency-select';
-import { EmberPlate } from '@/components/ember-plate';
 import { ExcludedPortfoliosNote } from '@/components/excluded-portfolios-note';
 import {
   HERO_VALUE_CLASS,
@@ -44,6 +43,7 @@ import { PortfolioSlicesTable } from '@/components/portfolio-slices-table';
 import { Section } from '@/components/section';
 import {
   Button,
+  Card,
   CardContent,
   IconButton,
   Skeleton,
@@ -159,7 +159,7 @@ export const NetWorthView: FC = () => {
           )}
         >
           <section aria-labelledby={summaryHeadingId} className="min-w-0">
-            <EmberPlate>
+            <Card>
               <CardContent className="min-w-0 space-y-5 pt-5 sm:pt-6">
                 <h2 id={summaryHeadingId} className="sr-only">
                   {t('title')}
@@ -215,7 +215,7 @@ export const NetWorthView: FC = () => {
                       className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-foreground/10"
                     >
                       <div
-                        className="h-full bg-linear-to-r from-chart-1 to-ember-tip transition-all"
+                        className="h-full bg-chart-1 transition-all"
                         style={{ width: `${assetsShare * 100}%` }}
                       />
 
@@ -253,7 +253,7 @@ export const NetWorthView: FC = () => {
                   </div>
                 )}
               </CardContent>
-            </EmberPlate>
+            </Card>
           </section>
 
           {!snapshot.isComplete && (

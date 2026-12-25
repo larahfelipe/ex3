@@ -157,7 +157,7 @@ const CardTile: FC<{
                     ? 'bg-negative'
                     : (usagePercent ?? 0) >= 75
                       ? 'bg-warning'
-                      : 'bg-linear-to-r from-chart-1 to-ember-tip'
+                      : 'bg-chart-1'
                 )}
                 style={{ width: `${usagePercent ?? 0}%` }}
               />

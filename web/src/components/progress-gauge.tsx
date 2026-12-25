@@ -2,11 +2,11 @@ import type { FC } from 'react';
 
 import { cn } from '@/lib/utils';
 
-type EmberGaugeProps = Record<'label' | 'text', string> &
+type ProgressGaugeProps = Record<'label' | 'text', string> &
   Record<'value' | 'max', number> &
   Partial<Record<'tone', 'negative'>>;
 
-export const EmberGauge: FC<EmberGaugeProps> = ({
+export const ProgressGauge: FC<ProgressGaugeProps> = ({
   label,
   text,
   value,
@@ -31,9 +31,7 @@ export const EmberGauge: FC<EmberGaugeProps> = ({
             style={{ width: `${percent}%` }}
             className={cn(
               'h-full min-w-2 rounded-full motion-safe:transition-[width] motion-safe:duration-500',
-              tone === 'negative'
-                ? 'bg-negative'
-                : 'bg-linear-to-r from-chart-1 to-ember-tip shadow-ember-soft'
+              tone === 'negative' ? 'bg-negative' : 'bg-chart-1'
             )}
           />
         )}

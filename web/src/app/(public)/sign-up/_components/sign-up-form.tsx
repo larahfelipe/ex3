@@ -276,7 +276,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
           className="h-1.5 overflow-hidden rounded-full bg-muted"
         >
           <div
-            className="size-full rounded-full bg-linear-to-r from-chart-1 to-ember-tip transition-transform duration-500 ease-out motion-reduce:transition-none"
+            className="size-full rounded-full bg-primary transition-transform duration-500 ease-out motion-reduce:transition-none"
             style={{
               transform: `translateX(-${100 - (stepNumber / stepCount) * 100}%)`
             }}

@@ -23,13 +23,13 @@ import {
   LoadingState,
   StaleState
 } from '@/components/data-state';
-import { EmberPlate } from '@/components/ember-plate';
 import { Money, MoneyFigure, UnavailableValue } from '@/components/financial';
 import { LinkedMetric } from '@/components/linked-metric';
 import { PageHeader } from '@/components/page-header';
 import { PageNavigation } from '@/components/page-navigation';
 import { Section } from '@/components/section';
 import {
+  Card,
   CardContent,
   Label,
   Select,
@@ -465,7 +465,7 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
   return (
     <div className="space-y-8">
       <section aria-labelledby={headingId} className="min-w-0">
-        <EmberPlate>
+        <Card>
           <CardContent className="space-y-5 pt-5 sm:pt-6">
             <h2 id={headingId} className="sr-only">
               {t('metrics.title')}
@@ -538,7 +538,7 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
               </LinkedMetric>
             </div>
           </CardContent>
-        </EmberPlate>
+        </Card>
       </section>
 
       {adjustments.length > 0 && (

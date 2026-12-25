@@ -11,7 +11,7 @@ import type {
   PeriodTotals
 } from '@/app/api/v1/finances';
 import { LIST_SEPARATOR } from '@/common/constants';
-import { EmberGauge } from '@/components/ember-gauge';
+import { ProgressGauge } from '@/components/progress-gauge';
 import { useFormat, type Format } from '@/i18n/format';
 import type { Translator } from '@/i18n/translator';
 import { compareDecimals, isNonzeroDecimal } from '@/lib/decimal';
@@ -125,7 +125,7 @@ export const SettledGauge: FC<
   if (!isNonzeroDecimal(scheduled)) return null;
 
   return (
-    <EmberGauge
+    <ProgressGauge
       label={t('settledLabel')}
       text={t('settled', {
         settled: formatMoney(settled, currency),

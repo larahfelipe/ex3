@@ -3,9 +3,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { ErrorState, StaleState } from '@/components/data-state';
-import { SectionSurface, type SectionSurfaceKind } from '@/components/section';
 import { SectionHeader } from '@/components/section-header';
-import { CardContent } from '@/components/ui';
+import { Card, CardContent, type CardFrame } from '@/components/ui';
 import type { ApiProxyErrorData } from '@/lib/axios';
 import { APPEAR_CLASS } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -14,7 +13,7 @@ type QuerySectionProps<Content> = {
   title: string;
   action?: ReactNode;
   className?: string;
-  surface?: SectionSurfaceKind;
+  surface?: CardFrame;
   query: Pick<
     UseQueryResult<Content, ApiProxyErrorData>,
     'data' | 'isError' | 'isRefetchError' | 'isFetching' | 'refetch'
@@ -73,7 +72,7 @@ export const QuerySection = <Content,>({
         if (relatedTarget !== null) hasFocusWithin.current = false;
       }}
     >
-      <SectionSurface surface={surface}>
+      <Card frame={surface} className="flex h-full flex-col">
         <SectionHeader
           ref={headingRef}
           id={headingId}
@@ -101,7 +100,7 @@ export const QuerySection = <Content,>({
               <div className={APPEAR_CLASS}>{children(data)}</div>
             ))}
         </CardContent>
-      </SectionSurface>
+      </Card>
     </section>
   );
 };

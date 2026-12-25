@@ -5,7 +5,6 @@ import { useTranslations } from 'use-intl';
 import type { GetCashFlowResponseData } from '@/app/api/v1/finances';
 import { capitalizeFirst, signedValueTone, signOf } from '@/common/utils';
 import { ErrorState, LoadingState } from '@/components/data-state';
-import { EmberPlate } from '@/components/ember-plate';
 import {
   HERO_VALUE_CLASS,
   Metric,
@@ -19,6 +18,7 @@ import {
 import { InfoNote } from '@/components/info-note';
 import { SectionHeader } from '@/components/section-header';
 import {
+  Card,
   CardContent,
   SegmentedControl,
   SegmentedControlItem,
@@ -346,7 +346,7 @@ export const CashFlowSection: FC<CashFlowSectionProps> = ({
 
   return (
     <section aria-labelledby={headingId} className="min-w-0 space-y-6">
-      <EmberPlate>
+      <Card>
         <SectionHeader
           id={headingId}
           title={t('title')}
@@ -385,7 +385,7 @@ export const CashFlowSection: FC<CashFlowSectionProps> = ({
 
           {cashFlow && <CashFlowTotals cashFlow={cashFlow} />}
         </CardContent>
-      </EmberPlate>
+      </Card>
 
       {cashFlow && <CashFlowTable cashFlow={cashFlow} />}
     </section>

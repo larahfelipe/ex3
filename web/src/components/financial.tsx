@@ -125,7 +125,7 @@ export const MoneyFigure: FC<CurrencyValueProps> = ({ value, currency }) => {
   if (isPrivate) return <MaskedValue />;
 
   const minorPartTone =
-    signOf(value) === 'negative' ? 'text-current/80' : 'text-current/55';
+    signOf(value) === 'negative' ? 'text-current/80' : 'text-muted-foreground';
 
   return (
     <span className="whitespace-nowrap">

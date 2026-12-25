@@ -19,7 +19,6 @@ import {
   LIST_SEPARATOR
 } from '@/common/constants';
 import { capitalizeFirst, signOf } from '@/common/utils';
-import { EmberPlate } from '@/components/ember-plate';
 import {
   HEADLINE_VALUE_CLASS,
   Money,
@@ -27,7 +26,13 @@ import {
 } from '@/components/financial';
 import { LinkedMetric } from '@/components/linked-metric';
 import { Section } from '@/components/section';
-import { Button, CardContent, Skeleton, TruncatedText } from '@/components/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  Skeleton,
+  TruncatedText
+} from '@/components/ui';
 import { useBudgets, useCashFlow, useCreditCards } from '@/hooks/use-finances';
 import { useFormat } from '@/i18n/format';
 import { daySpanOfCalendarMonth } from '@/lib/dates';
@@ -104,7 +109,7 @@ export const MonthPlate: FC<Record<'summary', Summary>> = ({ summary }) => {
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <EmberPlate>
+      <Card>
         <CardContent className="pt-5 sm:pt-6">
           <h2 id={headingId} className="sr-only">
             {t('title')}
@@ -240,7 +245,7 @@ export const MonthPlate: FC<Record<'summary', Summary>> = ({ summary }) => {
             </LinkedMetric>
           </div>
         </CardContent>
-      </EmberPlate>
+      </Card>
     </section>
   );
 };

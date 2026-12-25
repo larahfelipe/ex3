@@ -22,7 +22,7 @@ export const PortfolioValueCard: FC<PortfolioValueCardProps> = ({
     <QuerySection
       title={t('overview.value.title')}
       action={<RefreshPortfolioButton portfolio={portfolio} />}
-      surface="plate"
+      surface="sheet"
       query={overviewQuery}
       errorMessage={t('overview.value.loadFailed')}
       loading={

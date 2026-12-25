@@ -18,12 +18,12 @@ import {
   LoadingState,
   StaleState
 } from '@/components/data-state';
-import { EmberGauge } from '@/components/ember-gauge';
-import { EmberPlate } from '@/components/ember-plate';
 import { HERO_VALUE_CLASS, Metric, MoneyFigure } from '@/components/financial';
 import { PageHeader } from '@/components/page-header';
+import { ProgressGauge } from '@/components/progress-gauge';
 import {
   Button,
+  Card,
   CardContent,
   DialogPresence,
   IconButton,
@@ -252,7 +252,7 @@ export const BudgetsView: FC = () => {
           )}
         >
           <section aria-labelledby={totalsHeadingId} className="min-w-0">
-            <EmberPlate>
+            <Card>
               <CardContent className="space-y-5 pt-5 sm:pt-6">
                 <h2 id={totalsHeadingId} className="sr-only">
                   {t('totals.title')}
@@ -274,7 +274,7 @@ export const BudgetsView: FC = () => {
                 </dl>
 
                 <div className="max-w-md">
-                  <EmberGauge
+                  <ProgressGauge
                     label={t('totals.gaugeLabel')}
                     text={t('totals.gauge', {
                       spent: formatMoney(data.totals.spent, currency),
@@ -286,7 +286,7 @@ export const BudgetsView: FC = () => {
                   />
                 </div>
               </CardContent>
-            </EmberPlate>
+            </Card>
           </section>
 
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
