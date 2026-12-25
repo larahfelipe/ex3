@@ -80,7 +80,9 @@ export const monthBillsRoute = (
 const reportRouteFor = (month: string, currency: string) =>
   `${APP_ROUTES.Protected.FinanceReports}?${new URLSearchParams({ from: month, to: month, currency })}`;
 
-export const MonthPlate: FC<Record<'summary', Summary>> = ({ summary }) => {
+export const MonthSummaryCard: FC<Record<'summary', Summary>> = ({
+  summary
+}) => {
   const t = useTranslations('financeOverview.metrics');
   const tHighlights = useTranslations('financeOverview.highlights');
   const tSummary = useTranslations('finances.summary');

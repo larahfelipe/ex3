@@ -46,7 +46,7 @@ import { AlertTotals } from './finance-summary';
 import {
   CommitmentSummaries,
   monthBillsRoute,
-  MonthPlate,
+  MonthSummaryCard,
   UpcomingBills
 } from './overview-cards';
 
@@ -159,7 +159,7 @@ const SummaryContent: FC<
         />
       )}
 
-      <MonthPlate summary={summary} />
+      <MonthSummaryCard summary={summary} />
 
       <div className="grid grid-cols-1 gap-x-10 gap-y-8 xl:grid-cols-5">
         <div className="xl:col-span-3">
