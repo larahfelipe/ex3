@@ -215,13 +215,13 @@ export const NetWorthView: FC = () => {
                       className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-foreground/10"
                     >
                       <div
-                        className="h-full bg-chart-1 transition-all"
+                        className="h-full bg-chart-7 transition-all"
                         style={{ width: `${assetsShare * 100}%` }}
                       />
 
                       {liabilitiesShare > 0 && (
                         <div
-                          className="h-full bg-chart-ash transition-all"
+                          className="h-full bg-chart-1 transition-all"
                           style={{ width: `${liabilitiesShare * 100}%` }}
                         />
                       )}
@@ -231,7 +231,7 @@ export const NetWorthView: FC = () => {
                       <span className="inline-flex items-center gap-1.5">
                         <span
                           aria-hidden="true"
-                          className="size-2 rounded-full bg-chart-1"
+                          className="size-2 rounded-full bg-chart-7"
                         />
 
                         {t('assetsShare', {
@@ -242,7 +242,7 @@ export const NetWorthView: FC = () => {
                       <span className="inline-flex items-center gap-1.5">
                         <span
                           aria-hidden="true"
-                          className="size-2 rounded-full bg-chart-ash"
+                          className="size-2 rounded-full bg-chart-1"
                         />
 
                         {t('liabilitiesShare', {

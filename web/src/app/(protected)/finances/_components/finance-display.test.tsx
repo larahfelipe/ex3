@@ -13,11 +13,8 @@ import { translatorOf } from '@/i18n/translator';
 import { nbsp, renderWithIntl, textOf } from '@/test/intl';
 
 import { CardLabel } from './credit-card-display';
-import {
-  CategoryBars,
-  FINANCE_SERIES_COLORS,
-  MonthColumnChart
-} from './finance-charts';
+import { CategoryBars, MonthColumnChart } from './finance-charts';
+import { categoryColorOf, FINANCE_SERIES_COLORS } from './finance-colors';
 import {
   describeEvent,
   dueDistanceOf,
@@ -37,12 +34,12 @@ const SERIES = [
   {
     key: 'paid',
     label: 'Pago',
-    color: FINANCE_SERIES_COLORS.ember
+    color: FINANCE_SERIES_COLORS.paid
   },
   {
     key: 'owed',
     label: 'Em aberto',
-    color: FINANCE_SERIES_COLORS.ash
+    color: FINANCE_SERIES_COLORS.planned
   }
 ] as const;
 
@@ -417,7 +414,8 @@ describe('finance charts', () => {
   it('labels the axis and the months in Portuguese', () => {
     const element = (text: string) => `>${text}</span>`;
 
-    assert.ok(chart.includes(element(nbsp('R$ 1,2 mil'))));
+    assert.ok(chart.includes(element(nbsp('R$ 1,5 mil'))));
+    assert.ok(chart.includes(element(nbsp('R$ 750'))));
     assert.ok(chart.includes(element(nbsp('R$ 0'))));
     assert.ok(chart.includes(element('set.')));
     assert.ok(chart.includes(element('out.')));
@@ -430,8 +428,20 @@ describe('finance charts', () => {
         <CategoryBars
           currency="BRL"
           bars={[
-            { key: 'FOOD', label: 'Alimentação', value: '750', share: '0.75' },
-            { key: 'HEALTH', label: 'Saúde', value: '250', share: '0.25' }
+            {
+              key: 'FOOD',
+              label: 'Alimentação',
+              value: '750',
+              share: '0.75',
+              color: categoryColorOf('FOOD')
+            },
+            {
+              key: 'HEALTH',
+              label: 'Saúde',
+              value: '250',
+              share: '0.25',
+              color: categoryColorOf('HEALTH')
+            }
           ]}
         />
       )

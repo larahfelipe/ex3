@@ -1,4 +1,4 @@
-import { useId, useState, type FC } from 'react';
+import { useId, useState, type FC, type ReactNode } from 'react';
 
 import Link from 'next/link';
 
@@ -18,15 +18,14 @@ import {
   TableRowHeader
 } from '@/components/ui';
 import { useFormat } from '@/i18n/format';
+import { roundCeilingOf } from '@/lib/chart-scale';
 import { isNonzeroDecimal } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
 import type { DecimalString } from '@/types';
 
 export type ChartSeries<Key extends string> = Record<'key', Key> &
   Record<'label', string> &
-  Record<'color', SeriesColor>;
-
-export type SeriesColor = Record<'bar' | 'swatch', string>;
+  Record<'color', string>;
 
 export type MonthColumn<Key extends string> = Record<'month', CalendarMonth> &
   Record<'values', Record<Key, DecimalString>> &
@@ -41,19 +40,11 @@ type MonthColumnChartProps<Key extends string> = {
   linkLabel?: string;
 };
 
-export type CategoryBar = Record<'key' | 'label', string> &
+export type CategoryBar = Record<'key' | 'label' | 'color', string> &
   Record<'value', DecimalString> &
   Record<'share', DecimalString | null> &
-  Partial<Record<'href' | 'detail', string>>;
-
-export const FINANCE_SERIES_COLORS = {
-  ash: { bar: 'bg-chart-ash', swatch: 'bg-chart-ash' },
-  ember: {
-    bar: 'bg-chart-1',
-    swatch: 'bg-chart-1'
-  },
-  plum: { bar: 'bg-chart-plum', swatch: 'bg-chart-plum' }
-} as const satisfies Record<string, SeriesColor>;
+  Partial<Record<'href' | 'detail', string>> &
+  Partial<Record<'icon', ReactNode>>;
 
 const DENSE_COLUMN_COUNT = 12;
 
@@ -72,15 +63,10 @@ const DENSE_MONTH_LABEL_CLASSES = {
 const columnCentreOf = (index: number, count: number) =>
   `${((index + 0.5) / count) * 100}%`;
 
-const scaleOf = (amounts: ReadonlyArray<number>) => {
-  const highest = Math.max(0, ...amounts);
+const highestOf = (amounts: ReadonlyArray<number>) => Math.max(0, ...amounts);
 
-  return {
-    highest,
-    percentOf: (amount: number) =>
-      highest === 0 ? 0 : Math.max(0, (amount / highest) * 100)
-  };
-};
+const percentOfScale = (amount: number, top: number) =>
+  top === 0 ? 0 : Math.max(0, (amount / top) * 100);
 
 const sumOfValues = (values: ReadonlyArray<DecimalString>) =>
   values.reduce((total, value) => total + Number(value), 0);
@@ -96,7 +82,7 @@ const SeriesLegend: FC<
       <li key={key} className="flex items-center gap-1.5">
         <span
           aria-hidden="true"
-          className={cn('size-2.5 shrink-0 rounded-[2px]', color.swatch)}
+          className={cn('size-2.5 shrink-0 rounded-[2px]', color)}
         />
 
         {label}
@@ -135,7 +121,7 @@ const ColumnTooltip = <Key extends string>({
           <span className="flex items-center gap-1.5 text-muted-foreground">
             <span
               aria-hidden="true"
-              className={cn('size-2 rounded-[2px]', color.swatch)}
+              className={cn('size-2 rounded-[2px]', color)}
             />
 
             {label}
@@ -158,11 +144,11 @@ const ColumnMarks = <Key extends string>({
   column,
   series,
   layout,
-  percentOf
+  top
 }: Record<'column', MonthColumn<Key>> &
   Record<'series', ReadonlyArray<ChartSeries<Key>>> &
   Record<'layout', MonthColumnChartProps<Key>['layout']> &
-  Record<'percentOf', (amount: number) => number>) => {
+  Record<'top', number>) => {
   if (layout === 'grouped')
     return (
       <div className="flex h-full w-full items-end justify-center gap-0.5">
@@ -172,11 +158,11 @@ const ColumnMarks = <Key extends string>({
           return (
             <span
               key={key}
-              style={{ height: `${percentOf(Number(value))}%` }}
+              style={{ height: `${percentOfScale(Number(value), top)}%` }}
               className={cn(
-                'w-full max-w-6 rounded-t-[4px]',
+                'w-full max-w-6 origin-bottom rounded-t-[4px] motion-safe:animate-column-grow',
                 isNonzeroDecimal(value) && 'min-h-0.5',
-                color.bar
+                color
               )}
             />
           );
@@ -192,8 +178,8 @@ const ColumnMarks = <Key extends string>({
   return (
     <div className="flex h-full w-full items-end justify-center">
       <div
-        style={{ height: `${percentOf(total)}%` }}
-        className="flex w-full max-w-6 flex-col-reverse gap-0.5"
+        style={{ height: `${percentOfScale(total, top)}%` }}
+        className="flex w-full origin-bottom motion-safe:animate-column-grow max-w-6 flex-col-reverse gap-0.5"
       >
         {shown.map(({ key, color }, index) => (
           <span
@@ -202,7 +188,7 @@ const ColumnMarks = <Key extends string>({
             className={cn(
               'min-h-0.5 basis-0',
               index === shown.length - 1 && 'rounded-t-[4px]',
-              color.bar
+              color
             )}
           />
         ))}
@@ -291,14 +277,16 @@ export const MonthColumnChart = <Key extends string>({
   const tableId = useId();
   const [isTableShown, setIsTableShown] = useState(false);
 
-  const { highest, percentOf } = scaleOf(
-    columns.flatMap(({ values }) => {
-      const amounts = series.map(({ key }) => values[key]);
+  const top = roundCeilingOf(
+    highestOf(
+      columns.flatMap(({ values }) => {
+        const amounts = series.map(({ key }) => values[key]);
 
-      return layout === 'stacked'
-        ? [sumOfValues(amounts)]
-        : amounts.map(Number);
-    })
+        return layout === 'stacked'
+          ? [sumOfValues(amounts)]
+          : amounts.map(Number);
+      })
+    )
   );
 
   const isDense = columns.length > DENSE_COLUMN_COUNT;
@@ -342,13 +330,17 @@ export const MonthColumnChart = <Key extends string>({
           aria-hidden="true"
           className={cn(
             'col-start-1 row-start-2 flex flex-col text-right text-[0.6875rem] text-muted-foreground tabular-nums @max-md:hidden',
-            highest > 0 ? 'justify-between' : 'justify-end'
+            top > 0 ? 'justify-between' : 'justify-end'
           )}
         >
-          {highest > 0 && (
-            <span className="-translate-y-1/2">
-              {formatCompactMoney(highest, currency)}
-            </span>
+          {top > 0 && (
+            <>
+              <span className="-translate-y-1/2">
+                {formatCompactMoney(top, currency)}
+              </span>
+
+              <span>{formatCompactMoney(top / 2, currency)}</span>
+            </>
           )}
 
           <span className="translate-y-1/2">
@@ -360,7 +352,7 @@ export const MonthColumnChart = <Key extends string>({
           aria-hidden="true"
           className="col-start-2 row-start-1 mb-1 text-[0.6875rem] text-muted-foreground tabular-nums @md:hidden"
         >
-          {formatCompactMoney(highest, currency)}
+          {formatCompactMoney(top, currency)}
         </p>
 
         <div className="relative col-start-2 row-start-2 min-h-44">
@@ -376,7 +368,7 @@ export const MonthColumnChart = <Key extends string>({
 
           <ul
             className={cn(
-              'relative flex h-full items-end border-b border-border',
+              'group/columns relative flex h-full items-end border-b border-border',
               gapClass
             )}
           >
@@ -387,7 +379,7 @@ export const MonthColumnChart = <Key extends string>({
                     column={column}
                     series={series}
                     layout={layout}
-                    percentOf={percentOf}
+                    top={top}
                   />
 
                   <ColumnTooltip
@@ -403,7 +395,10 @@ export const MonthColumnChart = <Key extends string>({
                 'group flex h-full min-w-0 flex-1 rounded-t-sm outline-hidden hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-focus';
 
               return (
-                <li key={column.month} className="flex h-full min-w-0 flex-1">
+                <li
+                  key={column.month}
+                  className="flex h-full min-w-0 flex-1 transition-opacity duration-150 pointer-fine:not-hover:group-has-[li:hover]/columns:opacity-45"
+                >
                   {column.href === undefined ? (
                     <span
                       role="img"
@@ -480,56 +475,63 @@ export const CategoryBars: FC<
   Record<'bars', ReadonlyArray<CategoryBar>> & Record<'currency', string>
 > = ({ bars, currency }) => {
   const { formatPercent } = useFormat();
-  const { percentOf } = scaleOf(bars.map(({ value }) => Number(value)));
+  const highest = highestOf(bars.map(({ value }) => Number(value)));
 
   return (
-    <ul className="space-y-3">
-      {bars.map(({ key, label, value, share, href, detail }) => {
+    <ul className="space-y-2">
+      {bars.map(({ key, label, value, share, href, detail, color, icon }) => {
         const content = (
           <>
-            <span className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 font-medium">{label}</span>
+            {icon}
 
-              <span className="shrink-0 tabular-nums">
-                <Money value={value} currency={currency} />
+            <span className="block min-w-0 flex-1 space-y-1.5">
+              <span className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0 font-medium">{label}</span>
 
-                {share !== null && (
-                  <span className="ml-1.5 text-xs text-muted-foreground">
-                    {formatPercent(share)}
-                  </span>
-                )}
+                <span className="shrink-0 tabular-nums">
+                  <Money value={value} currency={currency} />
+
+                  {share !== null && (
+                    <span className="ml-1.5 text-xs text-muted-foreground">
+                      {formatPercent(share)}
+                    </span>
+                  )}
+                </span>
               </span>
-            </span>
 
-            <span
-              aria-hidden="true"
-              className="block h-2 rounded-full bg-muted"
-            >
               <span
-                style={{ width: `${percentOf(Number(value))}%` }}
-                className={cn(
-                  'block h-full rounded-full bg-chart-1',
-                  isNonzeroDecimal(value) && 'min-w-1'
-                )}
-              />
-            </span>
-
-            {detail !== undefined && (
-              <span className="block text-xs text-muted-foreground">
-                {detail}
+                aria-hidden="true"
+                className="block h-2 rounded-full bg-muted"
+              >
+                <span
+                  style={{
+                    width: `${percentOfScale(Number(value), highest)}%`
+                  }}
+                  className={cn(
+                    'block h-full origin-left rounded-full motion-safe:animate-bar-grow',
+                    color,
+                    isNonzeroDecimal(value) && 'min-w-1'
+                  )}
+                />
               </span>
-            )}
+
+              {detail !== undefined && (
+                <span className="block text-xs text-muted-foreground">
+                  {detail}
+                </span>
+              )}
+            </span>
           </>
         );
 
         return (
           <li key={key}>
             {href === undefined ? (
-              <div className="space-y-1.5">{content}</div>
+              <div className="flex items-center gap-3 py-1">{content}</div>
             ) : (
               <Link
                 href={href}
-                className="block space-y-1.5 rounded-md ring-offset-background outline-hidden hover:[&>span:first-child>span:first-child]:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                className="-mx-2 flex items-center gap-3 rounded-md px-2 py-1 outline-hidden transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-focus"
               >
                 {content}
               </Link>

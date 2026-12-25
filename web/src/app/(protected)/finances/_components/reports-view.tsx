@@ -65,10 +65,15 @@ import { cn } from '@/lib/utils';
 
 import {
   CategoryBars,
-  FINANCE_SERIES_COLORS,
   MonthColumnChart,
   type ChartSeries
 } from './finance-charts';
+import {
+  categoryColorOf,
+  CategoryIcon,
+  EXPENSE_KIND_COLORS,
+  FINANCE_SERIES_COLORS
+} from './finance-colors';
 import {
   CurrencyPicker,
   useAdoptedCurrency,
@@ -432,12 +437,12 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
       {
         key: 'scheduled',
         label: t('trend.planned'),
-        color: FINANCE_SERIES_COLORS.ash
+        color: FINANCE_SERIES_COLORS.planned
       },
       {
         key: 'paid',
         label: t('trend.paid'),
-        color: FINANCE_SERIES_COLORS.ember
+        color: FINANCE_SERIES_COLORS.paid
       }
     ],
     [t]
@@ -574,6 +579,8 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
               currency={currency}
               bars={categories.map(({ category, scheduled, paid, share }) => ({
                 key: category,
+                color: categoryColorOf(category),
+                icon: <CategoryIcon category={category} />,
                 label: tFinances(`categories.${category}`),
                 value: scheduled,
                 share,
@@ -591,6 +598,7 @@ const ReportContent: FC<Record<'report', Report>> = ({ report }) => {
             currency={currency}
             bars={kinds.map(({ kind, scheduled, paid }) => ({
               key: kind,
+              color: EXPENSE_KIND_COLORS[kind],
               label: tFinances(`kinds.${kind}`),
               value: scheduled,
               share: null,

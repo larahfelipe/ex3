@@ -123,8 +123,6 @@
   --color-chart-8: hsl(var(--chart-8));
   --color-chart-9: hsl(var(--chart-9));
   --color-chart-10: hsl(var(--chart-10));
-  --color-chart-ash: hsl(var(--chart-ash));
-  --color-chart-plum: hsl(var(--chart-plum));
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display:
@@ -146,6 +144,20 @@
     0 12px 32px -12px hsl(0 0% 0% / 0.55);
 
   --animate-ring-sweep: ring-sweep 900ms cubic-bezier(0.33, 1, 0.68, 1) both;
+  --animate-column-grow: column-grow 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-bar-grow: bar-grow 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes column-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
 
   @keyframes ring-sweep {
     from {
@@ -191,18 +203,16 @@
     --focus: 20 16% 9%;
     --scrim: 20 16% 9%;
     --radius: 0.75rem;
-    --chart-1: 21 100% 40%;
-    --chart-2: 201 96% 32%;
-    --chart-3: 163 94% 24%;
-    --chart-4: 262 83% 58%;
-    --chart-5: 32 95% 44%;
-    --chart-6: 347 77% 50%;
-    --chart-7: 175 84% 32%;
-    --chart-8: 243 75% 59%;
-    --chart-9: 85 85% 33%;
-    --chart-10: 293 69% 49%;
-    --chart-ash: 28 10% 54%;
-    --chart-plum: 315 55% 34%;
+    --chart-1: 22 94% 46.5%;
+    --chart-2: 205 92% 42.7%;
+    --chart-3: 157 86% 29%;
+    --chart-4: 266 66% 56.1%;
+    --chart-5: 40 86% 40.4%;
+    --chart-6: 339 99% 40.2%;
+    --chart-7: 182 92% 33.5%;
+    --chart-8: 233 73% 56.9%;
+    --chart-9: 71 100% 29%;
+    --chart-10: 306 54% 50.8%;
     --brand-glow-base: 36 30% 97%;
     --brand-glow-core: 40 100% 99%;
     --brand-glow-highlight: 36 100% 70%;
@@ -245,18 +255,16 @@
     --input-hover: 22 7% 42%;
     --focus: 21 100% 52%;
     --scrim: 0 0% 0%;
-    --chart-1: 21 100% 45%;
-    --chart-2: 198 93% 60%;
-    --chart-3: 158 64% 52%;
-    --chart-4: 255 92% 76%;
-    --chart-5: 46 97% 65%;
-    --chart-6: 351 95% 71%;
-    --chart-7: 171 77% 64%;
-    --chart-8: 234 89% 74%;
-    --chart-9: 82 85% 67%;
-    --chart-10: 292 91% 73%;
-    --chart-ash: 28 8% 54%;
-    --chart-plum: 315 60% 48%;
+    --chart-1: 23 96% 50.6%;
+    --chart-2: 200 98% 45.5%;
+    --chart-3: 157 91% 36.9%;
+    --chart-4: 265 80% 65.3%;
+    --chart-5: 43 90% 41.4%;
+    --chart-6: 344 70% 52.5%;
+    --chart-7: 182 98% 36.3%;
+    --chart-8: 228 93% 64.3%;
+    --chart-9: 71 100% 33.7%;
+    --chart-10: 310 62% 58%;
     --brand-glow-base: 20 12% 4.5%;
     --brand-glow-core: 40 100% 96%;
     --brand-glow-highlight: 32 100% 62%;

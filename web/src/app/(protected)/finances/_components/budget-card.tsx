@@ -15,6 +15,8 @@ import { isNonzeroDecimal } from '@/lib/decimal';
 import { cn } from '@/lib/utils';
 import type { DecimalString } from '@/types';
 
+import { CategoryIcon } from './finance-colors';
+
 const BUDGET_BADGE_TONES: Record<BudgetStatus, string> = {
   OK: STATUS_TONES.success,
   WARNING: STATUS_TONES.warning,
@@ -67,42 +69,46 @@ export const BudgetCard: FC<BudgetCardProps> = ({
     <Card className="h-full">
       <CardContent className="flex h-full flex-col justify-between gap-3 pt-4 sm:pt-5">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={billsHref}
-                className="rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
-              >
-                {tCategories(budget.category)}
-              </Link>
+          <div className="flex min-w-0 items-start gap-3">
+            <CategoryIcon category={budget.category} />
 
-              <span
-                className={cn(
-                  'rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-                  BUDGET_BADGE_TONES[budget.status]
-                )}
-              >
-                {t(`statuses.${budget.status}`)}
-              </span>
+            <div className="min-w-0">
+              <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+                <Link
+                  href={billsHref}
+                  className="rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  {tCategories(budget.category)}
+                </Link>
+
+                <span
+                  className={cn(
+                    'rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+                    BUDGET_BADGE_TONES[budget.status]
+                  )}
+                >
+                  {t(`statuses.${budget.status}`)}
+                </span>
+              </div>
+
+              {budget.rollover && isNonzeroDecimal(budget.rolloverAmount) && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t.rich(
+                    rolloverSign === 'negative'
+                      ? 'rolloverReduced'
+                      : 'rolloverIncluded',
+                    {
+                      amount: () => (
+                        <Money
+                          value={absoluteDecimalOf(budget.rolloverAmount)}
+                          currency={budget.currency}
+                        />
+                      )
+                    }
+                  )}
+                </p>
+              )}
             </div>
-
-            {budget.rollover && isNonzeroDecimal(budget.rolloverAmount) && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t.rich(
-                  rolloverSign === 'negative'
-                    ? 'rolloverReduced'
-                    : 'rolloverIncluded',
-                  {
-                    amount: () => (
-                      <Money
-                        value={absoluteDecimalOf(budget.rolloverAmount)}
-                        currency={budget.currency}
-                      />
-                    )
-                  }
-                )}
-              </p>
-            )}
           </div>
 
           <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-0.5">
