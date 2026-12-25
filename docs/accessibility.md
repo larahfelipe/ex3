@@ -762,7 +762,9 @@ at 320, 390, 768, 1024 and 1440 px, in both themes:
   colour-contrast violation with the menu open or the trigger hovered.
 - **Sign out.** It sits inside the menu, so a stray tap on the phone's top bar
   no longer ends the session. It stays open with a spinner and `aria-disabled`
-  while it runs, and a second press does nothing.
+  while it runs, and a second press does nothing. Since 2026-12-25 the rail
+  shows it as its own button when the window is tall enough, and the menu then
+  leaves it out, so there is always exactly one.
 
 While any Radix menu or dialog is open, an axe run over the whole document
 reports `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one` and

@@ -9,6 +9,7 @@ import { withQueryData } from '@/test/queries';
 import { withRouter } from '@/test/router';
 
 import { AccountMenu, initialsOf } from './account-menu';
+import { SignOutButton } from './sign-out-button';
 
 const userOf = (
   firstName: string | null,
@@ -36,7 +37,13 @@ const menuOf = (
     withRouter(
       withQueryData(
         user === undefined ? [] : [[queryKeys.currentUser(), user]],
-        withLocaleSwitch(<AccountMenu placement={placement} />)
+        withLocaleSwitch(
+          placement === 'header' ? (
+            <AccountMenu placement="header" />
+          ) : (
+            <AccountMenu placement="sidebar" navigationState="expanded" />
+          )
+        )
       )
     )
   );
@@ -101,5 +108,16 @@ describe('the account menu', () => {
         textOf(menuOf(placement, userOf('Fixture', 'Holder'))),
         /Sair/
       );
+  });
+});
+
+describe('the sign out button of the side navigation', () => {
+  it('is a button named for what it does, ready to press', () => {
+    const markup = renderWithIntl(
+      withRouter(withQueryData([], withLocaleSwitch(<SignOutButton />)))
+    );
+
+    assert.match(markup, /^<button type="button" aria-disabled="false"/);
+    assert.equal(textOf(markup), 'Sair');
   });
 });

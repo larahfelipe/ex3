@@ -72,7 +72,7 @@ already stacked, never the navigation.
 
 | Region | Behaviour |
 | --- | --- |
-| Navigation | Rail sticky on the left, `--navigation-rail` (5 rem), label visible on one line across the rail's 72 px (4 px of rail padding, none on the item), which holds the longest, "Notificações" at 71 px, brand visible as a link to the Overview, *Notifications* first in its footer with its popover opening to the right; `<main>` beside it, in the layout's flex row |
+| Navigation | Rail sticky on the left, `--navigation-rail` (5 rem), label visible on one line across the rail's 72 px (4 px of rail padding, none on the item), which holds the longest, "Notificações" at 71 px, brand visible as a link to the Overview, *Notifications* first in its footer with its popover opening to the right; `<main>` beside it, in the layout's flex row. *Sign out* is the last item of the footer when the window is tall enough to hold it without scrolling the rail (`navigation-tall` in `globals.css`): 49 rem for the icon rail, which needs 767 px, and 38 rem for the expanded one, which needs 590 px. In a shorter window, and below `sm`, it is in the account menu |
 | Toasts | Bottom right, 24 px from the edges, as on every width from `sm` up |
 | Usable width | 640 px of content, with 24 px of side padding (`sm:px-6`) |
 | Dashboard | Still a single stack — the grid only splits at 1280 px |

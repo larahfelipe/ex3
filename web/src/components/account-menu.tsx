@@ -33,10 +33,14 @@ import {
   HEADER_ACTION_CLASS,
   isCurrentPath,
   NAVIGATION_ICON_CLASS,
-  NAVIGATION_ITEM_CLASS
+  NAVIGATION_ITEM_CLASS,
+  type NavigationState
 } from './navigation-config';
 
-type AccountMenuProps = Record<'placement', 'header' | 'sidebar'>;
+type AccountMenuProps =
+  | Record<'placement', 'header'>
+  | (Record<'placement', 'sidebar'> &
+      Record<'navigationState', NavigationState>);
 
 type AvatarProps = Partial<Record<'initials', string>> &
   Partial<Record<'className', string>>;
@@ -84,7 +88,7 @@ const Avatar: FC<AvatarProps> = ({ initials, className }) => (
   </span>
 );
 
-const AccountMenuContent: FC<ContentPosition> = ({ side, align }) => {
+const AccountMenuContent: FC<AccountMenuProps> = (props) => {
   const { pathname } = useNavigation();
   const t = useTranslations('navigation');
   const tTheme = useTranslations('common.theme');
@@ -101,10 +105,19 @@ const AccountMenuContent: FC<ContentPosition> = ({ side, align }) => {
   } = useLanguageChoice();
   const { mutate: signOut, isPending: isSigningOut } = useSignOut();
 
+  const signOutVisibility =
+    props.placement === 'sidebar' ? 'navigation-tall:hidden' : undefined;
+
   const isAccountPage = isCurrentPath(pathname, APP_ROUTES.Protected.Account);
 
   return (
-    <DropdownMenuContent side={side} align={align} className="w-64">
+    <DropdownMenuContent
+      {...CONTENT_POSITIONS[props.placement]}
+      data-navigation-state={
+        props.placement === 'sidebar' ? props.navigationState : undefined
+      }
+      className="w-64"
+    >
       {user !== undefined && (
         <>
           <div className="flex items-center gap-2.5 px-2 py-2">
@@ -210,11 +223,14 @@ const AccountMenuContent: FC<ContentPosition> = ({ side, align }) => {
         ))}
       </DropdownMenuRadioGroup>
 
-      <DropdownMenuSeparator />
+      <DropdownMenuSeparator className={signOutVisibility} />
 
       <DropdownMenuItem
         aria-disabled={isSigningOut}
-        className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+        className={cn(
+          'text-destructive focus:bg-destructive/10 focus:text-destructive',
+          signOutVisibility
+        )}
         onSelect={(event) => {
           event.preventDefault();
 
@@ -233,7 +249,7 @@ const AccountMenuContent: FC<ContentPosition> = ({ side, align }) => {
   );
 };
 
-export const AccountMenu: FC<AccountMenuProps> = ({ placement }) => {
+export const AccountMenu: FC<AccountMenuProps> = (props) => {
   const t = useTranslations('navigation');
   const { data: user } = useCurrentUser();
 
@@ -241,7 +257,7 @@ export const AccountMenu: FC<AccountMenuProps> = ({ placement }) => {
 
   return (
     <DropdownMenu>
-      {placement === 'header' ? (
+      {props.placement === 'header' ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger
@@ -293,7 +309,7 @@ export const AccountMenu: FC<AccountMenuProps> = ({ placement }) => {
         </DropdownMenuTrigger>
       )}
 
-      <AccountMenuContent {...CONTENT_POSITIONS[placement]} />
+      <AccountMenuContent {...props} />
     </DropdownMenu>
   );
 };

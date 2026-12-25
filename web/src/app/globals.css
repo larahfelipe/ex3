@@ -16,6 +16,21 @@
   }
 }
 
+@custom-variant navigation-tall {
+  @media (width >= --theme(--breakpoint-sm)) and (height >= 49rem) {
+    @slot;
+  }
+
+  @media (width >= --theme(--breakpoint-lg)) and (height >= 38rem) {
+    &:where(
+      [data-navigation-state='expanded'],
+      [data-navigation-state='expanded'] *
+    ) {
+      @slot;
+    }
+  }
+}
+
 @utility bg-brand-glow {
   background-color: hsl(var(--brand-glow-base));
   background-image:

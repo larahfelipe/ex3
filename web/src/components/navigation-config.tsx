@@ -11,13 +11,16 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
-import { APP_ROUTES } from '@/common/constants';
+import { APP_ROUTES, type NAVIGATION_STATES } from '@/common/constants';
 import { TruncatedText } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { OptimisticLink } from '@/providers/navigation-provider';
 
 export type SectionName =
   'overview' | 'assets' | 'portfolios' | 'finances' | 'netWorth' | 'account';
+
+export type NavigationState =
+  (typeof NAVIGATION_STATES)[keyof typeof NAVIGATION_STATES];
 
 export type NavigationSection = Record<'path', string> &
   Record<'name', SectionName> &
