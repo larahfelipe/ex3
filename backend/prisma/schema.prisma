@@ -36,8 +36,29 @@ model User {
   financeEvents            FinanceEvent[]
   financeSettings          FinanceSettings?
   financeNotificationMarks FinanceNotificationMark[]
+  issuedInvitations        Invitation[]              @relation("issuedInvitations")
+  redeemedInvitation       Invitation?               @relation("redeemedInvitation")
 
   @@map("users")
+}
+
+model Invitation {
+  id         String    @id @default(uuid())
+  codeDigest String    @unique
+  /// The last characters of the code, which tell invitations apart in the listing.
+  codeHint   String
+  /// Null when issued by the server command or by an account since deleted.
+  issuedById String?
+  issuedBy   User?     @relation("issuedInvitations", fields: [issuedById], references: [id], onDelete: Restrict)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  /// Null while unused, and after the account it created is deleted.
+  usedById   String?   @unique
+  usedBy     User?     @relation("redeemedInvitation", fields: [usedById], references: [id], onDelete: Restrict)
+  createdAt  DateTime  @default(now())
+
+  @@index([issuedById])
+  @@map("invitations")
 }
 
 model Portfolio {

@@ -2,6 +2,7 @@ export * from './EconomicSeries';
 export * from './ExchangeRate';
 export * from './Finance';
 export * from './Instrument';
+export * from './Invitation';
 export * from './MarketQuote';
 export * from './Portfolio';
 export * from './Position';

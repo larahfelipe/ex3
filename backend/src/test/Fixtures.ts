@@ -1,4 +1,11 @@
+import type { Prisma } from '@prisma/client';
+
 import { envs, InstrumentTypes, TransactionTypes } from '@/config';
+import {
+  generateInvitationCode,
+  invitationCodeDigest,
+  invitationCodeHint
+} from '@/domain/InvitationCode';
 import type {
   AllocationTarget,
   Instrument,
@@ -21,6 +28,7 @@ export const FIXTURE_EXECUTED_AT = new Date('2026-01-05T13:00:00.000Z');
 
 export const MISSING_UUID = '00000000-0000-4000-8000-000000000000';
 
+const FIXTURE_INVITATION_LIFETIME_MS = 60_000;
 const FIXTURE_PORTFOLIO_NAME = 'Fixture Portfolio';
 const FIXTURE_TRANSACTION_QUANTITY = 2;
 const FIXTURE_TRANSACTION_UNIT_PRICE = 50_000;
@@ -51,6 +59,27 @@ export const createUser = async (
       ...overrides
     }
   });
+
+export const createInvitation = async (
+  overrides: Partial<
+    Pick<
+      Prisma.InvitationUncheckedCreateInput,
+      'issuedById' | 'expiresAt' | 'usedAt' | 'usedById' | 'createdAt'
+    >
+  > = {}
+) => {
+  const code = generateInvitationCode();
+  const invitation = await prismaClient.invitation.create({
+    data: {
+      codeDigest: invitationCodeDigest(code),
+      codeHint: invitationCodeHint(code),
+      expiresAt: new Date(Date.now() + FIXTURE_INVITATION_LIFETIME_MS),
+      ...overrides
+    }
+  });
+
+  return { ...invitation, code };
+};
 
 export const createPortfolio = async (
   userId: string,

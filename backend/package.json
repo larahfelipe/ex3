@@ -20,6 +20,7 @@
     "postinstall": "prisma generate",
     "start": "node dist/Server.js",
     "dev": "tsx watch src/Server.ts",
+    "invitation:create": "tsx src/CreateInvitation.ts",
     "build": "tsc --project tsconfig.build.json && tsc-alias --project tsconfig.build.json",
     "lint": "eslint --max-warnings=0",
     "lint:fix": "eslint --max-warnings=0 --fix",

@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 
 import { envs } from '@/config';
 import { Bcrypt, Jwt } from '@/infra/cryptography';
-import { UserRepository } from '@/infra/database';
+import { InvitationRepository, UserRepository } from '@/infra/database';
 import {
   CreateUserService,
   DeleteUserService,
@@ -25,7 +25,11 @@ export const createUserControllerHandler = (req: Request, res: Response) => {
   const userRepository = UserRepository.getInstance();
   const jwt = Jwt.getInstance(envs.jwtSecret, envs.jwtExpirationSeconds);
 
-  const createUserService = CreateUserService.getInstance(userRepository, jwt);
+  const createUserService = CreateUserService.getInstance(
+    userRepository,
+    InvitationRepository.getInstance(),
+    jwt
+  );
 
   const createUserController =
     CreateUserController.getInstance(createUserService);

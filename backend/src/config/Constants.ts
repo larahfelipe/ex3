@@ -127,6 +127,10 @@ export const BotChallenge = {
   SIGN_UP_ACTION: 'sign-up'
 } as const;
 
+export const InvitationPolicy = {
+  LIFETIME_MS: 7 * ONE_DAY_IN_MS
+} as const;
+
 export const RequestLimits = {
   JSON_BODY_SIZE: '100kb',
   UPLOAD_BODY_SIZE: '4mb'
@@ -274,6 +278,14 @@ export const TransactionImportMessages = {
 export const DatabaseMessages = {
   REFERENCE_CHANGED:
     'A record this request refers to was changed or removed at the same time; reload and try again'
+};
+
+export const InvitationMessages = {
+  INVALID_CODE: 'Invitation code is invalid, expired or already used',
+  NOT_FOUND: 'Invitation not found',
+  ALREADY_USED: 'A used invitation cannot be revoked',
+  CREATED: 'Invitation created successfully',
+  REVOKED: 'Invitation revoked successfully'
 };
 
 export const UserMessages = {

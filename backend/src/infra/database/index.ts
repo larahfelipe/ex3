@@ -9,6 +9,7 @@ export * from './FinanceNotificationRepository';
 export * from './FinanceReportRepository';
 export * from './InstallmentPlanRepository';
 export * from './InstrumentRepository';
+export * from './InvitationRepository';
 export * from './MarketQuoteRepository';
 export * from './PortfolioGoalRepository';
 export * from './PortfolioRepository';
