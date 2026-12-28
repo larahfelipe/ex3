@@ -54,6 +54,10 @@ export default {
       'Todas as transações de uma posição devem usar a mesma moeda.',
     positionOutOfRange: 'A posição resultante excede o limite suportado.',
     unitPriceNotPositive: 'O preço unitário deve ser maior que zero.',
+    invitationCodeInvalid:
+      'Este código de convite não é válido, expirou ou já foi usado.',
+    invitationNotFound: 'Convite não encontrado.',
+    invitationAlreadyUsed: 'Um convite já usado não pode ser revogado.',
     userAlreadyExists: 'Este e-mail já está cadastrado.',
     invalidPassword: 'A senha está incorreta.',
     invalidCredentials: 'E-mail ou senha incorretos.',

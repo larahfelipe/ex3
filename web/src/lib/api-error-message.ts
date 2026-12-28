@@ -66,6 +66,10 @@ const API_MESSAGE_KEYS: Readonly<Record<string, PlainErrorKey>> = {
   'Transaction unit price must be greater than zero':
     'api.unitPriceNotPositive',
   'User already exists': 'api.userAlreadyExists',
+  'Invitation code is invalid, expired or already used':
+    'api.invitationCodeInvalid',
+  'Invitation not found': 'api.invitationNotFound',
+  'A used invitation cannot be revoked': 'api.invitationAlreadyUsed',
   'Invalid password': 'api.invalidPassword',
   'Invalid email or password': 'api.invalidCredentials',
   'Email must be a valid email': 'api.invalidEmail',

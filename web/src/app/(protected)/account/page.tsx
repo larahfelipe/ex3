@@ -13,6 +13,7 @@ import { ThemeSelect } from '@/components/theme-select';
 import { Card, CardContent } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/use-user';
 
+import { InvitationsSection } from './_components/invitations-section';
 import { PasswordForm } from './_components/password-form';
 import { ProfileForm } from './_components/profile-form';
 
@@ -98,6 +99,8 @@ export default function Account() {
           </CardContent>
         </Card>
       </section>
+
+      {user?.isAdmin && <InvitationsSection />}
     </div>
   );
 }

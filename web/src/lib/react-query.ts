@@ -84,8 +84,13 @@ const portfolioScope = (portfolioId: PortfolioId) =>
 
 const financeScope = () => ['finances'] as const;
 
+const invitationScope = () => ['invitations'] as const;
+
 export const queryKeys = {
   currentUser: () => ['user'] as const,
+  invitations: invitationScope,
+  invitationPage: (requestedPage: PageParams) =>
+    [...invitationScope(), requestedPage] as const,
   visibleInstruments,
   instrumentSearch: (query: string | null) =>
     [...visibleInstruments(), 'search', query] as const,

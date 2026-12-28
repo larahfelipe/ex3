@@ -1,6 +1,10 @@
 import type { LocaleMessages, Messages } from '../catalog';
 
 export default {
+  invitationCode: {
+    required: 'Enter the invitation code',
+    malformed: 'The code has 16 letters and numbers'
+  },
   email: {
     required: 'Enter the email',
     invalid: 'Enter a valid email, such as name@example.com'

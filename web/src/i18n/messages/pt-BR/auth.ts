@@ -1,6 +1,7 @@
 export default {
   alternative: '{question} <link>{label}</link>',
   fields: {
+    invitationCode: 'Código de convite',
     email: 'E-mail',
     password: 'Senha',
     confirmPassword: 'Confirmar senha',
@@ -14,7 +15,7 @@ export default {
     title: 'Entre na sua conta',
     sessionExpired: 'Sua sessão expirou. Entre novamente.',
     submit: 'Entrar',
-    noAccount: 'Ainda não tem conta?',
+    noAccount: 'Recebeu um convite?',
     createAccount: 'Criar conta',
     welcome: 'Você entrou como {name}'
   },
@@ -27,6 +28,8 @@ export default {
       security: 'Segurança',
       portfolio: 'Carteira'
     },
+    invitationCodeHint:
+      'As contas são criadas só com convite. Cole o código que você recebeu.',
     progress: 'Etapa {step, number} de {count, number}',
     firstPortfolioName: 'Principal',
     portfolioNameHint: 'Você pode renomeá-la e criar outras carteiras depois.',
