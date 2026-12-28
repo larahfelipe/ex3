@@ -12,7 +12,11 @@ import {
 import { TurnstileVerifier } from '@/infra/bot-challenge';
 import { PrismaClient } from '@/infra/database/PrismaClient';
 import { apiRequest, isAccountRateLimited } from '@/test/ApiClient';
-import { createUser, FIXTURE_PASSWORD } from '@/test/Fixtures';
+import {
+  createInvitation,
+  createUser,
+  FIXTURE_PASSWORD
+} from '@/test/Fixtures';
 import { registerIntegrationHooks } from '@/test/IntegrationHooks';
 
 const SIGN_UP_ROUTE = '/v1/user/create';
@@ -111,7 +115,13 @@ describe('bot challenge', () => {
       solvedFor(BotChallenge.SIGN_UP_ACTION)
     );
 
-    const res = await post(SIGN_UP_ROUTE, NEW_USER, { token: SOLVED_TOKEN });
+    const { code } = await createInvitation();
+
+    const res = await post(
+      SIGN_UP_ROUTE,
+      { ...NEW_USER, invitationCode: code },
+      { token: SOLVED_TOKEN }
+    );
 
     assert.equal(res.status, 201);
     assert.equal(await accountCount(), 1);
@@ -126,7 +136,12 @@ describe('bot challenge', () => {
       solvedFor(BotChallenge.SIGN_UP_ACTION)
     );
 
-    const res = await post(SIGN_UP_ROUTE, NEW_USER);
+    const { code } = await createInvitation();
+
+    const res = await post(SIGN_UP_ROUTE, {
+      ...NEW_USER,
+      invitationCode: code
+    });
 
     assert.equal(res.status, Errors.AUTHORIZATION.status);
     assert.deepEqual(res.body, {
@@ -172,7 +187,13 @@ describe('bot challenge', () => {
   it('answers unavailable, and creates nothing, while Cloudflare cannot be reached', async (t) => {
     enforceChallenge(t, () => Promise.reject(new TypeError('fetch failed')));
 
-    const res = await post(SIGN_UP_ROUTE, NEW_USER, { token: SOLVED_TOKEN });
+    const { code } = await createInvitation();
+
+    const res = await post(
+      SIGN_UP_ROUTE,
+      { ...NEW_USER, invitationCode: code },
+      { token: SOLVED_TOKEN }
+    );
 
     assert.equal(res.status, Errors.UNAVAILABLE.status);
     assert.deepEqual(res.body, {

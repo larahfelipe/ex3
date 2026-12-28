@@ -31,6 +31,10 @@ ports are published on `127.0.0.1` only. The development Postgres publishes no
 port: reach it with
 `docker compose exec postgres psql --username=ex3 --dbname=ex3`.
 
+Sign-up needs an invitation code. For the first account, create one with
+`docker compose exec backend pnpm invitation:create`; once it is an
+administrator (below), it creates the others on the account page.
+
 Without `POSTGRES_PASSWORD`, Postgres refuses to initialize the cluster;
 without `JWT_SECRET`, `EnvsSchema` refuses to boot the backend. The variables do
 not use `${VAR:?}` because Compose interpolates the whole file on every command,

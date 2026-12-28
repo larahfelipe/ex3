@@ -41,6 +41,7 @@ namespace GetCurrentUserService {
       | 'lastName'
       | 'email'
       | 'locale'
+      | 'isAdmin'
       | 'createdAt'
       | 'updatedAt'
     >

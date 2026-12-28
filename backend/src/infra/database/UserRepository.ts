@@ -3,14 +3,12 @@ import type { Portfolio, User } from '@/domain/models';
 import { portfolioNameKey } from '@/domain/PortfolioName';
 
 import { Bcrypt } from '../cryptography';
+import { isRedeemable } from './InvitationRepository';
 import { PrismaClient } from './PrismaClient';
 
 const CREDENTIAL_COLUMNS = { password: true, sessionVersion: true } as const;
 
-const PROFILE_OMITTED_COLUMNS = {
-  ...CREDENTIAL_COLUMNS,
-  isAdmin: true
-} as const;
+class InvitationNotRedeemableError extends Error {}
 
 export class UserRepository {
   private static INSTANCE: UserRepository;
@@ -66,31 +64,45 @@ export class UserRepository {
   async getProfile(id: string) {
     return this.prismaClient.user.findUnique({
       where: { id },
-      omit: PROFILE_OMITTED_COLUMNS
+      omit: CREDENTIAL_COLUMNS
     });
   }
 
   async add(params: UserRepository.AddParams) {
-    const { portfolio, ...account } = params;
+    const { portfolio, invitationCodeDigest, ...account } = params;
     const hashedPassword = await this.bcrypt.hash(account.password);
 
     try {
-      return await this.prismaClient.user.create({
-        data: {
-          ...account,
-          password: hashedPassword,
-          portfolios: {
-            create: {
-              ...portfolio,
-              nameKey: portfolioNameKey(portfolio.name),
-              isMain: true
+      return await this.prismaClient.$transaction(async (transactionClient) => {
+        const user = await transactionClient.user.create({
+          data: {
+            ...account,
+            password: hashedPassword,
+            portfolios: {
+              create: {
+                ...portfolio,
+                nameKey: portfolioNameKey(portfolio.name),
+                isMain: true
+              }
             }
-          }
-        },
-        omit: { password: true, isAdmin: true }
+          },
+          omit: { password: true, isAdmin: true }
+        });
+
+        const usedAt = new Date();
+        const { count } = await transactionClient.invitation.updateMany({
+          where: { codeDigest: invitationCodeDigest, ...isRedeemable(usedAt) },
+          data: { usedAt, usedById: user.id }
+        });
+
+        if (count === 0) throw new InvitationNotRedeemableError();
+
+        return user;
       });
     } catch (error) {
-      if (PrismaClient.isUniqueConstraintViolation(error)) return null;
+      if (PrismaClient.isUniqueConstraintViolation(error)) return 'EMAIL_TAKEN';
+      if (error instanceof InvitationNotRedeemableError)
+        return 'INVITATION_NOT_REDEEMABLE';
 
       throw error;
     }
@@ -112,7 +124,7 @@ export class UserRepository {
           sessionVersion: { increment: 1 }
         })
       },
-      omit: PROFILE_OMITTED_COLUMNS
+      omit: CREDENTIAL_COLUMNS
     });
   }
 
@@ -201,6 +213,17 @@ export class UserRepository {
       await transactionClient.financeNotificationMark.deleteMany({
         where: { userId: id }
       });
+      await transactionClient.invitation.deleteMany({
+        where: { issuedById: id, usedAt: null }
+      });
+      await transactionClient.invitation.updateMany({
+        where: { issuedById: id },
+        data: { issuedById: null }
+      });
+      await transactionClient.invitation.updateMany({
+        where: { usedById: id },
+        data: { usedById: null }
+      });
       await transactionClient.user.deleteMany({ where: { id } });
     });
   }
@@ -212,7 +235,8 @@ namespace UserRepository {
     User,
     'name' | 'firstName' | 'lastName' | 'email' | 'password'
   > &
-    Record<'portfolio', Pick<Portfolio, 'name' | 'baseCurrency'>>;
+    Record<'portfolio', Pick<Portfolio, 'name' | 'baseCurrency'>> &
+    Record<'invitationCodeDigest', string>;
   export type UpdateParams = Pick<User, 'id'> & {
     names: Pick<User, 'name' | 'firstName' | 'lastName'> | null;
     locale: User['locale'];

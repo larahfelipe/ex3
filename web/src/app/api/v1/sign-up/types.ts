@@ -3,6 +3,7 @@ import type { WithId, WithMessage, WithTimestamps } from '@/types';
 import type { User, UserProperties } from '../sign-in';
 
 export type SignUpRequestPayload = {
+  invitationCode: string;
   firstName: string;
   lastName: string;
   email: string;

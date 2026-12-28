@@ -52,6 +52,7 @@ import {
   newPasswordSchemaFor
 } from '@/lib/account-schema';
 import { ApiProxyError, isConflictError } from '@/lib/axios';
+import { invitationCodeSchemaFor } from '@/lib/invitation-code';
 import type { SlideDirection } from '@/lib/motion';
 import {
   PORTFOLIO_NAME_MAX_LENGTH,
@@ -69,6 +70,7 @@ type SignUpField = keyof SignUpFormValues;
 const signUpSchemaFor = (t: Translator<'validation'>) =>
   z
     .object({
+      invitationCode: invitationCodeSchemaFor(t),
       firstName: firstNameSchemaFor(t),
       lastName: lastNameSchemaFor(t),
       email: emailSchemaFor(t),
@@ -87,7 +89,10 @@ const signUpSchemaFor = (t: Translator<'validation'>) =>
     });
 
 const SIGN_UP_STEPS = [
-  { title: 'details', fields: ['firstName', 'lastName', 'email'] },
+  {
+    title: 'details',
+    fields: ['invitationCode', 'firstName', 'lastName', 'email']
+  },
   { title: 'security', fields: ['password', 'confirmPassword'] },
   { title: 'portfolio', fields: ['portfolioName', 'baseCurrency'] }
 ] as const satisfies ReadonlyArray<
@@ -141,6 +146,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
     reValidateMode: 'onSubmit',
     resolver: zodResolver(signUpSchema),
     defaultValues: {
+      invitationCode: '',
       firstName: '',
       lastName: '',
       email: '',
@@ -182,6 +188,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
   });
 
   const handleSignUp: SubmitHandler<SignUpFormValues> = async ({
+    invitationCode,
     firstName,
     lastName,
     email,
@@ -194,6 +201,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
 
       await signUp({
         payload: {
+          invitationCode,
           firstName,
           lastName,
           email,
@@ -336,6 +344,25 @@ export const SignUpForm: FC<SignUpFormProps> = ({ challengeSiteKey }) => {
           <div className="space-y-4">
             {step === stepOf('firstName') && (
               <>
+                <FormField
+                  label={t('fields.invitationCode')}
+                  hint={t('signUp.invitationCodeHint')}
+                  error={errors.invitationCode?.message}
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="text"
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      {...register('invitationCode', {
+                        onChange: () => clearErrors('invitationCode')
+                      })}
+                    />
+                  )}
+                </FormField>
+
                 <PersonNameFields
                   firstName={{
                     registration: register(

@@ -181,8 +181,14 @@ the development values.
    `--wait` returns once every service is healthy, and fails if one is not.
    `ex3-prod logs --tail 100 backend` shows why.
 
-The first deploy also needs the first administrator, promoted in Supabase's
-SQL editor once the account exists:
+Sign-up needs an invitation code. The first account's comes from the server:
+
+```sh
+ex3-prod exec backend node dist/CreateInvitation.js
+```
+
+Promote that account to administrator in Supabase's SQL editor, and it creates
+the other invitations on its account page:
 
 ```sql
 UPDATE users SET "isAdmin" = true WHERE email = 'you@example.com';
@@ -269,7 +275,9 @@ ex3-prod build && ex3-prod up --detach --wait
 
 Migrations only move forward. Going back past one is safe only when the older
 code works against the newer schema, so a migration that removes or renames
-must ship after the code that stops using it.
+must ship after the code that stops using it. Code older than
+`20261228000000_invitations` opens sign-up to everyone again, and cannot delete
+an account that used or issued an invitation.
 
 ## Tested before the first deploy
 
@@ -294,7 +302,8 @@ the workflow on GitHub's runners and Dependabot reading `compose.prod.yaml`.
 
 None of these could be run before the stack faced the internet:
 
-- The production URL opens over HTTPS, and signing up succeeds. Turnstile runs
+- The production URL opens over HTTPS, and signing up with an invitation
+  code succeeds. Turnstile runs
   only on submit and appears only when Cloudflare wants an interaction, so a
   successful sign-up, requests to `challenges.cloudflare.com` in the browser's
   Network tab and a solve in the widget's analytics are the evidence, with no

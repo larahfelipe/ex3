@@ -384,8 +384,10 @@ finds a row or does not.
 which tells a caller that the email has an account. Answering alike would need
 email confirmation, a flow the product does not have: an instant session cannot
 be issued for an email that may belong to someone else. Instant sign-in was kept
-by decision, and the surface was reduced instead: each probe must solve the bot
-challenge and counts against 10 attempts per hour and 20 per day from an address.
+by decision, and the surface was reduced instead: only the holder of a usable
+[invitation code](authentication.md#invitations) gets that answer, and each probe
+must solve the bot challenge and counts against 10 attempts per hour and 20 per
+day from an address.
 Sign-in itself discloses nothing: an unknown email and a wrong password answer
 the same `401`, in about the same time.
 
@@ -411,10 +413,12 @@ the same `401`, in about the same time.
   does not discover other people's ids.
 * Transaction, asset and finances: every read and write carries the token's
   `userId` in the `where` clause; no service resolves a resource by id alone.
-* Administrator: `GET /v1/users` and the instrument catalog's writes require
-  `isAdmin`, checked in the service — not in the route.
-* `isAdmin`, `password` and `sessionVersion` are omitted in the query itself,
-  not filtered out afterwards.
+* Administrator: `GET /v1/users`, `/v1/invitations` and the instrument catalog's
+  writes require `isAdmin`, checked in the service — not in the route. The web
+  hides the *Invitations* section from everyone else, but the API decides.
+* `password` and `sessionVersion` are omitted in the query itself, not filtered
+  out afterwards. `isAdmin` is returned only in the caller's own profile and to
+  administrators in `GET /v1/users`.
 * Only sign-in, sign-up and the probes answer without a session. The web has no
   server actions, and its route handlers only forward to the API, which decides.
 * Background work is limited to sweeping expired rate limit counters; nothing
@@ -491,7 +495,7 @@ context of this architecture.
 | Race conditions and duplicates | yes | [Financial integrity](#financial-integrity); a concurrent sign-up for one email creates one account |
 | Token replay | yes | The session's `sessionVersion`; Turnstile tokens are single-use, and JWT replay is in [Authentication and sessions](#authentication-and-sessions) |
 | Resource exhaustion | yes | Body cap, `Pagination.MAX_SIZE`, length-capped text, the 72-byte password limit, budgets, outbound timeouts, and bounded waits for a database connection and a query's answer (`DatabaseLimits`); a query that times out is abandoned by the API, not cancelled on the database. Traffic against the web is the gap (TD-065) |
-| Unrestricted sensitive business flows | yes | Sign-up: challenge and every-attempt budgets |
+| Unrestricted sensitive business flows | yes | Sign-up: invitation code, challenge and every-attempt budgets |
 | Unsafe consumption of third-party APIs | yes | Provider and `siteverify` answers are schema-parsed; a failure is `UNAVAILABLE`, never success |
 | Security misconfiguration | yes | Boot refuses an unsafe configuration; containers run as a non-root user, and in production on a read-only filesystem, with no capabilities and no published port |
 | Improper inventory | yes | [`api-inventory.md`](api-inventory.md) lists the routes; there is no older API version |
@@ -531,7 +535,7 @@ controls in place. These are judgments, not measurements.
 | TD-076 | No bot challenge on sign-in and sign-up | — | — | Unlimited automation within the budgets | **Resolved**: Turnstile, verified on the server; the widget still needs a browser check |
 | TD-007 | `style-src 'unsafe-inline'` | Low | Low | Altered appearance of an element, after a separate markup injection | **Reduced**: `<style>` closed by nonce and hash in production; `style` attributes remain allowed |
 | TD-077 | No absolute cap on failures per account | Medium | Low | Guessing a weak password from many addresses, at 50 per hour; the owner blocked meanwhile | **Reduced**: challenge and daily budget per address; distributed attempts remain |
-| TD-004 | Email enumeration on sign-up | Low | Medium | Confirms an email has an account, which aids phishing and stuffing | **Reduced, accepted**: challenge and 20 probes per address per day; closing it needs email confirmation |
+| TD-004 | Email enumeration on sign-up | Low | Medium | Confirms an email has an account, which aids phishing and stuffing | **Reduced, accepted**: a usable invitation code, challenge and 20 probes per address per day; closing it needs email confirmation |
 | TD-005 | New passwords not checked against breaches, no Unicode normalization | Medium | Medium | A password reused from a breach passes; the same password typed in another composition fails | **Open**: needs an external source and a hash migration |
 | — | No MFA | Medium | Low | A stolen password gives full access to a person's records | **Open**: recommended next |
 | TD-065 | Unauthenticated traffic against the web is not limited | Medium | Medium | The Next server is exhausted; the API's budgets do not cover it | **Reduced**: a Cloudflare rate limiting rule, 100 requests per 10 seconds per address ([`deployment.md`](deployment.md#cloudflare)); the threshold is not yet measured against real traffic |

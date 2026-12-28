@@ -48,14 +48,14 @@ exposes a counter, not usable tokens; forging a token requires `JWT_SECRET`.
 | **Refresh** | **There is no refresh token.** Once the session expires, the user authenticates again. A second long-lived token would widen the attack surface without solving a problem the product has today | — |
 | **Logout** | `POST /v1/user/sign-out` increments `users.sessionVersion`; the proxy calls that endpoint and only then clears the cookie | `routes/UserRoutes.ts`, `web/src/app/api/v1/sign-out/route.ts` |
 | **Concurrent sessions** | **Not supported, by decision.** One version per user holds: signing in on a second device drops the first. Supporting N sessions requires a sessions table, a model change that does not belong to this phase | `infra/database/UserRepository.ts` |
-| **Sign-up** | The body takes the person's `firstName` and optional `lastName` (see [User](domain-model.md#user)), requires `baseCurrency`, an ISO 4217 code, and accepts an optional `portfolioName`, with the name limits of `CreatePortfolioSchema` (trimmed, 1 to 60 characters, blank refused with `400`); the user's first portfolio takes that name, or `Main` without it, in that currency. The web's form asks for the name, prefilled with `Main`, and offers BRL, USD and EUR. User and portfolio are a single Prisma nested write, executed in one transaction: no failure leaves a user without a portfolio. The unique index on `email` is the only authority on whether the address is free, with no prior query subject to a race; the violation (`P2002`) answers `409 User already exists`, and of concurrent sign-ups for the same email exactly one creates the account. Any other database failure propagates as an internal error | `validation/schema/user/CreateUserSchema.ts`, `infra/database/UserRepository.ts`, `services/user/CreateUserService.ts` |
+| **Sign-up** | By invitation only: the body requires an `invitationCode` (see [Invitations](#invitations)). It takes the person's `firstName` and optional `lastName` (see [User](domain-model.md#user)), requires `baseCurrency`, an ISO 4217 code, and accepts an optional `portfolioName`, with the name limits of `CreatePortfolioSchema` (trimmed, 1 to 60 characters, blank refused with `400`); the user's first portfolio takes that name, or `Main` without it, in that currency. The web's form asks for the name, prefilled with `Main`, and offers BRL, USD and EUR. User, portfolio and the spending of the code are written in one transaction: no failure leaves a user without a portfolio or spends a code without creating the account. The unique index on `email` is the only authority on whether the address is free, with no prior query subject to a race; the violation (`P2002`) answers `409 User already exists`, and of concurrent sign-ups for the same email exactly one creates the account. Any other database failure propagates as an internal error | `validation/schema/user/CreateUserSchema.ts`, `infra/database/UserRepository.ts`, `services/user/CreateUserService.ts` |
 | **Invalid token** | `401 AuthenticationError`, with a message distinguishing an invalid token, an expired token and a revoked session | `middleware/AuthMiddleware.ts` |
 | **Invalid credentials** | `POST /v1/user` answers `401 Invalid email or password` for both a wrong password and a non-existent email. For a non-existent email, bcrypt checks the password against a digest of the configured cost, computed as the service is built, so both cases do the same work; see `security.md`, §Timing | `services/user/GetUserService.ts` |
 | **Password change** | `PATCH /v1/user` only accepts `newPassword` accompanied by the correct `oldPassword`. The new password and the version increment go in the same `UPDATE`, which revokes the current session. The `PATCH /api/v1/user` proxy clears the cookie in that same response, and the web goes back to sign-in for entry with the new password | `validation/schema/user/UpdateUserSchema.ts`, `infra/database/UserRepository.ts`, `web/src/app/api/v1/user/route.ts` |
 | **Account deletion** | `DELETE /v1/user` requires the current password and removes the user, all of their portfolios, assets, transactions and target allocations in a single serializable transaction, dependents first: neither a failure nor a concurrent write leaves data without an owner, and the account's token stops authenticating by condition 5. Before, an account with assets answered 500 | `infra/database/UserRepository.ts` |
 | **Throttling** | Sign-in counts failures only: 150 per address per day, 50 per address and 10 per account and address every 15 min, 50 per account every hour. Sign-up counts every attempt, 20 per address per day and 10 every hour. `PATCH` and `DELETE /v1/user` check the password and count 10 failures per session every 15 min: a stolen session cannot become a password-guessing oracle. The address is the client's, which the web attests with `API_PROXY_SECRET`; `429` carries only the generic envelope and `Retry-After`. The counters are in Postgres, shared by every API process, and a request that cannot be counted is refused with `503`. Details in `security.md`, §Rate limiting | `routes/UserRoutes.ts`, `middleware/RateLimitMiddleware.ts`, `infra/database/RateLimitStore.ts` |
 | **Bot challenge** | Sign-in and sign-up need a Cloudflare Turnstile token, which the API confirms with Cloudflare before touching an account: `403` when refused, `503` while Cloudflare gives no verdict, and production does not boot without the secret. Details in `security.md`, §Bot challenge | `middleware/BotChallengeMiddleware.ts`, `infra/bot-challenge/TurnstileVerifier.ts`, `web/src/components/bot-challenge.tsx` |
-| **Data exposure** | `password` and `sessionVersion` never leave in responses: the repository omits them in the query itself (Prisma's `omit`), including in `GET /v1/users`, which is admin-only. `GET /v1/user` returns only the caller's own profile and also omits `isAdmin`; an account that has ceased to exist answers `401` | `infra/database/UserRepository.ts`, `services/user/GetCurrentUserService.ts` |
+| **Data exposure** | `password` and `sessionVersion` never leave in responses: the repository omits them in the query itself (Prisma's `omit`), including in `GET /v1/users`, which is admin-only. `GET /v1/user` returns only the caller's own profile with `isAdmin`, which the web uses only to show the *Invitations* section; an account that has ceased to exist answers `401` | `infra/database/UserRepository.ts`, `services/user/GetCurrentUserService.ts` |
 
 ## Password policy
 
@@ -189,7 +189,8 @@ End to end, against the database and through the HTTP API, in
   the chosen currency, a missing or unknown base currency refused without
   creating an account, an email already registered in any case, concurrent
   sign-ups for the same email (exactly one creates an account and a portfolio),
-  the boundaries of 15 code points and 72 bytes, a blank password, spaces
+  the refusals of [invitation codes](#invitations), in
+  `Invitations.integration.ts`, the boundaries of 15 code points and 72 bytes, a blank password, spaces
   preserved as part of the password;
 * **sign-in:** a generic 401, an identical response for a non-existent email, a
   bcrypt check in that case too, a distinct token on each sign-in with
@@ -203,7 +204,7 @@ End to end, against the database and through the HTTP API, in
 * **password change:** it revokes the session, requires the current password,
   applies the policy and is bounded by the account-change throttling;
 * **profile:** the caller receives their own profile, not another account's,
-  with no credential columns and no `isAdmin`;
+  with no credential columns;
 * **language:** a supported language saved with the names and the session
   kept, then returned with the profile and at sign-in; an unsupported one
   (`en`, `pt-PT`, `en-us`, empty, `null`, a number) refused with the saved one
@@ -211,6 +212,37 @@ End to end, against the database and through the HTTP API, in
 * **user listing:** an admin receives the list with no credential columns; a
   non-admin receives 403;
 * **protected routes:** anonymous rejection on all of them.
+
+## Invitations
+
+An account can only be created with an invitation code. Nothing else opens
+sign-up: there is no environment switch.
+
+* **Code:** 16 Crockford base32 characters from `crypto`'s random source (80
+  bits), shown as `XXXX-XXXX-XXXX-XXXX`. Case, spaces and hyphens do not matter,
+  and `O`, `I` and `L` are read as `0`, `1` and `1`
+  (`domain/InvitationCode.ts`). The database keeps its SHA-256 digest and its
+  last four characters, so the full code is shown once, when it is created. A
+  plain digest is enough because the code is random, unlike a password.
+* **Life:** one account per code, within 7 days
+  (`InvitationPolicy.LIFETIME_MS`). An unused code can be revoked, which deletes
+  it; a used one is kept as the record of who joined with it.
+* **Issuing:** administrators, in the *Invitations* section of the account page
+  (`/v1/invitations`, checked in `InvitationService`), or whoever has access to
+  the server, with `pnpm invitation:create` (`node dist/CreateInvitation.js` in
+  the production image). The command is how the first account of a fresh
+  database is created.
+* **Checking:** after the rate limit, the bot challenge and the schema, and
+  before the password is hashed or the email is looked at. A missing, malformed,
+  unknown, expired, revoked or used code gets the same `400 VALIDATION`, with
+  `invitationCode` as its path. No endpoint checks a code without signing up.
+* **Spending:** a conditional update inside the sign-up transaction, so of
+  concurrent sign-ups with one code exactly one creates an account. An email
+  already registered rolls back and leaves the code usable.
+* **Account deletion** removes the unused codes the account issued, and detaches
+  it from the used ones, which stay.
+
+Existing accounts are unaffected.
 
 ## Migration
 
@@ -237,8 +269,8 @@ deployment. The same goes for a value above `30d`, which has to be lowered.
 2. **Email enumeration on sign-up.** `POST /v1/user/create` answers
    `User already exists` for an already registered email. Eliminating that
    requires email confirmation, a flow the product does not have, and instant
-   sign-in was kept by decision. Each probe must solve the bot challenge and
-   counts against 10 attempts per hour and 20 per day from an address.
+   sign-in was kept by decision. Only the holder of a usable invitation code gets
+   that answer; each probe must also solve the bot challenge and counts against 10 attempts per hour and 20 per day from an address.
 3. **The common-password list is not a breach corpus.** NIST SP 800-63B-4 asks
    for new passwords to be compared against compromised ones; the curated list
    covers only the most frequent, and a leaked password outside it is accepted.

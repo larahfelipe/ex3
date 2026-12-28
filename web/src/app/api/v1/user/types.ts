@@ -3,7 +3,9 @@ import type { Locale } from '@/i18n/config';
 import type { ThemePreference } from '@/lib/theme';
 import type { WithMessage } from '@/types';
 
-export type GetCurrentUserResponseData = Record<'user', SignInResponseData>;
+export type CurrentUser = SignInResponseData & Record<'isAdmin', boolean>;
+
+export type GetCurrentUserResponseData = Record<'user', CurrentUser>;
 
 export type UpdateProfileRequestPayload = Record<
   'firstName' | 'lastName',

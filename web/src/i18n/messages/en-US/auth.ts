@@ -3,6 +3,7 @@ import type { LocaleMessages, Messages } from '../catalog';
 export default {
   alternative: '{question} <link>{label}</link>',
   fields: {
+    invitationCode: 'Invitation code',
     email: 'Email',
     password: 'Password',
     confirmPassword: 'Confirm password',
@@ -16,7 +17,7 @@ export default {
     title: 'Sign in to your account',
     sessionExpired: 'Your session expired. Sign in again.',
     submit: 'Sign in',
-    noAccount: "Don't have an account yet?",
+    noAccount: 'Have an invitation?',
     createAccount: 'Sign up',
     welcome: 'Signed in as {name}'
   },
@@ -29,6 +30,8 @@ export default {
       security: 'Security',
       portfolio: 'Portfolio'
     },
+    invitationCodeHint:
+      'Accounts are created by invitation only. Paste the code you received.',
     progress: 'Step {step, number} of {count, number}',
     firstPortfolioName: 'Main',
     portfolioNameHint: 'You can rename it and create more portfolios later.',

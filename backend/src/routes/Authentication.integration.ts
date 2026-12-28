@@ -13,6 +13,7 @@ import {
   createAllocationTargets,
   createAsset,
   createInstrument,
+  createInvitation,
   createPortfolio,
   createTransaction,
   createUser,
@@ -80,6 +81,9 @@ const PROTECTED_ROUTES: ReadonlyArray<readonly [HttpMethod, string]> = [
   ['patch', ACCOUNT_ROUTE],
   ['delete', ACCOUNT_ROUTE],
   ['post', SIGN_OUT_ROUTE],
+  ['get', '/v1/invitations'],
+  ['post', '/v1/invitations'],
+  ['delete', '/v1/invitations/unknown-id'],
   ['get', '/v1/portfolio'],
   ['get', '/v1/portfolio/allocation'],
   ['get', '/v1/portfolio/income'],
@@ -140,12 +144,18 @@ describe('authentication', () => {
     client = await apiRequest();
   });
 
+  const signUp = async (body: object) => {
+    const { code } = await createInvitation();
+
+    return client.post(SIGN_UP_ROUTE).send({ invitationCode: code, ...body });
+  };
+
   const signUpWithPassword = (password: string) =>
-    client.post(SIGN_UP_ROUTE).send({ ...NEW_USER, password });
+    signUp({ ...NEW_USER, password });
 
   describe('sign-up', () => {
     it('creates an account whose token authenticates immediately, holding one portfolio in the chosen currency as its main one', async () => {
-      const res = await client.post(SIGN_UP_ROUTE).send(NEW_USER);
+      const res = await signUp(NEW_USER);
 
       assert.equal(res.status, 201);
       assert.equal(res.body.message, UserMessages.CREATED);
@@ -183,7 +193,7 @@ describe('authentication', () => {
     });
 
     it('stores the first and last names, trimmed, and the full name they make', async () => {
-      const res = await client.post(SIGN_UP_ROUTE).send({
+      const res = await signUp({
         ...NEW_USER,
         firstName: ' Maria Clara ',
         lastName: 'da Silva '
@@ -208,9 +218,7 @@ describe('authentication', () => {
         ['no-last-name@ex3.app', undefined],
         ['blank-last-name@ex3.app', '  ']
       ] as const) {
-        const res = await client
-          .post(SIGN_UP_ROUTE)
-          .send({ ...NEW_USER, email, lastName });
+        const res = await signUp({ ...NEW_USER, email, lastName });
 
         assert.equal(res.status, 201, email);
         assert.equal(res.body.user.lastName, null, email);
@@ -220,7 +228,7 @@ describe('authentication', () => {
 
     it('creates an account given no name without a full name, not an empty one', async () => {
       const { firstName, lastName, ...unnamed } = NEW_USER;
-      const res = await client.post(SIGN_UP_ROUTE).send(unnamed);
+      const res = await signUp(unnamed);
 
       assert.equal(res.status, 201);
       assert.equal(res.body.user.firstName, null);
@@ -235,9 +243,7 @@ describe('authentication', () => {
         { firstName: 'x'.repeat(PERSON_NAME_MAX_LENGTH + 1) },
         { lastName: 'x'.repeat(PERSON_NAME_MAX_LENGTH + 1) }
       ]) {
-        const res = await client
-          .post(SIGN_UP_ROUTE)
-          .send({ ...NEW_USER, ...names });
+        const res = await signUp({ ...NEW_USER, ...names });
 
         assert.equal(
           res.status,
@@ -250,9 +256,7 @@ describe('authentication', () => {
     });
 
     it('names the first portfolio as the sign-up asks, trimmed', async () => {
-      const res = await client
-        .post(SIGN_UP_ROUTE)
-        .send({ ...NEW_USER, portfolioName: '  Long term  ' });
+      const res = await signUp({ ...NEW_USER, portfolioName: '  Long term  ' });
 
       assert.equal(res.status, 201);
 
@@ -272,9 +276,7 @@ describe('authentication', () => {
         '   ',
         'x'.repeat(PORTFOLIO_NAME_MAX_LENGTH + 1)
       ]) {
-        const res = await client
-          .post(SIGN_UP_ROUTE)
-          .send({ ...NEW_USER, portfolioName });
+        const res = await signUp({ ...NEW_USER, portfolioName });
 
         assert.equal(
           res.status,
@@ -288,7 +290,7 @@ describe('authentication', () => {
     });
 
     it('stores a password digest that still verifies', async () => {
-      await client.post(SIGN_UP_ROUTE).send(NEW_USER);
+      await signUp(NEW_USER);
 
       const stored = await prismaClient.user.findUniqueOrThrow({
         where: { email: NEW_USER.email }
@@ -301,9 +303,10 @@ describe('authentication', () => {
     it('rejects an email already registered, regardless of case', async () => {
       const existing = await createUser();
 
-      const res = await client
-        .post(SIGN_UP_ROUTE)
-        .send({ ...NEW_USER, email: existing.email.toUpperCase() });
+      const res = await signUp({
+        ...NEW_USER,
+        email: existing.email.toUpperCase()
+      });
 
       assert.equal(res.status, Errors.CONFLICT.status);
       assert.equal(res.body.message, UserMessages.ALREADY_EXISTS);
@@ -311,9 +314,7 @@ describe('authentication', () => {
 
     it('lets exactly one of concurrent sign-ups for one email succeed, creating a single portfolio', async () => {
       const responses = await Promise.all(
-        Array.from({ length: CONCURRENT_SIGN_UPS }, () =>
-          client.post(SIGN_UP_ROUTE).send(NEW_USER)
-        )
+        Array.from({ length: CONCURRENT_SIGN_UPS }, () => signUp(NEW_USER))
       );
 
       const [created, ...rejected] = responses.toSorted(
@@ -330,18 +331,14 @@ describe('authentication', () => {
     });
 
     it('rejects an invalid email', async () => {
-      const res = await client
-        .post(SIGN_UP_ROUTE)
-        .send({ ...NEW_USER, email: 'not-an-email' });
+      const res = await signUp({ ...NEW_USER, email: 'not-an-email' });
 
       assert.equal(res.status, Errors.VALIDATION.status);
     });
 
     it('rejects a missing or unknown base currency and creates nothing', async () => {
       for (const baseCurrency of [undefined, '', 'US', 'ZZZ']) {
-        const res = await client
-          .post(SIGN_UP_ROUTE)
-          .send({ ...NEW_USER, baseCurrency });
+        const res = await signUp({ ...NEW_USER, baseCurrency });
 
         assert.equal(res.status, Errors.VALIDATION.status, `"${baseCurrency}"`);
       }
@@ -1082,6 +1079,7 @@ describe('authentication', () => {
           firstName: stored.firstName,
           lastName: stored.lastName,
           email: stored.email,
+          isAdmin: false,
           locale: null,
           theme: null,
           gettingStartedDismissed: false,

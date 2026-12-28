@@ -88,7 +88,7 @@ namespace UpdateUserService {
     passwordChange?: Record<'oldPassword' | 'newPassword', string>;
   };
   export type Result = {
-    user: Omit<User, 'password' | 'isAdmin' | 'sessionVersion' | 'portfolios'>;
+    user: Omit<User, 'password' | 'sessionVersion' | 'portfolios'>;
     message: string;
   };
 }

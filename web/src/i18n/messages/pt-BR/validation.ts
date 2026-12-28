@@ -1,4 +1,8 @@
 export default {
+  invitationCode: {
+    required: 'Informe o código de convite',
+    malformed: 'O código tem 16 letras e números'
+  },
   email: {
     required: 'Informe o e-mail',
     invalid: 'Informe um e-mail válido, como nome@exemplo.com'

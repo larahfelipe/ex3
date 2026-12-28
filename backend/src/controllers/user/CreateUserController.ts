@@ -29,7 +29,8 @@ export class CreateUserController implements Controller {
       email,
       password,
       baseCurrency,
-      portfolioName
+      portfolioName,
+      invitationCode
     } = await validate(CreateUserSchema, req.body);
 
     const result = await this.createUserService.execute({
@@ -38,7 +39,8 @@ export class CreateUserController implements Controller {
       email,
       password,
       baseCurrency,
-      portfolioName
+      portfolioName,
+      invitationCode
     });
 
     return res.status(201).json(result);

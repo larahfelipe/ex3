@@ -54,6 +54,10 @@ export default {
       'Every transaction in a position must use the same currency.',
     positionOutOfRange: 'The resulting position exceeds the supported limit.',
     unitPriceNotPositive: 'The unit price must be greater than zero.',
+    invitationCodeInvalid:
+      "This invitation code isn't valid, has expired or was already used.",
+    invitationNotFound: 'Invitation not found.',
+    invitationAlreadyUsed: "A used invitation can't be revoked.",
     userAlreadyExists: 'This email is already registered.',
     invalidPassword: 'The password is incorrect.',
     invalidCredentials: 'Incorrect email or password.',

@@ -1,6 +1,7 @@
 export * from './asset';
 export * from './finance';
 export * from './instrument';
+export * from './invitation';
 export * from './PaginationQuerySchema';
 export * from './portfolio';
 export * from './PortfolioScopeSchema';
