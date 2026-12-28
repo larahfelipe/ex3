@@ -172,7 +172,11 @@ pnpm dev
 
 ### First Run & Market Data
 
-- **Account & Portfolios** — Sign-up creates the user and an initial portfolio.
+- **Account & Portfolios** — Sign-up is by invitation only. Create the first code
+  with `docker compose exec backend pnpm invitation:create`; administrators create
+  the others on the account page
+  ([`docs/authentication.md`](docs/authentication.md#invitations)). Sign-up
+  creates the user and an initial portfolio.
   Additional portfolios can be created, renamed, deleted, and switched from
   `/portfolios`.
 - **Instruments** — Users can add listed instruments via search/quote lookup or
@@ -259,6 +263,7 @@ succeeds on `master`.
 | `pnpm lint` / `pnpm lint:fix` | Run ESLint with `--max-warnings=0` |
 | `pnpm prettier` / `pnpm prettier:fix` | Check or apply Prettier formatting |
 | `pnpm typecheck` | Run `tsc --noEmit` |
+| `pnpm invitation:create` | Create an invitation code from the server, for the first account |
 | `pnpm test` | Run `test:unit` followed by `test:integration` |
 | `pnpm test:unit` / `pnpm test:unit:watch` | Run unit tests (`src/**/*.test.ts`, no I/O) |
 | `pnpm test:integration` | Prepare test DB and run HTTP integration tests (`src/**/*.integration.ts`) |

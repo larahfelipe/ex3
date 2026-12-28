@@ -29,6 +29,7 @@ User
  │              ├── PortfolioGoal
  │              ├── TransactionEvent ──► Instrument, TransactionImport
  │              └── TransactionImport ◄── Transaction (importId)
+ ├── Invitation (issued, 0..N; redeemed, 0..1)
  └── (Personal finance: Expense, ExpensePayment, InstallmentPlan,
       RecurringExpense, CreditCard, IncomeEntry, IncomeReceipt,
       RecurringIncome, CategoryBudget, FinanceEvent, FinanceSettings,
@@ -41,6 +42,7 @@ Standalone market / macro series:
 | Entity | Responsibility | Owner | Identity |
 | --- | --- | --- | --- |
 | `User` | Identity, name, language, theme, credentials and session. | — | `id`; unique `email` |
+| `Invitation` | A single-use code that lets one person create an account: its digest, last four characters, expiry, who issued it (`null` from the server command) and who used it. See [Invitations](authentication.md#invitations). | an administrator, or none | `id`; unique `codeDigest`; unique `usedById` |
 | `Portfolio` | Groups a user's ledger and positions under a base currency. It is the access boundary: every financial resource is resolved through the authenticated user's portfolio. | a `User`, who may have several | `id`; unique `(userId, nameKey)` |
 | `Instrument` | The tradable market asset or fixed-income security: stock, ETF, fund, REIT, crypto, bond, treasury, cash, other. From the global catalog, shared by every user, or private to whoever registered it. | none in the catalog; a `User` when private | `(ownerId, symbol)`, with the catalog counted as a single owner (`NULLS NOT DISTINCT`) |
 | `FixedIncomeSpec` | Contractual accrual terms for a private Brazilian fixed-income instrument (`BOND`, `TREASURY`, or `CASH`), used for mark-to-curve valuation and tax estimation. | the instrument's `User` | `instrumentId` (1:1 with `Instrument`) |
@@ -69,7 +71,8 @@ includes each record's owner: `userId` on every personal finance table,
   optional relations too. Prisma's default for those, `SET NULL`, would turn a
   private instrument or alias into a catalog one and detach transactions from
   their import, so it is not used. Every delete path removes children first:
-  account deletion table by table, a portfolio with its ledger, a plan or series
+  account deletion table by table (the account's used invitations are kept, with
+  the reference cleared), a portfolio with its ledger, a plan or series
   with its occurrences. Credit cards are archived (`deletedAt`), not deleted.
 * **Update:** `ON UPDATE CASCADE`, Prisma's default; no code changes an `id`.
 * **Not enforced by a key:** that a child's `userId` equals its parent's (a

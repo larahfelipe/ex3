@@ -42,7 +42,7 @@ the schema.
 | Method | Path | Auth | Payload | Response 2xx | Errors |
 | --- | --- | --- | --- | --- | --- |
 | POST | `/v1/user` | no | `{ email, password }` (`GetUserSchema`) | `200` `{ id, name, firstName, lastName, email, accessToken, createdAt, updatedAt }` | `400` invalid payload · `401` `Invalid email or password`, the same for a wrong password and an unknown email · `403` human verification failed · `429` · `503` human verification or the rate limit store unavailable |
-| POST | `/v1/user/create` | no | `{ firstName?, lastName?, email, password }` (`CreateUserSchema`); `name`, the full name, is derived from them (`fullName` in `domain/PersonName.ts`) | `201` `{ user, message: 'User created successfully' }` | `400` · `403` human verification failed · `409` `User already exists` · `429` · `503` human verification or the rate limit store unavailable |
+| POST | `/v1/user/create` | no | `{ invitationCode, firstName, lastName?, email, password, baseCurrency, portfolioName? }` (`CreateUserSchema`); `name`, the full name, is derived from them (`fullName` in `domain/PersonName.ts`) | `201` `{ user, message: 'User created successfully' }` | `400`, with `invitationCode` in `details` when the code is missing, unknown, expired or used · `403` human verification failed · `409` `User already exists` · `429` · `503` human verification or the rate limit store unavailable |
 | GET | `/v1/users` | yes | query `page?`, `pageSize?` (`PageQuerySchema`) | `200` paginated listing `{ items, page, pageSize, total, totalPages }`, oldest sign-up first (`createdAt`, then `id`) | `400` invalid query · `401` · `403` if `!user.isAdmin` |
 | POST | `/v1/user/sign-out` | yes | — | `200` `{ message }` | `401` |
 | PATCH | `/v1/user` | yes | `{ firstName?, lastName?, oldPassword?, newPassword? }`; a name left out is kept, an empty `lastName` clears it, and `name` is rewritten from the result | `200` `{ user, message }` | `400` invalid payload and `Invalid password`, the latter without `details` · `401` without a session |
@@ -198,6 +198,22 @@ ordering is explicit and documented with the endpoint. `GET /v1/portfolios` and
 `GET /v1/instruments` predate the standard and still use `limit` and
 `pagination` (TD-021). `GET /v1/users` returned every user as `{ users }` until
 2026-12-21, when it moved to the standard.
+
+---
+
+## Backend — Invitations
+
+Administrators only: any other session gets `403`. See
+[`authentication.md`](authentication.md#invitations).
+
+| Method | Path | Auth | Payload | Response 2xx | Errors |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/v1/invitations` | yes | query `page?`, `pageSize?` (`PageQuerySchema`) | `200` `{ items, page, pageSize, total, totalPages }`, newest first; each item is `{ id, codeHint, status, createdAt, expiresAt, usedAt, usedByEmail }`, with `status` `PENDING`, `USED` or `EXPIRED` | `400` · `401` · `403` |
+| POST | `/v1/invitations` | yes | — | `201` `{ invitation, code, message }`; the only response with the code | `401` · `403` |
+| DELETE | `/v1/invitations/:id` | yes | — | `200` `{ message }` | `400` · `401` · `403` · `404` · `409` a used invitation |
+
+The proxy forwards the three as `/api/v1/invitations` and
+`/api/v1/invitations/:id`.
 
 ---
 
