@@ -68,7 +68,7 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "intl-messageformat": "12.2.1",
+    "intl-messageformat": "13.0.0",
     "postcss": "^8.5.35",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
